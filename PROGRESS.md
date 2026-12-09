@@ -494,3 +494,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - User: a white line ran straight across the mouth of the rounded corner. The white edge lines were baked into the street asphalt texture, so they ran right up to the junction and past the start of the curve.
 - They are now separate strips (edgeLines) that stop a few metres before each junction (junction.cut = longest arm reach + 7 m at a crossing, +3 m otherwise). The texture no longer carries them.
 - Checked from the NW eye-level camera: the curves are clean, lines end before the zebras. Console clean.
+
+### Bank-road mouth: wedge and stray edge lines removed (2026-12-09, streets.js, bank.js)
+- User screenshot: a dark hard-edged wedge at the mouth where the bank road meets the junction, with white edge lines ending on it. The bank's painted asphalt (#3a3c3f) was darker than the street asphalt (#55565a), so the overlap of the two showed as a wedge; the street's edge lines also started inside the bank, on top of it.
+- Bank asphalt (ground and roadTail) is now #4b4c50, close to the street colour, so the seam is gone. Edge lines on the ramp (first 14 m of way 578) are omitted.
+- Checked from two eye-level cameras; console clean.

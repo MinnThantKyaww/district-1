@@ -375,7 +375,7 @@ export function streets(map) {
       }
       // white edge lines, drawn as their own strips so they can stop before a junction instead of
       // running on across the mouth of the rounded corners
-      const edgeAt = (p) => !joins.some((n) => Math.hypot(p.x - n.x, p.z - n.z) < n.cut);
+      const edgeAt = (p) => !(ext && p.s < 14) && !joins.some((n) => Math.hypot(p.x - n.x, p.z - n.z) < n.cut);
       for (const side of [-1, 1]) {
         const off = side * (hw - KERB - 0.7 - 0.07);
         let from = -1;

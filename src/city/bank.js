@@ -95,7 +95,7 @@ function roadTail() {
     m.receiveShadow = true;
     return m;
   };
-  g.add(ribbon(8.2, 0.085, '#a9a49a'), ribbon(5.6, 0.095, '#8d8a84'), ribbon(5.1, 0.105, '#3a3c3f'));
+  g.add(ribbon(8.2, 0.085, '#a9a49a'), ribbon(5.6, 0.095, '#8d8a84'), ribbon(5.1, 0.105, '#4b4c50'));
   return g;
 }
 
@@ -172,7 +172,7 @@ function ground(random) {
     // paved footways each side, patched and stained here and there
     line(ROAD, 16.4, '#a9a49a');
     line(ROAD, 11.2, '#8d8a84');
-    line(ROAD, 10.2, '#3a3c3f');
+    line(ROAD, 10.2, '#4b4c50');
     for (const p of walkLine(ROAD, 6)) {
       if (random() < 0.5) continue;
       c.fillStyle = random() < 0.6 ? `rgba(20,20,22,${random.range(0.15, 0.35)})` : `rgba(95,95,98,${random.range(0.15, 0.3)})`;
