@@ -26,15 +26,17 @@ export const inCrescent = (x, z, pad = 0) => {
 // Sunday Game: a big green-roofed hall beside the bridge, east of OM (satellite)
 export const SUNDAY = { x: 202.5, z: 157.4, w: 34, d: 22, ry: -0.519 };
 // the open lot of packed sand that fills the D-Joy block (satellite): trees only in a belt round its edge
-export const LOT = [[156, 132], [238, 132], [262, 172], [270, 212], [268, 250], [228, 262], [193, 248], [175, 299], [169, 301], [140, 290], [118, 264], [136, 206], [150, 165]];
+export const LOT = [[156, 132], [238, 132], [262, 172], [270, 212], [268, 250], [232, 262], [222, 290], [169, 301], [140, 290], [118, 264], [136, 206], [150, 165]];
 export const inLot = (x, z, belt = 0) => inside(LOT, x, z) && distToLine([...LOT, LOT[0]], x, z) > belt;
 // two grey court slabs out on the sand (satellite, placed by their offsets from the pickleball block, which sits on road N12): a long one with two courts end to end in the middle of the
 // lot, and a wide one with three courts side by side south-west of it; the kids' electric cars run round them
-export const PADS = [{ x: 171.5, z: 252.5, w: 11.8, d: 46, ry: -0.4, courts: [[0, -11.5], [0, 11.5]] }, { x: 159.2, z: 283.4, w: 26.5, d: 19, ry: -0.34, courts: [[-8.6, 0], [0, 0], [8.6, 0]] }];
+export const PADS = [{ x: 210.3, z: 263.4, w: 11.8, d: 46, ry: -0.4, courts: [[0, -11.5], [0, 11.5]] }, { x: 196.6, z: 297.1, w: 26.5, d: 19, ry: -0.34, courts: [[-8.6, 0], [0, 0], [8.6, 0]] }];
 export const padAt = (p, lx, lz) => [p.x + lx * Math.cos(p.ry) + lz * Math.sin(p.ry), p.z - lx * Math.sin(p.ry) + lz * Math.cos(p.ry)];
 export const inPads = (x, z, pad = 0) => PADS.some((p) => { const dx = x - p.x, dz = z - p.z, lx = dx * Math.cos(p.ry) - dz * Math.sin(p.ry), lz = dx * Math.sin(p.ry) + dz * Math.cos(p.ry); return Math.abs(lx) < p.w / 2 + pad && Math.abs(lz) < p.d / 2 + pad; });
 // D-Joy's pickleball courts, along road N12: centre, turn and size
-export const DJOY = { x: 201, z: 282, ry: -0.35, w: 37, d: 53 };
+export const DJOY = { x: 238.6, z: 295.7, ry: -0.35, w: 37, d: 53 }; // on N12, its east side right against the Opera residence
+// the bouncy-castle playground, back on the open sand in front of the trees at the bridge corner
+export const CASTLE = { x: 242, z: 196, r: 10 };
 export const djoyAt = (x, z) => [DJOY.x + x * Math.cos(DJOY.ry) + z * Math.sin(DJOY.ry), DJOY.z - x * Math.sin(DJOY.ry) + z * Math.cos(DJOY.ry)];
 const DJOY_EDGE = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => djoyAt((a * (DJOY.w + 5)) / 2, (b * (DJOY.d + 5)) / 2));
 export const inDjoy = (x, z) => inside(DJOY_EDGE, x, z);
@@ -113,6 +115,7 @@ export function isOpen(x, z, pad = 0, bridge = 19) {
   if (inDjoy(x, z) || inSkyled(x, z, pad) || inWild(x, z)) return false;
   if (x > RUIN.x0 - pad && x < RUIN.x1 + pad && z > RUIN.z0 - pad && z < RUIN.z1 + pad) return false;
   if (inside(YARD, x, z) || inside(MARKET, x, z) || inLot(x, z, 5 + pad) || inPads(x, z, 2 + pad)) return false;
+  if (Math.hypot(x - CASTLE.x, z - CASTLE.z) < CASTLE.r + pad) return false;
   return true;
 }
 

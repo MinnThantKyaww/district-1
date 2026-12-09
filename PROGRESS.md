@@ -474,3 +474,10 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - LOT now wraps the block's north-west corner. A new sandApron() carries the sand south of the bank ground down to the N12 footway, on both sides of the block (the area was bare lawn and mud before).
 - Checked top-down against the satellite and at eye level. Console clean.
 - Still differs: the stalls and kiosks the satellite shows east of the lot (pool, ice-cream stall, white sheds) are not built; the kids' cars are simple blocks.
+
+### Playground and pickleball moved; grass wedge on the Starbucks-corner road removed (2026-12-09)
+- User screenshot of the lot with an arrow: the playground belongs back on the open sand in front of the bridge-corner trees, and the pickleball block should sit close against the Opera residence.
+- Bouncy-castle playground: new CASTLE = (242, 196), r 10 in layout.js (the castle, its court and clearance for trees and the lot all follow it).
+- Pickleball block (DJOY) now at (238.6, 295.7), still on N12, its east side against the Opera residence. The two court slabs and the carousel moved by the same +37.6 m east, keeping the satellite spacing; the drop tower and the d-joy view camera moved too. LOT, the sand apron and the tree belt were adjusted around them. Checked with a top-down render.
+- Grass error near Starbucks (user screenshot): ground() in bank.js ends at z 277 and the N12 junction asphalt starts a little further south, leaving a lawn wedge across the road. New roadTail() lays the bank road's asphalt, gutters and footway edge over that gap (z > 275.5). Checked at eye level and top-down.
+- Still differs: the Aga ice-cream stall, pool and white sheds east of Sunday Game are not built.

@@ -258,7 +258,7 @@ function rides(group) {
 
   // the drop tower is modelled in droptower.js
   const drop = dropTower();
-  drop.group.position.set(241, 0, 253);
+  drop.group.position.set(252, 0, 245);
   group.add(ride.group, drop.group);
   return (t) => {
     ride.update(t);

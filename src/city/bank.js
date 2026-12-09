@@ -6,7 +6,7 @@ import { funPark } from './playground.js';
 import { omNuong } from './omnuong.js';
 import { lightPools } from './glow.js';
 import { MAT } from './materials.js';
-import { EDGE, ZONE, BOUNDS, WALK, ROAD, PARK_PATH, TENTS, YARD, RUIN, MARKET, LOT, PADS, padAt, inPads, inLot, isOpen, inDjoy, underBridge, BRIDGE_AT, SUNDAY, inCrescent } from './layout.js';
+import { EDGE, ZONE, BOUNDS, WALK, ROAD, PARK_PATH, TENTS, YARD, RUIN, MARKET, LOT, PADS, padAt, inPads, CASTLE, inLot, isOpen, inDjoy, underBridge, BRIDGE_AT, SUNDAY, inCrescent } from './layout.js';
 import { grainGround } from './textures.js';
 import { youngTree, shadeTree, mangrove, shrub, grassTuft, flowerClump, plant, leafMaterial, grassMaterial } from './plants.js';
 
@@ -21,6 +21,7 @@ export function buildBank() {
   const seats = [];
   g.add(kidsPads());
   g.add(sandApron());
+  g.add(roadTail());
   g.add(restaurant(random, smoke, seats), ruins(random), market(random, smoke, seats), fair.group, park.group, picnics(random, seats));
   const puffs = smokePuffs(smoke);
   g.add(puffs.mesh);
@@ -61,7 +62,7 @@ function kidsPads() {
 
 // the lot's sand carries on south of the bank's painted ground down to the N12 footway (satellite)
 function sandApron() {
-  const areas = [[[128, 276.5], [184, 276.5], [175, 300.6], [160, 295.4], [145, 289.4], [131, 283.6]], [[223, 276.5], [264, 276.5], [256, 300], [252, 322], [209, 316]]];
+  const areas = [[[128, 276.5], [225.5, 276.5], [213.5, 310.5], [200, 310], [190, 306.2], [175, 300.6], [160, 295.4], [145, 289.4], [131, 283.6]]];
   const geo = new THREE.ShapeGeometry(areas.map((pts) => new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, z))))).rotateX(Math.PI / 2);
   const p = geo.attributes.position, uv = geo.attributes.uv;
   for (let i = 0; i < p.count; i++) { p.setY(i, 0.075); uv.setXY(i, p.getX(i) / 12, p.getZ(i) / 12); }
@@ -72,6 +73,30 @@ function sandApron() {
   const m = new THREE.Mesh(geo, grainGround(new THREE.MeshStandardMaterial({ map, roughness: 0.94 })));
   m.receiveShadow = true;
   return m;
+}
+
+// the bank road carries on past the edge of the painted ground (z 277) into the N12 junction: without this
+// strip a wedge of lawn showed between the two (user screenshot near Starbucks)
+function roadTail() {
+  const g = new THREE.Group();
+  const pts = walkLine(ROAD, 1).filter((p) => p.z > 275.5 && p.x < 132);
+  const ribbon = (half, y, color) => {
+    const pos = [], uv = [], idx = [];
+    pts.forEach((p, i) => {
+      for (const s of [-1, 1]) { const x = p.x + p.nx * s * half, z = p.z + p.nz * s * half; pos.push(x, y, z); uv.push(x / 12, z / 12); }
+      if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    geo.computeVertexNormals();
+    if (geo.attributes.normal.getY(0) < 0) { geo.index.array.reverse(); geo.computeVertexNormals(); }
+    const map = canvasTexture(8, 8, (c) => { c.fillStyle = color; c.fillRect(0, 0, 8, 8); });
+    const m = new THREE.Mesh(geo, grainGround(new THREE.MeshStandardMaterial({ map, roughness: 0.94 })));
+    m.receiveShadow = true;
+    return m;
+  };
+  g.add(ribbon(8.2, 0.085, '#a9a49a'), ribbon(5.6, 0.095, '#8d8a84'), ribbon(5.1, 0.105, '#3a3c3f'));
+  return g;
 }
 
 // ---- painted ground ----
@@ -199,7 +224,7 @@ function bridgeBelt(random) {
   const free = (x, z) => {
     const lx = (x - SUNDAY.x) * cs - (z - SUNDAY.z) * sn, lz = (x - SUNDAY.x) * sn + (z - SUNDAY.z) * cs;
     return inside(ZONE, x, z) && !underBridge(x, z, 15) && distToLine(ROAD, x, z) > 7.5 && distToLine(WALK, x, z) > 3 && distToLine(EDGE, x, z) > 3
-      && !TENTS.some((t) => Math.hypot(x - t.x, z - t.z) < t.r + 1.8) && !inCrescent(x, z, 1.2) && Math.hypot(x - om.x - 20, z - om.z + 9) > 5.5
+      && !TENTS.some((t) => Math.hypot(x - t.x, z - t.z) < t.r + 1.8) && Math.hypot(x - CASTLE.x, z - CASTLE.z) > CASTLE.r && !inCrescent(x, z, 1.2) && Math.hypot(x - om.x - 20, z - om.z + 9) > 5.5
       && !(Math.abs(lx) < SUNDAY.w / 2 + 1.8 && Math.abs(lz) < SUNDAY.d / 2 + 1.8);
   };
   // the photos (drone shots down the Thủ Thiêm ramp) show both sides lined end to end with tall, dense,

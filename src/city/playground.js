@@ -9,7 +9,7 @@ import { v3, box, cyl, rod, ball, merge, paint, instances, rng, canvasTexture } 
 import { soft, orb, loft } from './shape3d.js';
 import { glowAtNight } from './paint.js';
 import { MAT, weather } from './materials.js';
-import { PLAY } from './layout.js';
+import { PLAY, CASTLE } from './layout.js';
 import { lightPools } from './glow.js';
 import { flowerClump, shrub, grassTuft, leafMaterial } from './plants.js';
 
@@ -269,7 +269,7 @@ function castle() {
   p.push(paint(new THREE.TubeGeometry(curve, 24, 0.19, 10), 0x2b2e33));
   for (let i = 1; i < 9; i++) p.push(paint(new THREE.TorusGeometry(0.2, 0.015, 6, 12).rotateX(Math.PI / 2).translate(0.2 * Math.sin(i / 8 * Math.PI) * 0.4, 0.3, -D / 2 - 1.4 + i * 0.16), 0x1a1c20));
   g.add(shadowed(flat(p), vinyl));
-  g.position.set(204, 0, 226);
+  g.position.set(CASTLE.x, 0, CASTLE.z);
   g.rotation.y = -0.4;
   return { group: g };
 }
@@ -536,7 +536,7 @@ export function funPark() {
   const g = new THREE.Group();
   // the children's playground (playground()) is not built: no source shows one at this park
   const merry = carousel(), bounce = castle();
-  merry.group.position.set(199.5, 0, 246.5); // the red round roof just north of the courts (satellite)
+  merry.group.position.set(237.1, 0, 259.6); // the red round roof just north of the courts (satellite)
   const court = castleCourt();
   court.position.copy(bounce.group.position);
   court.rotation.y = bounce.group.rotation.y;

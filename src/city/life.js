@@ -499,7 +499,7 @@ export function buildLife(bridge, seats) {
     grabView: [beside(3.1, 1.55, 0.9), beside(0, 0.95, -0.15)],
     aerobicsView: [[AEROBICS.x - 7.5, 2.9, AEROBICS.z - 8.5], [AEROBICS.x + 0.3, 1.0, AEROBICS.z - 0.8]],
     taxiBoat: river.taxis[0],
-    djoyView: [[118, 40, 318], [222, 8, 274]],
+    djoyView: [[155.6, 40, 331.7], [259.6, 8, 287.7]],
     pierView: [[-40, 31, 372], [54, -3, 342]],
     cafeView: [[61.8, 3.5, 351.4], [66, 1.9, 329]],
     tunnelView: [[TUNNEL.x0 - Math.cos(TUNNEL.ry) * 9.5, 2.3, TUNNEL.z0 + Math.sin(TUNNEL.ry) * 9.5], [TUNNEL.x0 + Math.cos(TUNNEL.ry) * 8, 2.9, TUNNEL.z0 - Math.sin(TUNNEL.ry) * 8]],
