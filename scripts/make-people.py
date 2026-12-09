@@ -22,7 +22,7 @@ PEOPLE = {
 # Grab rider and passenger: the same bodies in new clothes, riding poses only.
 # bones whose cloth is repainted, new colour, and whether only dark cloth counts
 GRAB = {
-    'grab1': dict(source=('Male_Adult_10', 'm024'), poses=('ride', 'call'),
+    'grab1': dict(source=('Male_Adult_10', 'm024'), poses=('ride', 'call', 'nap'),
                   bones=('Spine', 'Clavicle', 'UpperArm', 'Forearm'), colour=(0.03, 0.66, 0.27), dark=False, waist=0.99),
     'grab2': dict(source=('Business_Male_02', 'm008'), poses=('pillion', 'ridecross'),
                   bones=('Spine', 'Clavicle', 'UpperArm', 'Forearm'), colour=(0.44, 0.50, 0.60), dark=False, waist=1.01),
@@ -52,6 +52,48 @@ GRAB.update({
     'aero1': sport(('Female_Adult_08', 'f008'), (0.98, 0.25, 0.52), (0.09, 0.09, 0.12), True),
     'aero2': sport(('Female_Adult_05', 'f005'), (0.08, 0.74, 0.76), (0.09, 0.09, 0.12), False),
     'aero3': sport(('Female_Adult_08', 'f008'), (1.0, 0.82, 0.12), (0.45, 0.16, 0.62), True),  # the leader
+})
+
+# Everyday clothes for the street crowd: summer dresses (flowers, dots, plain) on the long-skirted woman,
+# and new tops in new colours on the trousered women and on the men. Standing, sitting and walking poses only.
+CASUAL = ('stand', 'phone', 'crossed', 'sit', 'ground') + tuple(f'walk{k}' for k in range(8))
+def dress(kind, colour, ink=None, heart=None):
+    d = dict(source=('Female_Adult_02', 'f002'), poses=CASUAL, bones=('Clavicle', 'UpperArm', 'Forearm'), colour=colour, keep=True, dark=False, waist=0)
+    if kind:
+        d.update(kind=kind, ink=ink, heart=heart)
+    return d
+def top(source, colour):
+    return dict(source=source, poses=CASUAL, bones=('Spine', 'Clavicle', 'UpperArm', 'Forearm'), colour=colour, keep=True, dark=False, waist=1.0)
+GRAB.update({
+    'fd1': dress('flower', (1.0, 0.86, 0.42), (1.0, 0.98, 0.94), (0.96, 0.52, 0.2)),    # buttercup sundress
+    'fd2': dress('dots', (0.5, 0.74, 0.96), (1.0, 1.0, 1.0), (0.98, 0.9, 0.5)),         # sky blue polka dots
+    'fd3': dress(None, (0.96, 0.5, 0.44)),                                               # coral
+    'fd4': dress('flower', (0.58, 0.86, 0.72), (1.0, 0.96, 0.92), (0.96, 0.5, 0.62)),   # mint blossom
+    'fd5': dress(None, (0.97, 0.96, 0.93)),                                              # white linen
+    'fd6': dress('dots', (0.74, 0.62, 0.93), (1.0, 1.0, 1.0), (1.0, 0.85, 0.5)),        # lilac dots
+    'ft1': top(('Female_Adult_11', 'f011'), (0.96, 0.6, 0.72)),
+    'ft2': top(('Female_Adult_05', 'f005'), (0.2, 0.74, 0.76)),
+    'ft3': top(('Female_Adult_08', 'f008'), (0.98, 0.86, 0.35)),
+    'ft4': top(('Female_Adult_12', 'f012'), (0.96, 0.95, 0.92)),
+    'md1': top(('Male_Adult_09', 'm017'), (0.5, 0.72, 0.9)),
+    'md2': top(('Male_Adult_10', 'm024'), (0.55, 0.74, 0.55)),
+    'md3': top(('Business_Male_02', 'm008'), (0.96, 0.76, 0.8)),
+    'md4': top(('Male_Adult_09', 'm017'), (0.92, 0.7, 0.25)),
+    'md5': top(('Male_Adult_10', 'm024'), (0.96, 0.95, 0.92)),
+})
+
+# Swimwear for the pool: the same bodies, every garment repainted as bare skin except a bikini or trunks.
+# colour = the suit, woman picks bikini or trunks, rows are fractions of body height
+def swim(source, colour, woman):
+    return dict(source=source, poses=('stand', 'crossed', 'sit') + tuple(f'walk{k}' for k in range(8)), colour=colour, kind='swim', woman=woman, dark=False, waist=0)
+
+GRAB.update({
+    'sw1': swim(('Female_Adult_02', 'f002'), (0.09, 0.58, 0.62), True),   # bikini top and a teal sarong
+    'sw2': swim(('Female_Adult_02', 'f002'), (0.95, 0.48, 0.42), True),
+    'sw3': swim(('Female_Adult_12', 'f012'), (0.96, 0.8, 0.28), True),    # bikini top and board shorts
+    'sw4': swim(('Female_Adult_12', 'f012'), (0.16, 0.3, 0.55), True),
+    'sw5': swim(('Male_Adult_09', 'm017'), (0.12, 0.28, 0.5), False),     # bare chest and navy board shorts
+    'sw6': swim(('Male_Adult_09', 'm017'), (0.9, 0.42, 0.3), False),
 })
 
 # The children. Standing poses are their own, because the adults' reach too high.
@@ -204,6 +246,8 @@ POSES.update({
                       ik=(((-0.12, -0.2, 1.17), (1, 0.1, -0.5), 0, (-0.45, 0.9, 0.12)),
                           ((0.12, -0.25, 1.21), (-1, 0.1, -0.5), 0, (0.5, 0.85, -0.15))), hips=(0.58, 0.91)),
     'ground': dict(thigh=(-1.55, -1.4), knee=(0.15, 0.9), arm=(0.75, 0.7), elbow=(-0.1, -0.1), lean=-0.18, spread=0.16, hips=(0, 0.13)),
+    # a rider asleep on the seat: seated, then the whole body tipped back about the hips
+    'nap': dict(thigh=(-0.35, -1.0), knee=(0.3, 1.7), arm=(0.15, 0.3), elbow=(-0.35, -0.5), lean=0.0, spread=0.1, hips=(0.24, 0.9), tilt=70, nod=-6),
     'cook': dict(thigh=(0, 0), knee=(0.03, 0.03), arm=(-0.55, -0.5), elbow=(-0.95, -0.9), lean=0.12, nod=17),
 })
 
@@ -456,6 +500,103 @@ def repaint(body, mat, spec):
     image.pack()
     print('REPAINTED', int(mask.sum()), 'pixels')
 
+def slim(arm, body, spec):
+    """squeeze skirts, trouser legs, boots and sleeves in to the size of the limb under them"""
+    mesh = body.data
+    groups = [g.name for g in body.vertex_groups]
+    k = 1.0 if spec['woman'] else 1.14
+    limits = {'UpperArm': (0.052, 0.044), 'Forearm': (0.044, 0.034)}
+    if not spec['woman']:
+        limits['Calf'] = (0.062, 0.042)  # straight jeans legs come in to the calf
+    seg = {}
+    for bone in arm.data.bones:
+        for key in limits:
+            if key in bone.name and (' L ' in bone.name or ' R ' in bone.name):
+                seg[bone.name] = (key, arm.matrix_world @ bone.head_local, arm.matrix_world @ bone.tail_local)
+    moved = 0
+    for v in mesh.vertices:
+        best = max(v.groups, key=lambda g: g.weight, default=None)
+        if not best or groups[best.group] not in seg:
+            continue
+        key, a, b = seg[groups[best.group]]
+        p = body.matrix_world @ v.co
+        axis = b - a
+        t = max(0.0, min(1.0, (p - a).dot(axis) / max(axis.length_squared, 1e-9)))
+        r = p - (a + axis * t)
+        top, low = limits[key]
+        cap = (top + (low - top) * t) * k
+        if key == 'Calf':  # ease in from the knee, so the leg stays joined
+            ease = max(0.0, min(1.0, t / 0.6)); ease = ease * ease * (3 - 2 * ease)
+            cap = r.length + (min(r.length, cap) - r.length) * ease
+        if r.length > cap + 1e-6:
+            p = a + axis * t + r.normalized() * cap
+            v.co = body.matrix_world.inverted() @ p
+            moved += 1
+    print('SLIMMED', moved)
+
+def repaint_swim(body, mat, spec):
+    """clothes become bare skin, except a bikini (or trunks) in the suit colour"""
+    mesh = body.data
+    groups = [g.name for g in body.vertex_groups]
+    def bone(i):
+        best = max(mesh.vertices[i].groups, key=lambda g: g.weight, default=None)
+        return groups[best.group] if best else ''
+    top = max((body.matrix_world @ v.co).z for v in mesh.vertices)
+    mask = np.zeros((1024, 1024), dtype=bool)
+    where = np.zeros((1024, 1024, 3), dtype=np.float32)
+    lower = np.zeros((1024, 1024), dtype=bool)
+    uv = mesh.uv_layers.active.data
+    mesh.calc_loop_triangles()
+    for tri in mesh.loop_triangles:
+        pts = np.array([uv[i].uv for i in tri.loops]) * 2048
+        if pts[:, 0].max() > 1024 or pts[:, 1].max() > 1024:
+            continue
+        names = [bone(v) for v in tri.vertices]
+        if not sum(any(k in n for k in ('Clavicle', 'UpperArm', 'Forearm', 'Spine', 'Pelvis', 'Thigh', 'Hand') + (() if spec['woman'] else ('Calf', 'Foot', 'Toe'))) for n in names) >= 2:
+            continue
+        lower_tri = sum(any(k in n for k in ('Pelvis', 'Thigh', 'Hand')) for n in names) >= 2 and not sum(any(k in n for k in ('Forearm',)) for n in names)
+        corners = np.array([body.matrix_world @ mesh.vertices[v].co for v in tri.vertices])
+        lo = np.maximum(np.floor(pts.min(0)).astype(int) - 2, 0)
+        hi = np.minimum(np.ceil(pts.max(0)).astype(int) + 2, 1023)
+        x, y = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
+        a, b, c = pts
+        det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if abs(det) < 1e-6:
+            continue
+        u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / det
+        v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / det
+        inside = (u > -0.08) & (v > -0.08) & (1 - u - v > -0.08)
+        mask[y[inside], x[inside]] = True
+        lower[y[inside], x[inside]] = lower_tri
+        where[y[inside], x[inside]] = np.stack([u[inside], v[inside], 1 - u[inside] - v[inside]], 1) @ corners
+    image = next(n for n in mat.node_tree.nodes if n.type == 'TEX_IMAGE').image
+    px = np.empty(2048 * 2048 * 4, dtype=np.float32)
+    image.pixels.foreach_get(px)
+    px = px.reshape(2048, 2048, 4)
+    area = px[:1024, :1024, :3]
+    face = px[:1024, 1024:2048, :3]
+    flum = face @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+    warm = (face[..., 0] - face[..., 2] > 0.1) & (face[..., 0] > face[..., 1]) & (flum > 0.3) & (flum < 0.9)
+    skin = np.median(face[warm], axis=0) if warm.any() else np.array([0.85, 0.65, 0.52], dtype=np.float32)
+    print('SKIN', skin)
+    lum = area @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+    z = where[..., 2] / top
+    was_skin = (area[..., 0] - area[..., 2] > 0.12) & (area[..., 0] > area[..., 1]) & (lum > 0.22)
+    cloth = mask & ~(lower & was_skin)           # bare thighs stay as they are
+    shin = cloth & (z <= 0.30) & bool(not spec['woman'])
+    hips = cloth & ~shin & ((lower) | (z < 0.585))        # skirt, shorts or trousers, and the waistband
+    top = cloth & ~hips & (z > 0.725) & (z < 0.8) & (np.abs(where[..., 0]) < 0.2) & bool(spec['woman'])
+    bare = cloth & ~hips & ~top | shin
+    for part, colour in ((bare, skin), (hips | top, np.array(spec['colour'], dtype=np.float32))):
+        if not part.any():
+            continue
+        mean = max(float(np.median(lum[part])), 0.02)
+        shade = np.clip(lum[part] / mean, 0.6, 1.4) ** (0.25 if colour is skin else 0.45)
+        area[part] = np.clip(colour * shade[:, None], 0, 1)
+    image.pixels.foreach_set(px.ravel())
+    image.pack()
+    print('SWIM REPAINTED', int(mask.sum()), 'pixels')
+
 def three(m):
     """a Blender matrix as 16 numbers for three.js (y up)"""
     c = Matrix.Rotation(-math.pi / 2, 4, 'X')
@@ -475,7 +616,10 @@ def make(key, folder_name, tex, outfit=None):
     update()
     mat = atlas(folder, tex)
     remap_uvs(body, mat)
-    if outfit and 'colour' in outfit:
+    if outfit and outfit.get('kind') == 'swim':
+        slim(arm, body, outfit)
+        repaint_swim(body, mat, outfit)
+    elif outfit and 'colour' in outfit:
         repaint(body, mat, outfit)
     if outfit and outfit.get('black_hair'):
         black_hair(mat)
@@ -497,6 +641,11 @@ def make(key, folder_name, tex, outfit=None):
     for name in wanted:
         spec = (outfit or {}).get('own', {}).get(name) or POSES[name]
         pose(arm, spec, rest_foot)
+        if spec.get('tilt'):
+            hips0 = (head(arm, 'Bip01 L Thigh') + head(arm, 'Bip01 R Thigh')) / 2
+            tip = Matrix.Translation(hips0) @ Matrix.Rotation(-math.radians(spec['tilt']), 4, 'X') @ Matrix.Translation(-hips0)
+            arm.matrix_world = tip @ arm.matrix_world
+            update()
         dg = bpy.context.evaluated_depsgraph_get()
         shift = None
         for tag, source in (('hi', body), ('lo', light)):

@@ -5,13 +5,15 @@ import { Crowd, lookFor, childLook } from './people.js';
 import { soft } from './shape3d.js';
 import { sedan, suv, taxi, bus, truck, motorbike, foodTruck } from './vehicles.js';
 import { doubleDecker, DECK_SEATS, DECK_FLOOR, GUIDE_SPOT } from './tourbus.js';
-import { WALK, ROAD, TENTS, MARKET, inCrescent, SUNDAY, ZONE, EDGE, DJOY, djoyAt } from './layout.js';
+import { WALK, ROAD, TENTS, MARKET, inCrescent, SUNDAY, ZONE, EDGE, DJOY, djoyAt, PIER, pierAt } from './layout.js';
 import { shrub, leafMaterial } from './plants.js';
 import { grabBike } from './grabbike.js';
 import { dog } from './dog.js';
 import { djoy, TUNNEL } from './djoy.js';
+import { poolGuests } from './residence.js';
 import { riverTaxi, flowWake, TAXI_SEATS, CAPTAIN, CABIN_FLOOR } from './waterbus.js';
 import { pier } from './pier.js';
+import { parkedBikes } from './parking.js';
 import { visitors } from './stage.js';
 import { highlands } from './highlands.js';
 import { katinat } from './katinat.js';
@@ -406,6 +408,7 @@ export function buildLife(bridge, seats) {
   people(crowd, seats);
   aerobics(crowd);
   children(crowd);
+  for (const guest of poolGuests()) crowd.add(guest.look, guest.place); // swimwear guests at the Opera Residence pool
   group.add(loudspeaker());
 
   // the red two-floor sightseeing buses, with riders on the open deck
@@ -475,12 +478,22 @@ export function buildLife(bridge, seats) {
 
   // parked motorbikes in rows
   const parked = [];
-  for (let i = 0; i < 26; i++) parked.push({ x: 150 + i * 1.15, y: 0.08, z: 203.5, ry: random.range(-0.1, 0.1) });
+  for (let i = 0; i < 26; i++) parked.push({ x: 150 + i * 1.15, y: 0.08, z: 203.5, ry: random.range(-0.1, 0.1), base: 0, still: i === 9 });
   for (let i = 0; i < 24; i++) { // players' bikes by the D-Joy gate
     const [x, z] = djoyAt((i < 12 ? -19 : 7) + (i % 12) * 1.05, DJOY.d / 2 + 2);
-    parked.push({ x, y: 0.08, z, ry: DJOY.ry + random.range(-0.1, 0.1) });
+    parked.push({ x, y: 0.08, z, ry: DJOY.ry + random.range(-0.1, 0.1), base: DJOY.ry });
   }
-  for (const { geo, mat, tinted } of bike) group.add(instances(geo, mat, parked.map((p) => ({ ...p, color: tinted ? random.pick(bikeColors) : undefined }))));
+  // a Grab driver asleep on his bike between fares, lying back on the seat with his feet up on the handlebars
+  // more of them: two more in the sand rows, and two bikes of their own on the paved plazas (never on a road)
+  const [px, pz] = pierAt(-14, 31);
+  parked.push({ x: px, y: 0.34, z: pz, ry: PIER.ry - 1.2, base: 0, still: true, single: true }, { x: 99.5, y: 0.32, z: 303.5, ry: 2.1, base: 0, still: true, single: true });
+  const sleepers = [9, 21, 26 + 5, 26 + 17, parked.length - 2, parked.length - 1];
+  sleepers.forEach((n, k) => {
+    const b = parked[n]; b.still = true;
+    const nap = new THREE.Matrix4().makeRotationY(b.ry).setPosition(b.x, b.y, b.z);
+    crowd.add(lookFor(7300 + k, { model: 'grab1', pose: 'nap', hat: null, backpack: false, mask: null, shades: false, scale: 1 }), () => ({ matrix: nap, phase: 0 }));
+  });
+  group.add(parkedBikes(bike, parked, bikeColors, random));
 
   // a camera spot beside the waiting Grab bike
   const at = street.at(stop.start, stop.lane), turn = Math.atan2(at.dx, at.dz);
@@ -499,7 +512,7 @@ export function buildLife(bridge, seats) {
     grabView: [beside(3.1, 1.55, 0.9), beside(0, 0.95, -0.15)],
     aerobicsView: [[AEROBICS.x - 7.5, 2.9, AEROBICS.z - 8.5], [AEROBICS.x + 0.3, 1.0, AEROBICS.z - 0.8]],
     taxiBoat: river.taxis[0],
-    djoyView: [[155.6, 40, 331.7], [259.6, 8, 287.7]],
+    djoyView: [[131.6, 40, 311.7], [235.6, 8, 267.7]],
     pierView: [[-40, 31, 372], [54, -3, 342]],
     cafeView: [[61.8, 3.5, 351.4], [66, 1.9, 329]],
     tunnelView: [[TUNNEL.x0 - Math.cos(TUNNEL.ry) * 9.5, 2.3, TUNNEL.z0 + Math.sin(TUNNEL.ry) * 9.5], [TUNNEL.x0 + Math.cos(TUNNEL.ry) * 8, 2.9, TUNNEL.z0 - Math.sin(TUNNEL.ry) * 8]],

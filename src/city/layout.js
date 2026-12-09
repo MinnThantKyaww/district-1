@@ -30,11 +30,11 @@ export const LOT = [[156, 132], [238, 132], [262, 172], [270, 212], [268, 250], 
 export const inLot = (x, z, belt = 0) => inside(LOT, x, z) && distToLine([...LOT, LOT[0]], x, z) > belt;
 // two grey court slabs out on the sand (satellite, placed by their offsets from the pickleball block, which sits on road N12): a long one with two courts end to end in the middle of the
 // lot, and a wide one with three courts side by side south-west of it; the kids' electric cars run round them
-export const PADS = [{ x: 210.3, z: 263.4, w: 11.8, d: 46, ry: -0.4, courts: [[0, -11.5], [0, 11.5]] }, { x: 196.6, z: 297.1, w: 26.5, d: 19, ry: -0.34, courts: [[-8.6, 0], [0, 0], [8.6, 0]] }];
+export const PADS = [{ x: 186.3, z: 243.4, w: 11.8, d: 46, ry: -0.4, courts: [[0, -11.5], [0, 11.5]] }, { x: 172.6, z: 277.1, w: 26.5, d: 19, ry: -0.34, courts: [[-8.6, 0], [0, 0], [8.6, 0]] }];
 export const padAt = (p, lx, lz) => [p.x + lx * Math.cos(p.ry) + lz * Math.sin(p.ry), p.z - lx * Math.sin(p.ry) + lz * Math.cos(p.ry)];
 export const inPads = (x, z, pad = 0) => PADS.some((p) => { const dx = x - p.x, dz = z - p.z, lx = dx * Math.cos(p.ry) - dz * Math.sin(p.ry), lz = dx * Math.sin(p.ry) + dz * Math.cos(p.ry); return Math.abs(lx) < p.w / 2 + pad && Math.abs(lz) < p.d / 2 + pad; });
 // D-Joy's pickleball courts, along road N12: centre, turn and size
-export const DJOY = { x: 238.6, z: 295.7, ry: -0.35, w: 37, d: 53 }; // on N12, its east side right against the Opera residence
+export const DJOY = { x: 214.6, z: 275.7, ry: -0.35, w: 37, d: 53 }; // clear of the Opera residence podium, on the open sand toward the bouncy castle
 // the bouncy-castle playground, back on the open sand in front of the trees at the bridge corner
 export const CASTLE = { x: 242, z: 196, r: 10 };
 export const djoyAt = (x, z) => [DJOY.x + x * Math.cos(DJOY.ry) + z * Math.sin(DJOY.ry), DJOY.z - x * Math.sin(DJOY.ry) + z * Math.cos(DJOY.ry)];
@@ -81,7 +81,7 @@ export const inCentral = (x, z) => (z > 410 && z < 616 && x > riverAt(z) - 2 && 
 export const SKYLED = [
   { x: 56.2, z: 636, ry: -0.11, len: 190, h: 15, base: 10, depth: 9, px: 4096, art: ['hello', 'river', 'newYear'],
     names: [[-47, 'BIZMAN SKY LED THỦ THIÊM', 34], [47, 'BIZMAN SKY LED THỦ THIÊM', 34]] },
-  { x: 224.5, z: 378, ry: -0.32, len: 58.4, h: 17.1, base: 9, depth: 6.5, px: 1536, art: ['coffee', 'night'], names: [[0, 'BIZMAN MEDIA', 24]] },
+  { x: 224.5, z: 378, ry: -0.32, len: 58.4, h: 17.1, base: 21, depth: 6.5, px: 1536, art: ['coffee', 'night'], names: [[0, 'BIZMAN MEDIA', 24]] },
   { x: 51, z: 800, ry: -0.03, len: 50, h: 12, base: 9, depth: 6.5, px: 1280, art: ['boat', 'river'], names: [[0, 'BIZMAN MEDIA', 22]] },
 ];
 export const inSkyled = (x, z, pad = 0) => SKYLED.some((s) => {

@@ -453,6 +453,62 @@ export function centralPark(crowd) {
   g.add(strip(at(water, 8.4), at(road, -10), 416, 530, 0.12, 0x8a6a45));
   const kits = VARS.flatMap((n, i) => [buildSunflower(n, 100 + i), buildSunflower(n, 200 + i)]);
   field(g, kits, 417, 529, at(water, 9), at(road, -10.6));
+  // glow over the field: a warm golden haze above the blooms, and pollen and fireflies drifting through it
+  {
+    const lo = (z) => water(z) + 9, hi = (z) => road(z) - 10.6, pos = [], uv = [], idx = [];
+    for (let z = 417, i = 0; z <= 529; z += 4, i++) {
+      pos.push(lo(z), 1.6, z, hi(z), 1.6, z); uv.push(0, (z - 417) / 28, 1, (z - 417) / 28);
+      if (i) { const k = (i - 1) * 2; idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
+    }
+    const hg = new THREE.BufferGeometry();
+    hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    hg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    hg.setIndex(idx);
+    const hazeTex = canvasTexture(64, 64, (c) => {
+      const gr = c.createLinearGradient(0, 0, 64, 0);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gr; c.fillRect(0, 0, 64, 64);
+      c.globalCompositeOperation = 'destination-in';
+      const gv = c.createLinearGradient(0, 0, 0, 64);
+      gv.addColorStop(0, 'rgba(0,0,0,0.6)'); gv.addColorStop(0.5, 'rgba(0,0,0,1)'); gv.addColorStop(1, 'rgba(0,0,0,0.6)');
+      c.fillStyle = gv; c.fillRect(0, 0, 64, 64);
+    });
+    const hazeMat = new THREE.MeshBasicMaterial({ map: hazeTex, color: 0xffc23a, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+    const haze = new THREE.Mesh(hg, hazeMat);
+    haze.renderOrder = 4;
+    haze.onBeforeRender = () => { hazeMat.opacity = 0.1 + 0.03 * MOOD.uNight.value + 0.03 * Math.sin(performance.now() / 1800); };
+    g.add(haze);
+    // pollen / fireflies
+    const N = 1100, pp = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      const z = random.range(417, 529), t = random();
+      pp.set([lo(z) + (hi(z) - lo(z)) * t, random.range(0.5, 3.2), z], i * 3);
+    }
+    const pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+    const dot = canvasTexture(32, 32, (c) => {
+      const gr = c.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,230,140,0.7)'); gr.addColorStop(1, 'rgba(255,200,60,0)');
+      c.fillStyle = gr; c.fillRect(0, 0, 32, 32);
+    }, { repeat: false });
+    const uT = { value: 0 };
+    const pm = new THREE.PointsMaterial({ map: dot, color: 0xffdd77, size: 0.55, sizeAttenuation: true, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    pm.onBeforeCompile = (shader) => {
+      shader.uniforms.uT = uT;
+      shader.vertexShader = 'uniform float uT; varying float vTw;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        transformed.y += sin(uT * 0.7 + position.x * 3.1 + position.z * 1.7) * 0.4;
+        transformed.x += sin(uT * 0.45 + position.z * 2.3) * 0.6;
+        transformed.z += cos(uT * 0.4 + position.x * 1.9) * 0.5;
+        vTw = 0.5 + 0.5 * sin(uT * 2.2 + position.x * 5.0 + position.z * 3.0);`);
+      shader.fragmentShader = 'varying float vTw;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= 0.25 + 0.75 * vTw;');
+    };
+    pm.customProgramCacheKey = () => 'sunflower-pollen';
+    const pollen = new THREE.Points(pg, pm);
+    pollen.frustumCulled = false;
+    pollen.renderOrder = 5;
+    pollen.onBeforeRender = () => { uT.value = performance.now() / 1000; pm.opacity = 0.5 + 0.5 * MOOD.uNight.value; pm.size = 0.5 + 0.35 * MOOD.uNight.value; };
+    g.add(pollen);
+  }
   const parts = [];
   for (let z = 416; z <= 588; z += 3.4) {
     // low white rail along the water

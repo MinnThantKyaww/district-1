@@ -12,6 +12,8 @@ import { PIER, pierAt } from './layout.js';
 import { corner } from './corner.js';
 import { phucLong } from './phuclong.js';
 import { starbucks } from './starbucks.js';
+import { pierNightLights } from './pierlight.js';
+import { picnicGroups } from './picnic.js';
 import { canopy, kiosk, fittings, balusters, gangwayExtras } from './stationroof.js';
 
 const WATER = -2.5, GROUND = 0.34, DOCK = -1.65, BANK = -22.6;
@@ -354,7 +356,7 @@ export function pier(crowd) {
     b.updateMatrix();
     return b;
   });
-  group.add(land, boat, second, corner());
+  group.add(land, boat, second, corner(), pierNightLights(), picnicGroups(crowd));
   waiting(crowd, boat);
   return group;
 }

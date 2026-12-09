@@ -82,28 +82,39 @@ function courts(group) {
   floor.material.map.anisotropy = 16;
   yard.add(floor, mesh(box(w + 0.8, 0.12, d + 0.8, 0xc9c6bd, 0, 0.06, 0)));
 
-  // fence: sponsor boards below, green netting above
+  // fence: a low kerb, sponsor panels bolted between the posts, a steel rail, and green netting on cables above
   const ads = boards(), mesh3 = netting('rgba(40,90,60,0.75)', 8);
-  for (const [len, x, z, ry] of [[w, 0, d / 2, 0], [w, 0, -d / 2, Math.PI], [d, w / 2, 0, Math.PI / 2], [d, -w / 2, 0, -Math.PI / 2]]) {
+  const panelMats = [0, 1, 2, 3].map((k) => {
     const map = ads.clone();
-    map.repeat.set(len / 12, 1);
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.1), new THREE.MeshStandardMaterial({ map, roughness: 0.55, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.18 }));
-    board.position.set(x, 0.7, z);
-    board.rotation.y = ry;
-    const inner = board.clone(); // its own face toward the players, so the words read both ways
-    inner.position.set(x, 0.7, z);
-    inner.rotation.y = ry + Math.PI;
-    yard.add(inner);
-    const mm = mesh3.clone();
-    mm.repeat.set(len / 0.8, 3);
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(len, 2.2), new THREE.MeshBasicMaterial({ map: mm, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide }));
-    screen.position.set(x, 2.35, z);
-    screen.rotation.y = ry;
-    yard.add(board, screen);
-  }
+    map.repeat.set(0.25, 1); map.offset.set(k * 0.25, 0); map.needsUpdate = true;
+    return new THREE.MeshStandardMaterial({ map, roughness: 0.5, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.16 });
+  });
+  const frame = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.5, metalness: 0.5 });
+  const rails = [], panels = [];
+  const side = (len, x, z, ry) => {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z); g.rotation.y = ry; yard.add(g);
+    const n = len === w ? 12 : 15, step = len / n;
+    for (let k = 0; k < n; k++) {
+      const mat = panelMats[(k + (len === w ? 0 : 2)) % 4], cx = -len / 2 + step * (k + 0.5);
+      const p = new THREE.Mesh(new THREE.BoxGeometry(step - 0.1, 0.96, 0.05), [frame, frame, frame, frame, mat, mat]);
+      p.position.set(cx, 0.68, 0);
+      g.add(p);
+    }
+    rails.push({ g, len });
+    const bar = (lenX, y, h, t, color) => { const m = new THREE.Mesh(new THREE.BoxGeometry(lenX, h, t), new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.5 })); m.position.set(0, y, 0); g.add(m); };
+    bar(len, 0.2, 0.2, 0.28, 0xb9b6ac);        // concrete kerb
+    bar(len, 1.2, 0.06, 0.08, 0x2b2f36);       // rail over the panels
+    bar(len, 3.46, 0.05, 0.06, 0x8c949c);      // top rail
+    bar(len, 2.35, 0.012, 0.012, 0x8c949c);    // tensioning cable half way
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(len, 2.2), new THREE.MeshBasicMaterial({ map: (() => { const t = mesh3.clone(); t.repeat.set(len / 0.8, 3); t.needsUpdate = true; return t; })(), transparent: true, alphaTest: 0.2, side: THREE.DoubleSide }));
+    screen.position.set(0, 2.35, 0);
+    g.add(screen);
+  };
+  for (const [len, x, z, ry] of [[w, 0, d / 2, 0], [w, 0, -d / 2, Math.PI], [d, w / 2, 0, Math.PI / 2], [d, -w / 2, 0, -Math.PI / 2]]) side(len, x, z, ry);
   const steel = [], white = [], lamps = [];
-  for (let x = -w / 2; x <= w / 2 + 0.01; x += w / 12) for (const z of [-d / 2, d / 2]) steel.push(cyl(0.05, 0.05, 3.5, 0x8c949c, x, 1.75, z, 8));
-  for (let z = -d / 2; z <= d / 2 + 0.01; z += d / 15) for (const x of [-w / 2, w / 2]) steel.push(cyl(0.05, 0.05, 3.5, 0x8c949c, x, 1.75, z, 8));
+  for (let x = -w / 2; x <= w / 2 + 0.01; x += w / 12) for (const z of [-d / 2, d / 2]) steel.push(cyl(0.06, 0.06, 3.6, 0x8c949c, x, 1.8, z, 10), cyl(0.12, 0.14, 0.3, 0xb9b6ac, x, 0.3, z, 10), ball(0.075, 0x6c747c, x, 3.62, z, 1));
+  for (let z = -d / 2; z <= d / 2 + 0.01; z += d / 15) for (const x of [-w / 2, w / 2]) steel.push(cyl(0.06, 0.06, 3.6, 0x8c949c, x, 1.8, z, 10), cyl(0.12, 0.14, 0.3, 0xb9b6ac, x, 0.3, z, 10), ball(0.075, 0x6c747c, x, 3.62, z, 1));
 
   const net = netting('rgba(30,34,40,0.9)', 8);
   net.repeat.set(16, 2);
@@ -258,7 +269,7 @@ function rides(group) {
 
   // the drop tower is modelled in droptower.js
   const drop = dropTower();
-  drop.group.position.set(252, 0, 245);
+  drop.group.position.set(228, 0, 225);
   group.add(ride.group, drop.group);
   return (t) => {
     ride.update(t);

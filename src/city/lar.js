@@ -66,7 +66,17 @@ function roof(g, parts) {
   g.add(new THREE.Mesh(merge([strip(OVER - 0.08, 4.78, 4.86), strip(OVER - 0.55, 4.58, 4.64)]), pink));
   g.add(new THREE.Mesh(strip(OVER + 0.03, 5.14, 5.22), violet));
   // stepped rings on top, as seen from the satellite
-  [[1.9, 5.8, PALE], [3.1, 6.0, 0x9d9485], [4.3, 6.2, PALE], [5.8, 6.4, 0x9d9485], [7, 6.6, PALE]].forEach(([in_, y, color]) => parts.push(slab(-in_, 0.3, y - 0.08, color)));
+  // (the roof is a pale concrete deck with a parapet, an inner ring and a low spiral wall, as in the Maps imagery)
+  parts.push(paint(new THREE.CylinderGeometry(1, 1, 1.28, 96).scale(RX + OVER - 0.8, 1, RZ + OVER - 0.8).translate(X, 6.26, Z), NIGHT));
+  g.add(new THREE.Mesh(strip(OVER - 0.78, 5.64, 5.72), lit(0x5b6bff, 0x2438ff, 1.6)), new THREE.Mesh(strip(OVER - 0.78, 6.84, 6.9), lit(0xc08aff, 0x8a3fff, 1.3)));
+  parts.push(slab(-1.5, 0.14, 6.98, PALE));
+  parts.push(paint(new THREE.CylinderGeometry(1, 1, 0.5, 96, 1, true).scale(RX - 1.8, 1, RZ - 1.8).translate(X, 7.18, Z), 0x9d9485));
+  for (let i = 0; i < 380; i++) {
+    const t = i / 380, a = 0.4 + t * Math.PI * 2.5, k = 0.72 - t * 0.36;
+    const x = X + Math.cos(a) * (RX - 1.8) * k, z = Z + Math.sin(a) * (RZ - 1.8) * k;
+    parts.push(box(1.0, 0.45, 0.2, 0xb7ad9b, x, 7.23, z, Math.PI / 2 - a));
+  }
+  parts.push(box(2.0, 0.8, 1.4, 0xb9bcbf, X - 5, 7.5, Z + 5), box(1.4, 0.6, 1.2, 0x9ea2a6, X + 4, 7.4, Z - 6));
 }
 
 // red fringe curtains hanging all round under the eaves
@@ -81,22 +91,33 @@ function curtains(g) {
   parts.forEach((p, k) => g.add(new THREE.Mesh(merge(p), cloth[k])));
 }
 
-function sign(g) {
-  const map = canvasTexture(768, 320, (c) => {
-    c.clearRect(0, 0, 768, 320);
-    c.fillStyle = '#fff';
-    c.textAlign = 'center';
-    c.textBaseline = 'alphabetic';
-    c.font = '800 220px "Avenir Next", "Helvetica Neue", Arial, sans-serif';
-    c.fillText('LAR', 384, 235, 620);
-    // the long mark over the A
-    c.fillRect(322, 36, 124, 20);
-    c.font = '700 50px "Avenir Next", Arial, sans-serif';
-    c.fillText('ASIAN  IZAKAYA', 384, 306, 700);
+function sign(g, parts) {
+  // red neon "ASIAN IZAKAYA" round the dark drum above the door, as in the street photo
+  const neon = canvasTexture(1536, 200, (c) => {
+    c.clearRect(0, 0, 1536, 200);
+    c.fillStyle = '#ff3b5c'; c.shadowColor = '#ff2a4a'; c.shadowBlur = 14;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = 'italic 900 150px "Avenir Next", "Helvetica Neue", Arial, sans-serif';
+    c.fillText('ASIAN IZAKAYA', 768, 105, 1480);
   }, { repeat: false });
-  const material = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.3, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
-  // angles run backwards so the name reads left to right from the plaza
-  g.add(new THREE.Mesh(strip(0.8, 2.45, 4.6, Math.PI + 0.18, Math.PI - 0.18, 28), material));
+  const nm = new THREE.MeshStandardMaterial({ map: neon, emissiveMap: neon, emissive: 0xffffff, emissiveIntensity: 1.1, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
+  g.add(new THREE.Mesh(strip(OVER - 0.76, 5.9, 6.78, Math.PI + 1.05, Math.PI - 1.05, 40), nm));
+  // the big white block name standing on the roof over the door
+  const map = canvasTexture(1024, 440, (c) => {
+    c.clearRect(0, 0, 1024, 440);
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.font = '900 330px "Avenir Next", "Arial Black", Arial, sans-serif';
+    c.fillText('LẢR', 512, 330, 960);
+    c.font = '800 70px "Avenir Next", Arial, sans-serif';
+    c.fillText('Asian Izakaya', 512, 420, 700);
+  }, { repeat: false });
+  const material = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.35, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
+  const [x, z] = at(Math.PI, -0.1);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 2.8), material);
+  board.position.set(x, 6.9 + 1.4, z);
+  board.rotation.y = -Math.PI / 2;
+  g.add(board);
+  for (const dz of [-2.0, 2.0]) parts.push(box(0.2, 0.9, 0.2, BLACK, x + 0.05, 7.1, z + dz));
 }
 
 const BAR = { x: X - 2, z: Z };
@@ -183,6 +204,71 @@ function terrace(g, parts) {
   g.add(instances(shrub(137, [0x2f6e2a, 0x5a9a30]), leafMaterial, bushes));
 }
 
+// finer detail: red paper lanterns, a noren curtain and timber screen at the door, sake barrels, menu board,
+// glowing door arches, string lights under the eave and a pink neon outline round the bar
+function detail(g, parts) {
+  const lamps = [], strings = [];
+  for (let i = 0; i < 46; i++) {
+    const a = (i / 46) * Math.PI * 2, [x, z] = at(a, 1.15);
+    if (west(a) < 0.3) continue;
+    lamps.push(new THREE.SphereGeometry(0.17, 12, 10).scale(1, 1.25, 1).translate(x, 3.7 - (i % 3) * 0.12, z));
+  }
+  g.add(new THREE.Mesh(merge(lamps), lit(0xff3a2a, 0xff1c10, 1.3)));
+  // noren: three short fabric panels over the door
+  for (const s of [-0.1, 0, 0.1]) { const [x, z] = at(Math.PI + s, 0.25); parts.push(box(0.05, 0.9, 0.5, s ? 0x1b1a22 : RED, x, DECK + 2.9, z, -s)); }
+  // timber slat screen on both sides of the door
+  for (const side of [-1, 1]) for (let k = 0; k < 9; k++) { const [x, z] = at(Math.PI + side * (0.36 + k * 0.022), 0.9); parts.push(box(0.05, 1.7, 0.1, 0x7a4a2a, x, GROUND + 0.9, z, -side * 0.4)); }
+  // sake barrels and bottle crates by the door
+  for (const [a, out] of [[0.24, 2.4], [-0.24, 2.4], [0.18, 3.1]]) {
+    const [x, z] = at(Math.PI + a, out);
+    parts.push(cyl(0.3, 0.3, 0.55, 0xa8713f, x, GROUND + 0.28, z, 14), cyl(0.31, 0.31, 0.04, 0x2a2a2e, x, GROUND + 0.18, z, 14), cyl(0.31, 0.31, 0.04, 0x2a2a2e, x, GROUND + 0.4, z, 14), cyl(0.27, 0.27, 0.03, 0xe8d8b8, x, GROUND + 0.56, z, 14));
+  }
+  // A-frame menu board
+  { const [x, z] = at(Math.PI + 0.12, 2.0); parts.push(box(0.08, 1.1, 0.8, 0x1b1a22, x, GROUND + 0.58, z, 0.12), box(0.02, 0.9, 0.66, 0xf4ecd8, x - 0.05, GROUND + 0.6, z, 0.12)); }
+  // string lights along the eave, and a pink neon strip round the deck edge
+  for (let i = 0; i < 90; i++) {
+    const a = (i / 90) * Math.PI * 2, [x, z] = at(a, 1.05);
+    strings.push(new THREE.SphereGeometry(0.045, 6, 5).translate(x, 4.5, z));
+  }
+  g.add(new THREE.Mesh(merge(strings), lit(0xffe2a8, 0xffb860, 1.6)));
+  g.add(new THREE.Mesh(strip(1.9, GROUND + 0.1, GROUND + 0.15), lit(0xffe2a8, 0xffb860, 1.6)));
+  // stone steps up to the deck with a light in each riser
+  const stepLights = [];
+  for (let k = 0; k < 3; k++) for (const sd of [-0.16, 0, 0.16]) {
+    const [x, z] = at(Math.PI + sd, 1.0 + (2 - k) * 0.38);
+    stepLights.push(new THREE.SphereGeometry(0.05, 6, 5).translate(x, GROUND + 0.1 + k * 0.1, z));
+  }
+  for (let k = 0; k < 3; k++) { const [x, z] = at(Math.PI, 1.0 + (2 - k) * 0.38); parts.push(box(0.4, 0.12, 4.2, 0x9a8f7c, x, GROUND + 0.08 + k * 0.12, z)); }
+  g.add(new THREE.Mesh(merge(stepLights), lit(0xffe2a8, 0xffb860, 1.8)));
+  // thick black columns at the door, white hostess podium, radial rafters and downlights under the eave
+  for (const sd of [-0.26, 0.26]) { const [x, z] = at(Math.PI + sd, 0.1); parts.push(cyl(0.17, 0.17, 4.0, BLACK, x, DECK + 2, z, 14)); }
+  { const [x, z] = at(Math.PI, -1.4); parts.push(cyl(0.5, 0.5, 1.1, 0xf2f0ec, x, DECK + 0.55, z, 20)); }
+  const down = [];
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * Math.PI * 2, [x0, z0] = at(a, 0.1), [x1, z1] = at(a, OVER), [xm, zm] = at(a, OVER * 0.55);
+    parts.push(box(OVER, 0.14, 0.1, 0x201f26, (x0 + x1) / 2, 4.5, (z0 + z1) / 2, -a));
+    down.push(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 8).translate(xm, 4.56, zm));
+  }
+  g.add(new THREE.Mesh(merge(down), lit(0xfff0c8, 0xffd98a, 1.8)));
+  // Heineken A-frame boards either side of the door
+  for (const [sd, col] of [[0.2, 0x1a7a3e], [-0.22, 0x1f1d22]]) {
+    const [x, z] = at(Math.PI + sd, 2.0);
+    parts.push(box(0.08, 1.7, 0.85, 0x2a2a2e, x, GROUND + 0.9, z, -sd), box(0.02, 1.5, 0.7, col, x - 0.05, GROUND + 0.92, z, -sd));
+    if (col === 0x1a7a3e) parts.push(cyl(0.2, 0.2, 0.02, 0xd9232d, x - 0.07, GROUND + 1.2, z, 16, 0, Math.PI / 2));
+  }
+  // the rabbit mascot in a straw hat and apron, left of the door
+  {
+    const [x, z] = at(Math.PI + 0.5, 2.7), f = 0xf2f1ee;
+    parts.push(cyl(0.45, 0.5, 0.15, 0x6d6a66, x, GROUND + 0.08, z, 18),
+      paint(new THREE.SphereGeometry(0.42, 16, 12).scale(1, 1.2, 0.9).translate(x, GROUND + 0.8, z), f),
+      box(0.62, 0.7, 0.05, 0x2a2a2e, x - 0.37, GROUND + 0.85, z, 0),
+      paint(new THREE.SphereGeometry(0.4, 16, 12).translate(x, GROUND + 1.55, z), f),
+      cyl(0.5, 0.5, 0.06, 0xa8713f, x, GROUND + 1.8, z, 18), cyl(0.3, 0.32, 0.22, 0xa8713f, x, GROUND + 1.92, z, 16),
+      box(0.12, 0.5, 0.1, f, x, GROUND + 2.1, z - 0.2, 0, 0, 0.3), box(0.12, 0.5, 0.1, f, x, GROUND + 2.1, z + 0.2, 0, 0, -0.3),
+      box(0.05, 0.14, 0.5, 0x222226, x - 0.37, GROUND + 1.58, z));
+  }
+}
+
 function guests(crowd) {
   const random = rng(163);
   let seed = 10800;
@@ -205,9 +291,10 @@ export function lar(crowd) {
   walls(g, parts);
   roof(g, parts);
   curtains(g);
-  sign(g);
+  sign(g, parts);
   inside(g, parts);
   terrace(g, parts);
+  detail(g, parts);
   g.add(mesh(merge(parts)));
   guests(crowd);
   return g;

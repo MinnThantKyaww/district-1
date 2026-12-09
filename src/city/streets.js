@@ -187,7 +187,7 @@ function junctionsOf(map) {
     }
     // a crossing worth zebras: three or more arms that are not driveways
     n.crossing = n.arms.filter((a) => a.kind !== 'service').length >= 3;
-    n.cut = Math.max(...n.arms.map((a) => a.reach)) + (n.crossing ? 7 : 3);
+    n.cut = Math.max(...n.arms.map((a) => a.reach)) + (n.crossing ? 18 : 3);
     out.push(n);
   }
   return out;
@@ -375,7 +375,7 @@ export function streets(map) {
       }
       // white edge lines, drawn as their own strips so they can stop before a junction instead of
       // running on across the mouth of the rounded corners
-      const edgeAt = (p) => !(ext && p.s < 14) && !joins.some((n) => Math.hypot(p.x - n.x, p.z - n.z) < n.cut);
+      const edgeAt = (p) => !ext && !joins.some((n) => Math.hypot(p.x - n.x, p.z - n.z) < n.cut);
       for (const side of [-1, 1]) {
         const off = side * (hw - KERB - 0.7 - 0.07);
         let from = -1;

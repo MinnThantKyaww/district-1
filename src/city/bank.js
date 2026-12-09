@@ -5,6 +5,9 @@ import { v3, rng, paint, box, cyl, ball, rod, merge, mesh, solid, instances, bea
 import { funPark } from './playground.js';
 import { omNuong } from './omnuong.js';
 import { lightPools } from './glow.js';
+import { marketSet, crateHeap } from './marketprops.js';
+import { sandWork } from './sandwork.js';
+import { glowAtNight } from './paint.js';
 import { MAT } from './materials.js';
 import { EDGE, ZONE, BOUNDS, WALK, ROAD, PARK_PATH, TENTS, YARD, RUIN, MARKET, LOT, PADS, padAt, inPads, CASTLE, inLot, isOpen, inDjoy, underBridge, BRIDGE_AT, SUNDAY, inCrescent } from './layout.js';
 import { grainGround } from './textures.js';
@@ -20,7 +23,7 @@ export function buildBank() {
   const park = funPark();
   const seats = [];
   g.add(kidsPads());
-  g.add(sandApron());
+  g.add(sandApron(), sandWork());
   g.add(roadTail());
   g.add(restaurant(random, smoke, seats), ruins(random), market(random, smoke, seats), fair.group, park.group, picnics(random, seats));
   const puffs = smokePuffs(smoke);
@@ -31,8 +34,7 @@ export function buildBank() {
 // the two grey court slabs on the sand (satellite): a concrete slab with a kerb, blue-grey courts with white
 // lines and a low net, and a few children's ride-on electric cars parked or driving round the edge
 function kidsPads() {
-  const parts = [], cars = [];
-  const CAR = [0xe5483d, 0xf2b630, 0x2f86c9, 0x3aa86b, 0xe86fa0, 0xffffff];
+  const parts = [];
   PADS.forEach((p, pi) => {
     const at = (lx, lz) => padAt(p, lx, lz), ry = p.ry;
     parts.push(box(p.w, 0.12, p.d, 0x8e9294, p.x, 0.06, p.z, ry), box(p.w + 0.4, 0.08, p.d + 0.4, 0x6f7375, p.x, 0.04, p.z, ry));
@@ -48,15 +50,44 @@ function kidsPads() {
       parts.push(box(W + 0.6, 0.86, 0.03, 0x1d1f22, x, 0.55, z, ry));
       for (const s of [-1, 1]) { const [nx, nz] = at(cx + s * (W / 2 + 0.3), cz); parts.push(cyl(0.035, 0.035, 0.95, 0x55595e, nx, 0.6, nz, 6)); }
     }
-    for (let k = 0; k < (pi ? 4 : 5); k++) {
-      const [x, z] = at((k % 2 ? 1 : -1) * (p.w / 2 + 1.6), -p.d / 2 + 3 + k * (p.d - 6) / 4);
-      cars.push({ x, y: 0, z, ry: ry + (k % 2 ? 0 : Math.PI), color: CAR[(k + pi * 2) % CAR.length] });
-    }
   });
-  const car = merge([box(0.62, 0.28, 1.05, 0xffffff, 0, 0.3, 0), box(0.5, 0.2, 0.45, 0xffffff, 0, 0.52, -0.1), box(0.46, 0.04, 0.25, 0x222222, 0, 0.48, 0.28),
-    ...[[-0.33, 0.33], [0.33, 0.33], [-0.33, -0.36], [0.33, -0.36]].map(([x, z]) => cyl(0.13, 0.13, 0.1, 0x1c1c1c, x, 0.13, z, 12, 0, Math.PI / 2))]);
   const g = new THREE.Group();
-  g.add(mesh(merge(parts)), instances(car, new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.1 }), cars));
+  g.add(mesh(merge(parts)));
+  PADS.forEach((p) => g.add(padFence(p)));
+  return g;
+}
+
+// chain-link fence round a court slab: steel posts on concrete feet, top and bottom rails, green netting, and a gate gap
+function padFence(p) {
+  const g = new THREE.Group();
+  g.position.set(p.x, 0.12, p.z); g.rotation.y = p.ry;
+  const H = 2.6, steel = [];
+  // one short enclosure per court, so no long wall runs along the whole slab
+  const cw = p.courts.length === 2 ? p.w : 8.6, cd = p.courts.length === 2 ? p.d / 2 : p.d;
+  const net = canvasTexture(64, 64, (c) => {
+    c.clearRect(0, 0, 64, 64); c.strokeStyle = 'rgba(30,70,44,0.95)'; c.lineWidth = 4;
+    for (let i = 0; i <= 64; i += 8) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 64); c.moveTo(0, i); c.lineTo(64, i); c.stroke(); }
+  });
+  const mat = (len) => { const t = net.clone(); t.repeat.set(len / 0.7, (H - 0.6) / 0.7); t.needsUpdate = true; return new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide }); };
+  const side = (ax, az, bx, bz, gap = false) => {
+    const len = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az) - Math.PI / 2; // panels and rails run along local x, so turn them to lie along the side
+    const segs = gap ? [[0, len / 2 - 1.1], [len / 2 + 1.1, len]] : [[0, len]];
+    const at = (t) => [ax + (bx - ax) * t / len, az + (bz - az) * t / len];
+    for (const [t0, t1] of segs) {
+      const n = Math.max(1, Math.round((t1 - t0) / 3)), l = t1 - t0;
+      for (let k = 0; k <= n; k++) { const [x, z] = at(t0 + l * k / n); steel.push(cyl(0.06, 0.06, H, 0x8c949c, x, H / 2, z, 8), cyl(0.12, 0.14, 0.22, 0xb9b6ac, x, 0.11, z, 8), ball(0.07, 0x6c747c, x, H + 0.03, z, 1)); }
+      const [mx, mz] = at((t0 + t1) / 2);
+      steel.push(box(l, 0.05, 0.05, 0x8c949c, mx, H - 0.03, mz, ang), box(l, 0.04, 0.04, 0x8c949c, mx, 0.55, mz, ang));
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(l, H - 0.6), mat(l));
+      sheet.position.set(mx, 0.55 + (H - 0.6) / 2, mz); sheet.rotation.y = ang; g.add(sheet);
+    }
+  };
+  for (const [cx, cz] of p.courts) {
+    const hw = cw / 2 - 0.3, hd = cd / 2 - 0.3;
+    side(cx - hw, cz - hd, cx + hw, cz - hd); side(cx + hw, cz - hd, cx + hw, cz + hd);
+    side(cx + hw, cz + hd, cx - hw, cz + hd, true); side(cx - hw, cz + hd, cx - hw, cz - hd);
+  }
+  g.add(mesh(merge(steel.map((q) => (q.index ? q.toNonIndexed() : q)))));
   return g;
 }
 
@@ -69,7 +100,7 @@ function sandApron() {
   geo.computeVertexNormals();
   if (geo.attributes.normal.getY(0) < 0) { geo.index.array.reverse(); geo.computeVertexNormals(); }
   const r = rng(5);
-  const map = canvasTexture(256, 256, (c, W, H) => { c.fillStyle = '#cdbb98'; c.fillRect(0, 0, W, H); speckle(c, 0, 0, W, H, 9000, ['#d8c8a6', '#bfae8a', '#c9b48f', '#a99a7c', '#e0d3b6'], 1.6, r); });
+  const map = canvasTexture(256, 256, (c, W, H) => { c.fillStyle = '#aeaba3'; c.fillRect(0, 0, W, H); speckle(c, 0, 0, W, H, 9000, ['#b9b6ae', '#9f9c95', '#a8a59d', '#8e8b85', '#c4c1b8'], 1.6, r); c.strokeStyle = 'rgba(50,50,48,0.35)'; c.lineWidth = 1.2; c.strokeRect(0, 0, W, H); });
   const m = new THREE.Mesh(geo, grainGround(new THREE.MeshStandardMaterial({ map, roughness: 0.94 })));
   m.receiveShadow = true;
   return m;
@@ -79,7 +110,7 @@ function sandApron() {
 // strip a wedge of lawn showed between the two (user screenshot near Starbucks)
 function roadTail() {
   const g = new THREE.Group();
-  const pts = walkLine(ROAD, 1).filter((p) => p.z > 275.5 && p.x < 132);
+  const pts = walkLine(ROAD, 1).filter((p) => p.z > 266 && p.x < 132);
   const ribbon = (half, y, color) => {
     const pos = [], uv = [], idx = [];
     pts.forEach((p, i) => {
@@ -149,14 +180,34 @@ function ground(random) {
 
     // the D-Joy block is one open lot of packed sand and fine gravel (satellite), worn paler where people walk,
     // with tyre tracks, puddle stains and a few weedy edges; timber floors only under the two tents
-    poly(LOT, '#cdbb98');
-    specks(LOT, 60000, ['#d8c8a6', '#bfae8a', '#c9b48f', '#a99a7c', '#e0d3b6'], 0.35);
+    // (now a worn concrete apron: poured slabs with joints, oil stains and cracks, as in the aerial photos)
+    poly(LOT, '#b8b5ad');
+    specks(LOT, 60000, ['#b9b6ae', '#9f9c95', '#a8a59d', '#8e8b85', '#c4c1b8'], 0.35);
     c.save(); c.beginPath(); LOT.forEach(([x, z], i) => (i ? c.lineTo(x, z) : c.moveTo(x, z))); c.closePath(); c.clip();
     for (let i = 0; i < 60; i++) { // soft worn and darker patches
-      c.fillStyle = random() < 0.5 ? `rgba(232,222,198,${random.range(0.12, 0.25)})` : `rgba(150,130,100,${random.range(0.05, 0.12)})`;
+      c.fillStyle = random() < 0.5 ? `rgba(214,212,205,${random.range(0.12, 0.25)})` : `rgba(80,78,74,${random.range(0.06, 0.14)})`;
       c.beginPath(); c.ellipse(random.range(130, 260), random.range(135, 295), random.range(3, 12), random.range(2, 7), random() * 3, 0, 7); c.fill();
     }
-    c.strokeStyle = 'rgba(120,104,80,0.1)'; c.lineWidth = 0.3;
+    // slab tones, then the joints between slabs, oil stains and hairline cracks
+    for (let sx = 112; sx < 280; sx += 6) for (let sz = 128; sz < 304; sz += 6) {
+      c.fillStyle = random() < 0.5 ? `rgba(230,228,220,${random.range(0.03, 0.1)})` : `rgba(60,58,55,${random.range(0.03, 0.09)})`;
+      c.fillRect(sx, sz, 6, 6);
+    }
+    c.strokeStyle = 'rgba(50,50,48,0.24)'; c.lineWidth = 0.09;
+    for (let sx = 112; sx < 280; sx += 6) { c.beginPath(); c.moveTo(sx, 120); c.lineTo(sx, 306); c.stroke(); }
+    for (let sz = 128; sz < 304; sz += 6) { c.beginPath(); c.moveTo(105, sz); c.lineTo(285, sz); c.stroke(); }
+    for (let i = 0; i < 70; i++) { // oil and water stains
+      c.fillStyle = `rgba(35,35,38,${random.range(0.08, 0.22)})`;
+      c.beginPath(); c.ellipse(random.range(130, 260), random.range(135, 295), random.range(0.4, 1.8), random.range(0.3, 1.1), random() * 3, 0, 7); c.fill();
+    }
+    c.strokeStyle = 'rgba(40,40,40,0.3)'; c.lineWidth = 0.05;
+    for (let i = 0; i < 90; i++) { // cracks
+      let x = random.range(125, 265), z = random.range(135, 298);
+      c.beginPath(); c.moveTo(x, z);
+      for (let k = 0; k < 5; k++) { x += random.range(-0.9, 0.9); z += random.range(-0.9, 0.9); c.lineTo(x, z); }
+      c.stroke();
+    }
+    c.strokeStyle = 'rgba(40,40,40,0.14)'; c.lineWidth = 0.3;
     for (let i = 0; i < 8; i++) { // faint tyre tracks
       const x = random.range(150, 240), z = random.range(150, 260), a = random() * 6.3, r = random.range(10, 30);
       for (const o of [0, 1.6]) { c.beginPath(); c.arc(x + o, z, r, a, a + random.range(0.3, 0.7)); c.stroke(); }
@@ -233,6 +284,7 @@ function bridgeBelt(random) {
     for (let k = 0; k < 4; k++) {
       const tx = x + random.range(-0.6, 0.6), tz = BRIDGE_AT(tx) + side * (17.2 + k * 4.6 + random.range(-0.6, 0.6) * (k + 0.5));
       const ok = side > 0 ? free(tx, tz) : isOpen(tx, tz, 0.5, 14.5);
+      if (random() < (side > 0 ? 0.45 : 0.5)) continue; // the lot side is thinned out: air, lamps and flower beds between the trees
       if ((k > 1 && random() < 0.35) || !ok) continue;
       trees[k === 0 ? 1 : random() < 0.85 ? 0 : 2].push({ x: tx, z: tz, ry: random() * 6.3, s: k === 0 ? random.range(1.25, 1.45) : random.range(0.9, 1.3) });
       for (let b = 0; b < 2; b++) { const bx = tx + random.range(-2, 2), bz = tz + random.range(-2, 2); if (free(bx, bz)) bushes.push({ x: bx, z: bz, ry: random() * 6.3, s: random.range(0.6, 1.1) }); }
@@ -240,6 +292,46 @@ function bridgeBelt(random) {
   }
   g.add(plant(shadeTree(13, [0x2e7419, 0x3b8420]), trees[0]), plant(shadeTree(17, [0x27691a, 0x347a1e]), trees[1]), plant(shadeTree(19, [0x33791c, 0x428a24]), trees[2]));
   g.add(instances(shrub(23), leafMaterial, bushes));
+  g.add(verge(random, free));
+  return g;
+}
+
+// the lot side of the bridge: slender lamps with warm lanterns, and beds of flowering shrubs, grasses and a few
+// blossom trees where the tree belt was thinned
+function verge(random, strict) {
+  const g = new THREE.Group();
+  // like the tree belt's own test, but allowed right up to the deck edge
+  const free = (x, z) => inside(ZONE, x, z) && distToLine(ROAD, x, z) > 6 && distToLine(WALK, x, z) > 2.5 && distToLine(EDGE, x, z) > 3 && !TENTS.some((t) => Math.hypot(x - t.x, z - t.z) < t.r + 1.8) && !inCrescent(x, z, 1.2) && Math.hypot(x - CASTLE.x, z - CASTLE.z) > CASTLE.r + 1 && strict(x, z + 4);
+  const lamps = [], pools = [], PLUM = 0x2b2a33, BRASS = 0xb8925a;
+  const pole = [cyl(0.16, 0.2, 0.3, PLUM, 0, 0.15, 0, 10), cyl(0.07, 0.1, 3.9, PLUM, 0, 2.2, 0, 10), cyl(0.13, 0.13, 0.08, BRASS, 0, 1.1, 0, 10), cyl(0.11, 0.11, 0.06, BRASS, 0, 4.1, 0, 10),
+    ball(0.1, BRASS, 0, 4.2, 0, 1), rod(v3(0, 3.7, 0), v3(0.55, 4.05, 0), 0.035, 0.03, PLUM, 6), rod(v3(0, 3.7, 0), v3(-0.55, 4.05, 0), 0.035, 0.03, PLUM, 6),
+    cyl(0.17, 0.12, 0.05, BRASS, 0.55, 3.98, 0, 10), cyl(0.17, 0.12, 0.05, BRASS, -0.55, 3.98, 0, 10), cyl(0.2, 0.2, 0.03, BRASS, 0.55, 4.34, 0, 10), cyl(0.2, 0.2, 0.03, BRASS, -0.55, 4.34, 0, 10)];
+  const heads = [ball(0.15, 0xffffff, 0.55, 4.15, 0, 1, 1, 1.2, 1), ball(0.15, 0xffffff, -0.55, 4.15, 0, 1, 1, 1.2, 1)];
+  const bulb = glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1cf, roughness: 0.3 }), 0xffc680, 2.6);
+  const beds = { magenta: [], orange: [], white: [], lilac: [], yellow: [] }, grass = [], reeds = [], blossom = [[], []];
+  for (let x = 100; x < 336; x += 3.4) {
+    const baseZ = BRIDGE_AT(x);
+    if (Math.round((x - 100) / 3.4) % 4 === 0) {
+      const lx = x, lz = baseZ + 16.6;
+      if (free(lx, lz)) { lamps.push({ x: lx, z: lz, ry: random() < 0.5 ? 0 : Math.PI / 2 + 0.3 }); pools.push({ x: lx, z: lz, y: 0.1, hy: 4, r: 7.5, halo: 1.4 }); }
+    }
+    const tz = baseZ + random.range(16.2, 26);
+    if (!free(x, tz)) continue;
+    const roll = random();
+    const around = (n, spread, list, extra = {}) => { for (let i = 0; i < n; i++) list.push({ x: x + random.range(-spread, spread), y: 0, z: tz + random.range(-spread, spread), ry: random() * 6.3, s: random.range(0.9, 1.5), ...extra }); };
+    if (roll < 0.46) around(random.pick([5, 7]), 1.5, beds[random.pick(Object.keys(beds))]);
+    else if (roll < 0.6) { around(7, 1.2, grass, { s: random.range(1.0, 1.7) }); around(2, 1.0, beds.white); }
+    else if (roll < 0.7) around(1, 0.3, blossom[random.pick([0, 1])], { s: random.range(0.55, 0.75) });
+    else if (roll < 0.82) around(5, 1.1, reeds);
+  }
+  if (lamps.length) g.add(instances(merge(pole), solid, lamps));
+  if (lamps.length) g.add(instances(merge(heads), bulb, lamps, false));
+  if (pools.length) g.add(lightPools(pools, { power: 0.55, color: 0xffc27a }));
+  const hues = { magenta: 0xe0408f, orange: 0xf58a2a, white: 0xf7f2ea, lilac: 0xa88be8, yellow: 0xf6d33c };
+  Object.entries(beds).forEach(([k, list], i) => list.length && g.add(instances(flowerClump(300 + i, hues[k]), leafMaterial, list, false)));
+  if (grass.length) g.add(instances(grassTuft(311), grassMaterial, grass, false));
+  if (reeds.length) g.add(instances(shrub(313, [0x6a9a2c, 0x8aa83a, 0xb2b24a]), leafMaterial, reeds, false));
+  [[0xf4b5cf, 0xfbe6ee, 0xf7cde0], [0xf6d33c, 0xf9e27a, 0xf2c030]].forEach((pal, i) => blossom[i].length && g.add(plant(shadeTree(330 + i, [0x3b8a2a, 0x4a9a30], pal), blossom[i])));
   return g;
 }
 
@@ -428,13 +520,13 @@ function greenery(random) {
   // groves: trees gather in clumps of one dominant species, big old ones in the middle and smaller
   // ones at the edge, with clearings of open lawn between them; a few lone specimens stand apart
   const centres = [];
-  for (let i = 0; i < 4000 && centres.length < 24; i++) {
+  for (let i = 0; i < 4000 && centres.length < 15; i++) {
     const cx = random.range(62, 336), cz = random.range(-50, 273);
     if (!isOpen(cx, cz, 7) || centres.some((c) => Math.hypot(c[0] - cx, c[1] - cz) < 24)) continue;
     centres.push([cx, cz, random.range(7, 14), Math.floor(random() * 3) === 0 ? (random() < 0.5 ? 1 : 2) : 0]);
   }
   for (const [cx, cz, radius, dominant] of centres) {
-    const n = 5 + Math.floor(random() * 7);
+    const n = 3 + Math.floor(random() * 5);
     for (let k = 0, tries = 0; k < n && tries < 60; tries++) {
       const a = random() * 6.283, r = radius * Math.pow(random(), 0.75);
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
@@ -444,19 +536,20 @@ function greenery(random) {
       const big1 = 1.18 - 0.5 * (r / radius), kind = kindOf(dominant);
       big[kind].push(spot(x, z, big1 * 0.92, big1 * 1.1));
       // the understorey: shrubs and flowers round the trunk, grass bunched into the shade
-      for (let m = 0; m < 3; m++) {
-        const b = random() * 6.283, d = random.range(1.6, 3.4);
+      for (let m = 0; m < 5; m++) {
+        const b = random() * 6.283, d = random.range(1.6, 3.8);
         const sx = x + Math.cos(b) * d, sz = z + Math.sin(b) * d;
         if (!isOpen(sx, sz, 0.4)) continue;
         if (m < 2) bushes.push(spot(sx, sz, 0.55, 1.05));
+        else if (m > 2) flowers[m % 3].push(spot(sx, sz, 0.7, 1.0));
         else flowers[Math.floor(random() * 3)].push(spot(sx, sz));
       }
     }
   }
-  for (let i = 0; i < 3000 && taken.length < 250; i++) {
+  for (let i = 0; i < 3000 && taken.length < 150; i++) {
     const x = random.range(60, 338), z = random.range(-52, 275);
     if (!isOpen(x, z, 2.5) || taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < 10)) continue;
-    if (taken.length > 205) break;
+    if (taken.length > 105) break;
     taken.push([x, z]);
     big[kindOf(0)].push(spot(x, z, 0.85, 1.25));
   }
@@ -601,8 +694,7 @@ function market(random, smoke, seats) {
       g.add(m);
     }
   }
-  const stool = (x, z, c) => [cyl(0.19, 0.17, 0.04, c, x, 0.44, z, 10), ...[0, 2.1, 4.2].map((a) => rod(v3(x + Math.cos(a) * 0.12, 0, z + Math.sin(a) * 0.12), v3(x + Math.cos(a) * 0.17, 0.43, z + Math.sin(a) * 0.17), 0.015, 0.015, c, 4))];
-  const stools = merge([...stool(-0.55, 0.3, 0x2f6fc0), ...stool(0.55, 0.3, 0xd2483a), ...stool(0, -0.55, 0x2f6fc0), cyl(0.42, 0.42, 0.04, 0xcfd4d6, 0, 0.62, 0, 14), cyl(0.05, 0.05, 0.6, 0x9da3a8, 0, 0.3, 0, 6)]);
+  const stools = marketSet();
   g.add(instances(stools, solid, stallSpots.map((sg) => ({ x: sg.x + Math.sin(sg.ry) * 3.0, z: sg.z + Math.cos(sg.ry) * 3.0, ry: sg.ry }))));
 
   // bánh mì carts: a wheeled cart with a red-painted cabinet and stainless top, a glass showcase of baguettes,
@@ -668,7 +760,7 @@ function market(random, smoke, seats) {
     return { solid: merge(parts), glass: merge(glass) };
   };
   const cartKits = [buildCart(false), buildCart(true)];
-  const carts = [{ x: 206, z: 214, ry: 0.3, style: 0 }, { x: 133, z: 197, ry: -1.1, style: 1 }];
+  const carts = [{ x: 206, z: 214, ry: 0.3, style: 0 }, { x: 144.5, z: 196, ry: 1.35, style: 1 }];
   const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xcfe6ec, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, clearcoat: 1 });
   carts.forEach((c, i) => {
     g.add(instances(cartKits[i].solid, solid, [c]), instances(cartKits[i].glass, glassMat, [c], false));
@@ -711,8 +803,8 @@ function market(random, smoke, seats) {
     g.add(instances(umbrella(c), solid, spots));
   });
   // plastic crates and gas bottles behind the stalls
-  const crate = merge([box(0.6, 0.35, 0.45, 0x2e7ac2, 0, 0.18, 0), box(0.6, 0.35, 0.45, 0xd2483a, 0.05, 0.54, 0.03, 0.2), cyl(0.18, 0.18, 0.7, 0x7a8288, 0.6, 0.35, 0, 8)]);
-  g.add(instances(crate, solid, Array.from({ length: 18 }, () => ({ x: random.range(139, 165), z: random.pick([219.6, 238]) + random.range(-0.6, 0.6), ry: random() * 6 })).filter((p) => !inPads(p.x, p.z, 1))));
+  const heaps = Array.from({ length: 18 }, () => ({ x: random.range(139, 165), z: random.pick([219.6, 238]) + random.range(-0.6, 0.6), ry: random() * 6 })).filter((p) => !inPads(p.x, p.z, 1));
+  [0, 1].forEach((k) => g.add(instances(crateHeap(k), solid, heaps.filter((_, n) => n % 2 === k))));
   return g;
 }
 

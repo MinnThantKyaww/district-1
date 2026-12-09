@@ -9,10 +9,11 @@
 // sales pages. Exact curves, sizes and the planting are judged by eye.
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, instances, canvasTexture, rng, paint, inside } from './kit.js';
-import { soft } from './shape3d.js';
+import { soft, orb } from './shape3d.js';
 import { shadeTree, plant, shrub, flowerClump, leafMaterial } from './plants.js';
 import { OPERA, DJOY } from './layout.js';
 import { glowAtNight } from './paint.js';
+import { lookFor } from './people.js';
 import { grainGround } from './textures.js';
 import { sedan, suv, taxi, motorbike } from './vehicles.js';
 
@@ -663,8 +664,8 @@ const DECK_EDGE = [[-5.95, -38], [-5.95, -10], [-5.95, 15], [-5.95, 28.4], [10, 
 const ripples = canvasTexture(256, 256, (c) => {
   c.fillStyle = 'rgb(128,128,255)';
   c.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 260; i++) {
-    const x = random() * 256, y = random() * 256, r = random.range(6, 22);
+  for (let i = 0; i < 1100; i++) {
+    const x = random() * 256, y = random() * 256, r = random.range(3, 13);
     const g = c.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r);
     g.addColorStop(0, 'rgba(150,150,255,0.5)');
     g.addColorStop(1, 'rgba(108,108,255,0)');
@@ -673,7 +674,47 @@ const ripples = canvasTexture(256, 256, (c) => {
   }
 }, { srgb: false });
 ripples.repeat.set(1 / 3, 1 / 3);
-export const water = glowAtNight(std({ color: 0x2cb2c6, roughness: 0.03, metalness: 0.15, transparent: true, opacity: 0.6, normalMap: ripples, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 1.4 }), 0x30d0ff, 0.25);
+// ripples left by the pointer, in world x, z, start time and size (as in the river)
+const poolTrail = Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, -100, 1));
+const poolSurfaces = [];
+export const water = glowAtNight(std({ color: 0x2cb2c6, roughness: 0.03, metalness: 0.15, transparent: true, opacity: 0.66, normalMap: ripples, normalScale: new THREE.Vector2(2.3, 2.3), envMapIntensity: 3.0 }), 0x30d0ff, 0.07);
+// two ripple layers crossing at different scales, so the surface shows real chop that catches the sky
+const waveTime = { value: 0 };
+water.onBeforeCompile = (shader) => {
+  shader.uniforms.uWave = waveTime;
+  shader.uniforms.uTrail = { value: poolTrail };
+  shader.vertexShader = 'varying vec3 vPoolW;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPoolW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  shader.fragmentShader = 'uniform float uWave; uniform vec4 uTrail[16]; varying vec3 vPoolW; float poolFoam = 0.0;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(0.75, 0.95, 1.0) * min(poolFoam, 1.0) * 0.5;\n#include <opaque_fragment>').replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', `vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
+    vec3 mapB = texture2D( normalMap, vNormalMapUv * 2.3 + vec2(-uWave * 0.021, uWave * 0.017) ).xyz * 2.0 - 1.0;
+    vec3 mapC = texture2D( normalMap, vNormalMapUv * 0.7 + vec2(uWave * 0.008, uWave * 0.012) ).xyz * 2.0 - 1.0;
+    vec2 gr = mapN.xy + mapB.xy * 1.15 + mapC.xy * 1.7;
+    poolFoam = 0.0;
+    for (int i = 0; i < 16; i++) {
+      vec4 r = uTrail[i];
+      float age = uWave - r.z;
+      if (age < 0.0 || age > 4.0) continue;
+      vec2 d = vPoolW.xz - r.xy;
+      float front = length(d) / r.w - 0.3 - age * 0.8;
+      float env = exp(-front * front * 0.9) * pow(1.0 - age / 4.0, 1.3) * smoothstep(0.0, 0.12, age);
+      gr += d / max(length(d), 0.001) * cos(front * 6.5) * env * 2.2;
+      poolFoam += pow(max(cos(front * 6.5), 0.0), 3.0) * env;
+    }
+    mapN = normalize(vec3(gr, 1.0));`);
+};
+water.customProgramCacheKey = () => 'pool-water-waves-hover';
+// the pointer stirs the pool like the river
+const poolRay = new THREE.Raycaster();
+let poolNext = 0;
+const poolLast = new THREE.Vector3(1e9, 0, 0);
+export function stirPool(pointer, camera) {
+  if (!poolSurfaces.length) return;
+  poolRay.setFromCamera(pointer, camera);
+  const hit = poolRay.intersectObjects(poolSurfaces, false)[0];
+  if (!hit || hit.distance > 160) return;
+  if (poolLast.distanceTo(hit.point) < 0.45) return;
+  poolLast.copy(hit.point);
+  poolTrail[poolNext++ % 16].set(hit.point.x, hit.point.z, performance.now() / 1000, THREE.MathUtils.clamp(hit.distance * 0.09, 1, 3.2));
+}
 // small mosaic tiles for the pool sides, a dark band at the water line
 const mosaic = canvasTexture(128, 256, (c) => {
   for (let y = 0; y < 256; y += 8) for (let x = 0; x < 128; x += 8) {
@@ -685,7 +726,7 @@ const mosaic = canvasTexture(128, 256, (c) => {
   c.fillStyle = '#1d4c66';
   c.fillRect(0, 0, 128, 18);
 });
-export const tileMat = glowAtNight(std({ map: mosaic, roughness: 0.3 }), 0x40c8ff, 0.45);
+export const tileMat = glowAtNight(std({ map: mosaic, roughness: 0.3 }), 0x40c8ff, 0.2);
 
 function poolDeck() {
   const g = new THREE.Group();
@@ -715,7 +756,7 @@ function poolDeck() {
   const coping = lapRing(0.7, LAP.x0 - 0.02);
   const beach = blob(LAGOON.x, LAGOON.z, LAGOON.rx + 1.6, LAGOON.rz + 1.5, 2.1);
   const sandMat = overlay(sand);
-  g.add(shell(floor(path, H + 0.004), sandMat), shell(floor(coping, H + 0.004, [lap]), overlay(pavers(0xd6d3cc, 128, 64, 0.03, '#a9a59c'))), shell(floor(beach, H + 0.005, [lagoon]), overlay(pavers(0xe0d8c4, 96, 96, 0.05, '#b9b09a'))));
+  g.add(shell(floor(path, H + 0.004), sandMat), shell(floor(coping, H + 0.004, [lap]), overlay(pavers(0x5b636b, 128, 64, 0.06, '#2f353b'))), shell(floor(beach, H + 0.005, [lagoon]), overlay(pavers(0xe0d8c4, 96, 96, 0.05, '#b9b09a'))));
   // a thin warm light set in the deck, following the curve of the path
   const led = zs.map((z) => [wide(z) + 0.15, z]);
   g.add(fine(new THREE.Mesh(merge([floor(led.map(([x, z]) => [x, z]).concat(led.slice().reverse().map(([x, z]) => [x + 0.08, z])), H + 0.008)]), glowAtNight(std({ color: 0xf6dca8, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 0xffb860, 3))));
@@ -731,7 +772,7 @@ function poolDeck() {
     const d = depth(p.getZ(i));
     p.setY(i, surface - d);
     if (p.getX(i) > LAP.x0 + 6) p.setX(i, lapEast(p.getZ(i)));
-    const k = 1 - 0.42 * (d / 1.3);
+    const k = 1 - 0.58 * (d / 1.3);
     shade.push(k, k, k);
   }
   lapFloor.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
@@ -742,11 +783,108 @@ function poolDeck() {
     c.fillStyle = 'rgba(255,255,255,0.3)';
     for (let k = 0; k < 480; k += 5.33) c.fillRect(0, k, 128, 1);
     for (let k = 0; k < 128; k += 5.33) c.fillRect(k, 0, 1, 480);
+    c.fillStyle = 'rgba(20,70,110,0.55)';
+    c.fillRect(62, 14, 4, 452); c.fillRect(46, 14, 36, 4); c.fillRect(46, 462, 36, 4);
+    c.fillStyle = 'rgba(255,255,255,0.5)';
+    c.fillRect(0, 0, 5, 480); c.fillRect(123, 0, 5, 480);
   }, { repeat: false });
-  g.add(shell(lapFloor, glowAtNight(std({ map: lanes, vertexColors: true, roughness: 0.35 }), 0x2a9ad0, 0.4)));
+  g.add(shell(lapFloor, glowAtNight(std({ map: lanes, vertexColors: true, roughness: 0.35 }), 0x2a9ad0, 0.12)));
   g.add(shell(walls(lapRing(-0.01, LAP.x0 + 0.01).reverse(), 0, H, 1, H), tileMat));
   // the water runs flush over the river edge into a dark gutter below
-  g.add(new THREE.Mesh(floor(lapRing(0, LAP.x0 - 0.3), surface), water));
+  const lapWater = new THREE.Mesh(floor(lapRing(0, LAP.x0 - 0.3), surface), water);
+  g.add(lapWater);
+  poolSurfaces.push(lapWater);
+  // the ripples drift and the caustic light dances on the floor
+  const caustic = canvasTexture(256, 256, (c) => {
+    c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256);
+    c.strokeStyle = 'rgba(190,245,255,0.85)'; c.lineCap = 'round';
+    for (let i = 0; i < 70; i++) {
+      const x = random() * 256, y = random() * 256, rx = random.range(8, 22), ry = random.range(5, 14), a = random() * 3.14;
+      c.lineWidth = random.range(1.2, 2.6); c.globalAlpha = random.range(0.4, 1);
+      for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { c.beginPath(); c.ellipse(x + dx, y + dy, rx, ry, a, random.range(0, 2), random.range(3.4, 6.2)); c.stroke(); }
+    }
+  });
+  caustic.repeat.set(2.5, 7);
+  const lightFloor = lapFloor.clone().translate(0, 0.012, 0);
+  const lightMat = new THREE.MeshBasicMaterial({ map: caustic, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const lightMesh = new THREE.Mesh(lightFloor, lightMat);
+  lightMesh.renderOrder = 1;
+  g.add(lightMesh);
+  const movers = [];
+  lapWater.onBeforeRender = () => {
+    const t = performance.now() / 1000;
+    waveTime.value = t;
+    for (const m of movers) m(t);
+    ripples.offset.set(t * 0.011, t * 0.007);
+    caustic.offset.set(Math.sin(t * 0.3) * 0.08 + t * 0.006, Math.cos(t * 0.25) * 0.08 + t * 0.01);
+  };
+  // night: the skyline's lights stretch across the water towards the viewer, gold, pink and cyan (as in the TikTok)
+  const streakTex = canvasTexture(256, 512, (c, W, Hh) => {
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, Hh);
+    const cols = ['255,196,96', '255,150,90', '120,225,255', '255,120,190', '255,230,170'];
+    for (let i = 0; i < 46; i++) {
+      const y = random() * Hh, col = random.pick(cols), len = random.range(0.45, 1), w = random.range(1.5, 4.5), amp = random.range(0.8, 2.6), ph = random() * 6;
+      const grad = c.createLinearGradient(0, 0, W * len, 0);
+      grad.addColorStop(0, `rgba(${col},${random.range(0.55, 1)})`); grad.addColorStop(1, `rgba(${col},0)`);
+      c.strokeStyle = grad; c.lineWidth = w; c.lineCap = 'round';
+      c.beginPath();
+      for (let x = 0; x <= W * len; x += 6) c.lineTo(x, y + Math.sin(x * 0.11 + ph) * amp);
+      c.stroke();
+    }
+  }, { repeat: false });
+  const streakGeo = floor(lapRing(0, LAP.x0 - 0.3), surface + 0.02);
+  const sp = streakGeo.attributes.position, suv = [];
+  for (let i = 0; i < sp.count; i++) suv.push(1 - (sp.getX(i) - (LAP.x0 - 0.3)) / 13, (sp.getZ(i) - LAP.z0) / (LAP.z1 - LAP.z0));
+  streakGeo.setAttribute('uv', new THREE.Float32BufferAttribute(suv, 2));
+  const streakMat = glowAtNight(std({ color: 0x000000, emissiveMap: streakTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, roughness: 1 }), 0xffffff, 1.1);
+  const streaks = new THREE.Mesh(streakGeo, streakMat);
+  streaks.renderOrder = 2;
+  g.add(streaks);
+  movers.push((t) => { streakTex.offset.y = Math.sin(t * 0.35) * 0.012; });
+  // sparkling glints that drift over the surface, and the swell
+  const swellTex = canvasTexture(256, 256, (c) => {
+    c.clearRect(0, 0, 256, 256);
+    for (let i = 0; i < 26; i++) {
+      const y = random() * 256, x = random() * 256, len = random.range(40, 110);
+      const gr = c.createLinearGradient(x, 0, x + len, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      c.strokeStyle = gr; c.lineWidth = random.range(1.2, 2.6);
+      for (const dx of [-256, 0, 256]) { c.beginPath(); for (let u = 0; u <= len; u += 6) c.lineTo(x + dx + u, y + Math.sin(u * 0.09 + i) * 2.5); c.stroke(); }
+    }
+  });
+  swellTex.repeat.set(2, 5);
+  const swellMesh = new THREE.Mesh(floor(lapRing(0, LAP.x0 - 0.3), surface + 0.018), new THREE.MeshBasicMaterial({ map: swellTex, transparent: true, opacity: 0.26, depthWrite: false, fog: false }));
+  swellMesh.renderOrder = 2;
+  g.add(swellMesh);
+  movers.push((t) => { swellTex.offset.set(t * 0.012, -t * 0.02); });
+  const glintTex = canvasTexture(256, 256, (c) => {
+    c.clearRect(0, 0, 256, 256);
+    for (let i = 0; i < 140; i++) {
+      const x = random() * 256, y = random() * 256, r = random.range(1.2, 3.2), a = random.range(0.5, 1);
+      const gr = c.createRadialGradient(x, y, 0, x, y, r * 2.2); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gr; c.fillRect(x - r * 2.2, y - r * 2.2, r * 4.4, r * 4.4);
+    }
+  });
+  glintTex.repeat.set(4, 9);
+  const glintMat = new THREE.MeshBasicMaterial({ map: glintTex, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const glints = new THREE.Mesh(floor(lapRing(0, LAP.x0 - 0.3), surface + 0.022), glintMat);
+  glints.renderOrder = 2;
+  g.add(glints);
+  movers.push((t) => { glintTex.offset.set(-t * 0.01, t * 0.017); glintMat.opacity = 0.38 + 0.12 * Math.sin(t * 2.1); });
+  // the infinity edge: a thin sheet of water slipping over the lip into the dark catch trough
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(LAP.z1 - LAP.z0, 0.55).rotateY(-Math.PI / 2).translate(LAP.x0 - 0.3, surface - 0.27, (LAP.z0 + LAP.z1) / 2), new THREE.MeshStandardMaterial({ color: 0xcdf4fb, transparent: true, opacity: 0.38, roughness: 0.05, side: THREE.DoubleSide }));
+  g.add(sheet, new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, LAP.z1 - LAP.z0), std({ color: 0x1b2a30, roughness: 0.4, metalness: 0.4 })).translateX(LAP.x0 - 0.55).translateY(surface - 0.6).translateZ((LAP.z0 + LAP.z1) / 2));
+  // a rounded stone coping round the pool on the deck side and at both ends
+  const copingPts = [v3(LAP.x0, H + 0.04, LAP.z0 - 0.02), ...Array.from({ length: 41 }, (_, i) => { const z = LAP.z0 + ((LAP.z1 - LAP.z0) * i) / 40; return v3(lapEast(z) + 0.02, H + 0.04, z); }), v3(LAP.x0, H + 0.04, LAP.z1 + 0.02)];
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(copingPts), 140, 0.075, 8, false), std({ color: 0x6a727a, roughness: 0.45 })));
+  // underwater lights: soft discs on the walls that glow at night
+  const poolLight = glowAtNight(std({ color: 0xdff6ff, roughness: 0.3 }), 0x55d8ff, 3.2);
+  const discs = [];
+  for (let z = LAP.z0 + 3; z < LAP.z1 - 2; z += 4.5) {
+    discs.push(paint(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 14).rotateZ(Math.PI / 2).translate(LAP.x0 + 0.08, surface - 0.55, z), 0xdff6ff));
+    discs.push(paint(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 14).rotateZ(Math.PI / 2).translate(lapEast(z) - 0.08, surface - 0.55, z), 0xdff6ff));
+  }
+  g.add(mesh(flat(discs), poolLight));
+
   const things = [box(0.3, 0.05, LAP.z1 - LAP.z0, 0x1d4c5c, LAP.x0 - 0.15, surface - 0.03, (LAP.z0 + LAP.z1) / 2), box(0.12, 0.6, LAP.z1 - LAP.z0, 0x1d4c5c, -5.95, H - 0.4, (LAP.z0 + LAP.z1) / 2)];
   // steps down from the shelf and a ladder at the deep end
   for (let k = 0; k < 3; k++) {
@@ -778,7 +916,9 @@ function poolDeck() {
   // ---- the lagoon pool: a curved shallow pool ringed by stone ledges ----
   const lagoonFloor = new THREE.Mesh(floor(lagoon, H - 0.85), std({ map: mosaic, color: 0xb8f0f4, roughness: 0.3 }));
   g.add(lagoonFloor, shell(walls(lagoon.slice().reverse(), 0, H, 1, H), tileMat));
-  g.add(new THREE.Mesh(floor(lagoon, surface), water));
+  const lagoonWater = new THREE.Mesh(floor(lagoon, surface), water);
+  g.add(lagoonWater);
+  poolSurfaces.push(lagoonWater);
   const ledge = [];
   for (const [k, y] of [[0.78, H - 0.45], [0.56, H - 0.65]]) ledge.push(ringSlab(blob(LAGOON.x, LAGOON.z, LAGOON.rx, LAGOON.rz, 2.1, 48), blob(LAGOON.x + 0.6, LAGOON.z, LAGOON.rx * k, LAGOON.rz * k, 2.1, 48), y, 0.2, 0xd0d4d4));
   g.add(mesh(flat(ledge), matte));
@@ -793,6 +933,21 @@ function poolDeck() {
       things.push(cyl(0.22, 0.22, 0.05, 0xd8d0bc, x, H + 0.55, z + 1.28, 14), cyl(0.03, 0.03, 0.4, DARK, x, H + 0.33, z + 1.28, 8));
     }
   }
+  // rolled towels on the loungers and a shower column at each end of the deck
+  const towelTones = [0xf6f1e6, 0x3a9bb0, 0xf6f1e6, 0xe8826a];
+  for (let i = 0; i < 11; i++) {
+    if (i % 2) continue;
+    const z = -19.5 + i * 2.55, x = lapEast(z) + 1.9;
+    things.push(soft(0.55, 0.09, 0.5, 0.035, towelTones[(i / 2) % 4 | 0], x - 0.1, H + 0.5, z + 0.05, 0, 0, 0));
+  }
+  for (const z of [-20.5, 12.5]) {
+    const x = lapEast(z) + 1.15;
+    things.push(cyl(0.05, 0.05, 2.3, 0xb8bcc0, x, H + 1.15, z, 8), cyl(0.2, 0.2, 0.03, 0xb8bcc0, x - 0.2, H + 2.3, z, 12), cyl(0.2, 0.22, 0.12, 0xd8d2c4, x, H + 0.06, z, 14));
+  }
+
+  // a lifebuoy hung on the pool rail, as in the photos
+  { const lx = 3.9, lz = -24.6;
+    things.push(paint(new THREE.TorusGeometry(0.3, 0.075, 8, 24).translate(lx, H + 1.0, lz), 0xe8601c), paint(new THREE.TorusGeometry(0.3, 0.078, 8, 6, 0.5).translate(lx, H + 1.0, lz), 0xf6f2ea), paint(new THREE.TorusGeometry(0.3, 0.078, 8, 6, 0.5).rotateZ(Math.PI).translate(lx, H + 1.0, lz), 0xf6f2ea), box(0.05, 1.1, 0.05, 0xb8bcc0, lx, H + 0.55, lz - 0.2)); }
   const umbrellas = [];
   for (let z = -17; z <= 4; z += 6.4) umbrellas.push(z);
   for (const z of umbrellas) {
@@ -1123,4 +1278,25 @@ export function residence() {
   const g = new THREE.Group();
   g.add(podium(), street(), poolDeck(), court(), terraces(), tower(336.4, 241.4, 1, 0), tower(304, 316.7, -1, -1));
   return g;
+}
+
+// ---- guests in swimwear, from the project's own people models (sw1-sw4: bikini and sarong, bikini and board shorts) ----
+// returns [{ look, place(t) }] for the crowd in life.js
+export function poolGuests() {
+  const out = [], root = new THREE.Matrix4().makeRotationY(DECK.ry).setPosition(DECK.x, BASE, DECK.z), tilt = new THREE.Euler(0, 0, 0, 'YXZ');
+  let seed = 520;
+  // everyone is on the deck in ordinary summer clothes, none in the water
+  const add = (pose, fn, extra = {}) => {
+    const look = lookFor(seed++, { pose, hat: null, backpack: false, shoulderBag: null, mask: null, shades: false, scale: 1, ...extra }), m = new THREE.Matrix4();
+    out.push({ look, place: (t) => { const p = fn(t); tilt.set(0, p.ry ?? 0, 0); m.makeRotationFromEuler(tilt).setPosition(p.x, p.y, p.z); return { matrix: m.premultiply(root), phase: p.phase ?? 0 }; } });
+  };
+  // standing and chatting on the timber deck beside the pool, looking out at the river
+  [[-13, 'stand', 0.3], [-9.6, 'crossed', -0.2], [-3.8, 'stand', 0.5], [1, 'stand', 0.25], [7.5, 'crossed', -0.3], [13.5, 'stand', 0.2]].forEach(([z, pose, a], n) =>
+    add(pose, () => ({ x: lapEast(z) + 3.7, y: H, z, ry: -Math.PI / 2 + a })));
+  // two strolling slowly along the deck
+  [[lapEast(0) + 5.4, 0], [lapEast(0) + 6.4, 3]].forEach(([x, ph], n) => add('walk', (t) => {
+    const a = t * 0.06 + ph, z = -4 + 14 * Math.sin(a), up = Math.cos(a) >= 0;
+    return { x, y: H, z, ry: up ? 0 : Math.PI, phase: t * 1.5 + n };
+  }));
+  return out;
 }

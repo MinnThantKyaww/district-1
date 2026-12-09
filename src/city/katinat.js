@@ -5,8 +5,9 @@
 import { parasol } from './parasol.js';
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, paint, rng } from './kit.js';
-import { shrub, leafMaterial } from './plants.js';
+import { shrub, flowerClump, leafMaterial } from './plants.js';
 import { lookFor } from './people.js';
+import { lightPools } from './glow.js';
 
 const X = 166.2, Z = 324.3, R = 7.4;
 const OVER = 1.5;                    // roof past the glass
@@ -175,6 +176,60 @@ function terrace(g, parts, bushes) {
   }
 }
 
+// finishing touches: frosted logo band on the glass, timber slat soffit, door canopy, pendants, menu board, planters
+function finish(g, parts, bushes) {
+  // a band of frosted dots on the lower glass, a nod to the brand's patterned glass
+  const dots = canvasTexture(256, 64, (c) => {
+    c.clearRect(0, 0, 256, 64);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 16; x++) {
+      c.fillStyle = 'rgba(255,248,226,0.8)';
+      c.beginPath(); c.arc(8 + x * 16 + (y % 2) * 8, 8 + y * 16, 3.4, 0, 7); c.fill();
+    }
+  });
+  dots.wrapS = THREE.RepeatWrapping; dots.repeat.set(7, 1);
+  g.add(new THREE.Mesh(strip(R + 0.015, FLOOR + 0.04, FLOOR + 0.92, FRONT + 0.34, FRONT + Math.PI * 2 - 0.34, 120), new THREE.MeshStandardMaterial({ map: dots, transparent: true, alphaTest: 0.3, roughness: 0.5, side: THREE.DoubleSide })));
+  // warm timber slats under the eaves
+  for (let i = 0; i < 96; i++) {
+    const a = (i / 96) * Math.PI * 2, [x, z] = at(a, R + 0.78);
+    parts.push(box(1.5, 0.05, 0.1, i % 2 ? WOOD : 0xc89458, x, 4.26, z, -a));
+  }
+  // a hedge crowning the back of the roof, behind the lettering
+  for (let i = 0; i < 40; i++) {
+    const a = FRONT + 0.9 + (i / 39) * (Math.PI * 2 - 1.8), [x, z] = at(a, R + 0.9);
+    bushes.push({ x, y: 5.3, z, s: 0.55 + (i % 3) * 0.08, ry: i });
+  }
+  // door canopy with two hanging lamps
+  const [cx, cz] = at(FRONT, R + 0.95);
+  parts.push(box(1.7, 0.12, 3.8, CREAM, cx, 3.45, cz, -FRONT), box(0.08, 0.6, 3.9, GOLD, cx + Math.cos(FRONT) * 0.8, 3.15, cz + Math.sin(FRONT) * 0.8, -FRONT));
+  const lamps = [];
+  for (const k of [-1.2, 1.2]) {
+    const [lx, lz] = at(FRONT + k / (R + 1), R + 1.4);
+    lamps.push(new THREE.SphereGeometry(0.2, 14, 10).translate(lx, 3.05, lz));
+    parts.push(cyl(0.015, 0.015, 0.4, DARK, lx, 3.3, lz, 6));
+  }
+  // pendants over the indoor tables
+  for (const t of INDOOR) {
+    parts.push(cyl(0.012, 0.012, 0.8, DARK, t.x, 3.7, t.z, 6));
+    lamps.push(new THREE.SphereGeometry(0.17, 14, 10).translate(t.x, 3.22, t.z));
+  }
+  g.add(new THREE.Mesh(merge(lamps), warm));
+  // after dark: warm pools on the floor inside, under the canopy and over the terrace
+  const pools = INDOOR.map((t) => ({ x: t.x, y: FLOOR + 0.05, z: t.z, r: 3.2 }));
+  pools.push({ x: X, y: FLOOR + 0.05, z: Z, r: 5.5 }, ...[0.3, 0.7, -0.3, -0.7].map((a) => { const [x, z] = at(FRONT + a, 11.5); return { x, y: GROUND + 0.03, z, r: 5 }; }));
+  g.add(lightPools(pools, { power: 0.5, color: 0xffc27a }));
+  // menu board, and tall planters flanking the steps
+  const [mx, mz] = at(FRONT + 0.2, R + 3.1);
+  parts.push(box(0.75, 1.05, 0.07, DARK, mx, GROUND + 0.55, mz, -FRONT + 0.5), box(0.62, 0.86, 0.02, 0xf4ecd8, mx + 0.035, GROUND + 0.58, mz + 0.02, -FRONT + 0.5));
+  const blooms = [];
+  for (const k of [-1, 1]) for (const r of [R + 1.4, R + 2.2]) {
+    const [x, z] = at(FRONT + k * 0.34, r);
+    parts.push(cyl(0.42, 0.34, 0.8, NAVY, x, 1.32, z, 18), cyl(0.44, 0.44, 0.08, GOLD, x, 1.74, z, 18));
+    bushes.push({ x, y: 1.7, z, s: 0.9, ry: r + k });
+    blooms.push({ x, y: 1.78, z, s: 1, ry: r });
+  }
+  g.add(instances(flowerClump(133, 0xf7f2ea), leafMaterial, blooms, false));
+}
+
 function guests(crowd) {
   const random = rng(149);
   let seed = 10600;
@@ -200,6 +255,7 @@ export function katinat(crowd) {
   sign(g, parts);
   inside(parts, bushes);
   terrace(g, parts, bushes);
+  finish(g, parts, bushes);
   g.add(instances(shrub(127, [0x4d8f2a, 0x93b83a]), leafMaterial, bushes));
   g.add(mesh(merge(parts)));
   guests(crowd);

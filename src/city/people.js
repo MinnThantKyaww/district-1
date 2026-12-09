@@ -9,6 +9,9 @@ import { soft, orb } from './shape3d.js';
 const W = 0xffffff;
 const WOMEN = ['f11', 'f02', 'f05', 'f08', 'f12'];
 const MEN = ['m09', 'm10', 'm02'];
+// everyday outfits for people on foot: summer dresses and new tops (made by scripts/make-people.py)
+const DRESSED = ['fd1', 'fd2', 'fd3', 'fd4', 'fd5', 'fd6', 'ft1', 'ft2', 'ft3', 'ft4'];
+const SHIRTED = ['md1', 'md2', 'md3', 'md4', 'md5'];
 const NEAR = 30; // metres: full detail inside this
 
 export const eye = new THREE.Vector3(); // where the camera is, set every frame
@@ -101,9 +104,9 @@ export const childLook = (i, extra = {}) => {
 
 export function lookFor(seed, extra = {}) {
   const r = rng(seed * 7919 + 13);
-  const woman = r() < 0.5;
+  const woman = r() < 0.5, onFoot = !extra.pose || ['walk', 'stand', 'phone', 'crossed', 'sit'].includes(extra.pose);
   const look = {
-    model: r.pick(woman ? WOMEN : MEN),
+    model: r.pick(woman ? (onFoot ? [...WOMEN, ...DRESSED, ...DRESSED] : WOMEN) : (onFoot ? [...MEN, ...SHIRTED, ...SHIRTED] : MEN)),
     hat: r() < 0.12 ? 'nonla' : null,
     accent: r.pick(TOPS),
     backpack: r() < 0.14,
@@ -120,7 +123,7 @@ export function lookFor(seed, extra = {}) {
 // accessories: [shape, colour, which part of the body they follow]
 const gear = {};
 const make = (name, build) => (gear[name] ??= build());
-const MALE = /^(m\d|grab|guide|pk4|pk5)/;
+const MALE = /^(m\d|md\d|grab|guide|pk4|pk5|sw[56])/;
 function worn(l) {
   const list = [];
   // men's heads in these models sit higher and further forward than women's
@@ -275,7 +278,7 @@ export class Crowd {
       if (shape) {
         if (look.shirt !== undefined) shape.mesh.setColorAt(shape.mesh.count, tint.set(look.shirt));
         shape.mesh.setMatrixAt(shape.mesh.count++, body);
-        if (FEET.has(look.pose ?? 'stand')) this.shadows.setMatrixAt(this.shadows.count++, body);
+        if (FEET.has(look.pose ?? 'stand') && !look.noShadow) this.shadows.setMatrixAt(this.shadows.count++, body);
       }
       for (const [g, , follows] of person.worn) {
         const mesh = this.gear.get(g);

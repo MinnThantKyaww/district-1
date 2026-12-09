@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, rng } from './kit.js';
 import { soft, orb } from './shape3d.js';
+import { shrub, leafMaterial } from './plants.js';
+import { lightPools } from './glow.js';
 
 const X = 198, Z = 399, RY = -0.1;      // beside the lane (the pin falls on the lane itself), turned to match it
 const W = 6.4, L = 8.4, H = 3.2;       // depth (x), length along the lane (z), height
@@ -33,15 +35,32 @@ function muralMat(text, seed) {
   return new THREE.MeshStandardMaterial({ map, roughness: 0.7 });
 }
 function signMat(w, h) {
-  const px = Math.round(1024 * h / w);
-  const map = canvasTexture(1024, px, (c) => {
-    c.fillStyle = '#16171c'; c.fillRect(0, 0, 1024, px);
+  const px = Math.round(2048 * h / w);
+  const map = canvasTexture(2048, px, (c) => {
+    c.fillStyle = '#16171c'; c.fillRect(0, 0, 2048, px);
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = '900 150px Impact, "Arial Black", sans-serif';
-    c.lineWidth = 12; c.strokeStyle = '#ff4f9a'; c.strokeText('HOUSE OF PAINT', 512, px * 0.52, 960);
-    c.fillStyle = '#ffffff'; c.fillText('HOUSE OF PAINT', 512, px * 0.52, 960);
+    c.font = `900 ${Math.round(px * 0.72)}px Impact, "Arial Black", sans-serif`;
+    c.lineWidth = Math.round(px * 0.06); c.strokeStyle = '#ff4f9a'; c.strokeText('HOUSE OF PAINT', 1024, px * 0.54, 1800);
+    c.fillStyle = '#ffffff'; c.fillText('HOUSE OF PAINT', 1024, px * 0.54, 1800);
   }, { repeat: false });
-  return new THREE.MeshStandardMaterial({ map, roughness: 0.5, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.25 });
+  return new THREE.MeshStandardMaterial({ map, roughness: 0.5, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3 });
+}
+// splashes of spray paint, for the black plinth under the glass
+function splashMat() {
+  const map = canvasTexture(2048, 160, (c) => {
+    const r = rng(77);
+    c.fillStyle = '#1b1d23'; c.fillRect(0, 0, 2048, 160);
+    const cols = ['#ff4f9a', '#27c6e8', '#ffd23a', '#9ae24a', '#a66bff', '#ff8a3a'];
+    for (let i = 0; i < 70; i++) {
+      c.fillStyle = cols[i % cols.length]; c.globalAlpha = 0.85;
+      const x = r() * 2048, y = r() * 130, w = 30 + r() * 90;
+      c.beginPath(); c.ellipse(x, y, w, 14 + r() * 24, r() * 3, 0, 6.28); c.fill();
+      for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(x + (r() - 0.5) * 220, y + (r() - 0.5) * 100, 2 + r() * 5, 0, 6.28); c.fill(); }
+      c.fillRect(x, y, 5, 20 + r() * 50);
+    }
+    c.globalAlpha = 1;
+  }, { repeat: false });
+  return new THREE.MeshStandardMaterial({ map, roughness: 0.75 });
 }
 
 export function houseOfPaint() {
@@ -92,7 +111,29 @@ export function houseOfPaint() {
   const pane = (w, h, mat, rotY, x, y, z) => new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateY(rotY).translate(x, y, z), mat);
   g.add(mesh(merge(parts)), glass, new THREE.Mesh(merge(bulbs), warm), instances(can, solid, cans, false));
   // lettering and murals, each single-sided and facing outward
-  g.add(pane(L - 0.6, 0.62, signMat(L - 0.6, 0.62), Math.PI / 2, W / 2 + 1.96, F + H - 0.55, 0));
+  g.add(pane(L - 0.6, 0.95, signMat(L - 0.6, 0.95), Math.PI / 2, W / 2 + 1.96, F + H - 0.42, 0));
+  g.add(pane(L - 0.2, 0.62, splashMat(), Math.PI / 2, W / 2 + 0.11, F + 0.36, 0));
+  // glowing pink tube round the sign, and a warm strip and downlights under the canopy
+  const tube = new THREE.MeshStandardMaterial({ color: 0xff7ab8, emissive: 0xff2a8a, emissiveIntensity: 1.4 });
+  const frame = [box(0.05, 0.05, L - 0.5, 0xffffff, W / 2 + 1.99, F + H + 0.07, 0), box(0.05, 0.05, L - 0.5, 0xffffff, W / 2 + 1.99, F + H - 0.92, 0), box(0.05, 1.0, 0.05, 0xffffff, W / 2 + 1.99, F + H - 0.42, -(L - 0.5) / 2), box(0.05, 1.0, 0.05, 0xffffff, W / 2 + 1.99, F + H - 0.42, (L - 0.5) / 2)];
+  g.add(new THREE.Mesh(merge(frame), tube));
+  const downs = [];
+  for (let k = 0; k < 9; k++) downs.push(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 12).translate(W / 2 + 1.1, F + H - 0.27, -L / 2 + 0.7 + k * ((L - 1.4) / 8)));
+  g.add(new THREE.Mesh(merge(downs), warm));
+  // a sliding glass door in the third bay, planters, a pallet bench with cushions, a bin and a bike rack
+  const trim = [];
+  for (const z of [1.5, 2.7]) trim.push(box(0.14, H - 0.75, 0.1, 0x2a2c31, W / 2 + 0.02, F + 0.7 + (H - 0.75) / 2, z));
+  trim.push(box(0.14, 0.1, 1.3, 0x2a2c31, W / 2 + 0.02, F + H - 0.78, 2.1), box(0.05, 1.0, 0.05, 0xd9dadb, W / 2 + 0.1, F + 1.7, 1.95), box(0.05, 1.0, 0.05, 0xd9dadb, W / 2 + 0.1, F + 1.7, 2.25));
+  const plant = [];
+  for (const z of [-3.2, 3.2]) {
+    trim.push(box(0.7, 0.55, 1.6, 0x3a3c42, W / 2 + 1.4, F + 0.28, z), box(0.76, 0.06, 1.66, 0xffd23a, W / 2 + 1.4, F + 0.58, z));
+    for (const k of [-0.5, 0, 0.5]) plant.push({ x: W / 2 + 1.4, y: F + 0.55, z: z + k, s: 0.55, ry: k * 6 + z });
+  }
+  trim.push(box(1.4, 0.1, 0.5, 0xa98457, W / 2 + 2.2, F + 0.4, -1.5), box(1.4, 0.1, 0.5, 0xa98457, W / 2 + 2.2, F + 0.18, -1.5), box(1.4, 0.4, 0.06, 0xa98457, W / 2 + 2.45, F + 0.7, -1.5), box(0.6, 0.14, 0.46, 0xff4f9a, W / 2 + 2.1, F + 0.52, -1.3), box(0.6, 0.14, 0.46, 0x27c6e8, W / 2 + 2.1, F + 0.52, -1.75));
+  trim.push(cyl(0.22, 0.2, 0.7, 0x2f343a, W / 2 + 2.3, F + 0.35, 3.8, 14), cyl(0.24, 0.24, 0.05, 0x23252a, W / 2 + 2.3, F + 0.72, 3.8, 14));
+  for (let k = 0; k < 4; k++) trim.push(rod(v3(W / 2 + 2.9, F, -3.6 + k * 0.3), v3(W / 2 + 2.9, F + 0.75, -3.6 + k * 0.3), 0.02, 0.02, 0xd9dadb, 6));
+  g.add(mesh(merge(trim)), instances(shrub(204, [0x3f8f24, 0x74b52e]), leafMaterial, plant));
+  g.add(lightPools([{ x: W / 2 + 1.6, y: F + 0.04, z: 0, r: 5.5 }, { x: W / 2 + 1.6, y: F + 0.04, z: -3, r: 3.5 }, { x: W / 2 + 1.6, y: F + 0.04, z: 3, r: 3.5 }], { power: 0.5, color: 0xff9ad0 }));
   g.add(pane(L, H - 0.2, muralMat('HOP', 11), 0, 0, F + H / 2, L / 2 + 0.11));
   g.add(pane(L, H - 0.2, muralMat('PAINT', 12), Math.PI, 0, F + H / 2, -L / 2 - 0.11));
   g.add(pane(5.2, 2.4, muralMat('SPRAY', 13), Math.PI / 2, W / 2 + 4.06, F + 1.25, L / 2 + 3.5));

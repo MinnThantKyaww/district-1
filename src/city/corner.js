@@ -9,6 +9,7 @@ import { v3, box, cyl, rod, ball, merge, mesh, solid, instances, inside, rng } f
 import { soft, orb } from './shape3d.js';
 import { shrub, shadeTree, plant, mangrove, leafMaterial } from './plants.js';
 import { surfaced } from './textures.js';
+import { storybook } from './storybook.js';
 
 const STONE = 0xc9c2b2, GRANITE = 0x7c7a76, WHITE = 0xf1efe8, DARK = 0x2b3138;
 const WALL = [[74, 277], [70.5, 295], [66.5, 313]];                    // the river wall south of the notch
@@ -77,31 +78,16 @@ export function corner() {
   // --- one dense planted island in the middle of the apron
   // raised bed: groundcover instead of bare soil, a granite kerb you can sit on (timber tops), a clipped hedge
   // just inside it, then layered shrubs and flowering bushes toward the trees in the middle
-  g.add(flat(ISLAND, 0.62, 0x3d6f2c));
-  const seatTop = [], flowers = [];
+  g.add(flat(ISLAND, 0.62, 0x6aa832));
+  const seatTop = [];
   const cx = ISLAND.reduce((a, p) => a + p[0], 0) / ISLAND.length, cz = ISLAND.reduce((a, p) => a + p[1], 0) / ISLAND.length;
   for (let i = 0; i < ISLAND.length; i++) {
     const a = ISLAND[i], b = ISLAND[(i + 1) % ISLAND.length];
     parts.push(segment(a, b, 0.55, 0.45, 0.43, 0x9a958c));
     if (i % 3 !== 2) seatTop.push(segment(lerp(a, b, 0.08), lerp(a, b, 0.92), 0.42, 0.06, 0.69, 0xa8743f));
   }
-  for (const [x, z] of along([...ISLAND, ISLAND[0]], 0.9)) {
-    const k = 0.9 - 1.1 / Math.hypot(x - cx, z - cz); // pull inward ~1 m
-    const hx = cx + (x - cx) * k, hz = cz + (z - cz) * k;
-    bushes.push({ x: hx, y: 0.6, z: hz, s: 0.75, ry: x });
-  }
-  for (let n = 0, tries = 0; n < 240 && tries < 3000; tries++) {
-    const x = 78 + random() * 26, z = 284 + random() * 24;
-    if (!inside(ISLAND, x, z)) continue;
-    const d = Math.hypot((x - cx) / 11, (z - cz) / 9);
-    if (d > 0.82) continue;
-    n++;
-    if (n % 5 === 0) bushes.push({ x, y: 0.6, z, s: random.range(1.2, 1.9), ry: random() * 6 });
-    else lows.push({ x, y: 0.6, z, s: random.range(0.8, 1.3), ry: random() * 6 });
-    if (n % 3 === 0 && d > 0.45) for (let k = 0; k < 5; k++) flowers.push(new THREE.IcosahedronGeometry(0.09, 0).translate(x + random.range(-0.35, 0.35), 0.95 + random() * 0.3, z + random.range(-0.35, 0.35)));
-  }
+  g.add(storybook(ISLAND, inside, cx, cz)); // the planting itself: see storybook.js
   g.add(new THREE.Mesh(merge(seatTop.map((geo) => { geo.deleteAttribute('color'); return geo; })), new THREE.MeshStandardMaterial({ color: 0xa8743f, roughness: 0.6 })));
-  g.add(new THREE.Mesh(merge(flowers), new THREE.MeshStandardMaterial({ color: 0xe8508f, roughness: 0.7, flatShading: true })));
 
   // paving: light granite bands every 3 m across the grey apron, skipping the bed
   for (let x = 72; x <= 104; x += 3) for (let z = 278; z <= 311; z += 1) {
@@ -118,7 +104,6 @@ export function corner() {
       trees.push({ x: tx, y: 0.34, z: tz, s: 0.8, ry: tx });
     }
   }
-  for (const [x, z, s] of [[84.5, 297, 0.75], [91, 291.5, 0.85], [95.5, 297, 0.7], [89, 301.5, 0.8], [98.5, 292.5, 0.6], [82.5, 291, 0.6]]) trees.push({ x, y: 0.62, z, s, ry: x });
 
   // --- benches and lamps along the wall
   for (const t of [0.22, 0.52, 0.82]) {

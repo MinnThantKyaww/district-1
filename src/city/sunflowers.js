@@ -5,6 +5,7 @@
 // every reload. Heads are built in a local frame (z out of the face), then aimed along their normal.
 import * as THREE from 'three';
 import { rng } from './kit.js';
+import { MOOD } from './paint.js';
 
 const C = (hex) => new THREE.Color(hex);
 const mix = (a, b, t) => a.clone().lerp(b, THREE.MathUtils.clamp(t, 0, 1));
@@ -212,9 +213,13 @@ export function buildSunflower(name, seed) {
 
 // a lit, matte petal material: warm self-glow so the gold stays sunny, a little back-light for translucency
 export const sunflowerMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide });
+sunflowerMaterial.customProgramCacheKey = () => 'sunflower-glow';
 sunflowerMaterial.onBeforeCompile = (shader) => {
   shader.fragmentShader = shader.fragmentShader.replace(
     '#include <emissivemap_fragment>',
-    '#include <emissivemap_fragment>\n  float gold = smoothstep(0.28, 0.62, diffuseColor.r) * smoothstep(0.35, 0.05, diffuseColor.b);\n  totalEmissiveRadiance = diffuseColor.rgb * (0.06 + 0.3 * gold);',
+    '#include <emissivemap_fragment>\n  float gold = smoothstep(0.28, 0.62, diffuseColor.r) * smoothstep(0.35, 0.05, diffuseColor.b);\n  totalEmissiveRadiance = diffuseColor.rgb * (0.1 + 0.5 * gold + gold * uNight * 0.6);',
   );
+  shader.uniforms.uNight = MOOD.uNight;
+  shader.fragmentShader = 'uniform float uNight;\n' + shader.fragmentShader;
+  // the heads glow from within: a golden rim that lifts at dusk and after dark
 };

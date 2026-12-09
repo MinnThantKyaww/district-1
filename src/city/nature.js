@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { rng, instances } from './kit.js';
 import { isOpen, ROAD, WALK, PARK_PATH } from './layout.js';
 import { walkLine } from './kit.js';
+import { flowerClump, shrub, grassTuft, leafMaterial, grassMaterial } from './plants.js';
 
 const NAMES = ['rock_moss_set_01', 'fern_02', 'grass_medium_01', 'flower_gazania', 'shrub_01', 'island_tree_02'];
 const loader = new GLTFLoader();
@@ -86,8 +87,8 @@ export function buildNature() {
       const cx = random.range(110, 335), cz = random.range(-55, 275);
       if (!isOpen(cx, cz, 0.5)) continue;
       const r = random();
-      if (r < 0.07) add('island_tree_02', cx, cz, random.range(1.7, 2.8));
-      else if (r < 0.17) add('shrub_01', cx, cz, random.range(0.8, 1.6));
+      if (r < 0.03) add('island_tree_02', cx, cz, random.range(1.7, 2.8));
+      else if (r < 0.13) add('shrub_01', cx, cz, random.range(0.8, 1.6));
       else if (r < 0.26) add('rock_moss_set_01', cx, cz, random.range(0.25, 0.7), -0.08);
       const kind = random.pick(['grass_medium_01', 'grass_medium_01', 'grass_medium_01', 'fern_02', 'flower_gazania']);
       for (let k = 0; k < 6; k++) {
@@ -95,6 +96,25 @@ export function buildNature() {
         if (isOpen(x, z, -0.5)) add(kind, x, z, kind === 'fern_02' ? random.range(0.5, 1.2) : random.range(1.5, 3));
       }
     }
+    // ornamental beds where trees were thinned: drifts of colour, tall grasses and soft shrubs
+    // a vegetation map: planting gathers in soft patches, and the lawn between stays open
+    const planted = (x, z) => Math.sin(x * 0.045 + 1.3) * Math.cos(z * 0.052 - 0.4) + 0.5 * Math.sin((x + z) * 0.11) > 0.45;
+    const HUES = [0xe0408f, 0xf58a2a, 0xf7f2ea, 0xa88be8, 0xf6d33c, 0xff6f61, 0x5aa8f0];
+    const beds = HUES.map(() => []), tufts = [], clumps = [];
+    for (let i = 0; i < 2600; i++) {
+      const cx = random.range(110, 335), cz = random.range(-55, 275);
+      if (!isOpen(cx, cz, 1.5) || !planted(cx, cz)) continue;
+      const k = Math.floor(random() * HUES.length), n = 5 + Math.floor(random() * 5);
+      for (let j = 0; j < n; j++) {
+        const x = cx + random.range(-1.6, 1.6), z = cz + random.range(-1.6, 1.6);
+        if (isOpen(x, z, 0.5)) beds[k].push({ x, y: 0.06, z, s: random.range(0.7, 1.1), ry: random() * 6.3 });
+      }
+      const x = cx + random.range(-2.2, 2.2), z = cz + random.range(-2.2, 2.2);
+      if (isOpen(x, z, 0.5)) (random() < 0.5 ? tufts : clumps).push({ x, y: 0.06, z, s: random.range(0.5, 0.9), ry: random() * 6.3 });
+    }
+    beds.forEach((items, k) => items.length && group.add(instances(flowerClump(400 + k, HUES[k]), leafMaterial, items, false)));
+    if (tufts.length) group.add(instances(grassTuft(421), grassMaterial, tufts, false));
+    if (clumps.length) group.add(instances(shrub(423, [0x5f9a2c, 0x86b03a, 0xb4b94c]), leafMaterial, clumps, false));
     for (const [key, items] of spots) {
       const [at, kind, v] = key.split('|');
       if (!tiles.has(at)) {

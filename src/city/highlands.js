@@ -6,8 +6,9 @@ import { parasol, furled } from './parasol.js';
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, paint, rng } from './kit.js';
 import { soft } from './shape3d.js';
-import { shrub, leafMaterial } from './plants.js';
+import { shrub, palm, plant, leafMaterial } from './plants.js';
 import { lookFor } from './people.js';
+import { lightPools } from './glow.js';
 
 const X = 171, Z = 348, RX = 7, RZ = 8.5, FLOOR = 0.4;
 const OVER = 1.3;   // how far the roof reaches past the glass
@@ -18,6 +19,7 @@ const glass = new THREE.MeshStandardMaterial({ color: 0xbfe0ea, roughness: 0.05,
 const glow = (color, emissive, strength) => new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: strength, side: THREE.DoubleSide });
 const warm = glow(0xffe0a8, 0xffab45, 1);
 const amber = glow(0xf08a3c, 0xd9601c, 0.55);
+const neon = glow(0xff6a4a, 0xff2a10, 1.5);
 
 // a point on the café's oval: angle a, pushed `out` metres past the glass
 const at = (a, out = 0) => [X + Math.cos(a) * (RX + out), Z + Math.sin(a) * (RZ + out)];
@@ -91,6 +93,37 @@ function rosette(parts, a) {
   parts.push(merge(local).rotateY(ry).translate(x, 4.55, z));
 }
 
+// the big red ribbon bow of the festive roof: two loops, a knot and two tails, drawn in glowing red tube
+function bow(g, a) {
+  const ry = facing(a, OVER), [x, z] = at(a, OVER + 0.4), tube = [];
+  for (const side of [-1, 1]) {
+    tube.push(new THREE.TorusGeometry(0.8, 0.07, 8, 40).scale(1.25, 1, 1).rotateZ(side * 0.42).translate(side * 1.05, 0.35, 0));
+    tube.push(new THREE.TorusGeometry(0.5, 0.055, 8, 32).scale(1.25, 1, 1).rotateZ(side * 0.42).translate(side * 1.0, 0.33, 0));
+    const tail = new THREE.CylinderGeometry(0.07, 0.07, 1.9, 8).rotateZ(side * 0.26).translate(side * 0.38, -1.2, 0);
+    tube.push(tail, new THREE.CylinderGeometry(0.05, 0.05, 1.7, 8).rotateZ(side * 0.26).translate(side * 0.58, -1.2, 0));
+  }
+  tube.push(new THREE.SphereGeometry(0.34, 16, 12).translate(0, 0.3, 0));
+  const bowMesh = new THREE.Mesh(merge(tube.map((t) => (t.index ? t.toNonIndexed() : t))), new THREE.MeshStandardMaterial({ color: 0xff3b2e, emissive: 0xff1c10, emissiveIntensity: 1.5 }));
+  bowMesh.position.set(x, 5.5, z);
+  bowMesh.rotation.y = ry;
+  bowMesh.scale.setScalar(1.25);
+  g.add(bowMesh);
+}
+
+// a curtain of hanging red and orange baubles under the eave, as on the real festive roof
+function baubles(g) {
+  const items = [], random = rng(808);
+  for (const [out, count] of [[0.25, 120], [0.65, 130], [1.05, 140]]) {
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + out, [x, z] = at(a, out + random.range(-0.08, 0.08));
+      items.push({ x, y: random.range(3.3, 3.72), z, s: random.range(0.8, 1.2), color: random.pick([0xff4a30, 0xf27a2a, 0xffb347, 0xe83a3a]) });
+    }
+  }
+  g.add(instances(new THREE.IcosahedronGeometry(0.075, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xff5a2a, emissiveIntensity: 0.9 }), items, false));
+  // fine warm wire lines the baubles hang from
+  g.add(new THREE.Mesh(merge([strip(0.25, 3.78, 3.8), strip(0.65, 3.78, 3.8), strip(1.05, 3.78, 3.8)]), warm));
+}
+
 function roof(g, parts) {
   const R = RX + OVER;
   const shape = [[0, 3.85], [R - 0.4, 3.85], [R - 0.06, 4.0], [R, 4.6], [R - 0.04, 5.22], [R - 0.35, 5.46], [R - 1.5, 5.5], [0, 5.5]];
@@ -98,7 +131,7 @@ function roof(g, parts) {
   g.add(mesh(paint(slab, CREAM)));
   // lit lines and a coffee-brown stripe round the edge
   g.add(new THREE.Mesh(merge([strip(OVER + 0.03, 3.98, 4.08), strip(OVER + 0.06, 5.2, 5.28)]), warm));
-  g.add(new THREE.Mesh(strip(OVER + 0.045, 4.12, 4.3), amber));
+  g.add(new THREE.Mesh(strip(OVER + 0.045, 4.12, 4.3), amber), new THREE.Mesh(merge([strip(OVER + 0.05, 4.46, 4.52), strip(OVER + 0.05, 4.68, 4.74)]), neon));
   g.add(new THREE.Mesh(strip(OVER + 0.045, 4.98, 5.14), new THREE.MeshStandardMaterial({ color: BROWN, side: THREE.DoubleSide })));
   // flat top with a raised inner rim
   const top = new THREE.CylinderGeometry(1, 1, 0.26, 64).scale(RX - 0.9, 1, RZ - 0.9).translate(X, 5.6, Z);
@@ -196,7 +229,7 @@ function sign(g, parts) {
   disc.position.set(x, 4.7, z);
   disc.rotation.y = facing(a, OVER);
   g.add(disc);
-  rosette(parts, Math.PI - 0.62);
+  bow(g, Math.PI - 0.62);
 }
 
 // black round tables on the paving: [distance past the glass, angle]
@@ -210,7 +243,7 @@ const seats = () => TABLES.flatMap((t, i) => [0, Math.PI].map((half, k) => {
 }));
 
 function terrace(g, parts) {
-  const table = merge([cyl(0.42, 0.42, 0.04, DARK, 0, 0.74, 0, 24), cyl(0.035, 0.035, 0.72, DARK, 0, 0.37, 0, 10), cyl(0.24, 0.27, 0.04, DARK, 0, 0.03, 0, 20)]);
+  const table = merge([cyl(0.42, 0.42, 0.04, WOOD, 0, 0.74, 0, 24), cyl(0.035, 0.035, 0.72, DARK, 0, 0.37, 0, 10), cyl(0.24, 0.27, 0.04, DARK, 0, 0.03, 0, 20)]);
   const w = 0xffffff;
   const chair = merge([
     soft(0.44, 0.05, 0.44, 0.02, w, 0, 0.46, 0),
@@ -241,6 +274,52 @@ function terrace(g, parts) {
   g.add(instances(shrub(113, [0x3f8f24, 0x74b52e]), leafMaterial, bushes));
 }
 
+// finer detail: stone step round the base, timber rafters and downlights under the eave, a railed roof with planters
+// and plant, brass door pulls and mat, menu board, bar stools, espresso machines, pendant lamps, night light on the terrace
+function detail(g, parts) {
+  const lamps = [], bushes = [];
+  parts.push(paint(new THREE.CylinderGeometry(1, 1, 0.14, 80).scale(RX + 0.5, 1, RZ + 0.5).translate(X, FLOOR + 0.0, Z), 0xb9ad95));
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2, [x, z] = at(a, OVER * 0.5);
+    parts.push(box(OVER + 0.1, 0.07, 0.1, i % 2 ? WOOD : 0xbf8650, x, 3.82, z, -a));
+    if (i % 2) lamps.push(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 10).translate(...(([lx, lz]) => [lx, 3.78, lz])(at(a + 0.02, OVER * 0.75))));
+  }
+  // railing round the roof top, with planters
+  const post = (a) => { const [x, z] = at(a, -0.75); parts.push(cyl(0.025, 0.025, 0.9, DARK, x, 6.0, z, 6)); };
+  for (let i = 0; i < 40; i++) post((i / 40) * Math.PI * 2);
+  g.add(new THREE.Mesh(merge([strip(-0.75, 6.42, 6.47), strip(-0.75, 6.0, 6.04)]), new THREE.MeshStandardMaterial({ color: DARK, side: THREE.DoubleSide })));
+  for (let i = 0; i < 18; i++) { const [x, z] = at((i / 18) * Math.PI * 2 + 0.1, -1.3); bushes.push({ x, y: 5.7, z, s: 0.38, ry: i }); }
+  for (const [dx, dz] of [[-2.4, 2.6], [2.6, -2.2]]) {
+    parts.push(box(1.3, 0.7, 0.9, 0xcfd2d4, X + dx, 6.1, Z + dz), cyl(0.3, 0.3, 0.04, 0x25282c, X + dx, 6.47, Z + dz, 16));
+    for (let k = -1; k <= 1; k++) parts.push(box(0.04, 0.5, 0.7, 0x9ea2a6, X + dx + 0.64, 6.1, Z + dz + k * 0.25));
+  }
+  // the door: brass pulls and a mat
+  for (const s of [-0.045, 0.045]) { const [x, z] = at(Math.PI + s, 0.12); parts.push(box(0.04, 0.9, 0.05, 0xd9ac5c, x, FLOOR + 1.2, z, -s)); }
+  { const [x, z] = at(Math.PI, 1.0); parts.push(box(0.9, 0.03, 2.0, RED, x, FLOOR + 0.03, z)); }
+  { const [x, z] = at(Math.PI + 0.13, 1.7); parts.push(box(0.08, 1.15, 0.8, DARK, x, FLOOR + 0.6, z, 0.2), box(0.02, 0.95, 0.66, 0xf4ecd8, x - 0.05, FLOOR + 0.62, z, 0.2)); }
+  // stools at the counter, and two espresso machines with rows of cups
+  for (let a = -0.75; a <= 0.76; a += 0.25) { const [x, z] = at(a, -4.2); parts.push(cyl(0.2, 0.2, 0.06, RED, x, FLOOR + 0.78, z, 16), cyl(0.03, 0.03, 0.74, DARK, x, FLOOR + 0.4, z, 8)); }
+  for (const a of [-0.45, 0.35]) { const [x, z] = at(a, -3.4); parts.push(box(0.5, 0.5, 0.9, 0x9ea2a6, x, 1.72, z, -a), box(0.3, 0.1, 0.5, DARK, x, 2.0, z, -a)); }
+  for (let a = -0.9; a <= 0.91; a += 0.09) { const [x, z] = at(a, -3.3); parts.push(cyl(0.05, 0.04, 0.12, 0xffffff, x, 1.52, z, 8)); }
+  // pendant lamps over the indoor tables
+  for (const t of INDOOR) { parts.push(cyl(0.012, 0.012, 0.8, DARK, t.x, 3.4, t.z, 6)); lamps.push(new THREE.SphereGeometry(0.15, 14, 10).translate(t.x, 2.95, t.z)); }
+  g.add(new THREE.Mesh(merge(lamps), warm));
+  g.add(instances(shrub(117, [0x3f8f24, 0x74b52e]), leafMaterial, bushes));
+  baubles(g);
+  // tropical plants standing inside along the glass, as in the photo
+  const indoor = [], ground = [];
+  for (const a of [Math.PI - 0.6, Math.PI + 0.55, Math.PI - 1.15, Math.PI + 1.2, Math.PI / 2, -Math.PI / 2 + 0.2, Math.PI / 2 + 0.7]) {
+    const [x, z] = at(a, -0.9);
+    indoor.push({ x, y: FLOOR, z, s: 0.2, ry: a * 3 });
+    for (let k = 0; k < 3; k++) { const [bx, bz] = at(a + (k - 1) * 0.09, -0.7); ground.push({ x: bx, y: FLOOR, z: bz, s: 0.55, ry: k + a }); }
+  }
+  g.add(plant(palm(121), indoor), instances(shrub(119, [0x2f7a24, 0x4f9a2c]), leafMaterial, ground));
+  // after dark: a warm pool under every umbrella and inside
+  const pools = TABLES.map((t) => ({ x: t.x, y: FLOOR + 0.04, z: t.z, r: 3.2 }));
+  pools.push({ x: X, y: FLOOR + 0.04, z: Z, r: 6 });
+  g.add(lightPools(pools, { power: 0.45, color: 0xffc27a }));
+}
+
 function guests(crowd) {
   const random = rng(131);
   let seed = 10400;
@@ -263,6 +342,7 @@ export function highlands(crowd) {
   roof(g, parts);
   sign(g, parts);
   terrace(g, parts);
+  detail(g, parts);
   g.add(mesh(merge(parts)));
   guests(crowd);
   return g;

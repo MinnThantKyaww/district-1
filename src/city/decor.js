@@ -28,6 +28,7 @@ const bag = () => ({
 const bloom = (out, k, x, y, z, s = 1) => out.flowers[k % BLOOMS.length].push({ x, y, z, s: s * random.range(0.8, 1.2), ry: random() * 6.3 });
 
 function blossom(out, kind, x, z, s = 0.55, y = 0.2) {
+  if (random() < 0.4) return; // fewer blossom trees: more open lawn and sky
   out.trees[kind].push({ x, y, z, s: s * random.range(0.9, 1.12), ry: random() * 6.3 });
   out.petals.push([x, z, y + 6.2 * s, 3.4 * s]);
   // fallen petals round the foot

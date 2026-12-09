@@ -15,6 +15,7 @@ import { buildGarden, GARDEN } from './garden.js';
 import { buildNature } from './nature.js';
 import { buildWildlife } from './wildlife.js';
 import { windTime } from './plants.js';
+import { stirPool } from './residence.js';
 
 // 1 unit = 1 metre. x = east, z = south, y = up. Land is y = 0.
 
@@ -266,6 +267,7 @@ const pointer = new THREE.Vector2();
 renderer.domElement.addEventListener('pointermove', (e) => {
   pointer.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
   water.stir(pointer, camera);
+  stirPool(pointer, camera);
 });
 // the time of day: three buttons at the top, or Z to go round them
 const LIGHTS = ['day', 'sunset', 'night'];
@@ -284,7 +286,7 @@ const asked = new URLSearchParams(location.search).get('view');
 life.update(0); // puts the boats on the river before a view looks for one
 setView(VIEWS[asked] ? asked : 'drone', true);
 
-window.__w = { renderer, scene, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } }; // TEMPDEBUG
+window.__w = { renderer, scene, camera, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } }; // TEMPDEBUG
 const clock = new THREE.Timer();
 let frame = 0;
 renderer.setAnimationLoop(() => {

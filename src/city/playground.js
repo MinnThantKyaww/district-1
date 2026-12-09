@@ -536,7 +536,7 @@ export function funPark() {
   const g = new THREE.Group();
   // the children's playground (playground()) is not built: no source shows one at this park
   const merry = carousel(), bounce = castle();
-  merry.group.position.set(237.1, 0, 259.6); // the red round roof just north of the courts (satellite)
+  merry.group.position.set(213.1, 0, 239.6); // the red round roof just north of the courts (satellite)
   const court = castleCourt();
   court.position.copy(bounce.group.position);
   court.rotation.y = bounce.group.rotation.y;

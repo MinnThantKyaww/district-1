@@ -499,3 +499,195 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - User screenshot: a dark hard-edged wedge at the mouth where the bank road meets the junction, with white edge lines ending on it. The bank's painted asphalt (#3a3c3f) was darker than the street asphalt (#55565a), so the overlap of the two showed as a wedge; the street's edge lines also started inside the bank, on top of it.
 - Bank asphalt (ground and roadTail) is now #4b4c50, close to the street colour, so the seam is gone. Edge lines on the ramp (first 14 m of way 578) are omitted.
 - Checked from two eye-level cameras; console clean.
+
+### Opera Residence pool deck polish (2026-12-09, residence.js)
+- Reference: web search and the CBRE / VIR articles only confirm "an impressive combination of pools" with no description, no photos; the existing layout (long infinity pool, lagoon, spa, cabanas) was kept and only the pool detail was improved. A pool brochure or the project site would give more.
+- Added: drifting ripples and a scrolling caustic-light layer on the pool floor; stronger depth shading; swim-lane centre line, T-ends and white tile borders on the floor texture; a thin water sheet and dark catch trough at the infinity edge; rounded stone coping along the deck side and ends; glowing underwater wall lights (night); rolled towels on alternate loungers; two shower columns.
+- Checked: day from above and night from the river side; console clean. Not checked: sunset, eye-level on the deck.
+- Still weak: the floor lane line bends with the pool's wavy outline; no real reflections.
+
+### Opera pool: guests, waves and stone, from the user's TikTok (2026-12-09, residence.js)
+- Reference: TikTok by luxuryhomeshcm (night frames: city lights streaking across the water, infinity edge melting into the river), plus three user screenshots (rippled blue water with sky reflections, dark veined stone coping, wide timber boards, stone-clad planters, orange lifebuoy).
+- Water: three ripple layers cross at different scales and drift (shader patch on the pool water material), stronger normals and sky reflection. Coping is now dark veined slate.
+- Guests in swimwear (code-made stylised figures built from joints): two swimmers in caps doing lengths, a pair chatting in the shallows, two leaning on the infinity edge, waders, one in the lagoon, four sunbathers on loungers. A lifebuoy was added on the rail.
+- Checked by day from above and from the river side; console clean. Not checked: sunset, new people at night, hover reaction (none built).
+- Still weak: guests are simple mannequins; no skyline reflection streaks on the water at night; deck boards are not as wide as the photos.
+
+### Opera pool: real people models in swimwear, night skyline streaks (2026-12-09)
+- People: the code-made mannequins were replaced by the project's own Rocketbox people. scripts/make-people.py got a "swim" kind: clothes are repainted as bare skin (skin tone sampled from each face), with a bikini top and a sarong or board shorts in a suit colour; sleeves are slimmed to the arm. sw1/sw2 (Female_Adult_02: teal and coral sarong), sw3/sw4 (Female_Adult_12: yellow and navy board shorts); poses stand, crossed, sit and walk0-7. poolGuests() in residence.js places them in the crowd (life.js): wading and chatting, leaning on the infinity edge, two wading up and down, two sitting on the coping, one in the lagoon, four sunbathing on loungers with sunglasses.
+- Water: three ripple layers, stronger sky reflection; night streaks of skyline light (gold, pink, cyan) drifting over the pool; night glow of water and tiles lowered.
+- Checked: day close-ups and night from above, console clean (after a duplicated-block fix). The last glow reduction was not re-viewed.
+- Still weak: no men (the male models wear long trousers, so no swimwear variant yet); sleeves and waistbands have slightly ragged paint edges; swimmers are wading only.
+
+### Men at the Opera pool (2026-12-09, make-people.py, residence.js, people.js)
+- sw5 (navy) and sw6 (coral): Male_Adult_09 with the T-shirt repainted as bare chest, jeans cut to board shorts at the knee, lower legs bare and eased in to the calf. They wade, lean on the edge, sit on the coping and sunbathe (4 of the 13 guests). MALE regex in people.js includes sw5/sw6 so sunglasses fit.
+- Checked in the day view wading; console clean. Not checked: men sunbathing and sitting close up, night.
+- Still weak: lower legs and bare feet are a bit thick (shoe shape kept); ragged waistband edges.
+
+### Edge lines removed on the bank-road street leg (2026-12-09, streets.js)
+- User screenshot: a long white edge line ran diagonally across the junction asphalt at the mouth of the bank road. The leg that continues the bank road (way 578) no longer gets white edge lines at all; its centre dashes and the other streets are unchanged.
+
+### Edge lines now stop 18 m before crossings (2026-12-09, streets.js)
+- User screenshot of the Highlands-corner junction: diagonal edge lines ran along the leg right at the kerb curve. Edge lines now stop `reach + 18 m` from any crossing (was +7), so the corner mouths are plain asphalt. Checked from the river side; console clean.
+
+### Seam line across the bank-road mouth removed (2026-12-09, bank.js)
+- User drew a red line across the road where the bank road meets the junction: a thin pale line from the start edge of roadTail()'s ribbons (z 275.5), lying across the asphalt. Found by raycasting the pixel to world (94, 275.5). The ribbons now start at z 266, deeper inside the painted bank ground (same colours), so the start edge is hidden. `camera` is also exposed on window.__w for debugging.
+- Checked at eye level from the junction; console clean.
+
+### Pool: more bikini guests, stronger waves (2026-12-09, residence.js)
+- Swimwear already existed (sw1–sw6, repainted Rocketbox bikinis / board shorts); added 3 more waders mid-pool so more are in view.
+- Waves: normalScale 1.4→2.3, layer weights 1.15/1.7, plus a drifting "swell" streak layer and expanding white splash rings (2 per wader, 7 spots) at the waterline.
+- Checked from the deck and a low water-level view in day mood; console clean. Not re-checked at sunset/night.
+
+### True two-piece bikinis (2026-12-09, make-people.py)
+- User's reference: Pinterest-style triangle-top string bikinis. Women's swim repaint now draws triangle cups with halter straps and a band, bare midriff, high-cut string bottoms; everything else (thighs, calves, feet) is skin. sw1/sw2 moved off the skirted Female_Adult_02 to Female_Adult_05 / 08 (no skirt geometry). Checked in day mood at deck level; legs/skin seam at the ankle and night not checked.
+
+### Ripple flash fixed; summer outfits restored (2026-12-09)
+- Splash rings popped in at full opacity when each cycle restarted; they now fade in over the first 18% (residence.js).
+- User preferred the earlier summer look: women's swim repaint reverted to bikini top + sarong (sw1/sw2, Female_Adult_02) / board shorts (sw3/sw4); the two-piece experiment is removed from make-people.py.
+
+### Pool: no swimmers, clothed deck guests, hover ripples (2026-12-10, residence.js, main.js)
+- Removed every guest in/at the water; poolGuests() now returns 6 standing and 2 strolling guests on the timber deck in ordinary summer clothes (random Rocketbox looks), because the painted swimwear hands looked bad.
+- Pool water now reacts to the pointer like the river: main.js pointermove calls stirPool(); a 16-slot trail feeds the pool shader (rings in the normals plus a pale crest). Also drifting sparkle glints layer; splash rings around people removed.
+- Checked: ripples seen from a high view; clothed guest seen at deck level; console clean after the last fix. Hover not tried with a real mouse; sunset/night not checked. The camera drifted away during tests (the app's own motion), so the foam crest was not seen in a close shot.
+
+### Glowy sunflower field (2026-12-10, sunflowers.js, centralpark.js)
+- Petals glow from within (emissive 0.1 + 0.5 gold + night boost via MOOD.uNight); a soft golden haze sheet 1.6 m above the field (opacity follows the mood); 1,100 drifting, twinkling pollen / firefly points over the blooms, larger and brighter at night.
+- Checked day (subtle), sunset and night from the park view; night first blown out to a yellow mass, then toned down (emissive 1.5 to 0.6, haze night boost 0.2 to 0.03). Console clean.
+
+### Waterbus station night lighting (2026-12-10, new pierlight.js, pier.js)
+- Night-only (MOOD.uNight): warm light pools + halos along the promenade, cool pools on the floating dock, warm glow round the boats, cyan LED edges on the dock/gangway, warm LED line on the river edge, pink LED on the waiting roofs, fairy-light strings (twinkling bulbs on slim posts) along the walk, and seven shimmering gold/cyan/pink lamp reflections across the water.
+- First reflections looked like zig-zag arrows; reshaped into straighter broken bands. Checked at night from the pier view; console clean. Not checked at sunset (nothing shows by design).
+
+### Storybook island at the quiet corner (2026-12-10, new storybook.js, corner.js)
+- User sent a stylised fantasy-game reference (lilac hero tree, saturated yellow-green trees, mossy rocks, tall grass, mist) and asked for the generic planted island by the junction (the island in corner.js, around x 91, z 296) to look "a little like this", without more water.
+- Replaced its hedge ring, 240 shrubs and six trees with: a pale twisting-trunk hero tree with a lilac crown (shadeTree with a lilac palette, recoloured trunk plus spiral bark ridges), four yellow-green rim trees, six mossy boulders, ~900 long grass tufts with lilac/pink/white/yellow wildflowers, drifting mist sheets, 260 rising petals/fireflies, and a lilac light pool at night. The island's ground is a brighter green. Timber seat tops kept.
+- Checked day and night from a west-of-junction view; console clean. First version's crown was small, so the hero tree was scaled up (1.45 to 1.85) and not re-viewed afterwards. Sunset not checked.
+
+### More outfits for the street crowd (2026-12-10, make-people.py, people.js)
+- New models: fd1–fd6 (summer dresses on the long-skirted woman: buttercup flowers, sky-blue dots, coral, mint blossom, white linen, lilac dots), ft1–ft4 (new tops on the trousered women), md1–md5 (new shirts on the men). Poses stand, phone, crossed, sit, walk0-7. 15 new GLBs of 3–5 MB each (about 60 MB more people models), made from the existing Rocketbox bodies.
+- lookFor() now picks them for people on foot (twice as likely as the old outfits); riders and special poses are unchanged; MALE regex includes md*.
+- Checked in the day view at the Katinat plaza: pink, blue and green shirts and floral dresses seen; console clean. Not checked: sunset/night colours, every dress close-up. Download size is a concern if the world is shared.
+
+### Quieter night, real bark on the storybook trees (2026-12-10, storybook.js)
+- User: the trees should not glow so much at night, and the hero tree needs a bark texture and a hi-fi look.
+- Trunks of the hero tree and the four rim trees now use the project's bark_brown_02 picture (grain3d, projected in world space) with a pale warm tint; the white spiral ropes are removed. Night: lilac light pool 0.42 to 0.1, mist and petal boost cut to almost nothing.
+- Checked day (close view of the trunk) and night; console clean. Sunset not checked. The day trunk reads slightly grey-green; could warm it.
+
+### Bánh mì cart moved out of the trees (2026-12-10, bank.js)
+- The teal bánh mì cart was hidden under trees on the lawn at (133, 197). Moved to open sand at (151, 203), facing east into the plaza, beside the parked-scooter row. Checked from above; clear and visible.
+- Weak-3D audit started (day view of the sand market plaza): plain cube crates and stools, flat sand ground, repeating scooters, flat pickleball fencing. Not yet fixed.
+
+### Market crates and stools rebuilt (2026-12-10, new marketprops.js, bank.js)
+- Stall seating is now four moulded plastic stools (dished seat, slotted skirt, splayed legs, ring brace, rubber feet) round a low steel table with a tea tray; the cube crates behind stalls are now two heaps of ventilated slatted crates (some with bottles) with LPG gas bottles (collar, valve, foot ring).
+- Checked in day views of the plaza; console clean. Items are small, so detail only shows up close; not checked at night.
+
+### Beer-drinking group by the river rail, cart moved again (2026-12-10, new picnic.js, pier.js, bank.js)
+- Reference: friends sitting on a mat on a river promenade with food, beer and a karaoke speaker. Built beerPicnic(): blue woven mat, plates (snacks, squid, chillies), bowls, bottles and cans (some lying), foam cooler with cans, sandals, bag, and a battery speaker on wheels with two woofers, handle, antenna and red LED; plus a soft warm light pool at night. Five men sit on the ground (pose ground, models m09/m10) facing the middle. Placed on the paved promenade south of the gangway, pier frame (-16.3, 27.5), clear of the cafe terrace and benches.
+- Bánh mì cart moved off the scooter row to (144.5, 196) on open sand near the lawn edge.
+- Checked in day only; night not checked; no console errors.
+
+### Casual beer group, and a Grab driver napping on his bike (2026-12-10, make-people.py, pier.js, life.js)
+- Beer group now wear the casual coloured shirt models (md1-md5, regenerated with the ground-sitting pose) instead of the jacketed ones.
+- New pose 'nap' (grab1 model, green Grab top): seated pose tipped back 70 degrees about the hips (new 'tilt' option in make-people.py), one leg stretched, one knee up, arms down. Placed on parked scooter number 10 in the row at (161.5, 203.5): he lies back on the seat with his feet over the handlebar, after the user's reference photo.
+- Checked in day view; console clean. His hands lie at his sides rather than folded on his chest. The scooter-row rebuild (varied parking, helmets, bags, bay lines) was started in planning but not yet built.
+
+### Scooter row rebuilt, beer groups moved onto grass (2026-12-10, new parking.js, picnic.js, life.js, pier.js)
+- Parked scooters (both rows) now lean 4-7 degrees on the side stand, sit at their own angle and size, and about a third each carry a helmet on the seat, a bag on the handlebar or a top box; white bays are painted on the sand. The napping Grab driver's bike stays upright.
+- Beer groups: the platform one is gone. Four groups sit on lawns, each with its own mat (red striped, green, teal, purple), people and drinks: two on the lawn north of the pier, one on the Thu Thiem park lawn (122, 209), one on the lawn at the junction (134.5, 309). A warm light pool at night each.
+- Checked in day view, no console errors; night not checked. Orange group on the island lawn was dropped because trees hid it.
+
+### Sand lot given depth (2026-12-10, new sandwork.js, bank.js)
+- The packed-sand lot (market plaza, scooter row, aerobics ground) was a flat painted texture. Added real small objects over it: about 4,000 pebbles in drifts and singles (three sizes, five pale tones), about 5,000 dry leaves (more near the edges), about 400 weed tufts and tiny white and yellow wildflowers creeping in at the lot edge. Kept off the pads, courts, tents, castle and ruins.
+- Checked day view only; the effect is subtle from far and shows up close. Night not checked. The base colour is still a single sand tone; worn paths or footprints could come next. Console clean (the two old 'inside' errors came from an earlier reload).
+
+### Pickleball fence rebuilt (2026-12-10, djoy.js)
+- The fence was two flat planes per side (sponsor strip and net). Now: a concrete kerb all round, separate sponsor panels (12 per long side, 15 per short side, four board designs, dark frame, readable from both faces) bolted between posts, a steel rail above them, a top rail and a tension cable for the green netting; posts are thicker with concrete feet and ball caps.
+- Checked day view, close and medium; console clean (two stale 'inside' errors are from an earlier reload). Night not checked; no gate door yet.
+
+### More napping Grab drivers (2026-12-10, life.js, parking.js)
+- Six sleepers now: three in the scooter rows (two on the market-plaza sand row, two by the D-Joy gate row, counting the original), one on a bike of his own on the paved promenade by the pier benches, one on the paved plaza beside the lilac island. All on paving or sand, none on a road. Standalone bikes get no painted bay.
+- Checked the pier and plaza ones in day view; the two D-Joy gate ones not looked at individually.
+
+### Bridge right-hand side: fewer trees, lamps, flowering plants (2026-12-10, bank.js)
+- Assumed "right side" = the sand-lot side of Ba Son bridge when heading toward Thu Thiem (south side, the dense tree belt). Dropped about 45 percent of its trees. Added a new verge() under that belt: 10 slender plum-coloured double-arm lamps with brass fittings and warm lanterns (glow after dark, each with a soft light pool), flower beds in five colours (magenta, orange, white, lilac, yellow; about 116 clumps), 63 ornamental grass clumps, 25 shrub clumps, and a few pink and golden blossom trees.
+- Checked in day view close to the belt and at night from above; the lamps are mostly hidden by the remaining trees from drone height. Console clean.
+
+### Glass-dome side trees thinned, fenced side courts, toy cars removed (2026-12-10, bank.js, decor.js)
+- "Right side" confirmed as the glass-dome (north) side too. Both bridge verges now drop about half their trees (bank.js bridgeBelt), and decor.js plants 40 percent fewer blossom trees, so the lawn and sky show through.
+- The two side pickleball slabs (PADS) now have chain-link fences: steel posts on concrete feet, top and bottom rails, green mesh, and a gate gap on one end (padFence in bank.js).
+- Removed the small white toy cars that were parked around those slabs.
+- Checked in day view from above; console clean. Night view of the fences not checked.
+
+### Court fences fixed (2026-12-10, bank.js padFence)
+- Bug: the fence panels and rails were turned 90 degrees, so they stuck out as long diagonal sheets. Fixed the angle.
+- Now one short fence per court (2.6 m high, darker green mesh, steel posts, gate gap on one side) instead of one wall round the whole slab. Checked in day view only.
+
+### Glass-dome park: fewer trees, more flowering plants (2026-12-10, bank.js, nature.js)
+- bank.js groves: 24 to 15 clumps, smaller clumps, lone trees capped at about 105 (was 205). Each tree gets more flowers round its foot.
+- nature.js: scanned island trees cut from 7 to 3 percent of drifts. Added about 1100 ornamental drifts across the lawns in seven colours (magenta, orange, white, lilac, yellow, coral, blue), plus tall grass tufts and soft shrub clumps.
+- Checked in day view from above, console clean. Night and close-up views not checked.
+
+### Plants kept off people, and planted in patches (2026-12-10, nature.js, bank.js)
+- New flower drifts, grass tufts and shrubs are now about half their earlier size so they stay below knee height and do not hide walkers.
+- The new planting follows a soft "vegetation map" (smooth wave mask), so it gathers in patches with open lawn between, not evenly everywhere.
+- Checked from above in day view only; close-up near walkers seen once before the mask was added.
+
+### Katinat Coffee & Tea House: aesthetic pass (2026-12-10, katinat.js)
+- Research: searched for the Thu Thiem shop (opened early 2024, central in the riverside park opposite Bach Dang). No source describes its building shape or materials, so the existing round tea house (built from OSM, satellite and map photos) was kept and not re-invented. Other Katinat stores are known for patterned glass block and warm, site-specific design.
+- Added: frosted dot band on the lower glass, warm timber slat soffit under the eaves, hedge crowning the back of the roof, door canopy with two lamps, pendant lamps over the indoor tables, menu board, two pairs of navy and gold planters with white flowers flanking the steps, and warm light pools on the terrace after dark.
+- Checked: day and night from the Katinat camera, console clean. Weak: the interior still looks dim at night from outside; the door canopy is a little heavy and hides some of the door.
+
+### Thu Thiem Riverstage plaza, from the user's drone photo (2026-12-10, stage.js)
+- Reference: the user's aerial photo (oval plaza of long grey and cream stone bands with speckled mosaic strips, a round stepped stage on the lawn, staked young trees, pale footways). Web search only gave the address (16bis Nguyen Thien Thanh) and a "music box" curved-roof description, nothing on the paving or the round stage.
+- Replaced the fan arcs and spokes with parallel diagonal stone bands (five tones, varied widths) with scattered pale mosaic chips on alternate bands and a pale kerb ring. Replaced the flat round bed by a stepped round stage: five concentric steps with risers, striped timber floor, four lighting trusses, speakers, warm edge light. Young trees round the plaza now stand on three timber stakes.
+- Checked in day view from above and from the stage; not checked at night or at the real photo's exact angle. Console clean. Not done: the two round pavilions in the photo were not changed, and the plaza is a circle where the photo's is an oval.
+
+### Riverstage plaza made an oval (2026-12-10, stage.js)
+- The plaza is now an ellipse (32 by 22.5 m, long axis along the stone bands, same centre). Stripes, kerb rings, umbrellas, lamps and young trees all follow the oval. Checked from straight above in day view, console clean. Night not checked.
+
+### Riverstage hall re-clad from the user's photos (2026-12-10, stage.js hall())
+- References: the user's ground photos (mirrored steel fins above a glazed ground floor, two polished bands, dark portal with planted beds, name on the roof edge) and the VTC aerial photos (flat pale roof, silver banded drum, separate LED billboard on poles, triangular exhibition hall, staked young trees, curved pale mosaic footpaths).
+- Changed: white rings and pilasters replaced by 7.8 m tall mirrored fins (six silver tones, each turned a little from its neighbour) with two white polished bands; dark entrance portal with canopy and two steps; low stone-edged planted beds (shrubs, grasses, pink and white flowers) either side; the blue screen box on the hall roof removed (the real billboard is separate); blue carpet removed.
+- Checked in day view from the plaza. Not checked: night, the entrance from straight on (Highlands hides it from the plaza), the glass drum beside the hall, curved mosaic footpaths on the lawns (not built yet).
+
+### Billboard behind the Riverstage raised (2026-12-10, layout.js SKYLED)
+- The orange BIZMAN MEDIA screen behind the hall (second SKYLED entry) now has its lower edge at 14 m instead of 9 m, so it rises clear of the hall roof and lettering. Checked in day view; the poles scale with it. Night not checked.
+
+### D-Joy lot: sand changed to worn concrete (2026-12-10, bank.js, sandwork.js)
+- The big lot (and its south apron) was painted packed sand; now poured concrete in two greys: 6 m slab tones with fine joints, oil and water stains, hairline cracks, faint tyre tracks, grey chips instead of sand-coloured pebbles. Leaves and weed tufts stay. Checked in day view from above and low; night not checked.
+
+### Highlands Coffee (Thu Thiem Park): 3D detail pass (2026-12-10, highlands.js detail())
+- Research: Vietnamese and English searches found no page describing this branch's building, so the existing round café (from the satellite view and map photos) was kept and not re-invented.
+- Added: stone step ring round the base; 72 timber rafters and downlight discs under the eave; railed roof top with 18 planters and two air-conditioning units; brass door pulls, red mat, A-frame menu board; bar stools, two espresso machines and a row of cups at the counter; pendant lamps over the indoor tables; warm light pools under the umbrellas and inside after dark.
+- Checked from the Highlands camera in day and night, console clean. Not checked: from the river side or above.
+
+### Highlands Coffee polish from the night photo (2026-12-10, highlands.js)
+- Reference: the user's night photo (red neon bands on the eave, curtain of hanging red baubles, big lit red ribbon bow, tropical plants inside the glass, wooden tables with bentwood chairs, wooden trough planters).
+- Added: two red neon bands on the fascia, three rows (about 390) of glowing hanging baubles with warm wires under the eave, a glowing red tube bow replacing the flat rosette, seven small palms with shrubs inside along the glass, wood-top tables.
+- Checked at night from the Highlands camera, console clean. Not checked: close-up day view of the bow and baubles, palm scale from inside.
+
+### House of Paint shopfront polish + board raised (2026-12-10)
+- houseofpaint.js: readable large "HOUSE OF PAINT" sign (2048 px texture) with glowing pink tube frame, spray-splash plinth under the glass, 9 downlights and warm strip under the canopy, sliding-door trim, two planters with shrubs, pallet bench with cushions, bin, bike rack, pink light pools at night.
+- layout.js: second SKYLED board (orange BIZMAN billboard behind the apartment) base 14 -> 21.
+- Checked in day from the front and from a distance; console clean. Not checked: House of Paint at night.
+
+### LAR Asian Izakaya detail pass (2026-12-10, lar.js)
+- Reference: Google Maps satellite (oval pavilion, pale concrete roof with parapet, inner ring and a low spiral wall).
+- Roof top rebuilt as flat pale deck + parapet + inner ring + spiral low wall + two plant units (replaces the stepped cake). Added: 40 red paper lanterns under the eave, noren panels over the door, timber slat screens, sake barrels, A-frame menu board, 90 string-light bulbs, pink neon strip round the deck.
+- Checked at night from the plaza; console clean. Roof spiral orientation fixed after an aerial check; re-check after reload.
+- LAR roof follow-up: radial streaks were z-fighting between coplanar roof slabs; removed the extra slabs, spiral wall (380 blocks) now reads cleanly from above in day. Not re-checked from above at night.
+
+### LAR rebuilt from the user's street photo (2026-12-10, lar.js)
+- Reference: Google Maps street photo (dark saucer roof with blue-lit shoulder, red neon ASIAN IZAKAYA on the upper drum, big white block LẢR on the roof, steps with riser lights, Heineken boards, rabbit mascot, white hostess podium, radial rafters + downlights).
+- Added a dark drum (1.28 m) above the eave with blue/violet neon rings and red neon lettering; roof deck + spiral lifted onto it; white LẢR block sign; 3 stone steps with lights; thick door columns; podium; 40 radial rafters with downlights; two A-frame boards; rabbit mascot; warm LED strip on the deck edge.
+- Checked at night from the plaza, console clean. Not checked: day close-up, rabbit up close.
+
+### Thu Thiem Stone Sculpture Park (Công viên Điêu khắc đá Thủ Thiêm) rebuilt step by step (2026-12-10, stage.js)
+- Reference: Google Maps satellite (round lawn ringed by one pale loop path, cross path east and west, a few big pale stones, dense tree wall, shrub edge).
+- Step 1: layout: tilted oval lawn, single loop path (pale, two tones) with inner lawn, 9 mown patches in two greens, cross paths, replacing the two separate rings.
+- Step 2: 9 carved stones (3 kinds on plinths, taller, two-tone stone) + 7 boulders, 8 benches and 8 low lamps along the loop, dense ring of ~150 tree tries plus a shrub/flower understorey (120 spots).
+- Checked in day from above and from the ground; console clean (the "TH already declared" line was from a mid-edit load, fixed). Not checked: night, the cross path ends meeting the lane.
+- Sculpture park night check: park was dark; added warm light pools under the 8 lamps and half of the stones (stage.js glowAt + lightPools). Re-checked at night from the lawn, console clean. Still weak: lawn reads flat dark; no uplighting on the tallest pieces.
+- Sculpture park: glowing warm plinth pads under every carved stone (night). LAR day close-up checked: drum, neon lettering, LẢR sign, steps, lanterns and arcade all read; the LẢR sign sits in front of the Riverstage lettering from this angle.
+- Follow-ups: LAR roof sign made smaller (6.6 x 2.8) so it no longer swamps the Riverstage lettering; sculpture lawn gets two soft cool-blue night pools so it is no longer a flat dark green. Checked at night, console clean.
