@@ -17,7 +17,9 @@ export const STREET_WAYS = { 578: 11, 579: 11, 889: 11, 1629: 11, 856: 11, 967: 
 // median between, and a verge either side next to the plain service roads 908 / 911
 const DIVIDED = new Set([909, 910]);
 const MEDIANS = [[909, 910, 0], [908, 909, 0], [910, 911, 0]]; // [way, way, 0]
-const KERB = 0.6, FOOT = 3.0, FADE = 26, Y = 0.31;
+const KERB = 0.6, FOOT = 3.0, FADE = 26, Y = 0.31, BANK_Y = 0.1;
+const EXTEND = new Set([578]); // the street that carries on from the detailed bank road
+const FILLET = 7; // radius of the kerb at a junction corner, metres
 const random = rng(77);
 const WIDTHS = { trunk: 18, primary: 18, secondary: 14, tertiary: 11, residential: 7, unclassified: 7, primary_link: 8, secondary_link: 8, tertiary_link: 7, living_street: 5, service: 4.5, construction: 8 };
 
@@ -68,11 +70,11 @@ function asphaltMap(asphalt) {
 }
 
 // a strip between two offsets either side of a line, widths that may change along it
-function strip(run, sOf, from, to, uvOf) {
+function strip(run, sOf, from, to, uvOf, yOf = () => Y) {
   const pos = [], uv = [], idx = [];
   run.forEach((p, i) => {
-    const a = from(i), b = to(i);
-    pos.push(p.x + p.nx * a, Y, p.z + p.nz * a, p.x + p.nx * b, Y, p.z + p.nz * b);
+    const a = from(i), b = to(i), y = yOf(i);
+    pos.push(p.x + p.nx * a, y, p.z + p.nz * a, p.x + p.nx * b, y, p.z + p.nz * b);
     uv.push(...uvOf(i, a, b));
   });
   for (let i = 0; i < run.length - 1; i++) {
@@ -96,20 +98,25 @@ function strip(run, sOf, from, to, uvOf) {
 }
 
 // cut a way into runs that lie outside the detailed bank, with a smooth normal at every point
-function runsOf(pts) {
+function runsOf(pts, extend = false) {
   const out = [];
-  let cur = [];
+  let cur = [], ext = false;
   for (let i = 1; i < pts.length; i++) {
     const mid = [(pts[i - 1][0] + pts[i][0]) / 2, (pts[i - 1][1] + pts[i][1]) / 2];
     if (inside(ZONE, mid[0], mid[1])) {
-      if (cur.length > 1) out.push(cur);
-      cur = [];
+      if (cur.length > 1) out.push({ pts: cur, ext });
+      cur = []; ext = false;
       continue;
     }
-    if (!cur.length) cur.push(pts[i - 1]);
+    if (!cur.length) {
+      // where a street leaves the bank, start one point back inside it and ramp up from the bank's ground
+      // level, so the two roads overlap instead of butting at a raised edge
+      if (extend && i >= 2 && inside(ZONE, pts[i - 2][0], pts[i - 2][1])) { cur.push(pts[i - 2]); ext = true; }
+      cur.push(pts[i - 1]);
+    }
     cur.push(pts[i]);
   }
-  if (cur.length > 1) out.push(cur);
+  if (cur.length > 1) out.push({ pts: cur, ext });
   // a point every 3 m or so, so footways can narrow where another road crosses
   const dense = (line) => {
     const res = [line[0]];
@@ -119,7 +126,7 @@ function runsOf(pts) {
     }
     return res;
   };
-  return out.map(dense).map((line) => {
+  return out.map((o) => ({ line: dense(o.pts), ext: o.ext })).map(({ line, ext }) => {
     const segs = line.slice(1).map(([x, z], i) => {
       const [x0, z0] = line[i], len = Math.hypot(x - x0, z - z0);
       return { dx: (x - x0) / len, dz: (z - z0) / len, len };
@@ -138,7 +145,7 @@ function runsOf(pts) {
     });
     const total = run[run.length - 1].s;
     run.forEach((p) => { p.fade = smooth(FADE - 8, FADE + 8, Math.min(p.s, total - p.s)); });
-    return { run, total, segs };
+    return { run, total, segs, ext };
   });
 }
 
@@ -157,7 +164,17 @@ function junctionsOf(map) {
         if (j < 0 || j >= r.pts.length) continue;
         const dx = r.pts[j][0] - x, dz = r.pts[j][1] - z, len = Math.hypot(dx, dz);
         if (len < 0.5) continue;
-        n.arms.push({ id, street, kind: r.kind, ux: dx / len, uz: dz / len, len, hw: w / 2 });
+        const ux = dx / len, uz = dz / len, path = [[x, z]];
+        for (let q = j; q >= 0 && q < r.pts.length; q += j - i) path.push(r.pts[q]);
+        // how far the way keeps its first heading (within 1.5 m): corners can use that much room
+        let acc = 0, straight = 0;
+        for (let q = 1; q < path.length; q++) {
+          const [px, pz] = path[q], along = (px - x) * ux + (pz - z) * uz, off = Math.abs(-(px - x) * uz + (pz - z) * ux);
+          if (off > 1.5) break;
+          straight = along; acc = q;
+        }
+        void acc;
+        n.arms.push({ id, street, kind: r.kind, ux, uz, len, hw: w / 2, path, straight: Math.max(len, straight) });
       }
     });
   });
@@ -177,28 +194,116 @@ function junctionsOf(map) {
   return out;
 }
 
-// the asphalt where the roads meet: each arm out to its reach, the kerb corners
-// between neighbouring arms where their edges cross, a straight edge otherwise
-function junctionShape(n) {
-  const pts = [], arms = n.arms, k = arms.length;
+// the kerb corners where neighbouring arms meet: the point where their kerb lines cross, and the round fillet
+// that cuts it, up to FILLET metres, limited by how far the arms run straight
+function cornersOf(n) {
+  const arms = n.arms, k = arms.length, out = new Map();
   for (let i = 0; i < k; i++) {
     const a = arms[i], b = arms[(i + 1) % k];
-    const ax = -a.uz, az = a.ux, bx = -b.uz, bz = b.ux; // normals turned towards the next arm
-    pts.push([n.x + a.ux * a.reach - ax * a.hw, n.z + a.uz * a.reach - az * a.hw]);
-    pts.push([n.x + a.ux * a.reach + ax * a.hw, n.z + a.uz * a.reach + az * a.hw]);
     let gap = Math.atan2(b.uz, b.ux) - Math.atan2(a.uz, a.ux);
     if (gap <= 0) gap += Math.PI * 2;
-    if (gap > 0.35 && gap < 2.95) {
-      // where a's edge (towards b) meets b's edge (towards a): the kerb corner
-      const px = n.x + ax * a.hw, pz = n.z + az * a.hw, qx = n.x - bx * b.hw, qz = n.z - bz * b.hw;
-      const det = a.ux * -b.uz - a.uz * -b.ux;
-      if (Math.abs(det) > 1e-4) {
-        const s = ((qx - px) * -b.uz - (qz - pz) * -b.ux) / det;
-        const t = (a.ux * (qz - pz) - a.uz * (qx - px)) / det;
-        if (s > 0 && t > 0 && s < a.reach && t < b.reach) pts.push([px + a.ux * s, pz + a.uz * s]);
+    if (!(gap > 0.35 && gap < 2.95)) continue;
+    const ax = -a.uz, az = a.ux, bx = -b.uz, bz = b.ux; // normals turned towards the next arm
+    const px = n.x + ax * a.hw, pz = n.z + az * a.hw, qx = n.x - bx * b.hw, qz = n.z - bz * b.hw;
+    const det = a.ux * -b.uz - a.uz * -b.ux;
+    if (Math.abs(det) < 1e-4) continue;
+    const s = ((qx - px) * -b.uz - (qz - pz) * -b.ux) / det;
+    const t = (a.ux * (qz - pz) - a.uz * (qx - px)) / det;
+    if (!(s > 0 && t > 0)) continue;
+    const half = Math.tan(gap / 2);
+    const room = Math.min(a.straight * 0.9 - s, b.straight * 0.9 - t);
+    const tan = street2(a, b) ? Math.max(0, Math.min(FILLET / half, room)) : 0;
+    out.set(i, { a, b, s, t, gap, x: px + a.ux * s, z: pz + a.uz * s, tan: tan > 1 ? tan : 0, half });
+  }
+  return out;
+}
+const street2 = (a, b) => a.street && b.street;
+
+// point and heading at a distance along an arm's way
+function alongPath(path, d) {
+  let acc = 0;
+  for (let i = 1; i < path.length; i++) {
+    const [x0, z0] = path[i - 1], [x1, z1] = path[i], L = Math.hypot(x1 - x0, z1 - z0) || 1;
+    if (acc + L >= d || i === path.length - 1) {
+      const t = Math.min(1, Math.max(0, (d - acc) / L));
+      return { x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t, ux: (x1 - x0) / L, uz: (z1 - z0) / L };
+    }
+    acc += L;
+  }
+}
+
+const upFace = (g) => {
+  g.computeVertexNormals();
+  if (g.attributes.normal.getY(0) < 0) {
+    const idx = g.index.array;
+    for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
+    g.computeVertexNormals();
+  }
+  return g;
+};
+// a band between two rows of points
+function bandGeo(rows, y, uvOf = () => [0, 0]) {
+  const pos = [], uv = [], idx = [];
+  rows.forEach(([p, q], i) => { pos.push(p[0], y, p[1], q[0], y, q[1]); uv.push(...uvOf(i, 0), ...uvOf(i, 1)); });
+  for (let i = 0; i < rows.length - 1; i++) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return upFace(g);
+}
+
+// the asphalt where the roads meet: each arm out to its reach, rounded kerb corners between neighbouring street
+// arms (sharp ones elsewhere), a straight edge otherwise. Extras: the kerb stones round each rounded corner,
+// the paving beside it, and the footway beside every street arm out to where the long footways take over.
+function junctionShape(n, extras, clear) {
+  const arms = n.arms, k = arms.length, corners = cornersOf(n);
+  const pts = [];
+  for (let i = 0; i < k; i++) {
+    const a = arms[i], c = corners.get(i), p = corners.get((i + k - 1) % k);
+    const ax = -a.uz, az = a.ux;
+    const dR = c && c.tan ? c.s + c.tan : a.reach, dL = p && p.tan ? p.t + p.tan : a.reach;
+    const hwR = c ? a.hw : a.hw - KERB, hwL = p ? a.hw : a.hw - KERB; // a side with no corner keeps its kerb stone
+    pts.push([n.x + a.ux * dL - ax * hwL, n.z + a.uz * dL - az * hwL], [n.x + a.ux * dR + ax * hwR, n.z + a.uz * dR + az * hwR]);
+    if (!c) continue;
+    if (!c.tan) { if (c.s < a.reach && c.t < c.b.reach) pts.push([c.x, c.z]); continue; }
+    // the rounded corner: circle of radius R tangent to both kerb lines, centre on the grass side
+    const bis = [c.a.ux + c.b.ux, c.a.uz + c.b.uz], bl = Math.hypot(...bis), dO = c.tan / Math.cos(c.gap / 2);
+    const O = [c.x + (bis[0] / bl) * dO, c.z + (bis[1] / bl) * dO], R = c.tan * c.half;
+    const a0 = Math.atan2(c.z + c.a.uz * c.tan - O[1], c.x + c.a.ux * c.tan - O[0]);
+    let d = Math.atan2(c.z + c.b.uz * c.tan - O[1], c.x + c.b.ux * c.tan - O[0]) - a0;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    const N = 14, at = (r, j) => [O[0] + Math.cos(a0 + d * (j / N)) * r, O[1] + Math.sin(a0 + d * (j / N)) * r];
+    for (let j = 1; j < N; j++) pts.push(at(R, j));
+    // kerb stones on the asphalt side of the arc, and paving beside it on the grass side
+    const rows = (r0, r1) => Array.from({ length: N + 1 }, (_, j) => [at(r0, j), at(r1, j)]);
+    extras.kerb.push(bandGeo(rows(R, R + KERB), Y + 0.012));
+    if (R - FOOT > 0.4 && c.a.street && c.b.street) extras.foot.push(bandGeo(rows(R - FOOT, R), Y + 0.003, (j, q) => [q ? FOOT : 0, (j / N) * Math.abs(d) * R]));
+  }
+  // the footway beside each street arm, along the corner sides and the straight sides alike
+  for (let i = 0; i < k; i++) {
+    const a = arms[i];
+    if (!a.street) continue;
+    const c = corners.get(i), p = corners.get((i + k - 1) % k);
+    const pathLen = a.path.reduce((s, q, j) => s + (j ? Math.hypot(q[0] - a.path[j - 1][0], q[1] - a.path[j - 1][1]) : 0), 0);
+    const to = Math.min(34, pathLen);
+    for (const [side, corner] of [[1, c], [-1, p]]) {
+      const from = corner && corner.tan ? (side > 0 ? corner.s : corner.t) + corner.tan : corner ? (side > 0 ? corner.s : corner.t) : 0;
+      if (from >= to - 1) continue;
+      const rows = [], steps = Math.max(2, Math.ceil((to - from) / 2));
+      for (let j = 0; j <= steps; j++) {
+        const q = alongPath(a.path, from + ((to - from) * j) / steps);
+        if (inside(ZONE, q.x, q.z)) break;
+        const nx = -q.uz * side, nz = q.ux * side;
+        const o = [[q.x + nx * (a.hw - 0.02), q.z + nz * (a.hw - 0.02)], [q.x + nx * (a.hw + FOOT), q.z + nz * (a.hw + FOOT)]];
+        if (clear(o[1][0], o[1][1], new Set(arms.map((m) => m.id))) < 0.5) break;
+        rows.push(side > 0 ? o : [o[1], o[0]]);
       }
+      if (rows.length > 1) extras.foot.push(bandGeo(rows, Y + 0.003, (j, q) => [q ? FOOT : 0, from + j * 2]));
     }
   }
+  // the asphalt: a fan from the middle of the junction
   const pos = [n.x, Y + 0.006, n.z], uv = [0.5, 0], idx = [];
   for (const [x, z] of pts) pos.push(x, Y + 0.006, z), uv.push(0.5, 0);
   for (let i = 0; i < pts.length; i++) idx.push(0, 1 + ((i + 1) % pts.length), 1 + i);
@@ -206,13 +311,7 @@ function junctionShape(n) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
-  g.computeVertexNormals();
-  if (g.attributes.normal.getY(0) < 0) {
-    for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
-    g.setIndex(idx);
-    g.computeVertexNormals();
-  }
-  return g;
+  return upFace(g);
 }
 
 // a zebra crossing just beyond the junction on one arm, and the stop line
@@ -252,8 +351,9 @@ export function streets(map) {
     const way = map.roads[id];
     if (!way) continue;
     const total = width + KERB * 2, hw = total / 2;
-    for (const { run, total: len } of runsOf(way.pts)) {
+    for (const { run, total: len, ext } of runsOf(way.pts, EXTEND.has(Number(id)))) {
       if (len < 4) continue;
+      const rampY = (i) => (ext ? BANK_Y + (Y - BANK_Y) * smooth(0, 13, run[i].s) : Y);
       // remember where a run reaches the true end of a way, to fill the junction there
       const first = run[0], last = run[run.length - 1];
       const addEnd = (p, q, along) => {
@@ -266,7 +366,7 @@ export function streets(map) {
       if (first.x === wp[0][0] && first.z === wp[0][1]) addEnd(first, run[1], len);
       const wl = wp[wp.length - 1];
       if (last.x === wl[0] && last.z === wl[1]) addEnd(last, run[run.length - 2], len);
-      (width === 11 ? asphalt : narrow).push(strip(run, null, (i) => -hw * run[i].miter, (i) => hw * run[i].miter, (i, a, b) => [[0, run[i].s / 6], [1, run[i].s / 6]].flat()));
+      (width === 11 ? asphalt : narrow).push(strip(run, null, (i) => -hw * run[i].miter, (i) => hw * run[i].miter, (i, a, b) => [[0, run[i].s / 6], [1, run[i].s / 6]].flat(), rampY));
       for (const side of [-1, 1]) {
         // narrower where another road's asphalt would lie across the footway
         const reach = DIVIDED.has(Number(id)) ? hw + FOOT + 1 : hw + FOOT * 0.6; // the boulevard keeps the space between carriageways for its median
@@ -275,7 +375,7 @@ export function streets(map) {
         foot.push(strip(run, null, side < 0 ? outer : inner, side < 0 ? inner : outer, (i, a, b) => [Math.abs(a) , run[i].s, Math.abs(b), run[i].s]));
       }
       // yellow dashes down the middle, kept away from the ends where roads meet
-      for (let s = 18; s < len - 18; s += 6) {
+      for (let s = ext ? 5 : 18; s < len - 18; s += 6) {
         const i = run.findIndex((p, k) => k < run.length - 1 && run[k + 1].s >= s);
         const a = run[i], b = run[i + 1], t = (s - a.s) / Math.max(0.01, b.s - a.s);
         const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
@@ -303,7 +403,7 @@ export function streets(map) {
   for (const list of ends.values()) {
     if (list.length < 2) continue;
     const pts = [];
-    for (const e of list) for (const d of [0, e.reach]) for (const k of [-1, 1]) pts.push([e.x + e.dx * d - e.dz * k * e.hw, e.z + e.dz * d + e.dx * k * e.hw]);
+    for (const e of list) for (const d of [0, Math.min(e.reach, e.hw + 1)]) for (const k of [-1, 1]) pts.push([e.x + e.dx * d - e.dz * k * e.hw, e.z + e.dz * d + e.dx * k * e.hw]);
     const hull = hullOf(pts);
     const cx = hull.reduce((a, p) => a + p[0], 0) / hull.length, cz = hull.reduce((a, p) => a + p[1], 0) / hull.length;
     const pos = [cx, Y + 0.002, cz], uv = [0.5, 0];
@@ -336,7 +436,10 @@ export function streets(map) {
   const zebra = [];
   for (const n of joins) if (n.crossing) for (const a of n.arms) if (a.kind !== 'service') crossingOn(n, a, zebra);
   const paintMat = std({ color: 0xeeebe2, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
-  for (const m of [mk(asphalt, roadMat), mk(foot, footMat), mk(dashParts, dashMat), mk(joins.map(junctionShape), joinMat), mk(zebra, paintMat)]) if (m) g.add(m);
+  const extras = { kerb: [], foot: [] };
+  const joinGeos = joins.map((n) => junctionShape(n, extras, clear));
+  const kerbMat = std({ color: 0x8f8a80, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 });
+  for (const m of [mk(asphalt, roadMat), mk(foot, footMat), mk(dashParts, dashMat), mk(joinGeos, joinMat), mk(extras.foot, footMat), mk(extras.kerb, kerbMat), mk(zebra, paintMat)]) if (m) g.add(m);
   if (narrow.length) {
     const narrowMat = grainGround(std({ map: asphaltMap(7.5), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     const m = mk(narrow, narrowMat);

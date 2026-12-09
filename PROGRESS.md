@@ -481,3 +481,11 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Pickleball block (DJOY) now at (238.6, 295.7), still on N12, its east side against the Opera residence. The two court slabs and the carousel moved by the same +37.6 m east, keeping the satellite spacing; the drop tower and the d-joy view camera moved too. LOT, the sand apron and the tree belt were adjusted around them. Checked with a top-down render.
 - Grass error near Starbucks (user screenshot): ground() in bank.js ends at z 277 and the N12 junction asphalt starts a little further south, leaving a lawn wedge across the road. New roadTail() lays the bank road's asphalt, gutters and footway edge over that gap (z > 275.5). Checked at eye level and top-down.
 - Still differs: the Aga ice-cream stall, pool and white sheds east of Sunday Game are not built.
+
+### Junction near Starbucks (N12 / Nguyễn Thiện Thành) rebuilt (2026-12-09, streets.js)
+- Problems in the user's screenshot: the street asphalt sat 0.22 m above the bank's ground with no kerb face (a bare cliff at the seam), the junction polygon had razor-sharp corner points, the footway edges did not follow them, and a lawn wedge showed where the bank road ended.
+- Corners are now rounded: cornersOf() finds each kerb corner and cuts it with a real circular fillet (up to 7 m radius, limited by how far the neighbouring arms run straight). The junction asphalt follows the arc, with a stone kerb band along it and paver footway around it (the footway of each street arm now continues out of the junction too).
+- Way 578 (the bank road continuing into the street) now starts one point back inside the bank and ramps from the bank's ground height to the street height over 13 m, so there is no step. The overlap patches that padded the hull of each junction are shorter.
+- roadTail() in bank.js (added earlier) still covers the strip between the painted bank road and the street.
+- Checked top-down and from two eye-level cameras; console clean after reload (one stale error in the log came from the load before the rewrite).
+- Still differs: the bank's own asphalt (#3a3c3f) is a little darker than the street asphalt (#55565a); the two-tone is faint at the old seam. A shared asphalt colour would fix it but also shifts every far road.
