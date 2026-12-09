@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sài Gòn · Cầu Ba Son</title>
+<style>
+  /* Noto Serif Display, SIL Open Font License (Google Fonts) */
+  @font-face{font-family:'Title';src:url('/fonts/NotoSerifDisplay.ttf');font-weight:100 900;font-stretch:62.5% 100%;font-display:swap}
+  :root{--cream:#fdf6ec;--red:#e03120;--glass:#10182ab8;--serif:Optima,"Marcellus","Palatino Linotype",Palatino,serif}
+  html,body{margin:0;height:100%;overflow:hidden;background:#1565d8;font:13px system-ui,sans-serif;color:var(--cream)}
+  canvas{display:block}
+  button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0}
+  .glass{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #ffffff1f;border-radius:40px;box-shadow:0 8px 30px #00000040}
+
+  /* darkens the corners so the words stay readable */
+  #shade{position:fixed;inset:0;pointer-events:none;transition:opacity .8s;
+    background:radial-gradient(120% 90% at 100% 100%,#070b18c4 0,#070b1866 30%,transparent 55%),linear-gradient(#070b1840,transparent 16%,transparent 80%,#070b1855)}
+
+  #brand{position:fixed;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:6px 6px 6px 7px;white-space:nowrap}
+  #brand i{width:32px;height:32px;border-radius:9px;background:var(--red);display:grid;place-items:center;font:normal 600 14px var(--serif)}
+  #brand strong{font:400 18px var(--serif);letter-spacing:.04em;padding-right:14px;border-right:1px solid #ffffff2e;line-height:26px}
+  #tour{background:linear-gradient(#f4452f,#d22415);border-radius:30px;padding:9px 20px;font-weight:500;box-shadow:0 0 18px #ff40208c}
+  #tour:hover{filter:brightness(1.1)}
+  #light{display:flex;gap:2px}
+  #light button{padding:7px 12px;border-radius:30px;transition:background .25s}
+  #light button:hover{background:#ffffff26}
+  #light button.on{background:var(--cream);color:#18213a}
+
+  #story{position:fixed;right:34px;bottom:84px;text-align:right;pointer-events:none;text-shadow:0 2px 20px #000a,0 1px 3px #0008;transition:opacity .6s}
+  #story h1{margin:0;font:400 clamp(30px,4.8vw,68px)/1.2 'Title',var(--serif);text-transform:uppercase;white-space:pre-line}
+  #story p{margin:14px 0 0;font-size:clamp(12px,1.1vw,15px);line-height:1.65;opacity:.85;white-space:pre-line}
+  #story.change{opacity:0;transition:none}
+
+  #bar{position:fixed;left:20px;bottom:20px;display:flex;gap:2px;padding:5px;max-width:calc(100% - 190px);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+  #bar button{height:30px;min-width:26px;flex:none;border-radius:20px;display:flex;align-items:center;justify-content:center;transition:background .25s}
+  #bar button:hover{background:#ffffff26}
+  #bar b{font-weight:500;width:26px}
+  #bar span{display:none;padding-right:13px;margin-left:-4px}
+  #bar button.on{background:var(--cream);color:#18213a}
+  #bar button.on span{display:inline}
+  #words{border-left:1px solid #ffffff2e;border-radius:0 20px 20px 0!important;padding:0 8px;font-family:var(--serif)!important}
+  #next{position:fixed;right:20px;bottom:20px;padding:11px 20px}
+  #next:hover{background:#1c2845d9}
+
+  #keys{position:fixed;left:20px;bottom:70px;padding:7px 14px;font-size:11px;letter-spacing:.04em;pointer-events:none;transition:opacity 1.5s}
+  #keys.gone{opacity:0}
+  #credit{position:fixed;right:12px;top:8px;color:#fffc;font-size:10px;text-shadow:0 1px 3px #000a}
+  body.quiet :is(#story,#shade,#keys,#brand,#next){opacity:0;pointer-events:none}
+  @media (max-width:720px){#keys,#brand strong,#story p,#credit{display:none}#story{right:18px}}
+</style>
+</head>
+<body>
+<div id="shade"></div>
+<div id="brand" class="glass"><i>SG</i><strong>Ba Son</strong><span id="light"><button data-light="day" class="on" title="Day (Z)">Day</button><button data-light="sunset" title="Sunset (Z)">Sunset</button><button data-light="night" title="Night (Z)">Night</button></span><button id="tour">Take the tour</button></div>
+<div id="story"><h1></h1><p></p></div>
+<div id="keys" class="glass">W A S D move · E Q up / down · Shift faster · ← → turn · ↓ look behind · hold Ctrl to spin · drag to look around</div>
+<div id="bar" class="glass">
+  <button data-view="drone" title="Drone (1)"><b>1</b><span>Drone</span></button>
+  <button data-view="postcard" title="Postcard (2)"><b>2</b><span>Postcard</span></button>
+  <button data-view="bird" title="Bird (3)"><b>3</b><span>Bird</span></button>
+  <button data-view="street" title="Riverside (4)"><b>4</b><span>Riverside</span></button>
+  <button data-view="bridge" title="Bridge (5)"><b>5</b><span>Bridge</span></button>
+  <button data-view="river" title="River (6)"><b>6</b><span>River</span></button>
+  <button data-view="top" title="Top (7)"><b>7</b><span>Top</span></button>
+  <button data-view="close" title="Food truck (8)"><b>8</b><span>Food truck</span></button>
+  <button data-view="detail" title="Cat and birds (9)"><b>9</b><span>Cat and birds</span></button>
+  <button data-view="garden" title="Garden (0)"><b>0</b><span>Garden</span></button>
+  <button data-view="tulips" title="Tulips (T)"><b>T</b><span>Tulips</span></button>
+  <button data-view="pavilion" title="Bell pavilion (P)"><b>P</b><span>Bell pavilion</span></button>
+  <button data-view="grab" title="Grab bike (G)"><b>G</b><span>Grab bike</span></button>
+  <button data-view="dog" title="Pyjamas and dog (J)"><b>J</b><span>Dog ride</span></button>
+  <button data-view="aerobics" title="Morning aerobics (K)"><b>K</b><span>Aerobics</span></button>
+  <button data-view="bus" title="Tour bus (B)"><b>B</b><span>Tour bus</span></button>
+  <button data-view="taxi" title="River taxi (R)"><b>R</b><span>River taxi</span></button>
+  <button data-view="pier" title="Waterbus pier (H)"><b>H</b><span>Pier</span></button>
+  <button data-view="cafe" title="Riverside café (C)"><b>C</b><span>Café</span></button>
+  <button data-view="stage" title="Thủ Thiêm Riverstage (V)"><b>V</b><span>Riverstage</span></button>
+  <button data-view="highlands" title="Highlands Coffee (L)"><b>L</b><span>Highlands</span></button>
+  <button data-view="katinat" title="KATINAT tea house (O)"><b>O</b><span>Katinat</span></button>
+  <button data-view="lar" title="LĀR Asian Izakaya (M)"><b>M</b><span>Lār</span></button>
+  <button data-view="park" title="Central Park sunflowers (U)"><b>U</b><span>Sunflowers</span></button>
+  <button data-view="temple" title="Đình Thần An Khánh (I)"><b>I</b><span>Temple</span></button>
+  <button data-view="meadow" title="Animals in the meadow"><b>♥</b><span>Animals</span></button>
+  <button data-view="opera" title="The Opera Residence"><b>★</b><span>Opera Residence</span></button>
+  <button data-view="galleria" title="The Galleria Residence"><b>◆</b><span>Galleria</span></button>
+  <button data-view="expo" title="City Planning Exhibition Center (X)"><b>X</b><span>Exhibition</span></button>
+  <button data-view="skyled" title="SKY LED Thủ Thiêm (Y)"><b>Y</b><span>Sky LED</span></button>
+  <button data-view="djoy" title="D-Joy pickleball (F)"><b>F</b><span>Pickleball</span></button>
+  <button data-view="funpark" title="D-Joy fun park (N)"><b>N</b><span>Fun park</span></button>
+  <button id="words" class="" title="Hide or show the words">Aa</button>
+</div>
+<button id="next" class="glass">Next view →</button>
+<div id="credit">Map data © OpenStreetMap contributors</div>
+<div id="loading" style="position:fixed;inset:0;display:grid;place-items:center;font-size:16px;pointer-events:none">Painting the riverside…</div>
+<script type="module" src="/src/city/main.js"></script>
+</body>
+</html>

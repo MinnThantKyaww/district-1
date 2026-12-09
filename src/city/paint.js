@@ -1,0 +1,58 @@
+// The painted look shared with the koi pond: sun direction, haze and noise.
+import * as THREE from 'three';
+export { NOISE } from '../pond/common.js';
+export { SUN as SUN_DIR } from '../pond/common.js';
+
+export const HAZE_COLOR = new THREE.Color().setRGB(0.19, 0.47, 0.80, THREE.LinearSRGBColorSpace);
+export const HAZE_NEAR = 420;
+export const HAZE_FAR = 3000;
+// the time of day (look.js sets it). Shaders that do their own lighting take
+// their colour from uTint and fade into uHaze
+export const MOOD = { uTint: { value: new THREE.Color(1, 1, 1) }, uHaze: { value: HAZE_COLOR.clone() }, uNight: { value: 0 } };
+export const HAZE_GLSL = /* glsl */ `
+uniform vec3 uTint; uniform vec3 uHaze;
+vec3 hazeOnly(vec3 c, vec3 world){
+  float d = length(world - cameraPosition);
+  return mix(c, uHaze, clamp((d - ${HAZE_NEAR}.0) / ${HAZE_FAR - HAZE_NEAR}.0, 0.0, 1.0));
+}
+vec3 farHaze(vec3 c, vec3 world){ return hazeOnly(c * uTint, world); }
+`;
+
+// materials that only light up after dark: [material, how bright at night]
+export const NIGHT_GLOW = [];
+export function glowAtNight(material, color, strength) {
+  material.emissive = new THREE.Color(color);
+  material.emissiveIntensity = 0;
+  NIGHT_GLOW.push([material, strength]);
+  return material;
+}
+
+// rooms with the light on, one window cell at a time, on any upright wall
+export function lightWindows(material, wide = 3.25, tall = 3.25) {
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer);
+    shader.uniforms.uNight = MOOD.uNight;
+    shader.vertexShader = 'varying vec3 vRoom;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+      {
+        vec4 room = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          room = instanceMatrix * room;
+        #endif
+        vRoom = (modelMatrix * room).xyz;
+      }`);
+    shader.fragmentShader = 'uniform float uNight; varying vec3 vRoom;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (uNight > 0.0) {
+        vec3 face = normalize(cross(dFdx(vRoom), dFdy(vRoom)));
+        float along = abs(face.x) > abs(face.z) ? vRoom.z : vRoom.x;
+        vec2 cell = vec2(along / ${wide.toFixed(2)}, vRoom.y / ${tall.toFixed(2)}), f = fract(cell);
+        float pane = step(0.2, f.x) * step(f.x, 0.8) * step(0.25, f.y) * step(f.y, 0.78) * step(abs(face.y), 0.5);
+        float r = fract(sin(dot(floor(cell), vec2(12.99, 78.23))) * 43758.5);
+        vec3 lamp = mix(vec3(1.0, 0.62, 0.28), vec3(0.75, 0.88, 1.0), step(0.86, r));
+        float fade = 1.0 - smoothstep(0.5, 1.4, max(fwidth(cell.x), fwidth(cell.y)));
+        totalEmissiveRadiance += lamp * uNight * mix(0.1, pane * step(0.58, r) * 1.1, fade);
+      }`);
+  };
+  material.customProgramCacheKey = () => `${key}|rooms ${wide} ${tall}`;
+  return material;
+}

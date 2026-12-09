@@ -1,0 +1,222 @@
+// Trung tâm Triển lãm Quy hoạch TP.HCM (the City Planning Exhibition Center):
+// two leaning silver wings, tall triangular clefts, a screened garden front and
+// a recessed glass ground floor. Footprint from OpenStreetMap, height (about
+// 31 m) from the Vietnamese press, the look from photos on Google Maps. Which
+// side carries the screen is my reading of those photos.
+import * as THREE from 'three';
+import { v3, box, cyl, rod, merge, mesh, instances, canvasTexture, rng } from './kit.js';
+import { shrub, leafMaterial, shadeTree, plant } from './plants.js';
+
+export const EXHIBITION = { x: 259, z: 454 };
+
+const random = rng(211);
+const DARK = 0x2b3138, SILVER = 0xc9d0d6, STONE = 0xc9c4b6, LIFT = 4.2;
+
+// corners of the footprint, and where each wall's top edge lands
+const NW = [225, 426], SW = [216, 465], SE = [293, 482], NE = [301, 442];
+const east = v3(0.978, 0, 0.206), south = v3(-0.225, 0, 0.975);
+const low = ([x, z]) => v3(x, LIFT, z);
+const high = ([x, z], y, e, s) => v3(x, y, z).addScaledVector(east, e).addScaledVector(south, s);
+const nw = low(NW), sw = low(SW), se = low(SE), ne = low(NE);
+const NWt = high(NW, 25, 5, 4), SWt = high(SW, 31, 8, 1), SEt = high(SE, 36, 11, 2), NEt = high(NE, 28, 6, 4);
+
+// metal and glass panels in long horizontal courses
+const panels = canvasTexture(512, 512, (c) => {
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 4; col++) {
+      const v = 196 + Math.floor(random() * 34);
+      const g = c.createLinearGradient(0, row * 64, 0, row * 64 + 64);
+      g.addColorStop(0, `rgb(${v + 18},${v + 20},${v + 22})`);
+      g.addColorStop(1, `rgb(${v - 24},${v - 21},${v - 17})`);
+      c.fillStyle = g;
+      c.fillRect(col * 128, row * 64, 128, 64);
+      c.fillStyle = 'rgba(40,52,64,0.55)';
+      c.fillRect(col * 128, row * 64, 2, 64);
+    }
+    c.fillStyle = '#626970';
+    c.fillRect(0, row * 64 + 58, 512, 6);
+  }
+});
+const skin = new THREE.MeshStandardMaterial({ color: 0xe6e4e0, map: panels, bumpMap: panels, bumpScale: 3, roughness: 0.26, metalness: 0.45, side: THREE.DoubleSide, emissive: 0x11161b });
+const glass = new THREE.MeshStandardMaterial({ color: 0x23384a, roughness: 0.08, metalness: 0.75, side: THREE.DoubleSide, emissive: 0x070d12 });
+
+// a surface from point(s, t), with its picture measured in metres
+function surface(cols, rows, point, material) {
+  const pos = [], uv = [], idx = [];
+  for (let j = 0; j <= rows; j++) {
+    for (let i = 0; i <= cols; i++) {
+      const p = point(i / cols, j / rows);
+      pos.push(p.x, p.y, p.z);
+      uv.push((p.x * east.x + p.z * east.z + (p.x * south.x + p.z * south.z)) / 12, p.y / 16);
+      if (i && j) {
+        const a = j * (cols + 1) + i;
+        idx.push(a - cols - 2, a - cols - 1, a, a - cols - 2, a, a - 1);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, material);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
+// a wall between bottom edge a-b and top edge d-c
+const wall = (a, b, c, d) => (s, t) => a.clone().lerp(b, s).lerp(d.clone().lerp(c, s), t);
+const outward = (point) => {
+  const p = point(0.5, 0.5), n = point(0.52, 0.5).sub(p).cross(point(0.5, 0.52).sub(p)).normalize();
+  const centre = v3(EXHIBITION.x, p.y, EXHIBITION.z);
+  return n.dot(p.clone().sub(centre)) < 0 ? n.negate() : n;
+};
+
+// panelled wall, optionally split by a tall triangular cleft
+function face(g, parts, point, cleft) {
+  const n = outward(point);
+  const half = (t) => (cleft ? Math.max(0, cleft.half * (1 - t / cleft.top)) : 0);
+  const mid = cleft?.at ?? 0.5;
+  g.add(surface(16, 24, (s, t) => point(s * (mid - half(t)), t), skin));
+  g.add(surface(16, 24, (s, t) => point(mid + half(t) + s * (1 - mid - half(t)), t), skin));
+  // raised courses, broken where the cleft opens
+  for (let k = 1; k < 12; k++) {
+    const t = k / 12, h = half(t);
+    for (const [s0, s1] of h ? [[0, mid - h], [mid + h, 1]] : [[0, 1]]) {
+      parts.push(rod(point(s0, t).addScaledVector(n, 0.09), point(s1, t).addScaledVector(n, 0.09), 0.09, 0.09, SILVER, 5));
+    }
+  }
+  // bright arrises round the edges
+  for (const [a, b] of [[[0, 0], [0, 1]], [[1, 0], [1, 1]], [[0, 1], [1, 1]], [[0, 0], [1, 0]]]) {
+    parts.push(rod(point(...a), point(...b), 0.2, 0.2, 0xe6ebee, 8));
+  }
+  if (!cleft) return;
+  const deep = (s, t, d) => point(s, t).addScaledVector(n, -d);
+  const D = 5;
+  // the dark glass at the back of the cleft, its louvres and side cheeks
+  g.add(surface(8, 16, (s, t) => deep(mid + half(t * cleft.top) * (s * 2 - 1), t * cleft.top, D), glass));
+  for (const side of [-1, 1]) {
+    g.add(surface(1, 16, (s, t) => deep(mid + side * half(t * cleft.top), t * cleft.top, s * D), new THREE.MeshStandardMaterial({ color: 0x5b6671, roughness: 0.45, metalness: 0.4, side: THREE.DoubleSide })));
+    parts.push(rod(point(mid + side * cleft.half, 0), point(mid, cleft.top), 0.22, 0.22, 0xe6ebee, 8));
+  }
+  for (let k = 1; k < 22; k++) {
+    const t = (k / 22) * cleft.top, h = half(t) * 0.97;
+    if (h > 0.004) parts.push(rod(deep(mid - h, t, D - 0.3), deep(mid + h, t, D - 0.3), 0.07, 0.07, 0x9aa6b0, 5));
+  }
+}
+
+// the screened front: floors with planting behind a diagonal steel lattice
+function screenFront(g, parts, point) {
+  const n = outward(point);
+  const at = (s, t, d) => point(s, t).addScaledVector(n, d);
+  g.add(surface(10, 10, (s, t) => at(s, t, -1.6), glass));
+  const bushes = [];
+  for (let k = 1; k <= 5; k++) {
+    const t = k / 6;
+    parts.push(rod(at(0, t, -0.9), at(1, t, -0.9), 0.24, 0.24, 0xdfe3e6, 6));
+    for (let s = 0.03; s < 0.98; s += 0.028) {
+      if (random() < 0.6) {
+        const p = at(s, t, -0.85);
+        bushes.push({ x: p.x, y: p.y + 0.15, z: p.z, s: random.range(0.7, 1.5), ry: random() * 6 });
+      }
+    }
+  }
+  const STEP = 26;
+  for (let i = -12; i <= STEP; i++) {
+    for (const lean of [1, -1]) {
+      // one diagonal, clipped to the wall
+      const s0 = i / STEP, ends = [];
+      for (let t = 0; t <= 1.001; t += 0.05) {
+        const s = lean > 0 ? s0 + t * 0.46 : 1 - s0 - t * 0.46;
+        if (s >= 0 && s <= 1) ends.push(at(s, Math.min(1, t), 0.12));
+      }
+      if (ends.length > 1) parts.push(rod(ends[0], ends[ends.length - 1], 0.075, 0.075, 0xb3bcc4, 5));
+    }
+  }
+  for (let k = 0; k <= 12; k++) parts.push(rod(at(0, k / 12, 0.14), at(1, k / 12, 0.14), 0.05, 0.05, 0xb3bcc4, 5));
+  for (const [a, b] of [[[0, 0], [0, 1]], [[1, 0], [1, 1]], [[0, 1], [1, 1]], [[0, 0], [1, 0]]]) parts.push(rod(point(...a), point(...b), 0.26, 0.26, 0xe6ebee, 8));
+  g.add(instances(shrub(141, [0x3f8f2a, 0x6cb424]), leafMaterial, bushes));
+}
+
+export function exhibition() {
+  const g = new THREE.Group();
+  const parts = [];
+  // west end toward the plaza and the temple, and the far east end: clefts
+  face(g, parts, wall(sw, nw, NWt, SWt), { at: 0.47, half: 0.2, top: 0.86 });
+  face(g, parts, wall(ne, se, SEt, NEt), { at: 0.55, half: 0.15, top: 0.7 });
+  face(g, parts, wall(se, sw, SWt, SEt));
+  screenFront(g, parts, wall(nw, ne, NEt, NWt));
+  // the underside of the lifted wings
+  g.add(surface(1, 1, (s, t) => wall(nw, ne, se, sw)(s, t), new THREE.MeshStandardMaterial({ color: 0x6d7680, roughness: 0.6, side: THREE.DoubleSide })));
+  // roof: two sloping fields with dark panel rows and plant rooms
+  const roof = wall(NWt, NEt, SEt, SWt);
+  g.add(surface(12, 8, roof, new THREE.MeshStandardMaterial({ color: 0xaab0b3, roughness: 0.7, side: THREE.DoubleSide })));
+  const lift = (s, t, h = 0.2) => roof(s, t).add(v3(0, h, 0));
+  for (const [s0, s1] of [[0.05, 0.3], [0.62, 0.95]]) {
+    for (let t = 0.1; t < 0.92; t += 0.09) parts.push(rod(lift(s0, t), lift(s1, t), 0.42, 0.42, 0x39465a, 4));
+  }
+  for (const [s, t, w, d] of [[0.44, 0.35, 11, 9], [0.52, 0.68, 8, 7], [0.4, 0.78, 5, 4]]) {
+    const p = lift(s, t, 1);
+    parts.push(box(w, 2, d, 0xd5d8d6, p.x, p.y, p.z, -0.21), box(w * 0.7, 0.5, d * 0.6, 0x8d959c, p.x, p.y + 1.2, p.z, -0.21));
+  }
+
+  // recessed glass ground floor on round columns
+  const inset = (c) => v3(c.x, 0, c.z).lerp(v3(EXHIBITION.x, 0, EXHIBITION.z), 0.13);
+  const ring = [nw, ne, se, sw].map(inset);
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % 4];
+    g.add(surface(1, 1, (s, t) => a.clone().lerp(b, s).setY(0.2 + t * (LIFT - 0.2)), glass));
+    const len = a.distanceTo(b), n = Math.round(len / 3);
+    for (let k = 0; k <= n; k++) {
+      const p = a.clone().lerp(b, k / n);
+      parts.push(cyl(0.09, 0.09, LIFT, SILVER, p.x, LIFT / 2, p.z, 8));
+    }
+    parts.push(rod(a.clone().setY(3), b.clone().setY(3), 0.08, 0.08, SILVER, 6));
+  });
+  [nw, ne, se, sw].forEach((c, i, all) => {
+    const next = all[(i + 1) % 4];
+    for (let k = 0; k < 5; k++) {
+      const p = c.clone().lerp(next, k / 5).lerp(v3(EXHIBITION.x, LIFT, EXHIBITION.z), 0.04);
+      parts.push(cyl(0.45, 0.45, LIFT, 0xe3e1da, p.x, LIFT / 2, p.z, 16));
+    }
+  });
+
+  // forecourt before the west cleft: paving, steps, the name wall, flags, trees
+  const front = wall(sw, nw, NWt, SWt), out = outward(front).setY(0).normalize();
+  const door = front(0.47, 0).setY(0);
+  const turn = Math.atan2(out.x, out.z);
+  const put = (side, forward, y) => door.clone().addScaledVector(out, forward).add(v3(out.z * side, y, -out.x * side));
+  const slab = (w, h, d, color, side, forward, y) => {
+    const p = put(side, forward, y);
+    parts.push(box(w, h, d, color, p.x, p.y, p.z, turn));
+  };
+  slab(30, 0.16, 8, STONE, 0, 1.5, 0.14);
+  for (let k = 0; k < 3; k++) slab(13 - k, 0.15, 0.55, 0xdedacd, 0, 3.2 - k * 0.5, 0.28 + k * 0.13);
+  slab(11, 1.25, 0.5, 0x3a424b, -9.5, 6, 0.7);
+  const name = canvasTexture(1024, 112, (c) => {
+    c.fillStyle = '#3a424b';
+    c.fillRect(0, 0, 1024, 112);
+    c.fillStyle = '#f1f3f4';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = '700 46px "Helvetica Neue", Arial, sans-serif';
+    c.fillText('TRUNG TÂM TRIỂN LÃM QUY HOẠCH', 512, 40, 980);
+    c.font = '500 30px "Helvetica Neue", Arial, sans-serif';
+    c.fillText('CITY PLANNING EXHIBITION CENTER', 512, 86, 980);
+  }, { repeat: false });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.14), new THREE.MeshStandardMaterial({ map: name, emissive: 0xffffff, emissiveMap: name, emissiveIntensity: 0.2 }));
+  sign.position.copy(put(-9.5, 6.27, 0.72));
+  sign.rotation.y = turn;
+  g.add(sign);
+  for (const [i, color] of [[0, 0xda251d], [1, 0x1f6fb4], [2, 0xda251d]]) {
+    const p = put(7 + i * 2.2, 6, 0);
+    parts.push(cyl(0.07, 0.09, 9, 0xd9dde0, p.x, 4.5, p.z, 8), box(1.9, 1.2, 0.05, color, p.x + out.z * 1, 8.3, p.z - out.x * 1, turn));
+  }
+  const trees = [-17, -13.5, 14.5, 18].map((side, i) => {
+    const p = put(side, 4.5, 0);
+    return { x: p.x, z: p.z, s: 0.6, ry: i * 2 };
+  });
+  g.add(plant(shadeTree(71, [0x4a9a20, 0x62ad24]), trees));
+  g.add(mesh(merge(parts)));
+  return g;
+}

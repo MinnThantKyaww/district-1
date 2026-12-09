@@ -1,0 +1,295 @@
+// Realistic people: Microsoft Rocketbox avatars (MIT licence), posed by
+// scripts/make-people.py. Each pose is a ready-made shape drawn many times,
+// so hundreds of people can walk, sit and ride at once.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { v3, rng, cyl, box, rod, merge, solid, canvasTexture, paint } from './kit.js';
+import { soft, orb } from './shape3d.js';
+
+const W = 0xffffff;
+const WOMEN = ['f11', 'f02', 'f05', 'f08', 'f12'];
+const MEN = ['m09', 'm10', 'm02'];
+const NEAR = 30; // metres: full detail inside this
+
+export const eye = new THREE.Vector3(); // where the camera is, set every frame
+
+// ---- things worn on top (made in code) ----
+const HAT = {
+  nonla: () => merge([cyl(0.012, 0.29, 0.17, 0xead9a4, 0, 1.775, 0, 20), cyl(0.283, 0.295, 0.014, 0xc7ad72, 0, 1.692, 0, 20)]),
+  helmet: () => merge([
+    orb(0.132, 0.12, 0.142, W, 0, 1.665, -0.006, 18), soft(0.2, 0.022, 0.07, 0.01, 0x26282c, 0, 1.672, 0.125, 0.18),
+    box(0.012, 0.13, 0.012, 0x222222, -0.098, 1.565, 0.02), box(0.012, 0.13, 0.012, 0x222222, 0.098, 1.565, 0.02),
+  ]),
+};
+// an open-face helmet: a dome that stops above the eyes and drops behind the ears
+function openHelmet() {
+  const shell = new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.62);
+  const p = shell.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const front = Math.max(0, p.getZ(i));
+    if (p.getY(i) < 0.12) p.setY(i, p.getY(i) + (0.12 - p.getY(i)) * Math.min(1, front * 1.6)); // lift the front edge
+  }
+  shell.scale(0.132, 0.12, 0.142).translate(0, 1.665, -0.006);
+  shell.computeVertexNormals();
+  return merge([
+    paint(shell, W), soft(0.19, 0.016, 0.075, 0.007, 0x1d1f23, 0, 1.682, 0.15, 0.2),
+    box(0.01, 0.15, 0.014, 0x1d1f23, -0.108, 1.575, 0.015, 0, 0.18), box(0.01, 0.15, 0.014, 0x1d1f23, 0.108, 1.575, 0.015, 0, 0.18),
+  ]);
+}
+const CAP = () => merge([
+  orb(0.112, 0.07, 0.12, W, 0, 1.765, -0.004, 18), soft(0.13, 0.016, 0.09, 0.007, W, 0, 1.758, 0.135, 0.18),
+]);
+const BACKPACK = () => merge([
+  soft(0.25, 0.34, 0.14, 0.06, W, 0, 1.22, -0.18), soft(0.18, 0.13, 0.05, 0.02, 0xbbbbbb, 0, 1.15, -0.255),
+  box(0.035, 0.34, 0.012, 0x777777, -0.11, 1.3, 0.115), box(0.035, 0.34, 0.012, 0x777777, 0.11, 1.3, 0.115),
+]);
+const FOOD_BOX = () => merge([soft(0.4, 0.4, 0.34, 0.04, W, 0, 1.24, -0.28), box(0.41, 0.07, 0.35, 0xf4f2ec, 0, 1.33, -0.28)]);
+
+// the cloth face mask nearly every Saigon rider wears, with its ear loops
+const MASK = () => {
+  const cup = new THREE.SphereGeometry(1, 20, 10, Math.PI * 0.2, Math.PI * 0.6, Math.PI * 0.42, Math.PI * 0.4);
+  cup.scale(0.083, 0.082, 0.112).translate(0, 1.632, 0.006);
+  return merge([
+    paint(cup, W),
+    ...[-1, 1].map((s) => rod(v3(s * 0.067, 1.632, 0.07), v3(s * 0.083, 1.65, -0.004), 0.0035, 0.0035, W, 5)),
+    ...[1.612, 1.628].map((y) => box(0.07, 0.003, 0.004, 0xd6d6d6, 0, y, 0.116)),
+  ]);
+};
+const SHADES = () => merge([
+  ...[-1, 1].flatMap((s) => [
+    orb(0.027, 0.018, 0.006, 0x14161a, s * 0.033, 1.7, 0.122, 14),
+    rod(v3(s * 0.058, 1.704, 0.118), v3(s * 0.094, 1.696, 0.012), 0.003, 0.003, 0x14161a, 5),
+  ]),
+  box(0.016, 0.004, 0.004, 0x14161a, 0, 1.706, 0.124),
+]);
+// a band round the hair with a clear sun peak, as worn at morning exercise
+const VISOR = () => merge([
+  paint(new THREE.TorusGeometry(0.103, 0.012, 6, 28).rotateX(Math.PI / 2).scale(1, 1.5, 1.08).translate(0, 1.74, -0.006), W),
+  paint(new THREE.CylinderGeometry(0.145, 0.145, 0.006, 24, 1, false, -0.95, 1.9).scale(0.95, 1, 1).rotateX(0.2).translate(0, 1.732, 0.012), W),
+]);
+const SHOULDER_BAG = () => {
+  const strap = new THREE.CatmullRomCurve3([v3(0.2, 1.06, -0.02), v3(0.17, 1.26, 0.07), v3(0.12, 1.44, 0.09), v3(0.11, 1.49, 0), v3(0.12, 1.42, -0.12), v3(0.19, 1.2, -0.11), v3(0.21, 1.06, -0.05)]);
+  return merge([
+    soft(0.09, 0.21, 0.27, 0.04, W, 0.235, 0.96, -0.02), soft(0.096, 0.09, 0.276, 0.03, 0xcfcfcf, 0.237, 1.03, -0.02),
+    box(0.012, 0.025, 0.04, 0xd9b75a, 0.29, 0.99, -0.02),
+    paint(new THREE.TubeGeometry(strap, 32, 0.007, 5), 0x8a8a8a),
+  ]);
+};
+
+// the white "Grab" lettering on both sides of the helmet and on the jacket back
+let lettering;
+const logo = () => (lettering ??= new THREE.MeshStandardMaterial({
+  map: canvasTexture(256, 96, (c) => {
+    c.fillStyle = '#fff';
+    c.font = '800 76px system-ui, sans-serif';
+    c.textAlign = 'center';
+    c.fillText('Grab', 128, 72);
+  }, { repeat: false }),
+  transparent: true, alphaTest: 0.35, roughness: 0.4,
+}));
+const HELMET_LOGO = () => merge([Math.PI, 0].map((side) => new THREE.SphereGeometry(1, 24, 8, side - 0.62, 1.24, 1.02, 0.52).scale(0.1345, 0.1225, 0.1445).translate(0, 1.665, -0.006)));
+const BACK_LOGO = () => new THREE.PlaneGeometry(0.24, 0.09).rotateY(Math.PI).translate(0, 1.33, -0.158);
+
+const TOPS = [0xe65046, 0x3578c0, 0xf4f1ea, 0x35a070, 0xf2b03a, 0x8660b8, 0x2f3846, 0xf08ea8, 0xd9d3c4, 0x59b8c4];
+
+// children: scale picks the age, from about six to eleven
+const KIDS = ['kid1', 'kid2', 'kid5', 'kid6', 'kid1', 'kid2', 'kid5', 'kid6', 'kid3', 'kid4'];
+export const childLook = (i, extra = {}) => {
+  const model = KIDS[i % KIDS.length];
+  return { model, child: ['kid2', 'kid4', 'kid5'].includes(model) ? 'boy' : 'girl', hat: null, backpack: false, accent: TOPS[(i * 3) % TOPS.length], scale: 0.72 + ((i * 37) % 23) / 110, ...extra };
+};
+
+export function lookFor(seed, extra = {}) {
+  const r = rng(seed * 7919 + 13);
+  const woman = r() < 0.5;
+  const look = {
+    model: r.pick(woman ? WOMEN : MEN),
+    hat: r() < 0.12 ? 'nonla' : null,
+    accent: r.pick(TOPS),
+    backpack: r() < 0.14,
+    scale: r.range(0.96, 1.03),
+  };
+  const riding = extra.pose === 'ride' || extra.pose === 'pillion';
+  const afoot = !extra.pose || ['walk', 'stand', 'phone'].includes(extra.pose);
+  if (r() < (riding ? 0.55 : 0.07)) look.mask = r.pick([0x7fb4d8, 0x2b2f36, 0xf2f0ea, 0xe9a3b6, 0x8fbf9a]);
+  if (r() < 0.12) look.shades = true;
+  if (afoot && woman && r() < 0.45) look.shoulderBag = r.pick([0x8a4b2d, 0x2a2c30, 0xd8c3a0, 0xb8323a, 0xf0ece2]);
+  return { ...look, ...extra };
+}
+
+// accessories: [shape, colour, which part of the body they follow]
+const gear = {};
+const make = (name, build) => (gear[name] ??= build());
+const MALE = /^(m\d|grab|guide|pk4|pk5)/;
+function worn(l) {
+  const list = [];
+  // men's heads in these models sit higher and further forward than women's
+  const face = MALE.test(l.model) ? 'man' : 'woman';
+  if (l.hat === 'helmet') list.push([l.grab || l.open ? make('openhelmet', openHelmet) : make('helmet', HAT.helmet), l.helmet ?? l.accent, l.child ?? (l.open ? 'lady' : l.grab ? 'snug' : 'head')]);
+  if (l.hat === 'cap') list.push([make('cap', CAP), l.helmet ?? l.accent, l.child ?? face]);
+  if (l.hat === 'nonla') list.push([make('nonla', HAT.nonla), W, 'head']);
+  if (l.grab) list.push([make('helmetlogo', HELMET_LOGO), W, 'snug', logo()]);
+  if (l.grab === 'driver') list.push([make('backlogo', BACK_LOGO), W, 'torso', logo()]);
+  if (l.hat === 'visor') list.push([make('visor', VISOR), l.helmet ?? W, face]);
+  if (l.mask) list.push([make('mask', MASK), l.mask, face]);
+  if (l.shades) list.push([make('shades', SHADES), W, face]);
+  if (l.shoulderBag && !l.backpack) list.push([make('shoulderbag', SHOULDER_BAG), l.shoulderBag, 'torso']);
+  if (l.backpack) list.push([make('backpack', BACKPACK), l.accent, 'torso']);
+  if (l.foodBox) list.push([make('foodbox', FOOD_BOX), l.foodBox, 'torso']);
+  return list;
+}
+// the code-made hats sit a little higher and further forward on these heads
+const FIT = { head: new THREE.Matrix4().makeTranslation(0, 0.07, 0.022), 
+  // things worn on the face and brow, measured on the models
+  man: new THREE.Matrix4().makeTranslation(0, 0, 0.016),
+  woman: new THREE.Matrix4().makeTranslation(0, 1.665 - 0.07, -0.038).scale(new THREE.Vector3(0.92, 0.92, 0.92)).multiply(new THREE.Matrix4().makeTranslation(0, -1.665, 0)),
+  // the open helmet is a little roomier, so no hair pokes through
+  snug: new THREE.Matrix4().makeTranslation(0, 1.665 + 0.066, 0.016).scale(new THREE.Vector3(1.08, 1.08, 1.08)).multiply(new THREE.Matrix4().makeTranslation(0, -1.665, 0)),
+  // sits lower on the women's smaller heads
+  lady: new THREE.Matrix4().makeTranslation(0, 1.665 + 0.038, 0.002).scale(new THREE.Vector3(1.07, 1.07, 1.07)).multiply(new THREE.Matrix4().makeTranslation(0, -1.665, 0)),
+  // children's heads are lower (and the boys' a touch further forward)
+  girl: new THREE.Matrix4().makeTranslation(0, 1.665 - 0.232, 0.02).scale(new THREE.Vector3(1.02, 1.02, 1.02)).multiply(new THREE.Matrix4().makeTranslation(0, -1.665, 0)),
+  boy: new THREE.Matrix4().makeTranslation(0, 1.665 - 0.232, 0.07).scale(new THREE.Vector3(1.02, 1.02, 1.02)).multiply(new THREE.Matrix4().makeTranslation(0, -1.665, 0)),
+  torso: new THREE.Matrix4() };
+
+// moving poses are a row of frames, and the phase (radians) picks one
+const FRAMES = { walk: 8, aero: 24, play: 2 };
+const poseName = (pose, phase) => (FRAMES[pose] ? pose + (((Math.floor((phase / (Math.PI * 2)) * FRAMES[pose]) % FRAMES[pose]) + FRAMES[pose]) % FRAMES[pose]) : pose);
+
+// a soft dark patch where the feet meet the ground
+const FEET = new Set(['stand', 'walk', 'phone', 'crossed', 'cook', 'aero', 'play', 'wave', 'cheer']);
+function contactShadow() {
+  const map = canvasTexture(64, 64, (c) => {
+    const fill = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    fill.addColorStop(0, 'rgba(0,0,0,0.55)');
+    fill.addColorStop(0.45, 'rgba(0,0,0,0.3)');
+    fill.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = fill;
+    c.fillRect(0, 0, 64, 64);
+  }, { repeat: false });
+  return [new THREE.PlaneGeometry(0.85, 0.7).rotateX(-Math.PI / 2).translate(0, 0.015, 0), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })];
+}
+
+// a little of each person's own colour as fill light, so faces stay clear in
+// shade
+function personShader(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * 0.09;');
+}
+// for the exercise class: the instance colour goes on the bright top only
+function topShader(shader) {
+  personShader(shader);
+  shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `{
+  vec3 c = diffuseColor.rgb;
+  float pink = step(c.g * 2.0, c.r) * step(c.g * 1.25, c.b);
+  float teal = step(c.r * 2.5, c.g) * step(c.r * 2.5, c.b);
+  diffuseColor.rgb = mix(c, vColor.rgb * max(c.r, max(c.g, c.b)), max(pink, teal));
+}`);
+}
+
+const body = new THREE.Matrix4(), part = new THREE.Matrix4(), size = new THREE.Vector3(), at = new THREE.Vector3(), tint = new THREE.Color();
+
+export class Crowd {
+  constructor() {
+    this.people = [];
+    this.shapes = new Map(); // "model/pose/detail" -> { mesh, head, torso }
+  }
+
+  // place(t) returns { matrix, phase }
+  add(look, place) {
+    this.people.push({ look, place, worn: worn(look) });
+  }
+
+  build() {
+    this.group = new THREE.Group();
+    this.group.userData.noMirror = true;
+
+    const count = new Map();
+    const skins = new Map();
+    for (const p of this.people) for (const [g, , , material = solid] of p.worn) {
+      count.set(g, (count.get(g) ?? 0) + 1);
+      skins.set(g, material);
+    }
+    this.gear = new Map([...count].map(([g, n]) => [g, this.instanced(g, skins.get(g), n)]));
+    for (const p of this.people) {
+      for (const [g, color] of p.worn) {
+        const mesh = this.gear.get(g);
+        mesh.setColorAt(mesh.count++, new THREE.Color(color));
+      }
+    }
+
+    const [patch, dark] = contactShadow();
+    this.shadows = this.instanced(patch, dark, this.people.length);
+    this.shadows.castShadow = this.shadows.receiveShadow = false;
+
+    const loader = new GLTFLoader();
+    for (const model of new Set(this.people.map((p) => p.look.model))) {
+      loader.load(`/models/people/${model}.glb`, (gltf) => this.ready(model, gltf.scene));
+    }
+    return this.group;
+  }
+
+  instanced(geometry, material, capacity) {
+    const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+    mesh.count = 0;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  ready(model, scene) {
+    const mine = this.people.filter((p) => p.look.model === model);
+    for (const node of scene.children) {
+      const [pose, detail] = node.name.split('_');
+      const capacity = mine.filter((p) => (p.look.pose ?? 'stand') === pose.replace(/(walk|aero|play)\d+/, '$1')).length;
+      if (!capacity) continue;
+      const material = node.material;
+      material.transparent = false;
+      material.depthWrite = true;
+      material.alphaTest = 0.5; // hair edges are cut out
+      material.side = THREE.DoubleSide;
+      material.map.anisotropy = 16;
+      const tops = mine.some((p) => p.look.shirt !== undefined);
+      material.onBeforeCompile = tops ? topShader : personShader;
+      material.customProgramCacheKey = () => (tops ? 'person-top' : 'person');
+      this.shapes.set(`${model}/${pose}/${detail}`, {
+        mesh: this.instanced(node.geometry, material, capacity),
+        head: new THREE.Matrix4().fromArray(node.userData.head),
+        torso: new THREE.Matrix4().fromArray(node.userData.torso),
+      });
+    }
+  }
+
+  update(t) {
+    for (const shape of this.shapes.values()) shape.mesh.count = 0;
+    for (const mesh of this.gear.values()) mesh.count = 0;
+    this.shadows.count = 0;
+    // colours of accessories were set in this same order, so keep it
+    for (const person of this.people) {
+      const { matrix, phase = 0 } = person.place(t);
+      const look = person.look;
+      body.copy(matrix).scale(size.setScalar(look.scale));
+      const detail = at.setFromMatrixPosition(body).distanceTo(eye) < NEAR ? 'hi' : 'lo';
+      const shape = this.shapes.get(`${look.model}/${poseName(look.pose ?? 'stand', phase)}/${detail}`);
+      if (shape) {
+        if (look.shirt !== undefined) shape.mesh.setColorAt(shape.mesh.count, tint.set(look.shirt));
+        shape.mesh.setMatrixAt(shape.mesh.count++, body);
+        if (FEET.has(look.pose ?? 'stand')) this.shadows.setMatrixAt(this.shadows.count++, body);
+      }
+      for (const [g, , follows] of person.worn) {
+        const mesh = this.gear.get(g);
+        part.copy(body);
+        if (shape) part.multiply(shape[follows === 'torso' ? 'torso' : 'head']).multiply(FIT[follows]);
+        mesh.setMatrixAt(mesh.count++, part);
+      }
+    }
+    for (const { mesh } of this.shapes.values()) {
+      mesh.visible = mesh.count > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+    this.shadows.instanceMatrix.needsUpdate = true;
+    for (const mesh of this.gear.values()) mesh.instanceMatrix.needsUpdate = true;
+  }
+}

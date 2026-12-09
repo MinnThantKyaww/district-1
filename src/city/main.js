@@ -1,0 +1,321 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { setupSky, setupEffects } from './look.js';
+import { buildWater } from './water.js';
+import { buildFar } from './far.js';
+import { decor } from './decor.js';
+import { ROAD } from './layout.js';
+import { buildBank } from './bank.js';
+import { buildBridge } from './bridge.js';
+import { buildLife } from './life.js';
+import { buildPostcard } from './postcard.js';
+import { eye } from './people.js';
+import { buildDetails } from './details.js';
+import { buildGarden, GARDEN } from './garden.js';
+import { buildNature } from './nature.js';
+import { buildWildlife } from './wildlife.js';
+import { windTime } from './plants.js';
+
+// 1 unit = 1 metre. x = east, z = south, y = up. Land is y = 0.
+
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); // draw every screen pixel
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false; // refreshed every other frame
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 1, 7000);
+// in the garden you may crouch among the flowers; elsewhere stay above the ground
+const floorAt = () => (Math.hypot(camera.position.x - GARDEN.x, camera.position.z - GARDEN.z) < 26 || current === 'grab' || current === 'dog' || current === 'aerobics' || current === 'funpark' ? 0.9 : current === 'taxi' || current === 'pier' ? -0.8 : current === 'cafe' || current === 'park' || current === 'temple' || current === 'highlands' || current === 'katinat' || current === 'lar' || current === 'meadow' ? 0.9 : 3);
+camera.layers.enable(1); // the pond grass
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.62; // lets you look up at the tower
+controls.minDistance = 1.2;
+// hold Control to spin a full turn round whatever you are looking at
+controls.autoRotateSpeed = 6; // about one turn a minute
+addEventListener('keydown', (e) => { if (e.key === 'Control') controls.autoRotate = true; });
+addEventListener('keyup', (e) => { if (e.key === 'Control') controls.autoRotate = false; });
+addEventListener('blur', () => { controls.autoRotate = false; });
+controls.maxDistance = 1600;
+
+const sky = setupSky(renderer, scene);
+const effects = setupEffects(renderer, scene, camera);
+
+const map = await (await fetch('/data/bason.json')).json();
+const water = buildWater(4400);
+const bank = buildBank();
+const bridge = buildBridge(map);
+const life = buildLife(bridge, bank.seats);
+const extras = decor(map, ROAD); // lamps, flowers and blossom where they suit
+scene.add(extras.group);
+const postcard = buildPostcard();
+const details = buildDetails();
+const garden = buildGarden();
+const wild = buildNature();
+const zoo = buildWildlife(map); // egrets, swans, deer and a flower meadow
+scene.add(zoo.group);
+const far = buildFar(map);
+scene.add(water.mesh, far, bank.group, bridge.group, life.group, postcard.group, details.group, garden.group, wild.group);
+
+// a spot measured inside the garden, turned into world metres
+const inGarden = (x, y, z) => [GARDEN.x + x * Math.cos(GARDEN.ry) + z * Math.sin(GARDEN.ry), y, GARDEN.z - x * Math.sin(GARDEN.ry) + z * Math.cos(GARDEN.ry)];
+
+// [camera position, point it looks at, width of view in degrees]
+const VIEWS = {
+  drone: [[6, 138, 372], [114, 34, 90], 62],      // main view
+  postcard: [postcard.eye.toArray(), postcard.look.toArray(), 81],
+  bird: [[-190, 430, 470], [80, 0, 70], 62],
+  street: [[96, 16, 214], [168, 6, 160], 66],     // over the riverside walk
+  bridge: [[-65, 20, -19.5], [75, 36, 53], 72],     // on the deck, looking at the tower
+  river: [[-80, 7, 232], [88, 40, 60], 72],       // from a boat
+  top: [[130, 620, 101], [130, 0, 100], 62],
+  close: [[144, 3.5, 215.9], [139.3, 1.15, 211.5], 56],  // people and the food truck
+  detail: [[146.45, 3.1, 212.05], [143.6, 0.7, 209.4], 56], // the cat and the birds
+  garden: [[238.6, 5.4, -10], [219, 2.2, -2.9], 70],        // the lotus pond, toward the tower
+  tulips: [inGarden(-2.4, 1.28, 12.25), inGarden(-4.6, 0.7, 10), 52],
+  pavilion: [inGarden(3.2, 2.4, 11.6), inGarden(9.1, 2.7, 2.5), 66],
+  grab: [...life.grabView, 52],               // the motorbike taxi by the kerb
+  dog: [...life.dogView, 48],                 // pyjamas, and a dog on the back seat
+  aerobics: [...life.aerobicsView, 50],       // the morning exercise class
+  bus: [...life.busView, 62],                 // the sightseeing bus at its stop
+  djoy: [...life.djoyView, 62],               // the pickleball courts, as in the aerial photos
+  pier: [...life.pierView, 60],               // the waterbus station from over the river
+  cafe: [...life.cafeView, 66],               // on the café deck beside the water
+  stage: [[84, 36, 332], [172, 2, 384], 64],   // the Riverstage park behind the café
+  highlands: [[148, 5.2, 350.5], [172, 3.4, 347.5], 60],
+  katinat: [[142.5, 5.2, 333.5], [166, 3.9, 323.5], 60],
+  lar: [[139, 4.8, 384], [162, 3, 389], 60],
+  park: [[60, 7.5, 428], [8, 0, 492], 66],     // over the sunflowers to the city
+  temple: [[82, 5.2, 480], [108, 5.2, 475.6], 62], // before the village temple's gate
+  expo: [[190, 7, 410], [252, 15, 452], 66],     // the City Planning Exhibition Center
+  meadow: [[313, 6.5, -77], [335, 0, -97], 64], // swans, deer and flowers in the park
+  opera: [[176, 62, 236], [312, 40, 280], 62],    // The Opera Residence from over the courts
+  skyled: [[-62, 24, 522], [56, 15, 628], 58],   // SKY LED Thủ Thiêm
+  funpark: [...life.tunnelView, 64],          // the D-Joy light tunnel
+  taxi: [[16, 5.2, 19], [0, 2.0, 0], 56],     // beside the river taxi (measured from the boat)
+  galleria: [[322, 40, 20], [430, 24, 96], 62], // The Galleria Residence from the riverside park
+};
+// the words shown for each view: [title, two short lines]
+const STORIES = {
+  galleria: ['The Galleria\nResidence', 'Three twelve-storey towers over a glass base,\nsteps of green and a pool above the court.'],
+  taxi: ['By river\ninstead', 'The yellow boat slips past the towers\nwhile the roads sit full.'],
+  djoy: ['Game on\nat D-Joy', 'Eleven blue courts under the floodlights,\nright beside the bridge.'],
+  temple: ['The old\nvillage temple', 'Red tiles, two ridge dragons\nand a quiet courtyard.'],
+  expo: ['Tomorrow\'s city\non display', 'Two leaning silver wings\nof the planning exhibition centre.'],
+  skyled: ['Lights across\nthe river', 'SKY LED Thủ Thiêm,\nfacing District 1.'],
+  park: ['Sunflowers\nby the river', 'A whole field of yellow,\nlooking across at the towers.'],
+  stage: ['One stage,\nmany nights', 'The round hall, its wide plaza\nand a garden of carved stone.'],
+  highlands: ['Coffee on\nthe plaza', 'A round glass café,\nred umbrellas and slow afternoons.'],
+  katinat: ['Golden\ntea house', 'Rings of warm light\nand silver tables by the road.'],
+  lar: ['Pink light\nafter dark', 'An izakaya under red curtains,\na mirror above the bar.'],
+  cafe: ['Coffee by\nthe water', 'Little lights in the trees,\nand the whole city across the river.'],
+  pier: ['Next stop,\nThủ Thiêm', 'Down the gangway to the floating dock,\nwhere the yellow boat is waiting.'],
+  funpark: ['Under the\nlights', 'Stalls, folding chairs and rides\nwait for the evening crowd.'],
+  bus: ['Hop on,\nhop off', 'Two floors, open on top,\nwith the whole city to see.'],
+  grab: ['A ride\nacross town', 'Green jacket, green helmet,\none quick call before leaving.'],
+  meadow: ['Where the park\ngrows wild', 'Swans on the lotus pond,\ndeer in the flowers.'],
+  opera: ['The Opera\nResidence', 'Two glass towers over a pool garden,\nlooking back across the river.'],
+  aerobics: ['One, two,\nthree, four', 'Bright shirts, loud music,\nand the whole class keeps time.'],
+  dog: ['Just popping\nto the market', 'Flowery pyjamas, a pink helmet\nand the dog comes too.'],
+  tulips: ['White tulips\nin bloom', 'Hundreds of tulips,\none petal at a time.'],
+  pavilion: ['A bell in\nthe garden', 'Red columns, painted beams\nand lanterns that sway.'],
+  drone: ['A bridge over\nthe morning', 'Ba Son leans out across the Saigon River.\nBelow it, the city is already awake.'],
+  postcard: ['A postcard\nfrom Saigon', 'Grass, flowers and one bending tree,\nwith the white cables behind them.'],
+  bird: ['As the birds\nsee it', 'One river, two banks,\nand a single tower between them.'],
+  street: ['Along the\nriverside', 'Barbecue tents, young trees\nand motorbikes heading home.'],
+  bridge: ['Under the\nwhite cables', 'Six lanes climb toward the tower.\nOpened to the city in 2022.'],
+  river: ['Slow water,\ntall city', 'Barges and water buses\ndrift past the piers.'],
+  top: ['The shape\nof the bend', 'Streets, roofs and water,\nmeasured from the real map.'],
+  close: ['A bowl by\nthe road', 'Bún bò Huế, served from\nthe back of a little orange truck.'],
+  garden: ['The garden by\nthe river', 'An old banyan, a lotus pond\nand a path of warm stones.'],
+  detail: ['The quiet\ncorner', 'A tabby on its rounds,\ntwo small birds on a pipe.'],
+};
+const story = document.getElementById('story');
+function tell(name) {
+  const words = STORIES[name];
+  if (!words) return;
+  story.classList.add('change');
+  story.querySelector('h1').textContent = words[0];
+  story.querySelector('p').textContent = words[1];
+  story.offsetWidth; // restart the fade
+  story.classList.remove('change');
+}
+
+let flight = null, wide = 62, current = 'drone';
+// this view travels along with the boat
+const boat = life.taxiBoat, wasAt = new THREE.Vector3(), moved = new THREE.Vector3();
+const aboard = (offset) => new THREE.Vector3(...offset).applyQuaternion(boat.quaternion).add(boat.position);
+function follow() {
+  moved.subVectors(boat.position, wasAt);
+  wasAt.copy(boat.position);
+  if (current !== 'taxi') return;
+  camera.position.add(moved);
+  controls.target.add(moved);
+  flight?.pos.add(moved);
+  flight?.look.add(moved);
+}
+function setView(name, instant) {
+  const place = name === 'taxi' ? aboard : (v) => new THREE.Vector3(...v);
+  const pos = place(VIEWS[name][0]), look = place(VIEWS[name][1]);
+  wasAt.copy(boat.position);
+  if (instant) {
+    camera.position.copy(pos);
+    controls.target.copy(look);
+    wide = VIEWS[name][2];
+    lens();
+  } else {
+    flight = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), fromWide: wide, pos, look, wide: VIEWS[name][2] };
+  }
+  current = name;
+  tell(name);
+  for (const b of document.querySelectorAll('[data-view]')) if (b !== document.body) b.classList.toggle('on', b.dataset.view === name);
+  document.querySelector('#bar button.on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); // the bar is longer than a small window
+}
+function fly(dt) {
+  if (!flight) return;
+  flight.t = Math.min(1, flight.t + dt / 1.8);
+  const k = flight.t * flight.t * (3 - 2 * flight.t);
+  camera.position.lerpVectors(flight.from, flight.pos, k);
+  controls.target.lerpVectors(flight.fromLook, flight.look, k);
+  wide = THREE.MathUtils.lerp(flight.fromWide, flight.wide, k);
+  lens();
+  if (flight.t === 1) flight = null;
+}
+// keeps the same left-to-right view on any window shape
+function lens() {
+  const v = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(wide / 2)) / camera.aspect));
+  camera.fov = THREE.MathUtils.clamp(v, 38, 80);
+  camera.updateProjectionMatrix();
+}
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  lens();
+  effects.resize(innerWidth, innerHeight);
+}
+addEventListener('resize', resize);
+resize();
+
+const names = Object.keys(VIEWS);
+for (const b of document.querySelectorAll('button[data-view]')) b.onclick = () => { stopTour(); setView(b.dataset.view); };
+const words = document.getElementById('words');
+words.onclick = () => document.body.classList.toggle('quiet');
+const nextView = () => setView(names[(names.indexOf(current) + 1) % names.length]);
+
+// the tour walks through every view on its own
+const tour = document.getElementById('tour');
+let touring = null;
+function stopTour() {
+  clearInterval(touring);
+  touring = null;
+  tour.textContent = 'Take the tour';
+}
+tour.onclick = () => {
+  if (touring) return stopTour();
+  nextView();
+  touring = setInterval(nextView, 7000);
+  tour.textContent = 'Stop the tour';
+};
+document.getElementById('next').onclick = () => { stopTour(); nextView(); };
+addEventListener('keydown', (e) => {
+  const name = { t: 'tulips', p: 'pavilion', g: 'grab', b: 'bus', j: 'dog', k: 'aerobics', r: 'taxi', f: 'djoy', n: 'funpark', h: 'pier', c: 'cafe', v: 'stage', l: 'highlands', o: 'katinat', m: 'lar', u: 'park', i: 'temple', x: 'expo', y: 'skyled' }[e.key] ?? names[e.key === '0' ? 9 : e.key - 1];
+  if (!name || e.metaKey || e.ctrlKey) return;
+  stopTour();
+  setView(name);
+});
+setTimeout(() => document.getElementById('keys').classList.add('gone'), 14000);
+controls.addEventListener('start', () => { flight = null; stopTour(); });
+
+// W A S D move, E / Q up and down, Shift goes faster
+const held = new Set();
+const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight'];
+addEventListener('keydown', (e) => !e.metaKey && !e.ctrlKey && MOVE_KEYS.includes(e.code) && held.add(e.code));
+addEventListener('keyup', (e) => (e.key === 'Meta' ? held.clear() : held.delete(e.code)));
+addEventListener('blur', () => held.clear());
+const ahead = new THREE.Vector3(), step = new THREE.Vector3();
+// look round on the spot: left / right arrows turn you, the down arrow turns you right round to look behind
+const turn = (angle) => {
+  flight = null;
+  stopTour();
+  const v = controls.target.clone().sub(camera.position);
+  v.applyAxisAngle(new THREE.Vector3(0, 1, 0), angle);
+  controls.target.copy(camera.position).add(v);
+};
+addEventListener('keydown', (e) => { if (e.code === 'ArrowDown' && !e.metaKey && !e.ctrlKey && !e.repeat) { e.preventDefault(); turn(Math.PI); } });
+function walk(dt) {
+  const spin = held.has('ArrowLeft') - held.has('ArrowRight');
+  if (spin) turn(spin * 1.8 * dt);
+  const axis = (plus, minus) => held.has(plus) - held.has(minus);
+  const f = axis('KeyW', 'KeyS'), s = axis('KeyD', 'KeyA'), u = axis('KeyE', 'KeyQ');
+  if (!f && !s && !u) return;
+  flight = null;
+  stopTour();
+  camera.getWorldDirection(ahead).setY(0).normalize();
+  step.set(ahead.x * f - ahead.z * s, 0, ahead.z * f + ahead.x * s).setY(u).normalize();
+  // faster when high up, slow and careful near the ground
+  const fast = held.has('ShiftLeft') || held.has('ShiftRight') ? 3 : 1;
+  step.multiplyScalar(THREE.MathUtils.clamp(camera.position.y * 0.8, 9, 220) * fast * dt);
+  step.y = Math.max(step.y, floorAt() - camera.position.y);
+  camera.position.add(step);
+  controls.target.add(step);
+}
+const pointer = new THREE.Vector2();
+renderer.domElement.addEventListener('pointermove', (e) => {
+  pointer.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+  water.stir(pointer, camera);
+});
+// the time of day: three buttons at the top, or Z to go round them
+const LIGHTS = ['day', 'sunset', 'night'];
+let light = 'day';
+function setLight(name) {
+  light = name;
+  sky.setMood(name);
+  effects.setMood(name);
+  for (const b of document.querySelectorAll('[data-light]')) b.classList.toggle('on', b.dataset.light === name);
+}
+for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => setLight(b.dataset.light);
+addEventListener('keydown', (e) => e.key === 'z' && !e.metaKey && !e.ctrlKey && setLight(LIGHTS[(LIGHTS.indexOf(light) + 1) % 3]));
+const wanted = new URLSearchParams(location.search).get('light');
+setLight(LIGHTS.includes(wanted) ? wanted : 'day');
+const asked = new URLSearchParams(location.search).get('view');
+life.update(0); // puts the boats on the river before a view looks for one
+setView(VIEWS[asked] ? asked : 'drone', true);
+
+window.__w = { renderer, scene, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } }; // TEMPDEBUG
+const clock = new THREE.Timer();
+let frame = 0;
+renderer.setAnimationLoop(() => {
+  clock.update();
+  const t = clock.getElapsed(), dt = Math.min(clock.getDelta(), 0.1);
+  fly(dt);
+  walk(dt);
+  controls.update();
+  camera.position.y = Math.max(camera.position.y, floorAt()); // never go under water
+  const near = camera.position.y < 3 ? 0.15 : 1;
+  if (camera.near !== near) {
+    camera.near = near;
+    camera.updateProjectionMatrix();
+  }
+  windTime.value = t;
+  water.update(t);
+  bank.update(t);
+  eye.copy(camera.position);
+  life.update(t);
+  extras.update(t);
+  follow();
+  details.update(t);
+  garden.update(t, camera);
+  wild.update(camera);
+  zoo.update(t, camera);
+  far.userData.update(camera);
+  postcard.update(t, camera);
+  // the light turns golden as you come into the garden
+  const golden = 1 - THREE.MathUtils.smoothstep(Math.hypot(camera.position.x - GARDEN.x, camera.position.z - GARDEN.z), 30, 70);
+  sky.update(t, camera, controls.target, camera.position.y < 40 ? golden : 0);
+  renderer.shadowMap.needsUpdate = frame++ % 2 === 0;
+  effects.composer.render(dt);
+});
+document.getElementById('loading')?.remove();

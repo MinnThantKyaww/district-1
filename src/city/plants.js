@@ -1,0 +1,517 @@
+// Trees, shrubs, grass and flowers. Trees carry sprays of scanned leaves on
+// branching limbs; shrubs and flower beds are painted clumps of little leaves.
+import * as THREE from 'three';
+import { v3, rng, rod, cyl, ball, merge, solid, instances } from './kit.js';
+import { NOISE, HAZE_GLSL, MOOD } from './paint.js';
+import { grain3d } from './textures.js';
+
+export const windTime = { value: 0 };
+// trunks carry real bark
+const wood = grain3d(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 'bark_brown_02', 0.9);
+
+export const grassMaterial = new THREE.ShaderMaterial({
+  side: THREE.DoubleSide,
+  uniforms: { uTime: windTime, ...MOOD },
+  vertexShader: NOISE + `
+    uniform float uTime; attribute float aTip; varying vec3 vW; varying float vY;
+    void main(){
+      vY = aTip;
+      vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+      float gust = noise2(w.xz * 0.12 - vec2(uTime * 0.7, uTime * 0.25));
+      w.x += (gust - 0.35 + 0.15 * sin(uTime * 2.4 + w.x + w.z)) * 0.3 * vY * vY;
+      vW = w.xyz;
+      gl_Position = projectionMatrix * viewMatrix * w;
+    }`,
+  fragmentShader: NOISE + HAZE_GLSL + `
+    uniform float uTime; varying vec3 vW; varying float vY;
+    void main(){
+      float d = dapple(vW.xz * 0.12, uTime);
+      vec3 low = vec3(0.006, 0.075, 0.012);
+      vec3 high = mix(vec3(0.05, 0.30, 0.02), vec3(0.50, 0.82, 0.02), d);
+      vec3 c = mix(low, high, smoothstep(0.0, 1.0, vY) * (0.75 + 0.45 * noise(vW * 1.5)));
+      gl_FragColor = vec4(farHaze(c, vW), 1.0);
+    }`,
+});
+
+// ---- tree foliage: sprays made from scanned leaves ----
+// [x, y, width, height] of each leaf on the Poly Haven (CC0) leaf sheet
+const SHEET = [[17, 20, 131, 392], [170, 20, 175, 384], [371, 33, 123, 337], [530, 50, 134, 320], [711, 20, 125, 403], [18, 645, 168, 352], [222, 592, 141, 414], [433, 618, 142, 388]];
+
+function canvasMap(draw) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  draw(c.getContext('2d'));
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 16;
+  return tex;
+}
+// a twig carrying a spray of leaves, drawn once the leaf sheet has arrived
+function sprayMap() {
+  const tex = canvasMap(() => {});
+  const sheet = new Image();
+  sheet.onload = () => {
+    const g = tex.image.getContext('2d'), random = rng(41);
+    const leaf = (x, y, angle, length) => {
+      const [sx, sy, sw, sh] = random.pick(SHEET);
+      g.save();
+      g.translate(x, y);
+      g.rotate(angle);
+      g.filter = `brightness(${random.range(0.82, 1.2).toFixed(2)})`;
+      g.drawImage(sheet, sx, sy, sw, sh, (-length * sw) / sh / 2, -length, (length * sw) / sh, length);
+      g.restore();
+    };
+    // five twigs fanning from the middle, leaves in pairs along each
+    for (let t = 0; t < 7; t++) {
+      const a = (t / 7) * Math.PI * 2 + random.range(-0.3, 0.3), reach = random.range(120, 170);
+      const ex = 256 + Math.sin(a) * reach, ey = 256 - Math.cos(a) * reach;
+      g.strokeStyle = '#5a4a28';
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(256, 256);
+      g.quadraticCurveTo(256 + Math.sin(a + 0.3) * reach * 0.55, 256 - Math.cos(a + 0.3) * reach * 0.55, ex, ey);
+      g.stroke();
+      for (let i = 1; i <= 3; i++) {
+        const k = i / 3.4, x = 256 + (ex - 256) * k, y = 256 + (ey - 256) * k;
+        for (const side of [-1, 1]) leaf(x, y, a + side * random.range(0.6, 1.25), random.range(66, 98));
+      }
+      leaf(ex, ey, a + random.range(-0.25, 0.25), random.range(76, 92));
+    }
+    tex.needsUpdate = true;
+  };
+  sheet.src = '/textures/leaf_atlas.webp';
+  return tex;
+}
+// a head of five-petal flowers, for the flowering trees
+function blossomMap() {
+  return canvasMap((g) => {
+    const random = rng(43);
+    for (let i = 0; i < 46; i++) {
+      const a = random() * 6.3, d = Math.sqrt(random()) * 205, r = random.range(24, 38), shade = Math.round(random.range(165, 255));
+      g.save();
+      g.translate(256 + Math.cos(a) * d, 256 + Math.sin(a) * d);
+      g.rotate(random() * 6.3);
+      for (let k = 0; k < 5; k++) {
+        g.rotate((Math.PI * 2) / 5);
+        g.fillStyle = `rgb(${shade},${shade},${shade})`;
+        g.beginPath();
+        g.ellipse(0, -r * 0.55, r * 0.34, r * 0.56, 0, 0, 7);
+        g.fill();
+      }
+      g.fillStyle = '#6e6a50';
+      g.beginPath();
+      g.arc(0, 0, r * 0.15, 0, 7);
+      g.fill();
+      g.restore();
+    }
+  });
+}
+const spray = sprayMap(), blossom = blossomMap();
+
+// kind: 'leaf' and 'flower' for the trees; 'bush' mixes both, card by card
+const sprayMaterial = (map, kind) => {
+  const bush = kind === 'bush', flower = kind === 'flower';
+  const material = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { uTime: windTime, uMap: { value: map }, uFlower: { value: blossom }, ...MOOD },
+    vertexShader: `
+      uniform float uTime; attribute vec3 aColor; attribute float aLight;
+      ${bush ? 'attribute float aFlower; varying float vF;' : ''}
+      varying vec2 vUv; varying vec3 vW; varying vec3 vColor; varying float vL;
+      void main(){
+        vUv = uv; vL = aLight; ${bush ? 'vF = aFlower;' : ''}
+        mat4 m = modelMatrix;
+        #ifdef USE_INSTANCING
+          m = modelMatrix * instanceMatrix;
+        #endif
+        // no two neighbours quite the same colour. Bushes go by their number, so
+        // a drifting clump of water plants never changes shade
+        float h = ${bush ? 'fract(sin(float(gl_InstanceID) * 12.9898 + 4.1) * 43758.5453)' : 'fract(sin(dot(floor(m[3].xz * 0.7), vec2(12.9898, 78.233))) * 43758.5453)'};
+        vec3 tint = ${bush
+    ? 'h < 0.5 ? vec3(1.0) : h < 0.66 ? vec3(1.5, 1.28, 0.65) : h < 0.82 ? vec3(0.8, 1.05, 0.85) : h < 0.95 ? vec3(1.1, 1.22, 0.9) : vec3(2.3, 0.62, 0.7)'
+    : 'h < 0.4 ? vec3(1.0) : h < 0.58 ? vec3(1.35, 1.18, 0.7) : h < 0.76 ? vec3(0.82, 1.06, 0.85) : h < 0.9 ? vec3(1.05, 1.2, 0.85) : vec3(1.55, 1.05, 0.55)'};
+        vColor = aColor * ${flower ? 'vec3(1.0)' : bush ? 'mix(tint, vec3(1.0), aFlower)' : 'tint'};
+        vec4 w = m * vec4(position, 1.0);
+        float s = sin(uTime * 1.3 + w.x * 0.35 + w.y * 0.7) + 0.4 * sin(uTime * 3.1 + w.z * 1.4 + w.x);
+        w.xyz += vec3(0.06, 0.035, 0.035) * s * clamp(position.y * 0.25, 0.1, 1.0);
+        vW = w.xyz;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: NOISE + HAZE_GLSL + `
+      uniform sampler2D uMap; uniform sampler2D uFlower; uniform float uTime;
+      ${bush ? 'varying float vF;' : ''}
+      varying vec2 vUv; varying vec3 vW; varying vec3 vColor; varying float vL;
+      void main(){
+        vec4 t = ${bush ? 'vF > 0.5 ? texture2D(uFlower, vUv) : texture2D(uMap, vUv)' : 'texture2D(uMap, vUv)'};
+        // far away the thin edges average out, so keep more of them
+        float far = clamp(length(vW - cameraPosition) / 260.0, 0.0, 1.0);
+        if (t.a < mix(0.5, 0.2, far)) discard;
+        float lum = dot(t.rgb, vec3(0.3, 0.6, 0.1));
+        vec3 petal = vec3(0.35 + lum * 0.85), blade = mix(vec3(lum / 0.36), t.rgb / vec3(0.36, 0.41, 0.17), 0.4);
+        vec3 detail = ${flower ? 'petal' : bush ? 'vF > 0.5 ? petal : blade' : 'blade'};
+        float l = clamp(vL + (noise(vW * 0.8 + vec3(uTime * 0.12, 0.0, 0.0)) - 0.5) * 0.7, 0.0, 1.0);
+        // green leaves are turned to a sunny yellow-green; other colours stay
+        vec3 lime = mix(vColor, vColor.g * vec3(1.18, 1.75, 0.1), 0.88);
+        vec3 leaf = mix(vColor, lime, smoothstep(0.0, 0.06, vColor.g - vColor.r));
+        vec3 c = mix(leaf * vec3(0.66, 0.76, 0.5), leaf, smoothstep(0.02, 0.42, l));
+        c = mix(c, leaf * vec3(1.9, 1.65, 1.0) + vec3(0.02, 0.018, 0.0), smoothstep(0.55, 0.98, l));
+        gl_FragColor = vec4(farHaze(c * detail, vW), 1.0);
+      }`,
+  });
+  material.userData.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.4 });
+  return material;
+};
+const treeLeaves = sprayMaterial(spray, 'leaf'), treeFlowers = sprayMaterial(blossom, 'flower');
+export const leafMaterial = sprayMaterial(spray, 'bush');
+
+// folded cards facing up and out from the middle of their cluster
+const up = v3(0, 0, 1), out3 = v3(0, 0, 0), spin = new THREE.Quaternion();
+const FOLD = [[-0.5, -0.5, 0], [0, -0.5, 0.13], [0, 0.5, 0.13], [-0.5, -0.5, 0], [0, 0.5, 0.13], [-0.5, 0.5, 0],
+  [0, -0.5, 0.13], [0.5, -0.5, 0], [0.5, 0.5, 0], [0, -0.5, 0.13], [0.5, 0.5, 0], [0, 0.5, 0.13]];
+function sprays(into, random, center, rx, ry, rz, count, size, colors, light = 0, petal = 0) {
+  const color = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    let x, y, z;
+    do { x = random() * 2 - 1; y = random() * 2 - 1; z = random() * 2 - 1; } while (x * x + y * y + z * z > 1);
+    out3.set(x + random.range(-0.5, 0.5), y * 0.5 + random.range(0.35, 1.2), z + random.range(-0.5, 0.5)).normalize();
+    q.setFromUnitVectors(up, out3);
+    q.multiply(spin.setFromAxisAngle(up, random() * 6.3));
+    const s = size * random.range(0.8, 1.2);
+    color.set(random.pick(colors));
+    // now and then a leaf spray that is turning yellow
+    if (random() < 0.045 && !petal) color.lerp(new THREE.Color(0xb8901c), 0.7);
+    const lit = 0.46 + y * 0.34 - x * 0.12 + light + random.range(-0.1, 0.1);
+    for (const [u, v, w] of FOLD) {
+      const p = v3(u * s, v * s, w * s).applyQuaternion(q);
+      into.pos.push(center.x + x * rx + p.x, center.y + y * ry + p.y, center.z + z * rz + p.z);
+      into.uv.push(u + 0.5, v + 0.5);
+      into.col.push(color.r, color.g, color.b);
+      into.light.push(lit);
+      into.flower?.push(petal);
+    }
+  }
+}
+
+// a limb that wanders and tapers on its way, with its bark
+function limb(parts, random, from, to, r0, r1, seg, bends = 3, sag = 0.3) {
+  const long = from.distanceTo(to);
+  let last = from.clone();
+  for (let i = 1; i <= bends; i++) {
+    const k = i / bends, p = from.clone().lerp(to, k);
+    const loose = Math.sin(k * Math.PI) * long;
+    p.x += random.range(-0.09, 0.09) * loose;
+    p.z += random.range(-0.09, 0.09) * loose;
+    p.y += loose * sag * 0.35;
+    parts.push(rod(last, p, r0 + (r1 - r0) * ((i - 1) / bends), r0 + (r1 - r0) * k, BARK, seg));
+    last = p;
+  }
+  return last;
+}
+
+// ---- gathering the cards into one shape ----
+const q = new THREE.Quaternion();
+function foliageGeometry(build) {
+  const out = { pos: [], uv: [], col: [], light: [], flower: [] };
+  build(out);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(out.pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(out.uv, 2));
+  g.setAttribute('aColor', new THREE.Float32BufferAttribute(out.col, 3));
+  g.setAttribute('aLight', new THREE.Float32BufferAttribute(out.light, 1));
+  // tree shapes carry no petal marks; their materials do not ask for them
+  if (out.flower.length === out.light.length) g.setAttribute('aFlower', new THREE.Float32BufferAttribute(out.flower, 1));
+  return g;
+}
+
+const GREENS = [0x4a9a20, 0x3c8c1e, 0x58a522];
+const DEEP = [0x3c8c1e, 0x2f7a22, 0x468f1e];
+const BARK = 0x7a5232;
+
+// the young street trees along the riverside, held by three wooden poles
+export function youngTree(seed) {
+  const random = rng(seed);
+  const trunk = [rod(v3(0, 0, 0), v3(0.05, 3.3, 0), 0.12, 0.08, BARK)];
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.4;
+    trunk.push(rod(v3(Math.cos(a) * 0.85, 0, Math.sin(a) * 0.85), v3(Math.cos(a) * 0.12, 2.1, Math.sin(a) * 0.12), 0.05, 0.05, 0xc79a60, 5));
+  }
+  const foliage = foliageGeometry((out) => {
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4 + random(), r = i ? random.range(0.45, 1.35) : 0;
+      const c = v3(Math.cos(a) * r, 3.5 + (i ? random.range(0, 1.7) : 2.1), Math.sin(a) * r);
+      const end = limb(trunk, random, v3(0.04, random.range(2.3, 3.3), 0), c, 0.055, 0.018, 5, 3);
+      sprays(out, random, end, 0.62, 0.48, 0.62, 14, 0.8, GREENS);
+    }
+  });
+  return { trunk: merge(trunk), foliage, material: treeLeaves };
+}
+
+export function shadeTree(seed, colors = DEEP, flowers = null) {
+  const random = rng(seed);
+  const trunk = [rod(v3(0, 0, 0), v3(0.03, 0.55, 0), 0.62, 0.43, BARK, 10), rod(v3(0.03, 0.55, 0), v3(0.2, 2.9, 0), 0.43, 0.3, BARK, 9)];
+  // roots gripping the soil
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.26 + random();
+    trunk.push(rod(v3(Math.cos(a) * 0.25, 0.5, Math.sin(a) * 0.25), v3(Math.cos(a) * 0.95, -0.05, Math.sin(a) * 0.95), 0.16, 0.045, BARK, 5));
+  }
+  const leaves = { pos: [], uv: [], col: [], light: [] }, bloom = { pos: [], uv: [], col: [], light: [] };
+  const green = flowers ? colors.filter((c) => !flowers.includes(c)) : colors;
+  const crown = (c, rx, ry, count, size) => {
+    sprays(leaves, random, c, rx, ry, rx, count, size, green.length ? green : colors);
+    if (flowers) sprays(bloom, random, v3(c.x, c.y + ry * 0.55, c.z), rx, ry * 0.55, rx, Math.round(count * 0.8), size * 0.82, flowers, 0.1);
+  };
+  // heavy limbs, each forking into smaller branches that carry the leaves
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + random.range(-0.3, 0.3), r = i === 0 ? 0.4 : random.range(1.7, 2.7);
+    const c = v3(Math.cos(a) * r, i === 0 ? 6.7 : random.range(4.3, 5.6), Math.sin(a) * r);
+    const end = limb(trunk, random, v3(0.15, random.range(2.2, 3), 0), c, 0.22, 0.085, 6, 3);
+    crown(end, 1.15, 0.8, 20, 1.15);
+    for (let k = 0; k < 2; k++) {
+      const b = a + (k ? 0.8 : -0.8) + random.range(-0.4, 0.4), out = random.range(0.9, 1.6);
+      const tip = v3(end.x + Math.cos(b) * out, end.y + random.range(-0.35, 1.0), end.z + Math.sin(b) * out);
+      const last = limb(trunk, random, end, tip, 0.08, 0.024, 4, 2);
+      crown(last, 0.95, 0.62, 13, 1.0);
+      // bare twigs poking out past the leaves
+      trunk.push(rod(last, v3(last.x + Math.cos(b) * 0.75, last.y + random.range(0, 0.6), last.z + Math.sin(b) * 0.75), 0.022, 0.006, BARK, 3));
+    }
+  }
+  const make = (o) => foliageGeometry((into) => Object.assign(into, o));
+  return { trunk: merge(trunk), foliage: make(leaves), material: treeLeaves, full: !flowers, ...(flowers ? { blooms: make(bloom) } : {}) };
+}
+
+export function mangrove(seed) {
+  const random = rng(seed);
+  const trunk = [];
+  const foliage = foliageGeometry((out) => {
+    for (let i = 0; i < 5; i++) {
+      const c = v3(random.range(-1.8, 1.8), random.range(1, 3), random.range(-1.8, 1.8));
+      trunk.push(rod(v3(c.x * 0.4, -1.5, c.z * 0.4), c, 0.09, 0.03, 0x5d4a38, 5));
+      sprays(out, random, c, 1.25, 0.9, 1.25, 24, 1.0, [0x2f6e30, 0x3f7f24, 0x286028]);
+    }
+  });
+  return { trunk: merge(trunk), foliage, material: treeLeaves };
+}
+
+export function shrub(seed, colors = GREENS) {
+  const random = rng(seed);
+  return foliageGeometry((out) => {
+    // a shaded heart, a full outer coat and a few new shoots standing above
+    sprays(out, random, v3(0, 0.42, 0), 0.3, 0.24, 0.3, 8, 0.68, colors, -0.22);
+    sprays(out, random, v3(0, 0.56, 0), 0.52, 0.4, 0.52, 22, 0.56, colors);
+    sprays(out, random, v3(0, 0.98, 0), 0.42, 0.14, 0.42, 5, 0.34, colors, 0.14);
+  });
+}
+
+export function flowerClump(seed, color) {
+  const random = rng(seed);
+  return foliageGeometry((out) => {
+    sprays(out, random, v3(0, 0.2, 0), 0.34, 0.12, 0.34, 9, 0.46, GREENS);
+    sprays(out, random, v3(0, 0.44, 0), 0.4, 0.1, 0.4, 11, 0.3, [color], 0.12, 1);
+  });
+}
+
+export function grassTuft(seed) {
+  const random = rng(seed);
+  const pos = [], tip = [];
+  for (let i = 0; i < 11; i++) {
+    const a = random() * Math.PI * 2, r = random() * 0.45;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, h = random.range(0.35, 0.8), w = random.range(0.045, 0.075);
+    const turn = random() * 6.3, dx = Math.cos(turn), dz = Math.sin(turn), bend = random.range(0.1, 0.35);
+    const at = (t, side) => [x + dx * side * w * (1 - t * t) - dz * bend * t * t, h * t, z + dz * side * w * (1 - t * t) + dx * bend * t * t];
+    for (let k = 0; k < 3; k++) {
+      const t0 = k / 3, t1 = (k + 1) / 3;
+      for (const [t, s] of [[t0, -1], [t0, 1], [t1, 1], [t0, -1], [t1, 1], [t1, -1]]) {
+        pos.push(...at(t, s));
+        tip.push(t);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aTip', new THREE.Float32BufferAttribute(tip, 1));
+  return g;
+}
+
+// a wide, flat-topped rain tree: a tall clean trunk, long near-level limbs, a broad umbrella of leaves
+export function rainTree(seed, colors = [0x4a9a20, 0x5aa824, 0x3c8c1e]) {
+  const random = rng(seed);
+  const trunk = [rod(v3(0, 0, 0), v3(0.04, 0.6, 0), 0.7, 0.5, BARK, 10), rod(v3(0.04, 0.6, 0), v3(0.2, 3.4, 0), 0.5, 0.36, BARK, 9)];
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.05 + random();
+    trunk.push(rod(v3(Math.cos(a) * 0.3, 0.55, Math.sin(a) * 0.3), v3(Math.cos(a) * 1.2, -0.05, Math.sin(a) * 1.2), 0.18, 0.04, BARK, 5));
+  }
+  const leaves = { pos: [], uv: [], col: [], light: [] };
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + random.range(-0.25, 0.25), r = random.range(3.2, 4.6);
+    const c = v3(Math.cos(a) * r, random.range(5.4, 6.4), Math.sin(a) * r);
+    const end = limb(trunk, random, v3(0.2, random.range(3, 3.6), 0), c, 0.26, 0.09, 6, 3, 0.15);
+    sprays(leaves, random, end, 1.7, 0.55, 1.7, 22, 1.25, colors);
+    for (const k of [-1, 1]) {
+      const b = a + k * random.range(0.5, 0.9), o = random.range(1.2, 2.0);
+      const tip = v3(end.x + Math.cos(b) * o, end.y + random.range(-0.3, 0.5), end.z + Math.sin(b) * o);
+      const last = limb(trunk, random, end, tip, 0.09, 0.025, 4, 2, 0.1);
+      sprays(leaves, random, last, 1.3, 0.45, 1.3, 14, 1.1, colors);
+    }
+  }
+  sprays(leaves, random, v3(0, 6.9, 0), 2.2, 0.35, 2.2, 14, 1.2, colors, 0.12);
+  return { trunk: merge(trunk), foliage: foliageGeometry((into) => Object.assign(into, leaves)), material: treeLeaves };
+}
+
+// a long arching frond: two folded halves with a raised midrib, tapering to a point
+function frond(into, from, dir, len, width, color, droop) {
+  const side = v3(-dir.z, 0, dir.x).normalize(), N = 6, rows = [];
+  for (let i = 0; i <= N; i++) {
+    const k = i / N;
+    const mid = from.clone().addScaledVector(dir, len * k);
+    mid.y += Math.sin(k * Math.PI * 0.8) * len * 0.28 - droop * k * k * len;
+    const w = width * Math.sin(Math.min(1, k * 1.15 + 0.12) * Math.PI) ** 0.7 * (1 - k * 0.55);
+    rows.push({ mid, w, k });
+  }
+  const push = (p, u, v, lit) => { into.pos.push(p.x, p.y, p.z); into.uv.push(u, v); into.col.push(color.r, color.g, color.b); into.light.push(lit); into.flower?.push(0); };
+  for (let i = 0; i < N; i++) {
+    const a = rows[i], b = rows[i + 1];
+    for (const sd of [-1, 1]) {
+      const a0 = a.mid.clone(), b0 = b.mid.clone();
+      const a1 = a.mid.clone().addScaledVector(side, sd * a.w).add(v3(0, -a.w * 0.35, 0));
+      const b1 = b.mid.clone().addScaledVector(side, sd * b.w).add(v3(0, -b.w * 0.35, 0));
+      const ul = sd < 0 ? 0 : 1;
+      const tri = sd < 0 ? [[a0, 0.5, a.k], [a1, ul, a.k], [b1, ul, b.k], [a0, 0.5, a.k], [b1, ul, b.k], [b0, 0.5, b.k]]
+        : [[a0, 0.5, a.k], [b1, ul, b.k], [a1, ul, a.k], [a0, 0.5, a.k], [b0, 0.5, b.k], [b1, ul, b.k]];
+      for (const [pt, u, k] of tri) push(pt, u, k, 0.52 + (1 - k) * 0.12);
+    }
+  }
+}
+
+// a tall, gently leaning palm: ringed trunk, a green crownshaft and a rosette of arching fronds
+export function palm(seed, colors = [0x3f8f2a, 0x4a9a2a, 0x357f24]) {
+  const random = rng(seed);
+  const lean = random.range(-0.9, 0.9), height = random.range(8.5, 11), trunk = [];
+  let last = v3(0, 0, 0);
+  const N = 7;
+  for (let i = 1; i <= N; i++) {
+    const k = i / N, p = v3(lean * k * k * 1.4, height * k, random.range(-0.05, 0.05) + lean * 0.3 * k * k);
+    trunk.push(rod(last, p, 0.3 - (i - 1) * 0.022, 0.3 - i * 0.022, i === 1 ? 0x6e5a44 : 0x8a7a64, 8));
+    last = p;
+  }
+  for (let i = 1; i < 26; i++) { // growth rings
+    const k = i / 26, y = height * k, x = lean * k * k * 1.4;
+    trunk.push(cyl(0.31 - k * 0.14, 0.31 - k * 0.14, 0.05, 0x5e4e3a, x, y, lean * 0.3 * k * k, 8));
+  }
+  trunk.push(rod(last, v3(last.x, last.y + 0.9, last.z), 0.17, 0.2, 0x6aa030, 8), ball(0.24, 0x4a7a22, last.x, last.y + 1.0, last.z, 1));
+  for (let i = 0; i < 3; i++) trunk.push(ball(0.11, 0x6a4a2a, last.x + Math.cos(i * 2.1) * 0.22, last.y - 0.1, last.z + Math.sin(i * 2.1) * 0.22, 0)); // coconuts
+  const base = v3(last.x, last.y + 0.95, last.z);
+  const leaves = { pos: [], uv: [], col: [], light: [] };
+  const color = new THREE.Color();
+  const count = 12;
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2 + random.range(-0.15, 0.15);
+    const dir = v3(Math.cos(a), 0, Math.sin(a));
+    color.set(random.pick(colors));
+    frond(leaves, base, dir, random.range(3.4, 4.4), random.range(0.5, 0.65), color, random.range(0.2, 0.9) + (i % 2) * 0.5);
+  }
+  return { trunk: merge(trunk), foliage: foliageGeometry((into) => Object.assign(into, leaves)), material: treeLeaves };
+}
+
+// the other colours seen in Saigon's streets: golden leaves, the copper of an
+// Indian almond turning, and purple crape myrtle
+let others;
+const species = () => (others ??= [
+  shadeTree(601, [0xc79a14, 0xa8a81c, 0xdcae18]),
+  shadeTree(607, [0xb8481a, 0xd06a1c, 0x7c8c1e]),
+  shadeTree(613, [0x3c8c1e, 0x4a9a20], [0x8a4fd0, 0xb06ae8]),
+  rainTree(619),
+  palm(623),
+]);
+
+// plant many copies of a tree; returns the trunk and leaf meshes
+export function plant(kind, spots, mix = true) {
+  const group = new THREE.Group();
+  if (!spots.length) return group;
+  const add = (tree, list) => {
+    if (!list.length) return;
+    group.add(instances(tree.trunk, wood, list), instances(tree.foliage, tree.material ?? leafMaterial, list));
+    if (tree.blooms) group.add(instances(tree.blooms, treeFlowers, list));
+  };
+  // in a group of full-grown green trees, about one in six is another kind
+  const grown = mix && kind.full && spots.length > 5;
+  const pick = (p) => (grown ? Math.abs(Math.round(p.x * 3.7 + p.z * 5.3)) % 18 : 99);
+  add(kind, spots.filter((p) => pick(p) > 4));
+  if (grown) species().forEach((tree, k) => add(tree, spots.filter((p) => pick(p) === k)));
+  return group;
+}
+
+// the many trees outside the detailed spots: real trunks, branches and leaves,
+// built lighter than the close-up trees so there can be thousands
+// far = the same crown shape from fewer, bigger sprays and no limbs: from a
+// distance it reads the same and costs a third
+function parkTree(seed, colors, flowers = null, far = false) {
+  const random = rng(seed);
+  const trunk = [rod(v3(0, 0, 0), v3(0.12, 2.9, 0), 0.3, 0.17, BARK, far ? 4 : 6)];
+  const bloom = { pos: [], uv: [], col: [], light: [] };
+  const foliage = foliageGeometry((out) => {
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 6) * Math.PI * 2 + random(), top = i >= 6;
+      const r = top ? random.range(0, 1) : random.range(1.5, 2.5);
+      const c = v3(Math.cos(a) * r, top ? random.range(5.1, 6) : random.range(3.5, 4.8), Math.sin(a) * r);
+      const end = limb(far ? [] : trunk, random, v3(0.08, random.range(1.9, 2.8), 0), c, 0.11, 0.03, 4, 2);
+      sprays(out, random, end, 1.1, 0.78, 1.1, far ? 5 : 11, far ? 2.05 : 1.4, colors);
+      if (flowers) sprays(bloom, random, v3(end.x, end.y + 0.45, end.z), 1.05, 0.45, 1.05, far ? 3 : 7, far ? 1.8 : 1.2, flowers, 0.1);
+    }
+  });
+  const make = flowers ? foliageGeometry((into) => Object.assign(into, bloom)) : null;
+  return { trunk: merge(trunk), foliage, blooms: make };
+}
+
+// planted in squares, so squares out of sight are skipped and distant ones use
+// the light trees
+export function parkForest(spots) {
+  const group = new THREE.Group();
+  // [seed, leaves, blossom, how many in every twenty]
+  const kinds = [
+    [311, [0x4a9a20, 0x3c8c1e, 0x58a522], null, 6],
+    [313, [0x6fae24, 0x8cbc2a, 0x4a9a20], null, 5],
+    [317, [0x2f8224, 0x3c9620, 0x469a28], null, 4],
+    [331, [0xc79a14, 0xa8a81c, 0xdcae18], null, 2],
+    [337, [0xb8481a, 0xd06a1c, 0x7c8c1e], null, 1],
+    [347, [0x3c8c1e, 0x4a9a20], [0xd8281a, 0xf0561a], 1],
+    [349, [0x3c8c1e, 0x4a9a20], [0x8a4fd0, 0xb06ae8], 1],
+  ];
+  const TILE = 360;
+  const tiles = new Map();
+  let from = 0;
+  for (const [seed, colors, flowers, share] of kinds) {
+    const lo = from, hi = (from += share);
+    const shapes = [parkTree(seed, colors, flowers), parkTree(seed, colors, flowers, true)];
+    const squares = new Map();
+    spots.forEach((p, i) => {
+      if ((i * 7) % 20 < lo || (i * 7) % 20 >= hi) return;
+      const key = `${Math.floor(p.x / TILE)},${Math.floor(p.z / TILE)}`;
+      if (!squares.has(key)) squares.set(key, []);
+      squares.get(key).push({ x: p.x, y: 0, z: p.z, ry: p.ry, s: p.s * 1.05, sy: 0.9 + ((((p.x * 7 + p.z * 3) % 1) + 1) % 1) * 0.3 });
+    });
+    for (const [key, items] of squares) {
+      if (!tiles.has(key)) {
+        const [i, j] = key.split(',').map(Number);
+        const tile = { x: (i + 0.5) * TILE, z: (j + 0.5) * TILE, levels: [new THREE.Group(), new THREE.Group()] };
+        tile.levels[0].visible = false;
+        group.add(...tile.levels);
+        tiles.set(key, tile);
+      }
+      shapes.forEach((shape, level) => {
+        const into = tiles.get(key).levels[level];
+        const trunks = instances(shape.trunk, wood, items, false);
+        trunks.userData.noMirror = true;
+        into.add(trunks, instances(shape.foliage, treeLeaves, items, false));
+        if (shape.blooms) into.add(instances(shape.blooms, treeFlowers, items, false));
+      });
+    }
+  }
+  group.userData.update = (camera) => {
+    const { x, y, z } = camera.position;
+    for (const tile of tiles.values()) {
+      const d = Math.hypot(Math.max(0, Math.abs(x - tile.x) - TILE / 2), y, Math.max(0, Math.abs(z - tile.z) - TILE / 2));
+      tile.levels[0].visible = d < 170;
+      tile.levels[1].visible = d >= 170;
+    }
+  };
+  return group;
+}

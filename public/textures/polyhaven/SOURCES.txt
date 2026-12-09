@@ -1,0 +1,4 @@
+Poly Haven textures, licence CC0 (https://polyhaven.com/license), downloaded 2026-12-09, 1k JPG.
+rock_tile_floor       by Charlotte Baglioni  https://polyhaven.com/a/rock_tile_floor
+cobblestone_pavement  by Charlotte Baglioni  https://polyhaven.com/a/cobblestone_pavement
+Maps kept: diff (colour), nor_gl (OpenGL normal), rough, ao. File sizes match the Poly Haven API listing.

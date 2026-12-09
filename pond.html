@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Here is enough · Koi pond</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1565d8;font:13px system-ui,sans-serif}
+  canvas{display:block}
+  #quote{position:fixed;left:0;right:0;top:34%;text-align:center;color:#fff;pointer-events:none;
+    font:italic 400 clamp(26px,4.2vw,58px)/1.25 "Cormorant Garamond",Didot,"Times New Roman",serif;
+    letter-spacing:.06em;text-shadow:0 1px 3px #06327acc,0 2px 22px #06327aee;transition:opacity 1.2s}
+  #bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;
+    background:#0b2f3a66;backdrop-filter:blur(10px);padding:6px;border-radius:30px;white-space:nowrap}
+  button{border:0;border-radius:20px;padding:8px 14px;background:transparent;color:#fff;font:inherit;cursor:pointer}
+  button.on{background:#fff;color:#0b4a5a}
+</style>
+</head>
+<body>
+<div id="quote">HERE IS<br>ENOUGH.</div>
+<div id="bar">
+  <button id="v-meadow" class="on">Lakeside (1)</button>
+  <button id="v-pond">Koi pond (2)</button>
+  <button id="v-top">Top view (3)</button>
+  <button id="fwd" title="Go forward (W or ↑)">▲ Go</button>
+  <button id="back" title="Go back (S or ↓)">▼ Back</button>
+  <button id="spin">360° spin</button>
+  <button id="text" class="on">Words</button>
+</div>
+<script type="module" src="/src/pond/main.js"></script>
+</body>
+</html>

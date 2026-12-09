@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sài Gòn 3D · District 1</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="loading">
+    <div class="loading-inner">
+      <div class="logo">SÀI GÒN</div>
+      <div class="sub">Quận 1 · District 1 in 3D</div>
+      <div class="bar"><i></i></div>
+      <div id="loading-status">Starting…</div>
+    </div>
+  </div>
+
+  <aside id="panel">
+    <header>
+      <div>
+        <h1>Sài Gòn <em>· Quận 1</em></h1>
+        <p id="coords">10.7769°N 106.7009°E</p>
+      </div>
+      <button id="panel-toggle" title="Collapse">☰</button>
+    </header>
+
+    <section class="body">
+      <div class="modes">
+        <button data-mode="fly" class="active">✈︎ Fly</button>
+        <button data-mode="walk">🚶 Walk</button>
+        <button data-mode="ride">🛵 Ride</button>
+      </div>
+
+      <div class="row time">
+        <button id="play" title="Play time (T)">▶</button>
+        <div class="clock"><span id="clock">17:24</span><small id="sky-label">Golden hour</small></div>
+      </div>
+      <input id="time" type="range" min="0" max="23.99" step="0.01" value="17.4" />
+
+      <label class="row slim">Motorbikes <span id="density-val">1800</span></label>
+      <input id="density" type="range" min="0" max="4000" step="50" value="1800" />
+
+      <label class="row slim check"><input id="labels-toggle" type="checkbox" checked /> Landmark labels</label>
+
+      <h2>Landmarks</h2>
+      <div id="landmarks"></div>
+      <p id="stats" class="stats"></p>
+      <p class="credit">Map data © OpenStreetMap contributors</p>
+    </section>
+  </aside>
+
+  <div id="info"></div>
+  <div id="hint">Drag to pan · Right-drag to rotate · Scroll to zoom · Click a building for info</div>
+  <div id="fps"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

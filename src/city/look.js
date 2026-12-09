@@ -1,0 +1,158 @@
+// Sky, sunlight and finishing: the bright painted day of the koi pond.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { lensPass } from './lens.js';
+import { NOISE, SUN_DIR, HAZE_NEAR, HAZE_FAR, MOOD, NIGHT_GLOW } from './paint.js';
+
+const rgb = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
+// from -x is the west, over District 1
+export const MOODS = {
+  day: {
+    from: [-0.45, 0.78, 0.42], sun: 0xffecbe, power: 2.85, dome: 0xd4ecff, ground: 0x93b44e, fill: 1.15, env: 0.38,
+    haze: rgb(0.46, 0.64, 0.84), tint: rgb(1, 1, 1), night: 0, bloom: [0.2, 0.45, 0.92],
+    low: rgb(0.62, 0.78, 0.94), mid: rgb(0.10, 0.34, 0.80), top: rgb(0.012, 0.13, 0.56),
+    shade: rgb(0.34, 0.52, 0.80), cloud: rgb(0.92, 0.91, 0.88), glow: rgb(0.45, 0.36, 0.20),
+  },
+  sunset: {
+    from: [-0.86, 0.27, 0.36], sun: 0xff9448, power: 3.3, dome: 0xd2b4e6, ground: 0x8a6448, fill: 0.95, env: 0.5,
+    haze: rgb(0.62, 0.27, 0.27), tint: rgb(1.05, 0.7, 0.55), night: 0.3, bloom: [0.42, 0.6, 0.82],
+    low: rgb(1.0, 0.40, 0.12), mid: rgb(0.46, 0.17, 0.34), top: rgb(0.035, 0.06, 0.28),
+    shade: rgb(0.24, 0.09, 0.25), cloud: rgb(1.0, 0.52, 0.30), glow: rgb(1.3, 0.55, 0.16),
+  },
+  night: {
+    from: [-0.3, 0.7, 0.55], sun: 0x8fb2ff, power: 0.6, dome: 0x4a5e9c, ground: 0x3a3228, fill: 0.9, env: 0.5,
+    haze: rgb(0.012, 0.022, 0.062), tint: rgb(0.13, 0.2, 0.36), night: 1, bloom: [0.55, 0.55, 0.76],
+    low: rgb(0.045, 0.062, 0.16), mid: rgb(0.008, 0.017, 0.07), top: rgb(0.0015, 0.004, 0.022),
+    shade: rgb(0.008, 0.013, 0.04), cloud: rgb(0.05, 0.065, 0.13), glow: rgb(0.10, 0.13, 0.22),
+  },
+};
+
+const skyMaterial = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  uniforms: {
+    uSun: { value: SUN_DIR }, uTime: { value: 0 }, uNight: MOOD.uNight,
+    ...Object.fromEntries(['Low', 'Mid', 'Top', 'Shade', 'Cloud', 'Glow'].map((k) => [`u${k}`, { value: MOODS.day[k.toLowerCase()].clone() }])),
+  },
+  vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
+  fragmentShader: NOISE + `
+    uniform vec3 uSun; uniform float uTime; uniform float uNight; varying vec3 vDir;
+    uniform vec3 uLow, uMid, uTop, uShade, uCloud, uGlow;
+    float cloud(vec3 d){
+      vec3 p = d * vec3(4.2, 7.5, 4.2) + vec3(uTime * 0.012, 0.0, 0.0);
+      float a = 0.55, s = 0.0;
+      for (int i = 0; i < 6; i++) { s += a * (1.0 - abs(noise(p) * 2.0 - 1.0)); p = p * 2.1 + 3.1; a *= 0.5; }
+      float top = 0.17 + 0.30 * noise(vec3(d.x * 2.3 + 5.0, 1.0, d.z * 2.3 + 4.0));
+      return s - 0.665 - smoothstep(top * 0.45, top * 1.25, d.y) * 0.55;
+    }
+    void main(){
+      vec3 d = normalize(vDir);
+      float h = max(d.y, 0.0);
+      vec3 c = mix(uLow, uMid, smoothstep(0.0, 0.30, h));
+      c = mix(c, uTop, smoothstep(0.42, 1.0, h));
+      // stars, only after dark and above the haze
+      vec3 star = floor(d * 340.0);
+      float spark = step(0.9965, fract(sin(dot(star, vec3(12.99, 78.23, 37.71))) * 43758.5));
+      c += vec3(0.7, 0.75, 0.9) * spark * smoothstep(0.7, 1.0, uNight) * smoothstep(0.08, 0.3, d.y);
+      float n = cloud(d);
+      float cover = smoothstep(0.0, 0.07, n) * smoothstep(-0.02, 0.04, d.y);
+      float lit = clamp((n - cloud(d + vec3(-0.018, 0.04, 0.0))) * 3.2 + 0.45, 0.0, 1.0);
+      vec3 cc = mix(uShade, uCloud, smoothstep(0.15, 0.85, lit));
+      c = mix(c, cc, cover);
+      float toSun = max(dot(d, uSun), 0.0);
+      c += uGlow * (pow(toSun, 60.0) + pow(toSun, 900.0) * 1.5);
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+});
+
+export function setupSky(renderer, scene) {
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(4500, 32, 16), skyMaterial);
+  sky.frustumCulled = false;
+  sky.renderOrder = -1;
+  scene.add(sky);
+
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMaterial));
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  let env = null;
+  scene.fog = new THREE.Fog(MOODS.day.haze.clone(), HAZE_NEAR, HAZE_FAR);
+
+  const dome = new THREE.HemisphereLight(0xd4ecff, 0x8fb04a, 1.15);
+  scene.add(dome);
+  const sun = new THREE.DirectionalLight(0xfff0c4, 2.7);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.radius = 3;
+  scene.add(sun, sun.target);
+
+  let mood = MOODS.day;
+  function setMood(name) {
+    mood = MOODS[name];
+    SUN_DIR.set(...mood.from).normalize();
+    dome.color.set(mood.dome);
+    dome.groundColor.set(mood.ground);
+    dome.intensity = mood.fill;
+    MOOD.uTint.value.copy(mood.tint);
+    MOOD.uHaze.value.copy(mood.haze);
+    MOOD.uNight.value = mood.night;
+    for (const k of ['Low', 'Mid', 'Top', 'Shade', 'Cloud', 'Glow']) skyMaterial.uniforms[`u${k}`].value.copy(mood[k.toLowerCase()]);
+    for (const [material, strength] of NIGHT_GLOW) material.emissiveIntensity = strength * mood.night;
+    env?.dispose();
+    env = pmrem.fromScene(envScene);
+    scene.environment = env.texture;
+    scene.environmentIntensity = mood.env;
+  }
+  setMood('day');
+  const gold = { sun: new THREE.Color(0xffc978), dome: new THREE.Color(0xe8e2c8), haze: new THREE.Color(0xd8d2a8) };
+
+  return {
+    setMood,
+    update(t, camera, target, golden = 0) {
+      if (mood !== MOODS.day) golden = 0; // the garden's own glow is a daytime thing
+      sun.color.set(mood.sun).lerp(gold.sun, golden);
+      sun.intensity = mood.power + golden * 0.8;
+      dome.color.set(mood.dome).lerp(gold.dome, golden);
+      scene.fog.color.copy(mood.haze).lerp(gold.haze, golden);
+      scene.fog.near = THREE.MathUtils.lerp(HAZE_NEAR, 55, golden);
+      scene.fog.far = THREE.MathUtils.lerp(HAZE_FAR, 1100, golden);
+      skyMaterial.uniforms.uTime.value = t;
+      sky.position.copy(camera.position);
+      // shadows stay sharp: the shadow box follows what you look at
+      const size = THREE.MathUtils.clamp(camera.position.distanceTo(target) * 0.62, 26, 600);
+      const cam = sun.shadow.camera;
+      if (Math.abs(cam.right - size) > size * 0.08) {
+        // a shallow depth range keeps shadows touching feet and wheels
+        const depth = size * 2 + 150;
+        Object.assign(cam, { left: -size, right: size, top: size, bottom: -size, near: 900 - depth, far: 900 + depth });
+        sun.shadow.normalBias = Math.max(0.025, size * 0.0009);
+        sun.shadow.bias = -0.04 / (depth * 2);
+        cam.updateProjectionMatrix();
+      }
+      sun.target.position.copy(target);
+      sun.position.copy(target).addScaledVector(SUN_DIR, 900);
+    },
+  };
+}
+
+export function setupEffects(renderer, scene, camera) {
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.FloatType) });
+  const composer = new EffectComposer(renderer, target);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(lensPass(camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), ...MOODS.day.bloom);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  return {
+    composer,
+    setMood(name) {
+      [bloom.strength, bloom.radius, bloom.threshold] = MOODS[name].bloom;
+    },
+    resize(w, h) {
+      composer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      composer.setSize(w, h);
+    },
+  };
+}

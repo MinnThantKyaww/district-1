@@ -1,0 +1,476 @@
+# START HERE (new chat)
+Read `docs/ART_DIRECTION.md` (the standing rules), then the sections below. Done so far: roads, playground, rocket ride, carousel, drop tower, facades and tower crowns, material library (`src/city/materials.js`), street furniture. Next priorities: vehicles and people materials, far skyline, trees and understorey, decor.js props, window and balcony modules, water, night check of lamp pools, tone-mapping decision.
+
+# Thủ Thiêm / Ba Son 3D world: audit and progress
+
+Last updated 2026-12-09. Scores are my honest judgement from screenshots, 1–10.
+
+## How the world is built
+
+- Three.js + Vite (`src/city/*.js`), map data from OpenStreetMap in `public/data/bason.json` (1 unit = 1 m, x east, z south).
+- **Detailed zone** (`ZONE` in `layout.js`, the riverside park from the bridge to z = 277): painted ground canvas (`bank.js`) plus hand-built places.
+- **Hand-built landmarks**: Ba Son bridge, D-Joy, Katinat, Highlands, LĀR, Riverstage + temple, waterbus pier, The Opera residence, The Galleria Residence, SKY LED screens, exhibition centre, central park, glasshouse, tour bus, waterbus.
+- **Far zone** (`far.js`): generic OSM extrusions with facades (`facades.js`), flat roads and green polygons, a random far skyline, park forest.
+
+## Audit: what still looks like AI slop (priority order)
+
+| # | Area | Problem | Score |
+|---|------|---------|------:|
+| 1 | Far-zone buildings | Every OSM block is a plain extrusion with a random height and facade; The Crest and neighbours are generic boxes | 4 |
+| 2 | Far-zone roads | Flat grey ribbons: no markings, kerbs or footways; wide boulevards are bare asphalt with green strips | 4 |
+| 3 | Far skyline | Random four-kind towers; reads as filler from the drone view | 5 |
+| 4 | Far ground | Big uniform meadow; empty lots look unfinished rather than like Thủ Thiêm's real vacant land | 5 |
+| 5 | Riverbank corner by the pier | Satellite shows a paved promenade and retaining wall; the model has lawn | 5 |
+| 6 | Waterbus ticket hall | No Starbucks Waterbus form or signage | 6 |
+| 7 | Detailed park, landmarks, bridge | Researched and hand-built; good from the drone view | 7–8 |
+| 8 | Water, sky, light | Stylized and coherent | 7 |
+
+## Done
+
+- **The Galleria Residence** (`galleria.js`): both OSM towers, stepped 12-storey towers on a 4-storey glazed base, amenity deck with pool between them, name wall. Interpretation: deck layout, setbacks, planting.
+- **Riverbank vs satellite**: bank road now follows the real bend to the N12 junction; pier gangway moved 12 m to match.
+- **Main streets** (`streets.js`): the six streets around the bend have 11 m asphalt, kerbs, edge lines, centre dashes, 3 m footways and street trees.
+- **Road flaws** (2026-12-09):
+  - Grass wedges at junctions → asphalt junction patches.
+  - Footways and trees crossing other roads → footways narrow out, trees and dashes keep clear.
+  - Random skyline tower standing on a street east of the car park → filler towers now avoid every mapped road and building.
+  - Trees standing on the wide boulevard's carriageways → roadside trees placed by real road width; no tree is planted on any carriageway.
+- **Junction sweep** (2026-12-09): ray-tested every junction within 1.1 km (453 junctions, ~10,000 rays) for gaps and for anything standing on the asphalt.
+  - No ground or grass gaps found on any far-zone junction.
+  - Removed all 10 hand-placed filler towers in `far.js`: every one stood on a real road or overlapped a real OSM block (one on the secondary-road junction at 415, 226, two inside the Galleria lot).
+  - Accepted as correct: bridge ramps over roads, and OSM service ways running into the Galleria and Opera podiums (driveways).
+- **Street joins** (2026-12-09):
+  - Every node where a marked street meets another road gets a junction surface: each arm out to the far kerb of the crossing road, with kerb corners between arms. Edge lines and kerbs now stop at the junction mouth.
+  - Zebra crossings and a stop line on the incoming (right-hand) lane at junctions with three or more non-driveway arms; centre dashes kept off them.
+  - Plain far roads use the same asphalt colour and grain as the marked streets, so a street running into a plain road has no colour step.
+  - Removed things standing on junction asphalt: roadside flower beds and blossom along the extended bank road (`decor.js`), bank kerb bars running under the junction (`bank.js`), and meadow planting now kept back by each road's real width plus footway.
+  - Fixed 2 cm paver slivers left where footways narrow to nothing across another road.
+- **Boulevard medians** (2026-12-09, `streets.js`): the divided road east of the Opera (OSM ways 909/910) is now two 7.5 m marked carriageways with a raised grass median between them, plus a planted verge against each plain service road (908, 911): shrub hedge, flower clumps, a tree every ~9 m. Medians are open where a street crosses and nothing is planted in the crossing. Before, the two carriageways were drawn 11 m wide on 11 m centres, so they touched with a dark seam.
+
+- **Opera Residence podium vs user's photo** (2026-12-09, `residence.js`): the pool deck now stands 4.2 m over the base roof (was 1.4 m), held up on the court side by a wavy ribbon of three terraces: pale slab edges, glass rails, planting on every ledge and vertical teak fins with gaps showing the dark backing. Steps down to the court lengthened to match. The photo is of the Opera Residence (Metropole Thủ Thiêm), not the Galleria.
+- **Fun park in front of the Opera** (2026-12-09, new `playground.js`; the old ball-and-cone carousel and box bouncy castle in `bank.js` are removed): a fairground carousel (stepped base, mirrored drum, 12 modelled horses bobbing on brass poles, scalloped canopy, rim bulbs that glow at night); an inflatable castle (puffy walls, domed towers with flags, arch, slide, blower); and a fenced playground on rubber surfacing (play fort with two slides, rope bridge, climbing wall, swings that rock, springers, seesaw, sandpit under a shade sail, benches). The playground spot is kept free of trees and grass (`PLAY` in `layout.js`). The rocket ride and drop tower in `djoy.js` are unchanged.
+
+## Remaining problems / next priorities
+
+0. Opera court (reworked 2026-12-09 from the photo: two pale S-curve paving bands, round stone tree pits, lens-shaped beds, glass skylight steps by the terrace wall): still on the base roof level, not lowered; skylight ramp position and the stepped-glass look are approximations; the dark loop disc is unchanged.
+
+1. District 1 bank (400 m+ away): some OSM buildings stand inside the assumed road widths (e.g. primaries 1590 and 864, service ways 624, 678, 1678), so a road edge slides under a wall. Needs per-road real widths.
+1c. One tree overhangs a footway in the central park (35, 673).
+2. Boulevard: no footways on its outer edges (the plain service roads 908/911 beside it have none); median edge is painted kerb, not a raised kerb stone; widths 7.5 m are my estimate.
+3. Far-zone roads: markings and kerbs for secondary roads, not just the six main streets.
+4. Riverside promenade and retaining wall at the pier corner.
+5. The Crest (OSM 1125) and other near neighbours: real massing instead of extrusions.
+6. Starbucks Waterbus ticket hall.
+
+## Research references
+
+- OpenStreetMap footprints and roads (via `bason.json`).
+- Google satellite screenshots supplied by the user (riverbank bend, waterbus station).
+- Photos of The Galleria Residence on Bing/Google image results (massing and materials only).
+
+## Technical notes
+
+- Dev server: `npm run dev` (port 5175). Debug: `window.__w.look(pos, target, fov)`, `?view=<name>`, `?light=night`.
+- Changing skyline exclusions reshuffles the seeded random skyline (expected).
+
+## Art direction v2 (2026-12-09): premium stylized realism
+
+Target: believable geometry, developed PBR materials, natural imperfection, cinematic atmosphere, still colourful and inviting. Not low-poly, not toy-like, not photoreal. NOTE: the "supplied cinematic reference" image was not attached to the brief, so scoring below is against the written target only; please supply it to calibrate.
+
+### Audit (score /10 against the target, from screenshots of the live scene)
+| Area | Score | Main artificial-looking issues |
+|---|---|---|
+| Sky / atmosphere | 4 -> 6 | Over-saturated flat blue, no haze at the horizon. First pass done: paler horizon, softer zenith, warmer haze and cloud tint (look.js, day mood). Still to do: sun shafts, height fog, warmer light grade. |
+| Trees / vegetation | 4 | One or two tree silhouettes repeated, same yellow-green leaf colour, sparse canopy, mottled flat lawn. Needs species variety (rain tree, tamarind, palms, frangipani), leaf colour spread, undergrowth. |
+| Lawns / ground | 4 | Flat mottled green, no micro-relief, no worn paths or edge detail. |
+| Towers (Opera, Galleria) | 6 | Good massing and facades; glass reads flat, little reflection variation, rooftop equipment sparse. |
+| Streets / junctions | 6 | Markings and joins fixed; asphalt lacks wear, patches, oil stains, manhole covers. |
+| Fun park | 6 | Rebuilt with modelled forms and a watercolour finish; trees and surroundings still plain. |
+| Far skyline | 5 | Generic boxes with gradient glass, thin silhouettes. Needs podium/crown variety and aerial perspective. |
+| Vehicles / people | 5 | Small and simple; acceptable at distance, weak close up. |
+
+### Migration plan (weakest first, each step: render, screenshot, score, fix)
+1. Atmosphere and grade: sky done; next height fog, sun shafts, contact shadow strength, subtle colour grade (look.js).
+2. Vegetation: new species set with varied canopies, bark and leaf colour; lawn micro-relief and worn paths (plants.js, nature.js, bank.js).
+3. Far skyline variety and aerial perspective (far.js).
+4. Street surface wear and furniture (streets.js).
+5. Tower glass and roof detail (residence.js, galleria.js).
+6. Vehicles and people close-up detail.
+Blender: not installed/connected here; complex hero models (trees, vehicles) are better candidates for it if the user can provide a Blender setup, otherwise they stay procedural.
+
+### Vegetation pass 1 (2026-12-09)
+- `plants.js`: added `rainTree` (wide flat umbrella crown, near-level limbs, buttress roots) and `palm` (leaning ringed trunk, crownshaft, coconuts, 12 arching fronds built as tapering folded strips). Both join the existing mixed-species planting (`species()`), so about 5 in 18 full-grown trees in any group are now a different silhouette (golden, copper, purple-blossom, rain tree, palm).
+- Verified close up: palm reads well, fronds could be fuller. Vegetation score 4 -> 5.5.
+- Still to do: fuller palm crowns, lawn micro-relief and worn paths, understorey (ferns, hedges), per-tree size and lean variation, leaf colour spread toward olive and blue-green.
+- Dependencies: package.json has only three and vite; nothing was installed. three-bvh-csg, postprocessing, GSAP, KTX2/Draco are not needed for this work and were not added. Existing EffectComposer is kept.
+
+### Playground pass 2 (2026-12-09, playground.js)
+- Watercolour wash cut to a light hand-finish (0.3 to 0.7 per material) so it no longer reads as a faded toy; EPDM granule texture and bump on the rubber floor.
+- Picket fence (about 0.2 m pickets of varied height) with gate posts, a stabilised-gravel path from the gate to the fort, litter bin, rules board, balusters on both fort platforms.
+- Score 6 -> 7. Weak points left: rubber patches have hard polygon edges (need soft borders and a kerb), springers and fort roofs are still simple shapes, no mulch/leaf litter, shade sail is a flat triangle (needs catenary edges and fittings), nearby lawn still flat.
+
+### Playground pass 3 (2026-12-09, playground.js)
+- Rubber patches now blend into the green surround through two skirt rings, and a low rubber kerb holds the area in.
+- Shade sail rebuilt as a 12-division mesh with hems pulled in and a belly sag, steel rings and caps at the corners.
+- Springers: coiled steel springs (tori), foot plates and grips. Fort roofs: eave trim, gold finial.
+- Playground score 7 -> 8. Left: leaf litter / mulch, more detailed springer bodies, soft grass edge outside the fence (belongs to the lawn pass).
+
+## Target reference received (2026-12-09): "Hongdeng" night bell pavilion
+Reference for polish only, not to be built. What it does that our scene does not yet:
+1. Every surface has a worked material: chipped, stained, weathered stone; painted wood with visible grain; bronze with patina. Nothing is a flat colour.
+2. Beveled edges and thickness everywhere (steps, lantern caps, roof eaves). No sharp razor-edge boxes.
+3. Dense small detail on every hero object: carved panels, painted beams, rings on the bell, stepped stone bases.
+4. Lighting tells the story: warm emissive lanterns with soft falloff against a cool blue ambient, light spilling on nearby surfaces.
+5. Atmosphere: layered mist in valleys, distant silhouettes fading in colour steps, stars, depth.
+6. Composition: a strong foreground frame, a focal subject in the middle, depth layers behind it.
+7. Restrained palette: a few saturated accents (red, orange) over muted, cohesive neutrals.
+Mapping for our world: bevelled/chipped paving and kerbs, weathered facade materials, warm night lighting from windows and lamps with falloff, layered river mist, framed hero views.
+
+### Polish pass: night light and mist (2026-12-09, new glow.js)
+- `lightPools`: warm ground pools and camera-facing halos under every bank street lamp and walkway lamp, additive, scaled by the night uniform (invisible by day).
+- `riverMist`: three drifting noise sheets at 0.9, 2.4 and 4.6 m over the river; terrain and buildings hide them by depth, they fade near the camera and far away, and take colour from the mood (soft blue-grey at night).
+- Checked at night and day from the river bank: lamp pools read on the road, mist is a subtle veil along the bank, day view unchanged. Night atmosphere score 5 -> 6.5.
+- Next: lamp pools on the other streets (streets.js, bridge deck), window light spilling on facades, weathered paving and bevelled kerbs, sunset check.
+
+- Mist removed again at the user's request (2026-12-09): `riverMist` is no longer used in main.js. Lamp light pools stay.
+
+### Playground pass 4: reference-level detail (2026-12-09, playground.js)
+- Wear shader on every playground material: wood grain, dirt gathering low down, chipped paint, uneven gloss.
+- Rounded edges on fort posts, platforms, gate posts and kerb; pointed pickets and post caps; painted blue band with gold diamonds along each fort eave.
+- Red paper lanterns (ribbed gold trim, tassels) on the fort eaves and shade-sail posts; two weathered stone lanterns at the gate (stepped base, vase column, lamp house, roof, finial). All glow at night and throw warm pools and halos (glow.js).
+- Checked day and night close up. Score 8 -> 8.5. Left: fort roofs still plain pyramids (no tile rows), swing and springer bodies simple, rubber patches lack seams, no night light on the seesaw and sandpit.
+- Console shows many harmless "toNonIndexed already non-indexed" warnings from geometry merging; worth cleaning up.
+
+- Reverted at the user's request (2026-12-09): paper lanterns, stone lanterns and gold-diamond eave trim removed from the playground. No Chinese-style motifs; the Hongdeng reference is for material and lighting quality only. Wear shader, rounded edges and pointed pickets stay.
+
+### Rocket ride rebuilt (2026-12-09, new rocketride.js; djoy.js now calls it)
+- Rocket: lofted hull with a separate red ogive nose, colour bands, 72 rivets, 18 panel seams, six chrome-rimmed portholes with glass, four bevelled swept fins, engine bells, antenna.
+- Platform: layered foundation, blue deck with white ring and eight inlaid stars, chrome rims, 48 edge bulbs that glow at night, stepped collar.
+- Ride: gold-trimmed hub with eight brackets and truss arms with joints. Vehicles: four spaceships (lofted fuselage, canopy glass, three fins, engine flame) and four planet pods (banded ball, tilted ring, cockpit, craters on the moon). They orbit and rock.
+- Barrier: 56 posts with caps, three rails, red gate bollards and a gate gap.
+- Score for the ride: modelling 5 -> 7.5, materials 5 -> 7. Left: decals/logo on the hull, hanging safety harness bars in the vehicles, soft ground shadow under the platform, rail bulbs.
+
+### Carousel and paving rebuilt (2026-12-09)
+- Carousel (playground.js): horses now sculpted from lofted barrel, neck and head with ears, eyes, bridle, mane, tail, jointed legs with knees and gold hooves, chest harness with medallions, saddle with pommel and cantle, blanket, stirrups, reins. Twelve gold support columns with banded shafts, bases and capitals; gold ribs up the roof; moulded double fascia with rosettes; 24 gold panels with red studs round the platform; rim bulbs shrunk and seated on the fascia.
+- Paving (textures.js grainGround): the repeating photo-stone look replaced by 1.2 m x 0.6 m slabs in running bond, per-slab tone, dark joints, bevelled edges that catch light (normal from a slab height field), photo grain kept underneath at half strength. Applies to every paved area painted by the ground texture.
+- Scores (out of 10), modelling / materials / geometry / environment / lighting / overall:
+  - Rocket ride 7.5 / 7 / 7.5 / 6 / 6.5 / 7
+  - Carousel 7 / 6.5 / 7 / 6 / 6.5 / 6.5
+  - Paving 6.5 / 7 / 6 / 6 / 6 / 6.5
+  - Not yet touched in this pass: facade detail on towers (6), street furniture (5), tree shapes beyond the palm and rain tree (5.5), grass and ground cover (4.5).
+- Next: tower facades (balconies, frames, glass), street furniture, vegetation understorey, drop tower rebuild, hull decals and harness bars on the rocket ride.
+
+### Drop tower rebuilt (2026-12-09, new droptower.js; djoy.js now calls it)
+- Braced square lattice tower: four banded corner columns with collars, ring braces and X bracing in every face, access ladder.
+- Flanged stepped base with bolted foot plates and a hazard-stripe kerb; machinery head with housing, sheaves, domed cap, mast and beacon.
+- Sliding carriage: square beam frame with guide wheels, eight shoulder-harness seats (pan, back, headrest, harness, lap bar, footplate). Four hoist cables stretch with the carriage. Chasing lights on all four columns pulse in sequence. Queue barrier with a gate, operator booth with glass.
+- Same ride cycle as before (slow lift, quick drop). Score: modelling 4 -> 7, materials 5 -> 6.5, overall 4.5 -> 7. Left: no brand panel on the head (names on boards need checking), seat colour variation, footplates swing, night glow check.
+
+### Material library and facades (2026-12-09, new materials.js; facades.js uses it)
+- `materials.js`: reusable presets `MAT.stone / concrete / agedWood / paintedWood / brushedMetal / paintedMetal / glass / soil / grass / foliage`, plus a pointer for water (`buildWater`). Each has its own roughness and metalness and its own wear through `weather()`: grain (wood), dirt gathering low down, paint chipped back to bare metal, large soft tone patches, uneven gloss. Works on instanced meshes. Presets take the base colour so landmark colours are kept.
+- Facades: curtain-wall module rebuilt with floor slab edge and cap, dark enamelled spandrel, deep mullions and fins, a sunshade over the vision glass. Tall glass towers get corner pilasters and a crown (plant enclosure with louvres, setback, mast). Per-floor tone variation in the glass. Frames now use painted steel or anodised aluminium; trims use weathered concrete.
+- Renderer inspected, not changed: WebGL renderer, no explicit tone mapping (OutputPass converts linear to sRGB), half-float composer with 4x MSAA, lens pass and bloom per mood, PCF shadows refreshed every other frame. No extra post-processing was added. ACES tone mapping and ambient occlusion are candidates but would change the whole world's look and need a deliberate pass.
+- Scores: facades modelling 6 -> 7, materials 5.5 -> 7, tower tops 4 -> 6.5. Not yet applied: the library to the other assets (playground, rides, street furniture still use their own materials); balcony and window modules still simple; mid-rise towers share one look; far skyline untouched.
+
+### Library rollout to rides and park (2026-12-09)
+- playground.js, rocketride.js and droptower.js now take their materials from `MAT` (painted wood, aged wood, brushed metal, painted metal, glass) plus `weather()` for park-specific vinyl, cloth and rubber. The earlier one-off watercolour shader is gone, so the park no longer looks washed out; colours are richer and every surface has its own gloss and wear.
+- Library fix: the preset cache is now keyed by all options, so two presets with different roughness or opacity can no longer share one material.
+- Verified in screenshots: rocket ride, playground, carousel; no console errors. Not yet moved: street furniture, bank.js props, vehicles, people, far buildings.
+- Scores: park materials 6.5 -> 7.5 (consistency with facades now matches).
+
+### Street furniture (2026-12-09, bank.js)
+- Benches rebuilt: four-slat seat, three-slat tilted back, cast-iron ends with armrests and foot plates; aged-wood library material (grain, grime, uneven gloss).
+- Bins: 16-sided, banded, rimmed with a lid opening. Lamps, bins, bollards and cones use painted metal from the library (chipped paint, dirt low down).
+- Verified close-up (bench), no console errors. Not yet checked: lamps and bins close up, night. Decor.js benches, signage, vehicles, people still use own materials.
+- Score: street furniture 4.5 -> 6.5.
+
+### Polish pass: vehicles (2026-12-09, cars.js, vehicles.js)
+- Vehicle models were already detailed (lofted hulls, wheels, plates, lamps). The weak part was materials: car paint is now clear-coated with road dirt thrown up the lower body and uneven gloss (`weather()`); bus, truck and motorbike trim use the library's painted metal.
+- Verified: parked scooters close up, no console errors. Not yet checked: bus, taxi and truck in motion, night headlamp glow.
+- Weak and next: people (materials, clothing variety), decor.js props, far skyline, window and balcony modules, water.
+- Score: vehicles materials 6 -> 7, geometry unchanged (7).
+
+### Playground removed (2026-12-09)
+- User asked to remove anything not real. Searched (VnExpress, Tuổi Trẻ, Vietnam News, D-Joy reports): the riverside park near Ba Son has only a *planned* play area in a rendering caption; no built children's playground confirmed. The invented playground (fort, slides, swings) is no longer built (`funPark` skips it; trees may grow there again). Code kept in playground.js.
+- Carousel, bouncy castle and rides stay: D-Joy is described as a pop-up theme park, but a carousel or these rides are not confirmed by sources either. Flag for the user.
+
+### Polish pass: castle and drop tower (2026-12-09)
+- References: commercial inflatables (15 oz PVC, heat-welded and stitched seams, mesh netting, ground anchors, 1.5 HP blowers; sample [listing](https://www.newegg.com/inflatable-hq-trampolines-bouncers/p/03O-01FE-00005)); Zamperla kids' shoot-and-drop towers (about 6-8 m, over-the-shoulder restraints; [Sky Tower](https://zamperla.com/product/sky-tower39)).
+- Castle: stitched seams on walls, hems and tower caps; mesh netting in the side walls; entrance step; four sewn D-rings with webbing straps to stakes; blower on a skid with a hose looping into the rear wall. Score 4 -> 6.
+- Drop tower: 12 m -> 7.5 m (kids' scale), four bands, fewer braces, ride travel and chasing lights rescaled. Seats are still square-footprint (real towers use a round ring) and the harness bars are simple.
+- Not yet: plaza paving wear and ride kerbs, castle colours not sourced, hose ribs a little crude, carousel canopy colours unsourced, rocket ride stays a stylised design (no real model found).
+
+### Polish pass: plaza paving (2026-12-09, textures.js)
+- Slab paving now has life on top of the laid pattern: broad lighter and darker areas (batch variation), foot-worn and stained patches, dirt packed into the joints, and occasional replaced slabs in a greyer tone. Applies everywhere the paving kind is used (plazas, walks).
+- Verified from above at the ride plaza, no console errors. The pattern is clearly less uniform; patches are still subtle at distance.
+- Not done: raised kerbs around ride areas (rides already have their own bases and barriers), cracks, puddle or moss detail. Score: paving 5.5 -> 7.
+
+### Inflatable vinyl look (2026-12-09, materials.js, playground.js)
+- Reference: user's image of a glossy inflatable castle (clear-coated PVC, pressure creases, gold finials). `weather()` gained a `crease` option: long, soft wrinkles that bend the normal so highlights break up like stretched vinyl. Castle material is now a clear-coated physical material with sheen, mottle and low dirt; tower flag poles end in gold balls.
+- Verified close-up, no console errors. Gap to reference: reference towers are taller and fatter with sharper cone caps, wall panels more puffy and uneven in shape; sunlit gloss is stronger in the reference. Next: reshape towers and walls (more bulge and sag), brighter specular.
+- Score: castle materials 5 -> 7, shape 6.
+
+### Castle court (2026-12-09, playground.js castleCourt())
+- Brief (premium stylized environment, truncated at "Ambient oc..." when pasted): added a designed court around the castle: blue-grey rubber safety mat, granite kerb border open at the front, terracotta entrance path with light bands, stone planters with five flower varieties, shrubs and grass, attraction board (name, ages, rules), four park lamps with opal globes and warm light pools, bunting between lamps, two benches, drainage grate, soft contact shadow under the inflatable.
+- Verified from above, no console errors. Planting is still sparse at distance; benches are small; the castle itself still needs puffier towers; the remaining brief (lighting and atmosphere section) was cut off, so not addressed beyond existing sun and shadow settings.
+
+### Castle: bright candy colours and details (2026-12-09)
+- New saturated palette local to the castle (red, orange, yellow, green, cyan, blue, purple, pink) with four differently coloured towers and caps; white and yellow stripe rings, polka-dot belts and a bead collar on each tower; rainbow battlement balls; triple rainbow arch over the door; polka dots on the back wall; stars on the front blocks; candy-striped slide.
+- Verified close-up, no console errors. Note: the outer arch bands run wider than the door blocks (slightly floating), colours are deliberately brighter than the rest of the park.
+
+### Carousel livery and castle medallions (2026-12-09)
+- Castle: stars removed (user: not good); round three-ring medallions on the front blocks instead.
+- Carousel concept: "jewel fairground livery". Horses now ivory, chestnut, black, palomino, rose, teal, violet and dapple grey with painted rose medallions on both flanks and a jewelled breast plate; manes in gold, magenta, teal, cream and crimson. Centre drum alternates mirrors with ruby, teal, violet and orange painted panels. A rounding board of 24 gold-framed jewel panels with rosettes runs under the canopy. Canopy red deepened.
+- Verified close-up, no console errors. Rounding board is mostly hidden behind the scalloped valance; horse faces are still simple; gold has no craquelure texture yet.
+
+### Rocket ride polish and place-by-place survey (2026-12-09)
+- Rocket ride: brighter candy colours for the eight pods; chequered band under the nose, red/white/blue roundels and gold lightning flashes on two sides of the hull; chrome safety bars over the ship and planet seats. Verified (pods); the hull decals are on the sides facing east and west, so not seen in this shot.
+- SURVEY, views checked (Drone, Riverside, Bridge, Pier, Riverstage, Opera Residence, Highlands, SKY LED, Sunflowers, fun park):
+  1. WATER (worst, seen in Drone, Pier, SKY LED): bright swimming-pool turquoise with a cracked-glass cell pattern, uniform everywhere. The Saigon River is a silty green-brown with long streaky ripples and no cells. Fix first: water.js colour, ripple pattern, depth, shoreline foam, reflections of the bridge and skyline.
+  2. Far ground and skyline (Opera view): flat empty green plains, repeating blue towers. Needs varied ground, groves, haze and mid-distance buildings.
+  3. Riverside road (view 4): good, but trees repeat the same crown and the planting strip looks regular.
+  4. Pier: boats good; deck and shed plain, no mooring detail (ropes, tyres, bollards).
+  5. Riverstage: plaza ring pattern good; paving flat and clean, umbrellas identical shapes.
+  6. Highlands and sunflowers: close to the target bar.
+  7. SKY LED screen: good; the grass in front is bare and regular.
+  8. Fun park: castle, carousel, rides improved; drop tower seats, ride kerbs and colour sourcing still open.
+- Order proposed: water, far ground and skyline, tree variety, pier details, plaza wear, drop tower seats.
+
+### Water (2026-12-09, water.js)
+- First try made the river silty green-brown; the user prefers the earlier blue-green, so the colour is back to turquoise near and deeper blue far.
+- Kept: the cracked-glass cell pattern is removed; long streaks stretched along the current now comb the surface and vary the tone slightly. Reflections, sun glints and mouse ripples unchanged.
+- Verified in the Drone view, no console errors. Not done: shoreline foam and depth colouring (the shader has no depth or bank information; would need a shore-distance mask), night and sunset check.
+
+### Lawns and far roofs (2026-12-09, textures.js, far.js)
+- Lawns: the ground shader now varies every green area: broad warm and cool patches, faint mown stripes in some regions, and a scatter of clover, daisies and violets. (GLSL pitfall: `patch` is a reserved word; the first version failed to compile and showed the old look until renamed.)
+- Far roofs: palette changed from one orange-red to six coverings (pale concrete, weathered grey, soft terracotta, green-grey membrane, whitewash, dark tar); rooftop clutter now mixes plant boxes, stair houses with doors, and round water tanks on legs.
+- Verified: lawn patches visible at the Exhibition Centre; no new console errors after the fix (older ones in the buffer are from the failed load). Not re-checked: the Bird view roofs after the final reload; tree clustering and understorey, path edges.
+
+### Pier dock details (2026-12-09, pier.js)
+- The floating dock already had rails, tyre fenders, mooring piles and lifebuoys. Added: long deck boards with cross joints and ribbed anti-slip strips, a cable duct with junction boxes along the inside edge, coiled mooring rope beside every bollard, and slim lamp posts with opal globes.
+- Verified from the water side; no new errors (the console's "ball is not defined" and shader messages were from earlier page loads, fixed). The boat, roofs and people are unchanged.
+- Not done: hanging ropes to the boats, ticket-hall wear, bank-side planting, night lighting check of the new lamps.
+
+### Trees: groves and understorey (2026-12-09, bank.js greenery)
+- Step 1: shade trees were placed by even-spacing sampling (every tree 6.5 m from the next). Now 24 groves of 5-11 trees (one dominant species per grove, mature trees in the middle and smaller ones at the edge, 3.8 m minimum spacing) with open lawn clearings between, plus lone specimens at least 10 m apart. Cap about 205 trees.
+- Step 2: each grove tree gets shrubs and flower clumps 1.6-3.4 m from its trunk, so the base of every tree is planted instead of bare.
+- Verified from above and at ground level near the dome and the ruin; no new errors (older console entries are from earlier page loads). Not done: ground cover under dense groves (leaf litter), grass height variation, young-tree rows along the road still regular, other zones (garden, Central Park) not touched.
+
+### Road trees (2026-12-09, bank.js greenery)
+- Young trees along the road: jittered along and across the line, 15% gaps, sizes 0.72-1.3, occasional species swap; each now stands in a pit with a granite kerb, dark soil and a cast-iron grille, with small flower clumps at the corners.
+- Verified at the Riverside view: rows are irregular and mixed; no new errors (the listed console entry is from an earlier page load, already fixed).
+- Not done: tree guards or uplights, mulch texture in the pits at close range, the road-edge shrub hedge, trees in the garden, Central Park and Galleria zones.
+
+### Central Park trees (2026-12-09, centralpark.js)
+- Waterside shade trees: spacing 3.4-9.5 m instead of fixed 6.2 m, 14% gaps, sizes 0.4-0.78, lateral jitter; groves of 3-4 trees on the lawn (bigger in the middle); young pavement trees with gaps and size variation. Every shade tree has shrubs, flower clumps and grass tufts at its foot.
+- Verified in the Sunflowers view; no new errors (the console's older entries are from an earlier page load).
+- Not done: the garden zone (garden.js, 599 lines, tree placement not yet read), night check. Blender MCP is not available in this session (no such tools), so all modelling stays procedural.
+
+### Garden check and night review (2026-12-09)
+- Garden (garden.js): its trees are a hand-composed set piece (a banyan with aerial roots, a leaning tree, rocks, ferns, gazania, shrubs already around every group), so the grove and understorey treatment was not applied; the scene already reads as planted.
+- FLAGS for the user: (1) the garden is an artistic invention ("not on the real map", per its header); (2) the garden contains a red-roofed pavilion with a red lantern (pavilion.js) that looks Chinese-style; the user earlier rejected Chinese style for the playground. Ask whether to restyle or remove them.
+- Night review: Riverside view shows warm lamp pools on the road, lit tower windows and string lights over the market; the D-Joy entrance arch glows well. No problems found. Not checked at night: carousel, drop tower, rocket ride bulbs and the new castle court lamps.
+
+### Sunflowers rebuilt + ride night check (2026-12-09, centralpark.js)
+- Sunflower: two rings of tapered cupped petals (gradient deep gold base to bright tip), domed seed head with floret flecks, green bracts, two-tone stem, ovate drooping leaves shaded by distance from centre. Seen in the Sunflowers view; no new errors.
+- Night: carousel bulbs, castle court lamp and rocket read well; castle towers look good lit.
+- Not done: close-up shot of one flower, wind sway, leaf veining.
+
+### Sunflower redesigned from user's reference photo (2026-12-09)
+- 38 broad pointed petals in 3 layers (outer drooping back, middle flat, inner cupped), raised centre vein, edges lighter, deep-gold root to pale tip; dished dark-brown seed disc with olive centre and speckled florets; green bracts. About 400 triangles each.
+- Checked in Sunflowers view (foreground flowers read like the photo). Not done: fine curly floret texture (would need a texture), wind sway.
+
+### Sunflower field redesign (2026-12-09, new src/city/sunflowers.js + centralpark.js field)
+- Five seeded variants (young, medium, large, tilted, old/nodding), two builds each: three petal layers with per-petal length, width, bend, twist and tilt; domed umber seed head with Fermat-spiral seeds (amber rim, olive centre); curved tapering stem with neck cone and calyx bracts; heart-shaped serrated leaves with midrib and alternating vein shading, drooping.
+- Field: smooth noise makes clumps (tall mature in the cores, young at the fringe, gaps with grass and white/violet/pink wildflowers), jittered spacing, grass tufts between stems.
+- Checked in the Sunflowers view; no new errors.
+- Not done: wind sway, real translucency, ambient-occlusion at the base, fine floret texture; far-distance LOD if performance dips.
+
+### Fountain plaza redesign + smaller sunflowers (2026-12-09, centralpark.js)
+- Sunflowers scaled 0.66-0.9 (was 0.88-1.18).
+- Fountain rebuilt from the user's reference: 6 rings of cut tiles (about 270, individual tone and height) over a grout bed, bronze inlay ring and studs, granite band and kerb; basin with step, carved wall (32 recessed panels, pilasters), cap; lathe-turned two-bowl centrepiece with torus bands, scalloped rim, corbels, bronze finial; 12 bronze cap nozzles + 12 water nozzles; jets: centre column, 12 arches, 12 low jets, 16 overflow falls (about 900 drops); animated ripples and foam ring; clear physical water.
+- Ring of 8 stone-edged beds (5 colours, shrubs, tall grass), 6 stone benches, 10 lanterns with night glow and light pools, walks west to the promenade and east to the lawn.
+- Verified from two angles; no new errors. Not done: wind sway on plants, reflections (no env map), ornamental relief on the bowl, bench timber, water ripple normals, other angles at night.
+
+### Promenade cleanup (2026-12-09, centralpark.js)
+- User saw bushes, grass and flowers on the riverside walk: the tree understorey I added scattered them 1.4-3.2 m round each waterside tree, onto the path. Waterside trees now plant only 0.5-1.3 m on the river side of the trunk; the walk is clear. Verified in the Sunflowers view.
+
+### Tulips white, menu bar hidden (2026-12-09)
+- All tulips (red, yellow, buds) recoloured to white with green feet (tulips.js); tour caption now "White tulips in bloom".
+- The bottom view bar and the Next view button are hidden with CSS (index.html, `#bar,#next{display:none !important}`); number keys and the Day/Sunset/Night strip at the top still work. Remove that rule to bring them back.
+- Update: the bottom view bar and Next button are shown again at the user's request (hide rule removed).
+
+### Stone material research for the fountain plaza (2026-12-09), nothing downloaded yet
+- Poly Haven assets are CC0 per polyhaven.com/license ("all licensed as CC0", no credit needed). ambientCG returned HTTP 502 twice, so its licence and list are unverified; retry later.
+- Candidates (1k JPG set: diffuse, GL normal, roughness, AO, displacement, ARM; size is for all seven maps): cobblestone_pavement (Charlotte Baglioni, 16k max, 3.5 MB), rock_tile_floor (Charlotte Baglioni, 8k, 5.7 MB), mixed_rock_tiles (Dimitrios Savva, 8k, 5.0 MB), monastery_stone_floor (Amal Kumar, 8k, 4.9 MB), red_sandstone_pavement (Amal Kumar, 8k, 4.2 MB).
+- Listed real-world size is 1.8-2.5 (unit not stated by the API, probably mm for metres, unconfirmed).
+- Awaiting the user's yes to download; plan: pull only diffuse, normal, roughness, AO at 1k, check, then wire in through materials.js with weather().
+
+### Stone textures integrated + bánh mì cart and food stalls rebuilt (2026-12-09)
+- Poly Haven CC0 stone: rock_tile_floor (plaza and basin, 1.6 m repeat) and cobblestone_pavement (walks, 1.4 m repeat), 1k diffuse/normal/roughness; files and source in public/textures/polyhaven/SOURCES.txt; applied as world-space top-projected detail over the existing tile layout (stoneDetail() in centralpark.js). Fountain drops made smaller (0.05).
+- bank.js market(): bánh mì cart rebuilt: red-painted cabinet with doors and vent slots, stainless counter with rolled lip, aluminium-frame glass showcase (separate transparent mesh), trays of pâté, chả lụa slices, pickled carrot, herbs, scored tapered baguettes on a shelf and a bundle below, sauce bottles, chopping board and knife, paper bags on a hook, spoked bicycle wheels, stand legs and push bar, gas bottle, red parasol. The "BÁNH MÌ" sign was mirrored when seen from behind (double-sided plane); now two single-sided planes, with a subtitle line.
+- Food stalls rebuilt: painted counter with doors and a stainless top, striped canvas roof with scalloped valance, shelf of bowls and bottles, wok on a burner, stock pot, gas bottle, produce crates, utensil rail, a chalkboard menu on both sides, and a table with three stools in front.
+- Research note: web searches found no source describing bánh mì cart or stall construction (only a VnExpress note about a converted container truck selling bánh mì, and a Saigoneer note about a "massive food cart" with a display case); the details come from general knowledge of Saigon carts, not verified references. Photos were not viewable through the tools.
+- Not done: vendors and cooked food at stalls, hanging bulbs glow, steam, a second cart style, ambient clutter; real reference photos to compare.
+
+### Stall vendors, cooked food, steam, second cart style (2026-12-09, bank.js)
+- Every food stall has a cook behind the counter (pose 'cook', via the seats list), noodles in the wok, broth in the pot, covered steel pans, roast ducks hanging at one end, and steam rising from wok and pot (existing smoke puffs).
+- Second bánh mì cart style (teal body, wooden frame, corrugated roof, blue parasol, basket of bread, drinks crate) at the western cart; the first stays red/aluminium. Signs repainted so the accents on BÁNH MÌ are not lost in the top border.
+- Survey of other views (food truck, tour bus, river taxi, pier, Grab bike, Riverstage): the plainest ones are the food truck body, the far vegetable plots and flat umbrellas at Riverstage, and the Waterbus pier building; not yet rebuilt.
+
+### Waterbus pier surroundings vs. the user's satellite image (2026-12-09, pier.js)
+- The user sent a Google Maps satellite crop of the Waterbus Thủ Thiêm station (no text). Compared with the model: hall, pier and two boats already match the OpenStreetMap footprint. The satellite shows a dense dark rubble-and-mangrove strip along the foot of the wall, dense planted masses beside the hall on the road side, and a wedge-shaped planted park to the north with the curved Nguyễn Thiện Thành road.
+- Added: rock rubble and mangrove fringe along the wall (about 33 rocks, mangroves at random), two dense planted masses (7 trees + 26 shrubs each) at the hall's two road-side ends. Checked from the river side; not yet checked from above against the satellite, and the wedge park and the road curve are not changed.
+- Riverstage details (umbrellas, furniture, paving, planters): still pending, decor.js plaza() and stage.js grounds() are the places.
+
+### Riverstage details (2026-12-09, stage.js grounds())
+- Plaza umbrellas now have a base, a pole, a round table with cups and a menu stand, and three aluminium chairs each (instanced). Twelve street lamps with lantern heads ring the plaza, lit at night with the existing warm material.
+- The six rows of flat green planting slabs beside the road are now raised granite-edged beds with a coping, dark mulch, a clipped hedge along the back, mixed shrubs, three colours of flower drifts and ornamental grass (about 50 plants per bed).
+- Checked from above; the "RIVERSTAGE" lettering reads correctly from the plaza and is only mirrored when seen from behind the hall (double-sided sign, by design).
+- Not done: stone texture on the plaza arcs, stalls on the plaza, wind sway, the sculpture garden pieces, night check of the new lamps.
+
+### Pier corner vs. the satellite crop (2026-12-09, corner.js new; bason.json, layout.js, pier.js)
+- The user said the platform at the corner north of the Waterbus station did not match their Google Maps satellite crop. Cause: the shoreline there was only three coarse OpenStreetMap points (a small V-notch, no wedge), and south of z=277 (outside the detailed zone) it was plain meadow with no wall, no paving and no planting.
+- Shoreline (public/data/bason.json, backup in the scratchpad): replaced two points with a nine-point line: a wedge platform that sticks out to the west near z 246, a small inlet at about (78, 271), then a straight wall running down the station axis to the hall. EDGE and WALK in layout.js follow it, so the existing rubble, coping, rail and brick promenade now wrap around the wedge.
+- New src/city/corner.js (called from pier()): grey paved apron south of the notch, concrete coping with rail, posts and lamps along the wall, rubble and mangrove fringe at its foot, benches, one dense irregular planted island (about 120 shrubs, 6 trees), and on the wedge a small white shelter with trees and shrubs.
+- Registration to the satellite is approximate (scale about 8.8 px per metre from the hall's 17 m roof width; the notch is about 15 m from where a straight transfer puts it, because our road corner sits in between). Not matched: the road curve itself, the exact tree positions, the second inlet wall line at the notch top.
+
+### Road curve + Phúc Long (2026-12-09)
+- Road: ROAD in layout.js now bends in a wider arc at the corner north of the pier (points from (123,289) round to (90,246)); sharp inner corner gone. The hard seam where the detailed bank ends at z=277 is still visible on the road.
+- Phúc Long Coffee & Tea (new src/city/phuclong.js, called from pier()): the user sent a Google Maps pin (10.77667 N, 106.71026 E), which converts to about (83, 369) metres, local (11, 15) in the station frame, on the road side of the hall beside the ticket kiosk. Built as a small corner café: cream walls, timber-slat road face, glass front with dark-green mullions, flat roof with deep green fascia and sign bands (white "Phúc Long" / "COFFEE & TEA", readable from the hall and from the road), counter, back bar, pendant lights, terrace with three round tables, parasols and chairs, planters. Dimensions and colours are from the brand's general look only (no photo; Google Maps imagery was not scraped); the user's photo would let me match it. Station-side planters and my earlier tree mass were moved off its footprint.
+
+### Phúc Long redone from the Maps photos + House of Paint (2026-12-09)
+- Opened the user's Google Maps links in the in-app browser and looked at the listing photos only (nothing downloaded or copied). Phúc Long (pin 10.77667, 106.71026): glass pavilion under a faceted mirror-steel canopy, dark green fascia with white capitals "PHÚC LONG", wavy stainless lines on a green panel, pale-green pedestal tables, steel chairs with green cushions, dark parasols. phuclong.js rebuilt to that: glass on three sides, steel columns, four mirror canopy facets, wave-pattern road face, two-sided lettering, terrace with pedestal tables and a second row at the north end.
+- House of Paint (pin 10.77633, 106.71142 = about x 210, z 406): the listing has one interior photo (plywood cubby wall of pastel spray cans, a yellow moulded chair) and no exterior photo. New houseofpaint.js, called from stagePark(): black corrugated shop beside the lane (the pin falls on the lane itself, so it stands at (198, 399) on the stage side, turned to the lane), glazed front, a 22 x 8 cubby wall with 350 cans in six pastel colours, counter, pendant lights, "HOUSE OF PAINT" fascia, graffiti mural panels on both ends and a free-standing mural wall, a giant spray-can sculpture, a yellow chair, buckets and pallets. The outside is my design, not copied from a photo.
+- Not checked: night lighting for either shop; whether the house number of the real shop faces the lane.
+
+### Phúc Long moved under the hall canopy (2026-12-09)
+- The user's photo (and the Maps listing photos, viewed in the in-app browser) show Phúc Long standing under the station's faceted mirror canopy, not outside it: raised stone step, glass front, green fascia with white "PHUC LONG" (no accents), wavy green panel, pale-green pedestal tables with steel chairs and green cushions, a water tank on its roof. The pin (local x 11, z 15) is just beyond the canopy's east edge, so it is the landward end of the hall, where the round ticket kiosk stood.
+- phuclong.js now stands at local x 0.2..7.0, z 9.6..19.4 (under the canopy), without its own canopy; the ticket kiosk moved south to z 24.2; the station planters I had removed are back.
+- Not matched: the curved glass corner and curved fascia of the real shop (mine is a box), the A-frame menu boards and balloon columns from the grand-opening photo.
+
+### Phúc Long refined (2026-12-09)
+- phuclong.js: curved glass corner (quarter-cylinder glass, R 2.2 m, on the north-west) with a curved dark-green fascia and steel edge line; the front now has the door bay in glass and a 3.4 m wave wall on its right (green panel with raised wavy stainless ribbons); wave panel and ribbons also on the south end and the road face; two menu boards with posters by the door. Checked by day from the hall side and from a close angle. Night not checked; the balloon columns from the grand-opening photo were left out on purpose (temporary).
+
+### Phúc Long at the hall's edge (2026-12-09)
+- The user said Phúc Long looked like a ticket counter, and had to be at the edge of the hall, not where the ticket kiosk is. The Maps pin is about 4 m beyond the canopy's east edge and about 10 m west of the road, so the café now straddles the east edge: glass front at x = 7.0 (the canopy line), body x 7..14, terrace under the canopy, plus its own faceted mirror canopy wing (irregular triangle facets) over the body. The round ticket kiosk is back in the middle (z 14.5), and the station planters at that stretch are removed.
+- Judged from the pin, the road distance and the photos only. Imagery on Maps at the pin is older than the build, so the exact footprint (which way the front faces, how far it sticks out) is a best reading.
+
+### Ticket centre to the middle, Phúc Long at the side
+- Round PHÒNG VÉ kiosk moved from local z 14.5 to z 0 (middle of the hall); Phúc Long stays at the east edge (z 9.6..19.4), now clearly beside it. Web search found no source for the exact footprint; position follows the Maps pin. Not checked at night.
+
+### Phúc Long terrace from the TikTok video (@tamdichill, 4-29)
+- Video shows a long open terrace of mint round tables and green chairs along a walkway, dark-green parasols, glass café with round green logo, mangroves overhead, view to the towers. Terrace rebuilt: 5.6 m wide step, two rows of 5 tables, two parasols. Video gives no coordinates, so position still follows the Maps pin.
+
+### Phúc Long fully inside the hall (TikTok @chillcungminhcafe, 4-28)
+- Video: café is a pale-green/cream glass box under the hall's own faceted mirror canopy, terrace facing the river under the same roof. Removed my separate canopy wing, moved the café to local x 1..7 (inside canopy x -9.6..7.4), pale wave wall. Not checked at night.
+
+### Phúc Long rechecked frame by frame (TikTok @chillcungminhcafe, 25 s)
+- Video: café is the END of the station block under the hall's faceted canopy, curved corner with a round green logo at the end, pale-mint fascia with dark-green PHUC LONG letters, cream/glass front, long terrace along the facade facing the river with mint slatted chairs and furled dark-green parasols.
+- Changes: café moved to local z 17.6..27.4 (hall end), built mirrored so the curved corner sits at the end, mint fascia/cream roof, smaller dark lettering, round logo on the corner, mint chair frames, 4 furled parasols; hall waiting seats moved to z 5.5..10.5 (between kiosk and terrace). Not checked at night.
+
+### Phúc Long at the front of the canopy (TikTok @saigondidautaaa, 4-29, 31 s)
+- Video: café sits at the front tip of the station canopy; big curved glass corner, green fascia with white PHUC LONG and a warm LED strip, round green blade logo, warm-lit interior full of tables; open-air terrace beyond the canopy with mint tables on grey pavers, plank deck by the rail, slatted benches, brown folding deck chairs round a white umbrella.
+- Changes: café to local z 19.4..28.6 (curved corner flush with canopy end), R 3.4, green fascia + white letters, LED strip (emissive), blade logo, 5 interior tables, new outdoorTerrace() with canvas paver and plank textures, 8 tables, benches, 6 deck chairs, umbrella. Checked day + sunset.
+- Follow-up: Phúc Long shifted 4.8 m toward the river (X0 1.0 → -3.8) so its glass front lines up with the Starbucks front (x -3.85) at the other end of the hall.
+
+### Polish pass: Phúc Long (first test of the threejs-hifi-polish skill)
+- References: the three TikTok videos (4-28/4-29). Views: establishing (terrace beyond canopy), eye level at the curved corner; moods day, sunset, night.
+- Baseline scores: placement 8, silhouette 6 (square white roof slab over the curved corner), construction 5 (steel columns inside the curved glass), lighting 4 (dark interior at night), integration 6 (blown-out white umbrella), others 6–8.
+- Fixes (phuclong.js): slab() helper extrudes plinth/floor/roof/ceiling with the same rounded corner as the glass; no columns inside the curve; dark-green roof (no white band); warm emissive ceiling, floor tint and lit back wall; light counter with green kick, timber bar top, lit shelves; sign now "PHÚC LONG"; smaller corner logo that fits the band; umbrella toned to 0xd9d3c4 and moved to (-8, 39.6).
+- After: placement 8, silhouette 8, proportion 7, construction 8, materials 7, colour 8, lighting 7, life 7, integration 7, performance 8. Console clean.
+- Still weak: no texture on the wave panel/glass reflections, parasols lack print, people not seated at tables.
+
+### Polish pass 2: Phúc Long from five user photos (threejs-hifi-polish)
+- Photos: mirror-steel faceted canopy with dark seams and warm LED rim; ribbed green fascia with silver trims and raised white letters; oval PHUC LONG / SINCE 1968 logo on top of the curved corner; frosted curved glass with mullions; mint vertical-slat armchairs, mint cone-base tables, furled green parasols; beige planters with bird-of-paradise; mint slatted benches.
+- phuclong.js: ribMat() ribbed fascia mesh + top/bottom silver trims (arc + straight); letters on transparent canvas over the ribs; logoMat() oval board on two posts; frosted arc + end face with mullions (faint warm emissive for night); slatChair(), coneTable() used inside, on the terrace and outdoors; tropical() planters (4 by the glass, 4 outdoors); benches mint.
+- stationroof.js: soffit tints add green reflections, roughness 0.06 / metalness 0.95, dark 2 cm seams; warm LED line round the canopy rim.
+- Checked day (curved-corner eye level), sunset and night (establishing). Scores: placement 8, silhouette 8, proportion 8, construction 8, materials 7, colour 8, lighting 8, life 8, integration 7, performance 8. Console clean.
+- Still weak: canopy reads matte grey rather than mirror in daylight (no real reflections), parasols lack print, mural panel next to the café not built, no seated people.
+
+### Mural wall beside Phúc Long (user photo 5)
+- muralWall() in phuclong.js: a 1.8 m deep block continuing the café front toward the hall middle (local x -3.8..-2.0, z 15.6..19.35), same ribbed green band and silver trims on top; muralMat(): dense bold abstract shapes (orange, pink, teal, blue, yellow, purple) over an orange-pink gradient, a blue river with a white arch bridge, white brush arcs and spray speckle; mural on the terrace face and on the end facing the ticket kiosk; steel frame.
+- Checked day (along the facade: sign → wave wall → mural, as in the photo) and sunset (front-on). Console clean. Scores: accuracy 7 (abstract design is mine, photo only shows colours), integration 8, colour 8.
+
+### Higher gable roof, Starbucks pavilion, real plants, corner plaza (aesthetics pass)
+- stationroof.js: eaves raised 5.96 → 6.6 m and the roof is now a shallow gable (PEAK 1.9 m over the middle, ridge() helper). The folded mirror underside follows the gable, the polished round rim and warm LED line rise to a point at both ends, and the top is two sloping skins with seams and solar panels. The name letters sit on the eave rim.
+- starbucks.js (new, from three user photos): pill-shaped glass pavilion. Gold fish-scale screen over a warm-lit band with an LED top, a timber bar ledge all round with stools, and a gold perforated lower panel (abstract leaves and waves instead of the mythical creature, per the no-Chinese-motif rule). Warm timber ceiling with downlights, a wood back wall with shelves, a white counter, menu boards. Plank deck with a kerb; black tables, chairs and furled parasols; white planters with white flowers; round logos hung from the hall canopy. Replaces the old glass box in pier.js; the empty glassy merge is now guarded.
+- phuclong.js: tropical() rebuilt as a bird-of-paradise: about 10 long-stalked leaves fanned in one plane, each with a V fold, a pale midrib, a darker base, droop and torn edges (vertex colours), plus low arching filler leaves.
+- corner.js (corner plaza north of Starbucks): the bare soil is now a raised green bed with a granite seat kerb (timber tops), a clipped hedge ring, dense layered shrubs, pink flowers, and trees raised onto the bed. Light granite bands every 3 m on the paving; shade trees in iron grates along the road edge.
+- Skill: threejs-hifi-polish now has an "Aesthetics are essential" section and a Beauty row in the scorecard (a pass is not done below 7).
+- Checked: roof from the terrace by day; Starbucks at sunset and night; plants close up; plaza top-down and at eye level. Console clean. Scores: roof beauty 8, Starbucks accuracy 7 / beauty 8 (night interior could be warmer still), plants 8, plaza 8.
+- Still weak: grass patches and footpaths south of the plaza come from another module and clash a little; no seated people inside the Starbucks.
+
+### Garden strip between the corner plaza and the Starbucks deck
+- The clashing grass patches and beige footpaths there came from far.js, the rough OpenStreetMap background layer. corner.js now draws a designed garden over that strip (GAP polygon, about 66–105 × 306–325): one even lawn with a granite edge; three paved paths (with joints and a granite border) that continue the plaza to the station deck and the roadside; a pink-flowering hedge along the road; four trees, shrub clumps, two timber benches, and bollard lights along the paths.
+- Checked top-down and at eye level by day. Console clean. Scores: integration 8, beauty 8. Not checked at night.
+
+### D-Joy block matched to the Google Maps satellite view (Dec 2026)
+- Satellite (user asked to check it): the block between Ba Son bridge, the riverside road (Nguyễn Thiện Thành), road N12 and The Opera is one open lot of packed sand and earth, with trees only along the roads. The OM Nướng BBQ tent and the Sunday Game tent stand side by side in the corner by the bridge. The rides and attractions line the east side, the pickleball courts are in the south-east, and three grey concrete pads (kids' electric cars) sit south of the middle.
+- layout.js: new LOT polygon and inLot() (isOpen now keeps trees to a 5 m belt round the lot); TENTS[1] moved from (194,183) to (189,170) so the tents touch; new PADS.
+- bank.js: the lawn, brick yard and grey tiled plaza in the block are now a painted sand lot (grit specks, soft worn and darker patches, faint tyre tracks, weedy edges), with timber floors only under the tents and a paler gravel apron under the stalls. New kidsPads(): three concrete slabs with painted lanes, a kerb and orange cones.
+- textures.js grainGround: warm beige ground (saturation 0.38–0.66 in linear colour) is now drawn as gritty soil, not slab paving.
+- Checked top-down, at the user's aerial angle and at eye level by the tents. Console clean. Scores: accuracy 7 → 8 for the layout. Not checked: sunset and night; whether far.js beige footpaths elsewhere look different with the new sand rule.
+
+### OM Nướng Ba Son rebuilt (omnuong.js, from three user photos and Google Maps)
+- References: the user's photos (dusk from above, OM sign at golden hour, night), plus the Google Maps place and satellite. These show two big round membrane canopies with radial seams side by side by the bridge, with the green-roofed Sunday Game court beside them.
+- Canopy: a giant white "umbrella". OM r 17 m with 12 panels, rim 4.4 m, crown about 9 m; Sunday Game's next to it r 12 m with 10 panels. Panels sag slightly between seams and the edge is scalloped. Silver tube rim, seam cables on top, leaning silver struts with footings, a central mast and crown ring, and warm lamps under each strut head. The membrane has a soft warm glow.
+- Grounds: a gravel disc (canvas grit texture), a pale concrete loop path, a hub and an entrance path toward the riverside road.
+- Furniture: long dark timber tables with two benches and a charcoal grill each (about 34 + 24), in tangential, radial and outer rings. Seated people come from the shared seats list.
+- Planting and props: crape myrtles with purple blossom clusters, terracotta pots of white flowers, pedestal fans, and warm lamp posts round the outside.
+- Sign: marquee "OM" (extruded O ring and M outline, dark frame, amber face, about 60 warm bulbs) on a dark timber base reading "NƯỚNG" in white letters, at the entrance facing the riverside path, with tall grass behind and beside it.
+- Removed: the old striped tents, string-light poles, the red "QUÁN NƯỚNG" board, the wooden palm planters and the timber floor paint. TENTS in layout.js are now (167,158) r17 and (193,179) r12.
+- Checked: aerial by day, eye level at sunset (matches photo 2) and night (matches photo 3). Console clean. Scores: silhouette 8, beauty 8, accuracy 7 (the real canopy is smoother and more domed in photo 1; the table count is a guess).
+
+### OM Nướng: smoother dome and layout matched to the satellite (user's satellite crop plus four more photos)
+- Dome: the profile is now a full smooth dome, y = eave + rise·(1−u^2.4)^0.62, with almost no panel sag (0.1), a barely scalloped rim (1%), thin light seams (r 0.025), and a finer mesh (16×gores by 40). OM: rim 4.0 m, rise 4.6 m; second canopy: 3.8 m and 3.8 m.
+- Satellite (scaled by car length ≈ 4.5 m): OM is 28 m across (r 14), about 6 m from the riverside road and 18 m from the bridge. The second canopy is 22 m across (r 11), about 26 m east and 20 m south of OM. Sunday Game is a green-roofed hall about 34 × 22 m along the bridge. A crescent of pale flat-roofed rooms wraps OM's east side, with a round white kiosk to its north-east.
+- layout.js: TENTS are now (158.3,153.9) r14 and (184.8,173.4) r11. New OM_CRESCENT/inCrescent, SUNDAY and OM_SIGN. isOpen keeps trees 6 m clear of the canopies and 9 m clear of the sign, plus off the crescent and the hall.
+- omnuong.js: crescent() (sand render, alternating dark timber and warm-lit shopfronts, pale roof with parapet, teal awning ring toward the rim); kiosk() (white drum with blue glazing); sundayGame() (dark frame, pale green standing-seam roof, blue courts). Tables, myrtles and lamps skip the crescent and the hall.
+- life.js: people around the tents avoid the crescent and the hall.
+- Checked: top-down against the satellite, the drone angle (photo 4) at sunset, and the sign at eye level at sunset (photos 2 and 3). Console clean. Scores: placement 8, silhouette 8, beauty 8.
+- Still weak: the crescent's end walls are plain; trees on the road strip partly block the sign from the promenade.
+
+### OM crescent shopfronts and Sunday Game arcade detailed (Google Maps photos of SUNDAY GAME, 2025)
+- Reference: the Google Maps photos show Sunday Game as an indoor arcade signed "GAME D-JOY": a pale green corrugated hall with a low gable, white lettering and a red D badge on the gable, claw machines and game cabinets inside, a black-and-white checker ceiling, a pink floor and purple neon, and a lane of booths with coloured fascias and white awnings outside. The crescent follows the beige-render-and-dark-timber kiosk in the user's photo 3.
+- omnuong.js crescent(): body set back from the front, darker plinth, a dark timber fascia band. Two in three bays are open counters (warm-lit back wall, timber-topped counter, cups, pendant lamps, a menu board on every third); the rest are timber-slat walls. Teal awning, AC units on the roof, terracotta pots along the back, timber-clad end walls with lit OM plaques.
+- sundayGame() rebuilt: corrugated green walls with ribs, gable ends, a two-slope roof (new tbox helper using YXZ Euler order, because kit box's XYZ order tilted the slopes wrongly) with seams and a ridge cap; a glazed south front in a dark frame with a purple neon strip; inside, a pink floor, a lit checker ceiling and three rows of claw machines glowing in five colours (MeshBasic). "GAME D-JOY" and a red D badge on the west gable. Six booths face out to the lot with coloured fascias, white awnings, counters, lit backs and hanging plush toys.
+- Crape myrtle blooms are now about 90 small clusters per tree instead of 26 big blobs.
+- Checked at night: the arcade and booth lane from the lot, and the crescent from under the canopy. Also checked by day from the air. Console clean. Scores: accuracy 7 (no photo of the booth lane's exact layout), beauty 8, life 8.
+- Still weak: the menu boards read dark from a distance; the arcade's north and east walls are plain.
+
+### Fountain water rebuilt (2026-12-09, centralpark.js fountain())
+- User's sunset screenshot: the jets read as strings of white beads and the pool as flat colour.
+- Jets are now smooth glassy tubes with a scrolling streak alpha texture: 12 arches from the cap nozzles landing outside the overflow, 12 bubblers, and a centre column with a 14-arc umbrella crown into the upper bowl.
+- Overflow sheets: lathe curtains from both bowl rims, scrolling streaks, opacity 0.72; water discs in both bowls.
+- Pool: teal physical water with a generated ripple normal map that drifts. The floor is a blue-green mosaic (canvas, with two dark bands) with additive caustics that move. Foam rings where sheets land, foam spots under jets, expanding ripples, and a light spray of small droplets at each landing and round the crown (about 400 drops instead of about 900 big ones).
+- Night: the mosaic floor glows teal and 36 uplight lenses shine under the jets and round the pedestal (glowAtNight).
+- Carving: 28 gadroons under the lower bowl and a 10-leaf collar on the stem. Benches have timber slat seats (MAT.agedWood).
+- Checked at sunset (drone and close), night (drone and close) and day (close). Console clean. Scores: beauty 8.5, craft 8, light 8.5.
+- Not done: jets do not taper; water does not reflect the sky (no env map).
+
+### Nguyễn Thiện Thành asphalt restored + tree belt along Cầu Ba Son (2026-12-09, bank.js)
+- User: the riverside road west of OM was drawn as grass (the tour bus drove on lawn), and the satellite shows trees beside the bridge.
+- Cause: ground() in bank.js painted the whole zone as lawn and only drew the road's lines; the asphalt fill was lost when the D-Joy lot was redone. Now it paints a 10.2 m dark asphalt carriageway, concrete gutters, about 2.6 m grey paved footways each side with joint lines, and stains and patches. grainGround gives it the road texture.
+- New bridgeBelt(): four staggered rows of shade trees (with some flame trees) and shrubs along the south edge of the deck, from the riverside road east past the Sunday Game hall. They keep clear of the deck, the road, the walk, the canopies, the crescent, the kiosk and the hall footprint (exact rotated rectangle).
+- Checked from the air by day, top-down against the satellite, and at night from the user's camera. Console clean.
+- Not done: the round rides and striped tunnel east of the hall; the footway on the river side is not raised as a kerb.
+
+### Ba Son bridge vs. the user's three drone photos (2026-12-09, bridge.js, bank.js, layout.js)
+- Photos: a drone shot down the Thủ Thiêm ramp and a side view of the pylon. The pylon is an inverted U whose legs close in a rounded hairpin loop, not a point. Both sides of the ramp are lined end to end with tall, dense, dark-green round crowns reaching the parapet. White triangular fins run under the deck edge.
+- Pylon: legs now end 7 m apart at about 107 m and join in a rounded hairpin (lofted with an in-plane cross-section; loft() now takes a side function). The aircraft light sits on top of the loop. Cable anchors are unchanged.
+- Deck: white fins (a diagonal strut and a drop) at every centre-line point on the raised spans, both sides.
+- Trees: bridgeBelt() now plants both sides from x 96 to 340. The front row sits hard against the deck edge (scale 1.25-1.45) with looser rows behind, all dark green (no flame trees). isOpen() takes an optional bridge clearance (default 19) so the north side can come to 14.5.
+- Checked from the photo's drone angle, the pylon head-on, and the deck underside from the water, by day. Console clean.
+- Still differs: crowns look lighter and more yellow-green in strong sun than in the photos; the girders under the deck are red, while the photo shows a pale underside; the skyline towers are generic (the real one has the tiered tower on the right).
+
+### D-Joy lot rearranged to the user's satellite crop (2026-12-09, layout.js, bank.js, djoy.js, playground.js, life.js)
+- Method: rendered an exact orthographic top-down of the model (render target, metres grid) to compare with the satellite. Anchoring on OM put the south end about 15 m off against road N12 (the model's lot is slightly stretched north–south), so the south half is placed relative to the pickleball block on N12 instead.
+- Pickleball block: stays on N12 at (201, 282), narrowed to the satellite width (w 37, cells 8.6 m).
+- PADS are now two grey court slabs with blue courts, white lines, nets and posts, plus a few kids' ride-on cars round the edge. A long two-court slab sits mid-lot at (171.5, 252.5), 46 × 11.8 m. A wide three-court slab sits beside N12 at (159.2, 283.4), 26.5 × 19 m. New helpers padAt and inPads; isOpen keeps 2 m clear of them.
+- Carousel moved to the red round roof just north of the courts (199.5, 246.5); the bouncy castle sits on open sand at (204, 226).
+- Light tunnel moved to the pink-striped tunnel beside Sunday Game: centre (218.6, 189), 30 m long, ry 1.024, with its entrance and tables at the south end. TUNNEL is now rotated; the funpark view follows it.
+- Market stalls moved into two rows west of the long slab (x 140–163). Parasols, crates, planters and bunting were moved or filtered off the slabs.
+- LOT now wraps the block's north-west corner. A new sandApron() carries the sand south of the bank ground down to the N12 footway, on both sides of the block (the area was bare lawn and mud before).
+- Checked top-down against the satellite and at eye level. Console clean.
+- Still differs: the stalls and kiosks the satellite shows east of the lot (pool, ice-cream stall, white sheds) are not built; the kids' cars are simple blocks.

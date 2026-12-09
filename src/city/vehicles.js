@@ -1,0 +1,217 @@
+// Cars, a bus, a small truck, motorbikes and the orange food truck.
+// Each model is a list of parts; "tinted" parts take a colour per copy.
+import * as THREE from 'three';
+import { v3, box, cyl, rod, merge, mesh, solid, canvasTexture, paint } from './kit.js';
+import { soft, orb, profile, hull } from './shape3d.js';
+import { MAT } from './materials.js';
+import { wheel, gloss, glass, sedan } from './cars.js';
+
+export { sedan, suv } from './cars.js';
+
+const TRIMMAT = MAT.paintedMetal({ roughness: 0.55, metalness: 0.2 });
+const W = 0xffffff;
+const GLASS = 0x5d86a8, DARK = 0x1d1f23, TRIM = 0x34373d, CHROME = 0xc9ced4, LAMP = 0xfff6d0, RED = 0xd8342a;
+
+function plate(z, y, back) {
+  return [box(0.42, 0.13, 0.03, 0xf4f4f0, 0, y, z), box(0.3, 0.035, 0.01, DARK, 0, y, z + (back ? -0.016 : 0.016))];
+}
+
+export function taxi() {
+  const parts = sedan();
+  const sign = canvasTexture(256, 96, (c) => {
+    c.fillStyle = '#ffd234';
+    c.fillRect(0, 0, 256, 96);
+    c.fillStyle = '#1c1c1c';
+    c.font = 'bold 68px system-ui';
+    c.textAlign = 'center';
+    c.fillText('TAXI', 128, 72);
+  }, { repeat: false });
+  parts.push({ geo: new THREE.BoxGeometry(0.62, 0.23, 0.18).translate(0, 1.64, -0.2), mat: new THREE.MeshStandardMaterial({ map: sign, emissiveMap: sign, emissive: 0xffffff, emissiveIntensity: 0.25 }) });
+  return parts;
+}
+
+export function bus() {
+  const painted = [soft(2.5, 1.1, 9, 0.18, W, 0, 1.05, 0), soft(2.42, 0.34, 8.9, 0.14, 0xf6f6f2, 0, 2.86, 0), soft(1.7, 0.2, 3.2, 0.08, 0xdfe3e6, 0, 3.1, -1)];
+  const windows = [soft(2.4, 1.15, 8.8, 0.12, GLASS, 0, 2.15, 0)];
+  const trim = [
+    ...[-1.14, 1.14].flatMap((x) => [...wheel(x, 0.5, 2.9, 0.5, 0.3), ...wheel(x, 0.5, -2.8, 0.5, 0.3)]),
+    soft(2.46, 0.24, 0.2, 0.08, TRIM, 0, 0.55, 4.46), soft(2.46, 0.24, 0.2, 0.08, TRIM, 0, 0.55, -4.46),
+    ...[-0.85, 0.85].flatMap((x) => [soft(0.34, 0.18, 0.08, 0.05, LAMP, x, 0.86, 4.5), soft(0.2, 0.34, 0.07, 0.03, RED, x, 1.0, -4.5)]),
+    box(1.5, 0.28, 0.06, DARK, 0, 2.62, 4.42), box(1.2, 0.09, 0.02, 0xffb028, 0, 2.62, 4.455), ...plate(4.51, 0.7, false),
+    box(0.06, 1.15, 0.06, TRIM, 0, 2.15, 4.41),
+  ];
+  for (const s of [-1, 1]) {
+    for (let z = -3.2; z <= 3.3; z += 1.3) trim.push(box(0.04, 1.15, 0.09, TRIM, s * 1.215, 2.15, z));
+    trim.push(box(0.03, 0.1, 8.6, 0xf2c230, s * 1.255, 1.45, 0), rod(v3(s * 1.2, 2.6, 4.35), v3(s * 1.45, 2.3, 4.7), 0.035, 0.035, TRIM), soft(0.1, 0.32, 0.12, 0.04, TRIM, s * 1.45, 2.2, 4.72));
+  }
+  for (const s of [-1, 1]) for (const z of [2.9, -2.8]) trim.push(paint(new THREE.TorusGeometry(0.6, 0.06, 6, 24, Math.PI).rotateY(Math.PI / 2).translate(s * 1.245, 0.5, z), TRIM));
+  for (let i = 0; i < 6; i++) trim.push(box(1.3, 0.03, 0.12, 0x9aa2a8, 0, 3.21, -2.3 + i * 0.5));
+  for (const x of [-0.6, 0.45]) trim.push(rod(v3(x, 1.62, 4.43), v3(x + 0.55, 2.2, 4.43), 0.018, 0.014, DARK, 6));
+  for (const x of [-0.9, -0.3, 0.3, 0.9]) trim.push(box(0.14, 0.07, 0.03, 0xffa428, x, 2.92, 4.46), box(0.14, 0.07, 0.03, RED, x, 2.92, -4.46));
+  for (let i = 0; i < 5; i++) trim.push(box(1.2, 0.035, 0.03, DARK, 0, 0.85 + i * 0.09, -4.51));
+  for (const z of [3.5, -0.4]) trim.push(box(0.03, 2, 0.04, DARK, -1.255, 1.55, z), box(0.03, 2, 0.04, DARK, -1.255, 1.55, z - 0.9), box(0.03, 1.9, 0.82, 0x6d93ad, -1.245, 1.55, z - 0.45));
+  return [{ geo: merge(painted), mat: gloss, tinted: true }, { geo: merge(windows), mat: glass }, { geo: merge(trim), mat: TRIMMAT }];
+}
+
+export function truck() {
+  const painted = [profile([[0.9, 0.6], [2.7, 0.6], [2.78, 1.35], [2.55, 1.5], [0.9, 1.5]], 1.95, W, 0.14, [{ after: 0, z: 1.95, y: 0.52, r: 0.5 }]), soft(1.9, 0.14, 1.35, 0.06, W, 0, 2.38, 1.55)];
+  for (const x of [-0.9, 0.9]) painted.push(rod(v3(x, 1.48, 2.5), v3(x, 2.36, 2.18), 0.055, 0.05, W), box(0.09, 0.92, 0.12, W, x, 1.92, 0.95));
+  const windows = [profile([[0.95, 1.46], [2.5, 1.46], [2.16, 2.34], [0.95, 2.34]], 1.78, GLASS, 0.05)];
+  const trim = [
+    ...[-0.9, 0.9].flatMap((x) => [...wheel(x, 0.45, 1.95, 0.45, 0.28), ...wheel(x, 0.45, -1.7, 0.45, 0.28)]),
+    box(1.5, 0.18, 5.2, DARK, 0, 0.6, -0.1), soft(1.98, 0.24, 0.2, 0.07, TRIM, 0, 0.66, 2.74),
+    soft(2.05, 1.85, 3.5, 0.08, 0xeef0ee, 0, 1.76, -1.05), box(2.07, 0.3, 3.2, 0x2f86c9, 0, 1.55, -1.05),
+    ...[-0.7, 0.7].map((x) => soft(0.3, 0.16, 0.07, 0.04, LAMP, x, 0.95, 2.79)),
+    ...[-0.8, 0.8].map((x) => box(0.2, 0.14, 0.06, RED, x, 0.9, -2.82)), ...plate(2.84, 0.68, false),
+    box(0.03, 1.7, 0.03, 0x9aa0a6, 0, 1.76, -2.82),
+  ];
+  for (const s of [-1, 1]) {
+    for (let z = -2.55; z <= 0.5; z += 0.34) trim.push(box(0.025, 1.74, 0.05, 0xd6dad8, s * 1.032, 1.76, z));
+    trim.push(box(0.07, 0.07, 3.5, 0x8c939a, s * 1.02, 2.68, -1.05), box(0.07, 0.07, 3.5, 0x8c939a, s * 1.02, 0.86, -1.05));
+    for (const x of [0.25, 0.72]) trim.push(cyl(0.018, 0.018, 1.76, 0x9aa0a6, s * x, 1.76, -2.83, 6));
+    trim.push(box(0.34, 0.4, 0.025, DARK, s * 0.86, 0.45, -2.3), rod(v3(s * 0.98, 1.9, 2.4), v3(s * 1.2, 2.0, 2.52), 0.022, 0.022, DARK, 6), soft(0.08, 0.32, 0.14, 0.03, DARK, s * 1.21, 2.0, 2.53));
+  }
+  return [{ geo: merge(painted), mat: gloss, tinted: true }, { geo: merge(windows), mat: glass }, { geo: merge(trim), mat: TRIMMAT }];
+}
+
+// the small step-through motorbike that fills Saigon's streets
+export function motorbike() {
+  const thin = (z) => {
+    const list = [
+      paint(new THREE.TorusGeometry(0.25, 0.055, 8, 22).rotateY(Math.PI / 2).translate(0, 0.305, z), 0x1a1a1c),
+      paint(new THREE.TorusGeometry(0.195, 0.014, 6, 22).rotateY(Math.PI / 2).translate(0, 0.305, z), CHROME),
+      cyl(0.055, 0.055, 0.12, 0x6a6e74, 0, 0.305, z, 12, 0, Math.PI / 2),
+    ];
+    for (let i = 0; i < 6; i++) list.push(box(0.018, 0.39, 0.022, CHROME, 0, 0.305, z, 0, (i / 6) * Math.PI));
+    return list;
+  };
+  const fender = (z, a0, a1) => paint(new THREE.TorusGeometry(0.34, 0.055, 6, 14, a1 - a0).rotateZ(a0).rotateY(-Math.PI / 2).scale(1.7, 1, 1).translate(0, 0.305, z), W);
+  const painted = [
+    fender(0.65, 0.5, 2.5), fender(-0.6, 1.1, 2.6),
+    // leg shield, rear body and headlamp shell, each moulded in one piece
+    hull([[0.17, 0.35, 0.55, 0.08, 2.6], [0.29, 0.37, 0.9, 0.16, 3.4], [0.4, 0.6, 0.98, 0.17, 3], [0.5, 0.78, 0.96, 0.08, 2.2]], W, 18, 3),
+    hull([[0.0, 0.38, 0.5, 0.06], [-0.18, 0.42, 0.75, 0.135, 3.2], [-0.48, 0.6, 0.815, 0.148, 2.8], [-0.8, 0.68, 0.84, 0.115, 2.6], [-0.98, 0.73, 0.82, 0.035, 2]], W, 18, 3),
+    hull([[0.36, 0.95, 1.05, 0.07], [0.46, 0.91, 1.085, 0.128, 2.6], [0.56, 0.925, 1.06, 0.105, 2.4], [0.61, 0.96, 1.02, 0.045, 2]], W, 18, 3),
+  ];
+  const trim = [
+    ...thin(0.65), ...thin(-0.6),
+    ...[-0.075, 0.075].map((x) => rod(v3(x, 0.31, 0.65), v3(x, 0.98, 0.47), 0.026, 0.026, CHROME)),
+    hull([[-0.02, 0.79, 0.845, 0.05, 2.4], [-0.14, 0.785, 0.875, 0.118, 3], [-0.42, 0.79, 0.866, 0.122, 3], [-0.64, 0.8, 0.876, 0.11, 3], [-0.72, 0.82, 0.86, 0.045, 2]], DARK, 16, 3),
+    box(0.3, 0.05, 0.34, TRIM, 0, 0.36, 0.14),
+    // chain case, side stand, footpegs and the front brake drum
+    soft(0.035, 0.1, 0.62, 0.016, 0x3a3d42, -0.105, 0.31, -0.35), rod(v3(0.09, 0.28, -0.14), v3(0.2, 0.03, -0.24), 0.013, 0.012, TRIM, 6),
+    rod(v3(-0.2, 0.3, 0.02), v3(0.2, 0.3, 0.02), 0.016, 0.016, TRIM, 8), cyl(0.085, 0.085, 0.05, 0x6c7076, -0.06, 0.305, 0.65, 14, 0, Math.PI / 2),
+    ...[-0.11, 0.11].map((x) => orb(0.028, 0.02, 0.03, 0xffa428, x, 0.93, 0.545, 8)),
+    ...[-0.1, 0.1].map((x) => orb(0.028, 0.022, 0.025, 0xffa428, x, 0.77, -0.965, 8)),
+    soft(0.2, 0.22, 0.32, 0.07, 0x6c7076, 0, 0.35, -0.06),
+    cyl(0.055, 0.045, 0.62, CHROME, 0.17, 0.33, -0.52, 10, Math.PI / 2 - 0.1),
+    ...[-0.14, 0.14].map((x) => rod(v3(x, 0.34, -0.6), v3(x * 0.8, 0.72, -0.72), 0.022, 0.022, CHROME)),
+    box(0.56, 0.035, 0.035, TRIM, 0, 1.07, 0.43), ...[-0.3, 0.3].map((x) => cyl(0.026, 0.026, 0.12, DARK, x, 1.07, 0.43, 8, 0, Math.PI / 2)),
+    ...[-0.26, 0.26].flatMap((x) => [rod(v3(x * 0.8, 1.08, 0.43), v3(x * 1.2, 1.24, 0.4), 0.008, 0.008, CHROME), orb(0.048, 0.032, 0.012, TRIM, x * 1.22, 1.26, 0.4, 8)]),
+    orb(0.075, 0.065, 0.04, LAMP, 0, 0.99, 0.6, 12), soft(0.13, 0.06, 0.05, 0.02, RED, 0, 0.79, -0.99),
+    box(0.19, 0.12, 0.015, 0xf4f4f0, 0, 0.65, -0.99, 0, -0.2), box(0.12, 0.025, 0.006, DARK, 0, 0.66, -1.0, 0, -0.2),
+    box(0.24, 0.025, 0.2, TRIM, 0, 0.87, -0.78),
+  ];
+  return [{ geo: merge(painted), mat: gloss, tinted: true }, { geo: merge(trim), mat: TRIMMAT }];
+}
+
+// the little orange food truck, after the "Street Scene" reference
+export function foodTruck() {
+  const ORANGE = 0xf28a14, YELLOW = 0xffb91c;
+  const painted = [
+    profile([[0.55, 0.55], [2.05, 0.55], [2.12, 1.25], [1.98, 1.36], [0.55, 1.36]], 1.7, ORANGE, 0.12, [{ after: 0, z: 1.45, y: 0.45, r: 0.45 }]),
+    soft(1.66, 0.2, 1.3, 0.09, YELLOW, 0, 2.26, 1.2), soft(1.7, 0.7, 0.14, 0.05, ORANGE, 0, 1.7, 0.62),
+    profile([[-2.15, 0.6], [0.5, 0.6], [0.5, 0.98], [-2.15, 0.98]], 1.76, ORANGE, 0.06, [{ after: 0, z: -1.35, y: 0.45, r: 0.45 }]),
+  ];
+  for (const x of [-0.78, 0.78]) painted.push(rod(v3(x, 1.34, 2.0), v3(x, 2.22, 1.8), 0.055, 0.05, YELLOW), box(0.09, 0.92, 0.1, YELLOW, x, 1.8, 0.68));
+  const windows = [profile([[0.68, 1.34], [2.0, 1.34], [1.8, 2.2], [0.68, 2.2]], 1.56, GLASS, 0.04)];
+  const trim = [
+    ...[-0.82, 0.82].flatMap((x) => [...wheel(x, 0.38, 1.45, 0.38, 0.24), ...wheel(x, 0.38, -1.35, 0.38, 0.24)]),
+    soft(1.74, 0.2, 0.18, 0.07, DARK, 0, 0.62, 2.14), box(0.7, 0.1, 0.03, DARK, 0, 0.9, 2.14), box(1.2, 0.16, 4.2, DARK, 0, 0.55, -0.05),
+    ...[-0.58, 0.58].flatMap((x) => [soft(0.27, 0.24, 0.05, 0.03, DARK, x, 1.04, 2.13), cyl(0.095, 0.095, 0.05, LAMP, x, 1.04, 2.16, 16, Math.PI / 2), soft(0.1, 0.09, 0.05, 0.02, 0xff8a1c, x, 0.82, 2.13)]),
+    ...[-1, 1].flatMap((s) => [rod(v3(s * 0.82, 1.5, 1.9), v3(s * 1.04, 1.62, 2.02), 0.02, 0.02, DARK), soft(0.07, 0.28, 0.17, 0.03, DARK, s * 1.05, 1.66, 2.03), box(0.012, 0.7, 0.014, DARK, s * 0.856, 0.98, 0.72), soft(0.03, 0.035, 0.13, 0.014, DARK, s * 0.862, 1.18, 0.88)]),
+    box(0.55, 0.02, 0.03, DARK, -0.28, 1.43, 1.99, 0, 0, 0.45), box(0.55, 0.02, 0.03, DARK, 0.34, 1.43, 1.99, 0, 0, 0.45),
+    ...plate(2.25, 0.62, false),
+    // megaphones
+    ...[-0.35, 0.35].flatMap((x) => [cyl(0.22, 0.07, 0.42, 0xe8e4da, x, 2.56, 1.35, 16, Math.PI / 2), cyl(0.2, 0.2, 0.03, RED, x, 2.56, 1.57, 16, Math.PI / 2), box(0.06, 0.2, 0.06, TRIM, x, 2.42, 1.25)]),
+    // kitchen on the back
+    box(1.66, 0.12, 2.5, 0x8d9298, 0, 1.04, -0.85),
+    cyl(0.34, 0.26, 0.2, 0x3a3d42, -0.4, 1.2, -0.35, 18), cyl(0.3, 0.3, 0.02, 0xe0a63a, -0.4, 1.29, -0.35, 18),
+    cyl(0.27, 0.27, 0.42, CHROME, 0.42, 1.31, -0.35, 18), cyl(0.29, 0.29, 0.04, 0x9aa0a6, 0.42, 1.54, -0.35, 18), orb(0.045, 0.03, 0.045, DARK, 0.42, 1.58, -0.35, 8),
+    cyl(0.22, 0.22, 0.26, CHROME, -0.42, 1.23, -1.05, 16),
+    box(0.62, 0.04, 0.44, 0xc89358, 0.4, 1.12, -1.15),
+    cyl(0.16, 0.16, 0.6, 0x3d6fb0, -0.55, 1.4, -1.85, 14), cyl(0.05, 0.05, 0.09, CHROME, -0.55, 1.74, -1.85, 8),
+    soft(0.9, 0.34, 0.4, 0.04, 0xd8dde2, 0.35, 1.28, -1.86),
+  ];
+  for (let i = 0; i < 12; i++) trim.push(orb(0.06, 0.05, 0.06, 0xd9c25a, -0.4 + Math.cos(i * 2.4) * 0.19 * ((i % 3) / 3 + 0.4), 1.32, -0.35 + Math.sin(i * 2.4) * 0.19 * ((i % 3) / 3 + 0.4), 8));
+  for (let i = 0; i < 6; i++) {
+    const x = 0.08 + i * 0.12, c = [0x2f9a4a, 0xc8372c, 0xe8b02a][i % 3];
+    trim.push(cyl(0.038, 0.042, 0.2, c, x, 1.55, -1.82, 8), cyl(0.014, 0.018, 0.08, c, x, 1.69, -1.82, 6));
+  }
+  for (let i = 0; i < 8; i++) trim.push(orb(0.055, 0.035, 0.055, i % 2 ? 0x6fae3d : 0xd9442e, 0.18 + (i % 4) * 0.14, 1.17, -1.05 - Math.floor(i / 4) * 0.16, 8));
+  for (const x of [-0.8, 0.8]) for (const z of [0.3, -2.05]) trim.push(cyl(0.028, 0.028, 1.5, CHROME, x, 1.84, z, 8));
+  // striped canopy
+  for (let i = 0; i < 9; i++) {
+    const c = i % 2 ? 0xf6efdf : 0xd8413a, z = 0.3 - i * 0.293;
+    trim.push(soft(1.86, 0.07, 0.29, 0.02, c, 0, 2.62, z), ...[-0.93, 0.93].map((x) => box(0.02, 0.18, 0.28, c, x, 2.5, z)));
+  }
+
+  // arches, rubber seals, grille, wipers and the rain gutter of the cab
+  const arc = (r, tube, color, x, y, z) => paint(new THREE.TorusGeometry(r, tube, 8, 28, Math.PI).rotateY(Math.PI / 2).translate(x, y, z), color);
+  const run = (points, r, color) => paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => v3(...p))), 24, r, 6), color);
+  for (const s of [-1, 1]) {
+    for (const z of [1.45, -1.35]) trim.push(arc(0.47, 0.04, DARK, s * 0.875, 0.45, z), box(0.04, 0.3, 0.03, DARK, s * 0.82, 0.42, z - 0.48));
+    trim.push(run([[s * 0.8, 1.38, 0.7], [s * 0.8, 1.38, 1.98], [s * 0.8, 2.19, 1.8], [s * 0.8, 2.19, 0.7], [s * 0.8, 1.4, 0.7]], 0.016, DARK));
+    trim.push(box(0.03, 0.78, 0.025, DARK, s * 0.8, 1.78, 1.28), soft(0.1, 0.05, 0.6, 0.02, DARK, s * 0.86, 0.52, 0.9));
+    trim.push(box(0.025, 0.025, 1.25, CHROME, s * 0.838, 2.32, 1.2));
+    // string of bulbs under the awning
+    for (let i = 0; i < 12; i++) trim.push(orb(0.03, 0.038, 0.03, 0xfff0b0, s * 0.9, 2.37 - Math.sin(((i % 4) / 4) * Math.PI) * 0.05, 0.25 - i * 0.21, 8));
+    // scalloped edge of the awning
+    for (let i = 0; i < 9; i++) trim.push(cyl(0.145, 0.145, 0.018, i % 2 ? 0xf6efdf : 0xd8413a, s * 0.93, 2.42, 0.3 - i * 0.293, 20, 0, Math.PI / 2));
+  }
+  for (let i = 0; i < 5; i++) trim.push(box(0.62, 0.012, 0.02, CHROME, 0, 0.855 + i * 0.024, 2.158));
+  for (const x of [-0.58, 0.58]) trim.push(paint(new THREE.TorusGeometry(0.105, 0.016, 8, 24).translate(x, 1.04, 2.165), CHROME));
+  // bowls stacked, a chopstick pot, ladles on their rail and herbs
+  for (let i = 0; i < 5; i++) trim.push(cyl(0.11, 0.06, 0.045, i % 2 ? 0xf4f2ec : 0xe9eef4, 0.02, 1.13 + i * 0.042, -1.55, 18), cyl(0.112, 0.112, 0.006, 0x2a62b0, 0.02, 1.153 + i * 0.042, -1.55, 18));
+  trim.push(cyl(0.07, 0.06, 0.16, 0xb8452e, 0.68, 1.18, -1.5, 14));
+  for (let i = 0; i < 9; i++) trim.push(rod(v3(0.68, 1.2, -1.5), v3(0.68 + Math.cos(i * 2.3) * 0.075, 1.46, -1.5 + Math.sin(i * 2.3) * 0.075), 0.006, 0.005, 0xd8b476, 5));
+  trim.push(rod(v3(-0.8, 2.3, -0.25), v3(-0.8, 2.3, -1.4), 0.012, 0.012, CHROME, 8));
+  for (let i = 0; i < 4; i++) {
+    const z = -0.4 - i * 0.3;
+    trim.push(rod(v3(-0.8, 2.3, z), v3(-0.8, 1.92, z), 0.008, 0.008, CHROME, 6), orb(0.06, 0.04, 0.06, i % 2 ? 0x8b9198 : CHROME, -0.8, 1.89, z, 12));
+  }
+  for (let i = 0; i < 26; i++) trim.push(orb(0.05, 0.016, 0.03, i % 3 ? 0x3f9a35 : 0x7ac043, 0.62 + Math.cos(i * 2.4) * 0.12, 1.15 + (i % 4) * 0.014, -0.82 + Math.sin(i * 2.4) * 0.12, 6));
+  // low red stools and a folding table for the customers
+  const seat = (x, z) => {
+    trim.push(soft(0.34, 0.06, 0.34, 0.025, 0xd8342a, x, 0.44, z));
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) trim.push(rod(v3(x + a * 0.12, 0.42, z + b * 0.12), v3(x + a * 0.16, 0, z + b * 0.16), 0.022, 0.018, 0xc22e25, 6));
+  };
+  seat(2.0, -0.5);
+  seat(2.0, -1.8);
+  seat(2.75, -1.15);
+  trim.push(box(0.72, 0.04, 0.9, 0x3b78b8, 2.05, 0.68, -1.15), box(0.76, 0.025, 0.94, CHROME, 2.05, 0.655, -1.15));
+  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) trim.push(rod(v3(2.05 + a * 0.3, 0.66, -1.15 + b * 0.39), v3(2.05 + a * 0.33, 0, -1.15 + b * 0.42), 0.017, 0.017, CHROME, 6));
+  for (const z of [-0.95, -1.38]) trim.push(cyl(0.12, 0.07, 0.07, 0xf4f2ec, 2.05, 0.735, z, 16), cyl(0.1, 0.1, 0.008, 0xd9863a, 2.05, 0.768, z, 16), rod(v3(2.18, 0.72, z - 0.1), v3(2.24, 0.72, z + 0.14), 0.005, 0.005, 0xd8b476, 5));
+
+  const group = new THREE.Group();
+  group.add(mesh(merge(painted), gloss), mesh(merge(windows), glass), mesh(merge(trim)));
+  const sign = canvasTexture(512, 128, (c) => {
+    c.fillStyle = '#0f3550';
+    c.fillRect(0, 0, 512, 128);
+    c.strokeStyle = '#6fe8ff';
+    c.lineWidth = 7;
+    c.strokeRect(10, 10, 492, 108);
+    c.fillStyle = '#bff6ff';
+    c.font = 'bold 66px system-ui';
+    c.textAlign = 'center';
+    c.fillText('BÚN BÒ HUẾ', 256, 88);
+  }, { repeat: false });
+  const neon = new THREE.MeshStandardMaterial({ map: sign, emissiveMap: sign, emissive: 0xffffff, emissiveIntensity: 0.7 });
+  for (const s of [-1, 1]) {
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.42), neon);
+    board.position.set(s * 0.95, 2.16, -0.88);
+    board.rotation.y = s * Math.PI / 2;
+    group.add(board);
+  }
+  return group;
+}

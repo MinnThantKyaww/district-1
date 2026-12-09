@@ -1,0 +1,321 @@
+// Everything around the detailed area: simpler land, buildings, trees, skyline.
+import { meadow } from './textures.js';
+import { grainGround } from './textures.js';
+import { facades, showNear } from './facades.js';
+import * as THREE from 'three';
+import { v3, rng, box, cyl, merge, mesh, solid, inside, distToLine, walkLine, canvasTexture } from './kit.js';
+import { flatPolygons, ribbons } from './shapes.js';
+import { parkForest } from './plants.js';
+import { lightWindows } from './paint.js';
+import { ZONE, EDGE, inGalleria, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild } from './layout.js';
+import { skyled } from './skyled.js';
+import { stagePark } from './stage.js';
+import { residence } from './residence.js';
+import { galleria } from './galleria.js';
+import { streets, STREET_WAYS } from './streets.js';
+import { exhibition, EXHIBITION } from './exhibition.js';
+
+const LAND = 2200;
+const ROAD_WIDTH = {
+  trunk: 18, primary: 18, secondary: 14, tertiary: 11, residential: 7, unclassified: 7,
+  primary_link: 8, secondary_link: 8, tertiary_link: 7, living_street: 5, service: 4.5,
+  pedestrian: 5, footway: 2.2, path: 2, cycleway: 2, steps: 2, construction: 8,
+};
+const SOFT = new Set(['pedestrian', 'footway', 'path', 'cycleway', 'steps']);
+const flat = (color) => grainGround(new THREE.MeshStandardMaterial({ color, roughness: 0.95 }));
+
+export function buildFar(map) {
+  const g = new THREE.Group();
+  const random = rng(5);
+  const detailed = ([x, z]) => inside(ZONE, x, z);
+  const clear = (ring) => !ring.some(detailed);
+
+  // land with the river cut out, so the banks are real walls
+  const L = LAND;
+  const land = new THREE.Shape([[-L, -L], [L, -L], [L, L], [-L, L]].map(([x, z]) => new THREE.Vector2(x, z)));
+  for (const ring of map.river) land.holes.push(new THREE.Path(ring.map(([x, z]) => new THREE.Vector2(x, z))));
+  const slab = new THREE.ExtrudeGeometry(land, { depth: 6, bevelEnabled: false });
+  slab.rotateX(Math.PI / 2);
+  const slabMesh = new THREE.Mesh(slab, [
+    meadow(new THREE.MeshStandardMaterial({ color: 0xc2c79a, roughness: 1, side: THREE.DoubleSide })),
+    new THREE.MeshStandardMaterial({ color: 0x8f8775, roughness: 1, side: THREE.DoubleSide }),
+  ]);
+  slabMesh.receiveShadow = true;
+  g.add(slabMesh);
+
+  g.add(flatPolygons(map.green.filter((r) => !r.every(detailed)), 0.03, flat(0x52a62a)));
+  g.add(flatPolygons(map.water.filter((r) => clear(r) && !inCentral(r[0][0], r[0][1])), 0.25, new THREE.MeshStandardMaterial({ color: 0x2f8f94, roughness: 0.3 })));
+  const roads = [], paths = [];
+  for (const [ri, r] of map.roads.entries()) {
+    for (let i = 1; i < r.pts.length; i++) {
+      const seg = [r.pts[i - 1], r.pts[i]];
+      if (detailed([(seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2]) || ri in STREET_WAYS) continue; // the main streets are drawn in streets.js
+      (SOFT.has(r.kind) ? paths : roads).push({ pts: seg, width: ROAD_WIDTH[r.kind] ?? 5 });
+    }
+  }
+  g.add(ribbons(paths, 0.2, flat(0xe6d9b8)), ribbons(roads, 0.3, flat(0x55565a)));
+
+  const levels = buildings(g, map, random, clear);
+  const forest = trees(g, map, random);
+  g.userData.update = (camera) => {
+    showNear(levels, camera);
+    forest.userData.update(camera);
+  };
+  g.add(residence(), galleria(), streets(map), stagePark(map), exhibition(), skyled());
+  skyline(g, random, map);
+  return g;
+}
+
+// a front for the buildings far away: frames, dark panes and floor lines
+function facade(wall, glass, random) {
+  return canvasTexture(512, 512, (c) => {
+    c.fillStyle = wall;
+    c.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 4; y++) {
+      c.fillStyle = 'rgba(0,0,0,0.16)';
+      c.fillRect(0, y * 128 + 112, 512, 8);
+      for (let x = 0; x < 4; x++) {
+        c.fillStyle = '#e8e4da';
+        c.fillRect(x * 128 + 20, y * 128 + 24, 88, 84);
+        c.fillStyle = random() < 0.08 ? '#a98f63' : glass;
+        c.fillRect(x * 128 + 25, y * 128 + 29, 78, 74);
+        c.fillStyle = 'rgba(190,215,235,0.28)';
+        c.fillRect(x * 128 + 25, y * 128 + 29, 78, 22);
+        c.fillStyle = '#e8e4da';
+        c.fillRect(x * 128 + 62, y * 128 + 29, 4, 74);
+      }
+    }
+  });
+}
+
+function buildings(g, map, random, clear) {
+  const styles = [
+    ['#fbeccb', '#3f7fa8'], ['#f3bc94', '#3d6f98'], ['#cfe6da', '#2f7a98'], ['#fff6e6', '#4f98c4'], ['#79bce0', '#1f6a9c'], ['#f6dc92', '#4a8290'],
+  ].map(([wall, glass]) => {
+    const tex = facade(wall, glass, random);
+    tex.repeat.set(1 / 13, 1 / 13);
+    return lightWindows(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
+  });
+  // roof coverings: pale concrete, weathered grey, soft terracotta tile, green-grey membrane, whitewashed
+  const roofs = [0xc9c3b4, 0x9a968c, 0xc4876a, 0x7f9a90, 0xe2dccb, 0x6d7076].map(flat);
+  const byStyle = styles.map(() => []);
+  const tops = [], clutter = [];
+  const extrude = (ring, height) => {
+    const shape = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);
+    return geo;
+  };
+  const detailed3d = [];
+  for (const ring of map.buildings) {
+    if (ring.length < 3 || !clear(ring)) continue;
+    const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+    if (inGalleria(cx, cz) || inOpera(cx, cz) || inPier(cx, cz) || inStageArea(cx, cz) || inCentral(cx, cz) || inSkyled(cx, cz, 4)) continue;
+    if (Math.hypot(cx - EXHIBITION.x, cz - EXHIBITION.z) < 12) continue; // built by hand
+    const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
+    let height = random.range(7, 17);
+    if (size > 900 && random() < 0.55) height = random.range(35, 95);
+    else if (size > 350) height = random.range(14, 34);
+    const style = height > 45 && random() < 0.7 ? 4 : Math.floor(random() * styles.length);
+    // close enough to see: real windows and balconies
+    if (Math.hypot(cx - 60, cz - 60) < 850) detailed3d.push({ ring, height, look: style });
+    else byStyle[style].push(extrude(ring, height));
+    tops.push({ ring, height, roof: Math.floor(random() * roofs.length) });
+    for (let k = 0; k < (size > 200 ? 3 : 1); k++) {
+      const x = cx + random.range(-4, 4), z = cz + random.range(-4, 4);
+      if (!inside(ring, x, z)) continue;
+      const kind = random();
+      if (kind < 0.4) clutter.push(box(random.range(1.5, 3.5), random.range(0.8, 2.2), random.range(1.5, 3.5), random.pick([0xd8d4c8, 0x7d878d, 0xc9c3b4]), x, height + 1, z));
+      else if (kind < 0.75) { // a stair house with a flat lid and a door
+        const w = random.range(2.2, 3.6), d = random.range(2.2, 3.4);
+        clutter.push(box(w, 2.6, d, 0xe4dfd2, x, height + 1.45, z), box(w + 0.3, 0.18, d + 0.3, 0xb7b2a6, x, height + 2.85, z), box(0.9, 1.8, 0.06, 0x4a5258, x, height + 1.05, z + d / 2 + 0.02));
+      } else { // a round water tank on legs, the white or blue of every Saigon roof
+        const col = random.pick([0xe8edf0, 0x3f7fc0, 0xd8dde0]);
+        clutter.push(cyl(0.9, 0.9, 1.6, col, x, height + 1.9, z, 14), cyl(0.92, 0.92, 0.08, 0x8a9096, x, height + 2.72, z, 14), box(0.1, 1.0, 0.1, 0x6a7076, x - 0.6, height + 0.5, z - 0.6), box(0.1, 1.0, 0.1, 0x6a7076, x + 0.6, height + 0.5, z + 0.6));
+      }
+    }
+  }
+  byStyle.forEach((list, i) => {
+    if (list.length) g.add(mesh(mergeKeepUv(list), styles[i]));
+  });
+  roofs.forEach((mat, i) => {
+    const mine = tops.filter((t) => t.roof === i);
+    g.add(flatPolygons(mine.map((t) => t.ring), mine.map((t) => t.height + 0.15), mat));
+  });
+  if (clutter.length) g.add(mesh(merge(clutter)));
+
+  return facades(g, detailed3d);
+}
+
+function mergeKeepUv(list) {
+  const out = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'uv']) {
+    const size = list[0].attributes[name].itemSize;
+    const arr = new Float32Array(list.reduce((n, g) => n + g.attributes[name].array.length, 0));
+    let o = 0;
+    for (const g of list) {
+      arr.set(g.attributes[name].array, o);
+      o += g.attributes[name].array.length;
+    }
+    out.setAttribute(name, new THREE.BufferAttribute(arr, size));
+  }
+  return out;
+}
+
+function trees(g, map, random) {
+  const spots = [[], []];
+  // every carriageway, so no tree stands on asphalt (streets.js ways are 11 m + kerbs)
+  const asphalt = [];
+  map.roads.forEach((r, id) => {
+    if (SOFT.has(r.kind)) return;
+    const hw = (id in STREET_WAYS ? STREET_WAYS[id] + 1.2 : ROAD_WIDTH[r.kind] ?? 5) / 2;
+    for (let i = 1; i < r.pts.length; i++) asphalt.push([r.pts[i - 1], r.pts[i], hw]);
+  });
+  const onRoad = (x, z, pad = 1.8) => asphalt.some(([[ax, az], [bx, bz], hw]) => {
+    const m = hw + pad;
+    if (Math.min(ax, bx) > x + m || Math.max(ax, bx) < x - m || Math.min(az, bz) > z + m || Math.max(az, bz) < z - m) return false;
+    const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz || 1;
+    const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t) < m;
+  });
+  const add = (x, z, a = 0.6, b = 1.1) => {
+    if (onRoad(x, z)) return;
+    if (inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z)) return; // those places plant their own
+    spots[random() < 0.5 ? 0 : 1].push({ x, z, ry: random() * 6, s: random.range(a, b) });
+  };
+  const nearCentre = (x, z) => Math.hypot(x - 60, z - 60) < 1100;
+  for (const ring of map.green) {
+    const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
+    const area = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
+    for (let i = 0; i < Math.min(260, area / 90); i++) {
+      const x = random.range(Math.min(...xs), Math.max(...xs)), z = random.range(Math.min(...zs), Math.max(...zs));
+      if (nearCentre(x, z) && inside(ring, x, z) && !inside(map.river[0], x, z)) add(x, z);
+    }
+  }
+  for (const r of map.roads) {
+    if (!['primary', 'secondary', 'tertiary', 'trunk', 'residential'].includes(r.kind)) continue;
+    const edge = (ROAD_WIDTH[r.kind] ?? 7) / 2 + 2.5; // on the verge, past the kerb
+    for (const p of walkLine(r.pts, 16, 8)) {
+      for (const s of [-edge, edge]) {
+        const x = p.x + p.nx * s, z = p.z + p.nz * s;
+        if (nearCentre(x, z) && random() < 0.55 && !inside(map.river[0], x, z)) add(x, z, 0.5, 0.8);
+      }
+    }
+  }
+  // green fringe along the river
+  const ring = [...map.river[0], map.river[0][0]];
+  for (const p of walkLine(ring, 7)) {
+    if (!nearCentre(p.x, p.z) || distToLine(EDGE, p.x, p.z) < 12) continue;
+    const s = inside(map.river[0], p.x + p.nx * 6, p.z + p.nz * 6) ? -1 : 1;
+    add(p.x + p.nx * s * random.range(5, 12), p.z + p.nz * s * random.range(5, 12), 0.5, 0.9);
+  }
+  const forest = parkForest([...spots[0], ...spots[1]]);
+  g.add(forest);
+  return forest;
+}
+
+// one tower of the far city: podium, shaft and crown, in four kinds
+function tower(random, w, h, color, x, z, turn) {
+  const d = w * random.range(0.62, 0.85), kind = Math.floor(random() * 4);
+  const base = random.range(7, 14), trim = 0xe9e6dd, dark = 0x5d6f7c;
+  const parts = [box(w * 1.35, base, d * 1.35, 0xd9d3c4, 0, base / 2, 0), box(w * 1.42, 0.9, d * 1.42, trim, 0, base, 0)];
+  const slab = (sw, sh, sd, c, y, sx = 0, sz = 0) => parts.push(box(sw, sh, sd, c, sx, y + sh / 2, sz));
+  let top = h;
+  if (kind === 0) { // stepped glass tower with an open crown
+    slab(w, h * 0.68, d, color, base);
+    slab(w * 0.82, h * 0.2, d * 0.82, color, base + h * 0.68);
+    slab(w * 0.62, h * 0.12, d * 0.62, color, base + h * 0.88);
+    for (const [y, k] of [[0.68, 1.04], [0.88, 0.86], [1, 0.66]]) slab(w * k, 0.8, d * k, trim, base + h * y);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) slab(0.8, 5, 0.8, trim, base + h, sx * w * 0.29, sz * d * 0.29);
+    slab(w * 0.66, 0.6, d * 0.66, trim, base + h + 5);
+    top = h + 5.6;
+  } else if (kind === 1) { // two slabs held by a darker core
+    slab(w * 0.42, h, d, color, base, -w * 0.29);
+    slab(w * 0.42, h * 0.9, d, color, base, w * 0.29);
+    slab(w * 0.2, h * 1.05, d * 0.7, dark, base);
+    for (const sx of [-0.29, 0.29]) slab(w * 0.46, 1, d * 1.06, trim, base + h * (sx < 0 ? 1 : 0.9), w * sx);
+    top = h * 1.05;
+  } else if (kind === 2) { // flats: balconies on every floor and a core on each side
+    slab(w * 0.92, h, d * 0.86, color, base);
+    for (let y = 3.4; y < h; y += 3.4) slab(w, 0.38, d * 0.95, trim, base + y);
+    for (const sx of [-0.2, 0.2]) slab(w * 0.07, h + 2, d, trim, base, w * sx);
+    slab(w * 0.5, 4, d * 0.5, 0xd0c9b8, base + h);
+    top = h + 4;
+  } else { // eight-sided glass with bright fins
+    parts.push(cyl(w * 0.5, w * 0.54, h, color, 0, base + h / 2, 0, 8));
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      parts.push(box(0.8, h + 3, 0.8, trim, Math.sin(a) * w * 0.53, base + (h + 3) / 2, Math.cos(a) * w * 0.53));
+    }
+    parts.push(cyl(w * 0.34, w * 0.48, 5, color, 0, base + h + 2.5, 0, 8), cyl(0.3, 0.8, h * 0.14, trim, 0, base + h + 5 + h * 0.07, 0, 6));
+    top = h + 5;
+  }
+  for (let i = 0; i < 3; i++) slab(random.range(2, 5), random.range(1.2, 3), random.range(2, 4), i ? 0xb9bfc2 : dark, base + top, random.range(-0.18, 0.18) * w, random.range(-0.18, 0.18) * d);
+  const place = new THREE.Matrix4().makeRotationY(turn).setPosition(x, 0, z);
+  return parts.map((g) => g.applyMatrix4(place));
+}
+
+// filler towers stay off every mapped road and building (a tower's podium reaches ~0.9 w)
+function keepClear(map) {
+  // filler towers stay off every mapped road and building (a tower's podium reaches ~0.9 w)
+  const segs = [];
+  for (const r of map.roads) for (let i = 1; i < r.pts.length; i++) segs.push([r.pts[i - 1], r.pts[i]]);
+  const roadNear = (x, z, pad) => segs.some(([[ax, az], [bx, bz]]) => {
+    if (Math.min(ax, bx) > x + pad || Math.max(ax, bx) < x - pad || Math.min(az, bz) > z + pad || Math.max(az, bz) < z - pad) return false;
+    const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz || 1;
+    const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t) < pad;
+  });
+  const builtNear = (x, z, pad) => map.buildings.some((b) => b.some(([bx, bz]) => Math.abs(bx - x) < pad && Math.abs(bz - z) < pad) || inside(b, x, z));
+  return { roadNear, builtNear };
+}
+
+// the far city: Landmark 81 and the towers around it
+function skyline(g, random, map) {
+  const { roadNear, builtNear } = keepClear(map);
+  const glass = [0x8fb0c4, 0x9fbccb, 0xb9c6cc, 0x7d9db4, 0xd8d3c4];
+  const parts = [];
+  const cluster = (cx, cz, spread, count, lo, hi) => {
+    for (let i = 0; i < count; i++) {
+      const h = random.range(lo, hi), w = random.range(18, 34);
+      const color = random.pick(glass), x = cx + random.range(-spread, spread), z = cz + random.range(-spread, spread), turn = random() * 1.5;
+      if ((x > -60 && x < 340 && z > 280 && z < 660) || inSkyled(x, z, 30)) continue; // not on the places built by hand
+      if (roadNear(x, z, w * 0.95 + 8) || builtNear(x, z, w * 0.9)) continue; // nor on real streets and blocks
+      parts.push(...tower(random, w, h, color, x, z, turn));
+    }
+  };
+  cluster(1180, -1450, 300, 38, 90, 170);
+  cluster(900, -300, 320, 30, 30, 110);
+  cluster(-850, 500, 330, 55, 40, 190);
+  cluster(-800, -500, 420, 45, 20, 90);
+  cluster(500, 800, 420, 40, 20, 80);
+  cluster(0, -1500, 600, 45, 25, 80);
+  // Landmark 81: a bundle of square tubes stepping up to a spire
+  const [lx, lz] = [1345, -1660];
+  let k = 0;
+  for (let ix = -2; ix <= 2; ix++) {
+    for (let iz = -2; iz <= 2; iz++) {
+      const ring = Math.max(Math.abs(ix), Math.abs(iz));
+      const h = 390 - ring * 95 - ((k++ * 37) % 60);
+      parts.push(box(11, h, 11, k % 2 ? 0x9db7c8 : 0x88a5ba, lx + ix * 11.5, h / 2, lz + iz * 11.5));
+    }
+  }
+  parts.push(box(3, 75, 3, 0xd5dde2, lx, 425, lz));
+  const glazed = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+  glazed.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying vec3 vTall;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vTall = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = 'varying vec3 vTall;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        vec3 face = normalize(cross(dFdx(vTall), dFdy(vTall)));
+        float along = abs(face.x) > abs(face.z) ? vTall.z : vTall.x;
+        vec2 cell = vec2(along / 2.6, vTall.y / 3.4), f = fract(cell);
+        float pane = step(0.12, f.x) * step(0.24, f.y) * step(abs(face.y), 0.5);
+        float fade = 1.0 - smoothstep(0.2, 0.9, max(fwidth(cell.x), fwidth(cell.y)));
+        float lit = fract(sin(dot(floor(cell), vec2(12.99, 78.23))) * 43758.5);
+        vec3 glassy = diffuseColor.rgb * mix(vec3(0.42, 0.55, 0.72), vec3(0.95, 1.1, 1.25), lit * lit * 0.7 + 0.2 * f.y);
+        diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, 0.84, 1.0 - fade), glassy, pane * fade);
+      }`);
+  };
+  g.add(mesh(merge(parts), lightWindows(glazed, 2.6, 3.4), false));
+}
