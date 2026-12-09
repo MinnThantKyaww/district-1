@@ -61,8 +61,6 @@ function asphaltMap(asphalt) {
     c.fillRect(0, 0, S, h);
     c.fillStyle = '#55565a';
     c.fillRect(m(KERB), 0, m(asphalt), h);
-    c.fillStyle = '#e9e6dd';
-    for (const x of [KERB + 0.7, KERB + asphalt - 0.7 - 0.14]) c.fillRect(m(x), 0, Math.max(2, m(0.14)), h);
     // a darker worn strip where wheels run
     c.fillStyle = 'rgba(30,30,34,0.16)';
     for (const x of [KERB + 2.0, KERB + asphalt - 3.6]) c.fillRect(m(x), 0, m(1.6), h);
@@ -189,6 +187,7 @@ function junctionsOf(map) {
     }
     // a crossing worth zebras: three or more arms that are not driveways
     n.crossing = n.arms.filter((a) => a.kind !== 'service').length >= 3;
+    n.cut = Math.max(...n.arms.map((a) => a.reach)) + (n.crossing ? 7 : 3);
     out.push(n);
   }
   return out;
@@ -345,7 +344,7 @@ export function streets(map) {
   tile.repeat.set(1 / 4.8, 1 / 2.4);
   const footMat = grainGround(std({ map: tile, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }));
   const dashMat = std({ color: 0xe8c552, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
-  const dashParts = [], ends = new Map();
+  const dashParts = [], ends = new Map(), edgeLines = [];
 
   for (const [id, width] of Object.entries(STREET_WAYS)) {
     const way = map.roads[id];
@@ -373,6 +372,25 @@ export function streets(map) {
         const fit = run.map((p) => p.fade * smooth(0, 2.5, clear(p.x + p.nx * side * reach, p.z + p.nz * side * reach, Number(id))));
         const inner = (i) => side * (hw * run[i].miter - 0.02), outer = (i) => side * (hw * run[i].miter - 0.02 + (FOOT + 0.02) * fit[i]); // no sliver where it narrows to nothing
         foot.push(strip(run, null, side < 0 ? outer : inner, side < 0 ? inner : outer, (i, a, b) => [Math.abs(a) , run[i].s, Math.abs(b), run[i].s]));
+      }
+      // white edge lines, drawn as their own strips so they can stop before a junction instead of
+      // running on across the mouth of the rounded corners
+      const edgeAt = (p) => !joins.some((n) => Math.hypot(p.x - n.x, p.z - n.z) < n.cut);
+      for (const side of [-1, 1]) {
+        const off = side * (hw - KERB - 0.7 - 0.07);
+        let from = -1;
+        for (let i = 0; i <= run.length; i++) {
+          const ok = i < run.length && edgeAt(run[i]);
+          if (ok && from < 0) from = i;
+          if ((!ok || i === run.length - 1) && from >= 0) {
+            const to = ok ? i : i - 1;
+            if (to - from >= 1) {
+              const sub = run.slice(from, to + 1), base = from;
+              edgeLines.push(strip(sub, null, () => off - 0.07, () => off + 0.07, () => [0, 0, 1, 1], (k) => (ext ? BANK_Y + (Y - BANK_Y) * smooth(0, 13, run[base + k].s) : Y) + 0.008));
+            }
+            from = -1;
+          }
+        }
       }
       // yellow dashes down the middle, kept away from the ends where roads meet
       for (let s = ext ? 5 : 18; s < len - 18; s += 6) {
@@ -438,8 +456,9 @@ export function streets(map) {
   const paintMat = std({ color: 0xeeebe2, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
   const extras = { kerb: [], foot: [] };
   const joinGeos = joins.map((n) => junctionShape(n, extras, clear));
+  const edgeMat = std({ color: 0xe9e6dd, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
   const kerbMat = std({ color: 0x8f8a80, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 });
-  for (const m of [mk(asphalt, roadMat), mk(foot, footMat), mk(dashParts, dashMat), mk(joinGeos, joinMat), mk(extras.foot, footMat), mk(extras.kerb, kerbMat), mk(zebra, paintMat)]) if (m) g.add(m);
+  for (const m of [mk(asphalt, roadMat), mk(foot, footMat), mk(dashParts, dashMat), mk(edgeLines, edgeMat), mk(joinGeos, joinMat), mk(extras.foot, footMat), mk(extras.kerb, kerbMat), mk(zebra, paintMat)]) if (m) g.add(m);
   if (narrow.length) {
     const narrowMat = grainGround(std({ map: asphaltMap(7.5), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     const m = mk(narrow, narrowMat);

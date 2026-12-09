@@ -489,3 +489,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - roadTail() in bank.js (added earlier) still covers the strip between the painted bank road and the street.
 - Checked top-down and from two eye-level cameras; console clean after reload (one stale error in the log came from the load before the rewrite).
 - Still differs: the bank's own asphalt (#3a3c3f) is a little darker than the street asphalt (#55565a); the two-tone is faint at the old seam. A shared asphalt colour would fix it but also shifts every far road.
+
+### Edge lines no longer cross the junction curves (2026-12-09, streets.js)
+- User: a white line ran straight across the mouth of the rounded corner. The white edge lines were baked into the street asphalt texture, so they ran right up to the junction and past the start of the curve.
+- They are now separate strips (edgeLines) that stop a few metres before each junction (junction.cut = longest arm reach + 7 m at a crossing, +3 m otherwise). The texture no longer carries them.
+- Checked from the NW eye-level camera: the curves are clean, lines end before the zebras. Console clean.
