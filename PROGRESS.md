@@ -1114,3 +1114,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Reference: satellite (wedge along Ton Duc Thang, rounded corner, roof courtyard with pool) and Street View (smooth pale glass, slim mullions, stainless canopy bands, plain dark base, no awnings).
 - `nexus.js` `waterfront()`: OSM footprint smoothed (Chaikin) into a rounded glass shaft 96 m on a dark 9 m base, pale mullions and stainless bands on the road face, roof slab with pool and glass strip. `far.js` skips the generic OSM buildings there (`inWaterfront`).
 - Checked: day oblique only. Weak: canopy bands barely visible from afar, roof detail small, Starbucks group still stands at (-219,-9) rather than at this tower's foot; night/sunset unchecked.
+
+## Starbucks and entrance moved to the Waterfront tower's foot
+- `marina.js`: `SB = {x:-194.5, z:-66, ry:-0.347, k:0.62}` — the whole street-front group (shop, steps, planters, car-park mouth, hoarding) now stands on the tower's road face, turned to the road and scaled to fit the ~9 m of pavement; terrace customers follow. `far.js`: removed the old exclusion of the low shop-front at (-223,12).
+- Checked: day oblique. Not checked: sunset/night, eye-level, whether the scaled group clips the road edge.

@@ -14,7 +14,7 @@ import { plant, youngTree, shadeTree, shrub, palm } from './plants.js';
 import { parasol } from './parasol.js';
 
 export const MARINA = { x: -132, z: -153, ry: -0.2403 }; // site origin and the turn that lines +x up with the river
-const SB = { x: -219, z: -9 }; // Starbucks - The Waterfront Saigon (Google Maps pin 10.78059, 106.70775); set at the foot of the OSM Waterfront block, which stands about 60 m south-west of the pin
+const SB = { x: -194.5, z: -66, ry: -0.347, k: 0.62 }; // Starbucks - The Waterfront Saigon (Google Maps pin 10.78059, 106.70775); set at the foot of the OSM Waterfront block, which stands about 60 m south-west of the pin
 const BANK = 40;       // the river's edge, in metres from the pin
 const QUAY_TOP = 0.1;
 
@@ -580,7 +580,7 @@ export function marina() {
   {
     const sb = new THREE.Group();
     sb.position.set(SB.x, 0, SB.z);
-    sb.rotation.y = MARINA.ry;
+    sb.rotation.y = SB.ry; sb.scale.setScalar(SB.k);   // at the road face of The Waterfront tower, scaled to fit the 9 m of pavement
     g.add(sb);
     const dk = [], stoneB = [], wd = [], blk = [], glassB = [], led = [], palms = [];
     dk.push(box(15, 0.22, 22, 0x6f6c66, 5.5, 0.11, 0));                                                    // terrace paving
@@ -788,8 +788,9 @@ export function marinaPeople(crowd) {
   };
   const poses = ['stand', 'stand', 'phone', 'crossed', 'walk'];
   // customers on the Starbucks terrace (frame at the shop, front facing the river side)
-  const sc = Math.cos(MARINA.ry), ss = Math.sin(MARINA.ry);
+  const sc = Math.cos(SB.ry), ss = Math.sin(SB.ry);
   const putSb = (lx, lz, pose) => {
+    lx *= SB.k; lz *= SB.k;
     const matrix = new THREE.Matrix4().makeRotationY(random() * 6.3).setPosition(SB.x + lx * sc + lz * ss, 0.25, SB.z - lx * ss + lz * sc);
     crowd.add(lookFor(seed++, { pose }), () => ({ matrix, phase: seed }));
   };
