@@ -6,9 +6,9 @@
 //   sunken rectangle, a rail, lamps and a band of trees on the bank.
 // Local frame: origin on the road centre at world (-230, 139), +x toward the river, +z south along the road (bearing -0.253 rad).
 import * as THREE from 'three';
-import { box, cyl, ball, merge, mesh, canvasTexture } from './kit.js';
+import { box, cyl, ball, merge, mesh, canvasTexture, instances } from './kit.js';
 import { glassMaterial } from './marina.js';
-import { plant, shadeTree, palm, youngTree } from './plants.js';
+import { plant, shadeTree, palm, youngTree, shrub, flowerClump, leafMaterial } from './plants.js';
 import { glowAtNight } from './paint.js';
 
 export const ROW = { x: -230, z: 139, ry: -0.253 };
@@ -231,6 +231,7 @@ export function southRow() {
         P.wall.push(box(0.3, 1.2, z1w - z0w - 6, 0x2c2c2c, OX - 1.4, H + 1.4, zc), box(0.25, 3.0, z1w - z0w - 5.5, 0xc9372c, OX - 1.2, H + 3.1, zc), box(0.28, 0.5, z1w - z0w - 5.5, 0xf6f0e4, OX - 1.2, H + 2.0, zc));
       }
       // --- red cafe z 294..306: two floors in red, a big red ribbon bow on the roof, a dark gold-framed board, wide dark-wood windows, planters
+      const cafeShrubs = [], cafeFlowers = [];
       { const z0w = 294, z1w = 306, d = 12, zc = (z0w + z1w) / 2, H = 7.2;
         P.wall.push(box(d, H, z1w - z0w, 0xc9302a, OX - d / 2, H / 2, zc), box(d + 0.5, 0.35, z1w - z0w + 0.5, 0xe8e0d0, OX - d / 2, H + 0.18, zc));
         P.dark.push(box(0.14, 2.6, z1w - z0w - 2, 0x2a1d17, OX + 0.06, 1.9, zc), box(0.14, 1.8, z1w - z0w - 2, 0x2a3a44, OX + 0.06, 5.4, zc));
@@ -241,8 +242,14 @@ export function southRow() {
           P.trim.push(ball(0.7, 0xe6453c, OX - 4.5, H + 1.15, zc + sg * 1.9, 2, 0.3, 0.6, 1.5));
           P.wall.push(box(0.14, 2.4, 0.7, 0xc9302a, OX + 0.4, H - 1.3, zc + sg * 0.9, 0, 0, 0)); }
         P.wall.push(ball(0.85, 0xb52620, OX - 4.5, H + 1.0, zc, 2, 0.7, 0.8, 0.8));
-        for (const z of [z0w + 1.5, z1w - 1.5]) P.wall.push(box(1.0, 0.7, 1.0, 0x6a5a48, OX + 1.4, 0.4, z), ball(0.55, 0x3f8a3a, OX + 1.4, 1.2, z, 1));
+        // planters on the pavement: a stone trough with a moulded rim and plinth, filled with a real leafy shrub and a pink flower clump
+        for (const z of [z0w + 1.4, zc, z1w - 1.4]) {
+          P.wall.push(box(1.5, 0.12, 1.5, 0x9d9484, OX + 1.5, 0.06, z), box(1.2, 0.62, 1.2, 0xd8cdb6, OX + 1.5, 0.43, z), box(1.4, 0.1, 1.4, 0xe9dfc9, OX + 1.5, 0.79, z), box(1.0, 0.04, 1.0, 0x4a3b2c, OX + 1.5, 0.83, z));
+          cafeShrubs.push({ x: OX + 1.5, y: 0.82, z, s: 0.95, ry: z }, { x: OX + 1.5, y: 0.82, z: z + 0.15, s: 0.6, ry: z * 3 });
+          cafeFlowers.push({ x: OX + 1.9, y: 0.82, z: z - 0.25, s: 0.7, ry: z });
+        }
       }
+      G.add(instances(shrub(61, [0x4a9a2a, 0x62ad34]), leafMaterial, cafeShrubs), instances(flowerClump(62, 0xe8559b), leafMaterial, cafeFlowers));
       G.add(plant(shadeTree(91, [0xd83a8c, 0xea62a8]), [{ x: FX - 3.2, y: 0.3, z: 299, ry: 1, s: 1.15 }]));      // the flowering bougainvillea tree in front of the cafe
       // --- the low yellow perimeter wall along the footway: dark brick plinth, white piers, framed panels with lotus and anchor roundels; gate gap in the middle
       { const wx = FX - 2.4, segs = [[216, GZ - 5], [GZ + 5, 276]];
