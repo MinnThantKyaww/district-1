@@ -176,8 +176,9 @@ export function marina() {
   const blue = 0x7a9fb8, teal = 0x6e9aa0, slate = 0x8296aa, silver = 0x93aab8;
   const sites = [
     { x: -150, z: -225, w: 36, d: 36, floors: 55, glass: 0x3d5873, crown: 'icon' },   // the lead tower: 55 floors, about 240 m, screens on every face
-    { x: -252, z: -258, w: 30, d: 28, floors: 47, glass: slate, crown: 'flat' },   // apartment tower 2
-    { x: -226, z: -262, w: 28, d: 26, floors: 36, glass: silver, crown: 'flat' },  // apartment tower 3
+    { x: -252, z: -258, w: 30, d: 28, floors: 47, glass: 0x6f9ccc, crown: 'flat' },   // apartment tower 2
+    { x: -226, z: -262, w: 28, d: 26, floors: 36, glass: 0x82abd6, crown: 'flat' },
+    { x: -244, z: -292, w: 30, d: 28, floors: 52, glass: 0x75a0d0, crown: 'flat' },  // apartment tower 3
   ];
   const goldLines = [];
   iconTower(gl, leds, goldLines, sites[0]);
