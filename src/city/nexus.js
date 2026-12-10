@@ -292,14 +292,14 @@ export function roadside() {
     if (az > 62 || bz > 62) continue;                                                        // the Nexus forecourt takes over further south
     for (let t = 0; t < len; t += 3) {
       const mx = ax + dx * (t / len), mz = az + dz * (t / len);
-      if (merFront(mx + nx * 11.8, mz + nz * 11.8)) continue;   // Le Meridien's own forecourt and trees take over here
-      { const hh = 0.44 + (Math.round((run + t) / 3) % 2) * 0.012; paving.push(box(6.4, hh, 3.1, 0xcfc9bb, mx + nx * 11.8, hh / 2, mz + nz * 11.8, ang)); }   // a raised footway; alternate tiles differ by a hair so overlaps never z-fight
-      if (Math.round((run + t) / 3) % 3 === 0) trees.push({ x: mx + nx * 11.6, y: 0.46, z: mz + nz * 11.6, ry: run + t, s: 0.95 + ((Math.round(run + t) % 5) * 0.04) });
+      if (merFront(mx + nx * 15.6, mz + nz * 15.6)) continue;   // Le Meridien's own forecourt and trees take over here
+      { const hh = 0.44 + (Math.round((run + t) / 3) % 2) * 0.012; paving.push(box(6.4, hh, 3.1, 0xcfc9bb, mx + nx * 15.6, hh / 2, mz + nz * 15.6, ang)); }   // a raised footway; alternate tiles differ by a hair so overlaps never z-fight
+      if (Math.round((run + t) / 3) % 3 === 0) trees.push({ x: mx + nx * 15.4, y: 0.46, z: mz + nz * 15.4, ry: run + t, s: 0.95 + ((Math.round(run + t) % 5) * 0.04) });
     }
     for (let t = 6; t < len; t += 22) {
       const mx = ax + dx * (t / len), mz = az + dz * (t / len);
-      if (merFront(mx + nx * 9.2, mz + nz * 9.2)) continue;
-      posts.push(cyl(0.13, 0.17, 7.5, 0x8d939a, mx + nx * 9.2, 3.75, mz + nz * 9.2, 8), box(2.4, 0.18, 0.18, 0x8d939a, mx + nx * 8.1, 7.4, mz + nz * 8.1, ang + Math.PI / 2));
+      if (merFront(mx + nx * 13.4, mz + nz * 13.4)) continue;
+      posts.push(cyl(0.13, 0.17, 7.5, 0x8d939a, mx + nx * 13.4, 3.75, mz + nz * 13.4, 8), box(2.4, 0.18, 0.18, 0x8d939a, mx + nx * 12.3, 7.4, mz + nz * 12.3, ang + Math.PI / 2));
     }
     run += len;
   }
@@ -334,7 +334,7 @@ export function roadside() {
     g.add(mesh(merge(jd), std({ roughness: 0.95 })), mesh(merge(jg), std({ roughness: 0.9 })), mesh(merge(jb), std({ roughness: 0.6, metalness: 0.4 })));
   }
   // a bus stop with a glass shelter, half way along
-  const sx = -211.7, sz = 30;
+  const sx = -215.2, sz = 30;
   posts.push(box(4.2, 0.2, 1.6, 0x4d6f86, sx, 2.6, sz, -0.1), box(0.1, 2.5, 1.5, 0x9db6c4, sx - 0.9, 1.35, sz, -0.1), box(0.1, 2.5, 1.5, 0x9db6c4, sx + 0.9, 1.35, sz, -0.1), box(2.2, 0.12, 0.4, 0x8c6a46, sx, 0.65, sz, -0.1));
   if (paving.length) g.add(mesh(merge(paving), std({ roughness: 0.9 })));
   g.add(mesh(merge(posts), std({ roughness: 0.5, metalness: 0.4 })));
