@@ -3,7 +3,7 @@
 // lobby; on the Ton Duc Thang side a paved courtyard, "Nexus Square", with a silver ring sculpture, planters, young trees and benches.
 // Local frame: +x points at the road (east), +z runs along it.
 import * as THREE from 'three';
-import { box, cyl, ball, merge, mesh, canvasTexture } from './kit.js';
+import { v3, rod, box, cyl, ball, merge, mesh, canvasTexture } from './kit.js';
 import { glassMaterial } from './marina.js';
 import { plant, youngTree, shadeTree, palm } from './plants.js';
 import { lightPools } from './glow.js';
@@ -180,7 +180,7 @@ export function waterfront() {
   const cx = WF.reduce((a, p) => a + p[0], 0) / WF.length, cz = WF.reduce((a, p) => a + p[1], 0) / WF.length;
   const shrink = (pts, k) => pts.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]);
   const shaft = prism(shrink(smooth, 0.97), BASE, H, 0x8fb8d6);
-  const base = prism(chaikin(WF, 1), 0, BASE, 0x2a3c47);
+  const base = prism(chaikin(WF, 1), 0, BASE, 0x3f5b6a);
   const roof = prism(shrink(smooth, 0.97), H, H + 1.2, 0xb9bcc0);
   const steel = [], mull = [], pale = [], trees = [], pave = [], dark = [], leaf = [];
   const n = smooth.length;
@@ -197,13 +197,16 @@ export function waterfront() {
     if (ox > 0.2) {                                                                   // road side: canopy bands and slim mullions
       steel.push(box(1.4, 0.5, L + 0.1, 0xd4d8db, mx + ox * 1.0, BASE + 0.2, mz + oz * 1.0, ang), box(0.7, 0.3, L + 0.1, 0xd4d8db, mx + ox * 0.6, BASE - 1.4, mz + oz * 0.6, ang));
       if (Math.hypot(mx + 194.5, mz + 66) > 14) {                                     // lobby front: bronze mullions, transom, black marble planter with shrubs
-        steel.push(box(0.2, 7.6, 0.24, 0x8a7550, mx + ox * 0.2, 4.7, mz + oz * 0.2, ang), box(0.16, 0.22, L + 0.05, 0x8a7550, mx + ox * 0.2, 5.4, mz + oz * 0.2, ang));
+        steel.push(box(0.12, 5.2, 0.3, 0xb09660, mx + ox * 0.3, 3.4, mz + oz * 0.3, ang), box(0.14, 0.26, L + 0.05, 0xb09660, mx + ox * 0.3, 5.7, mz + oz * 0.3, ang), box(0.14, 0.2, L + 0.05, 0xb09660, mx + ox * 0.3, 1.1, mz + oz * 0.3, ang));
+        steel.push(box(2.6, 0.3, L + 0.3, 0xd7dbde, mx + ox * 1.7, 6.0, mz + oz * 1.7, ang), box(0.3, 0.55, L + 0.3, 0xe6e9eb, mx + ox * 3.0, 6.0, mz + oz * 3.0, ang));
+        if (i % 3 === 0) steel.push(rod(v3(mx + ox * 0.3, 8.2, mz + oz * 0.3), v3(mx + ox * 2.6, 6.1, mz + oz * 2.6), 0.09, 0.09, 0xb7bcc0, 5));
         dark.push(box(1.0, 0.95, L + 0.05, 0x15171a, mx + ox * 1.3, 0.48, mz + oz * 1.3, ang), box(1.2, 0.08, L + 0.05, 0x2a2d31, mx + ox * 1.3, 0.98, mz + oz * 1.3, ang));
         leaf.push(ball(0.75, i % 2 ? 0x2f6a2a : 0x3a7a30, mx + ox * 1.3, 1.5, mz + oz * 1.3, 1, 1.2, 0.8, 1));
       }
       // pavement and a row of big shade trees along the kerb (Street View Feb 2021)
-      pave.push(box(5.5, 0.16, L + 0.2, 0x7e7d7b, mx + ox * 4.2, 0.08, mz + oz * 4.2, ang));
-      if (i % 3 === 1 && Math.hypot(mx + 194.5, mz + 66) > 17) trees.push({ x: mx + ox * 6.2, y: 0.16, z: mz + oz * 6.2, ry: i, s: 1.05 });
+      pave.push(box(5.5, 0.16, L + 0.2, 0x7e7d7b, mx + ox * 4.2, 0.08, mz + oz * 4.2, ang), box(5.5, 0.17, 0.06, 0x5f5e5b, mx + ox * 4.2, 0.085, mz + oz * 4.2, ang), box(0.4, 0.18, L + 0.1, 0x25262a, mx + ox * 6.9, 0.09, mz + oz * 6.9, ang));
+      if (i % 7 === 3) pave.push(cyl(0.1, 0.15, 9.5, 0x8d939a, mx + ox * 7.4, 4.75, mz + oz * 7.4, 8), box(0.14, 0.14, 2.6, 0x8d939a, mx + ox * 6.3, 9.3, mz + oz * 6.3, ang + Math.PI / 2), box(0.5, 0.15, 0.25, 0xfff3d0, mx + ox * 5.1, 9.2, mz + oz * 5.1, ang));
+      if (i % 3 === 1 && Math.hypot(mx + 194.5, mz + 66) > 17) { trees.push({ x: mx + ox * 6.2, y: 0.16, z: mz + oz * 6.2, ry: i, s: 1.05 }); pave.push(cyl(0.85, 0.85, 0.05, 0x2a2b2d, mx + ox * 6.2, 0.19, mz + oz * 6.2, 12)); }
       if (i % 2 === 0) mull.push(box(0.14, H - BASE, 0.5, 0xe4ecf1, mx + ox * 0.15, (H + BASE) / 2, mz + oz * 0.15, ang));
     }
   }

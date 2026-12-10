@@ -399,6 +399,7 @@ export function buildLife(bridge, seats) {
   const bike = motorbike();
 
   const deck = path(bridge.centre.map((c) => ({ x: c.x, y: c.y + 0.02, z: c.z })));
+  const ramp = bridge.ramps && bridge.ramps[0] ? path(bridge.ramps[0].map((c) => ({ x: c.x, y: c.y + 0.02, z: c.z }))) : null;   // the river-side ramp road along Tôn Đức Thắng
   const street = path(walkLine(ROAD, 3).map((p) => ({ x: p.x, y: 0.08, z: p.z })));
   const deckBikes = traffic(bike, deck, lanes(deck, 110, [8.4, 10.4], 8.5), bikeColors);
   const streetBikes = traffic(bike, street, lanes(street, 14, [2.0, 3.8], 6), bikeColors);
@@ -465,6 +466,7 @@ export function buildLife(bridge, seats) {
     traffic(taxi(), deck, lanes(deck, 8, [2.6], 9.5), [0x17b3a6, 0xf2c230]),
     traffic(bus(), deck, lanes(deck, 4, [5.8], 7.5), [0x2f9a5c, 0x2f7ec0]),
     traffic(truck(), deck, lanes(deck, 4, [5.8], 8), [0x2f6fb8, 0xd8453a]),
+    ...(ramp ? [traffic(bike, ramp, lanes(ramp, 16, [1.5, 3.1], 6.5), bikeColors), traffic(sedan(), ramp, lanes(ramp, 5, [2.3], 8), carColors), traffic(suv(), ramp, lanes(ramp, 3, [3.3], 7.5), carColors), traffic(taxi(), ramp, lanes(ramp, 2, [2.3], 8), [0x17b3a6, 0xf2c230]), traffic(bus(), ramp, lanes(ramp, 1, [3.2], 6), [0x2f9a5c])] : []),
     traffic(sedan(), street, lanes(street, 2, [2.6], 7), carColors),
     traffic(taxi(), street, lanes(street, 2, [2.6], 6.4), [0x17b3a6]),
     river,

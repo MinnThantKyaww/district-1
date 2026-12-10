@@ -1127,3 +1127,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Waterfront south corner: white curved cantilever canopy round the rounded corner and a yellow barrier rail along the kerb (`nexus.js waterfront()`, within 17 m of (-205,-36)). Checked: day oblique only; the rail also runs along the side street.
 
 - Waterfront road face (side checked at user's request): the blank black base now has bronze glazing mullions and a transom, a black marble planter with shrubs along the foot, darker teal-grey base. Checked: day oblique from the river side; night/sunset not checked.
+
+## Waterfront base detail (Street View Jun 2024) and traffic on the river-side ramp
+- `nexus.js waterfront()`: glassier lighter base, bronze mullions with transoms, two stainless canopy tiers with diagonal braces, stone paving with joints, dark kerb drain strip, lamp posts, tree grates.
+- `life.js`: the river-side ramp road along Ton Duc Thang (`bridge.ramps[0]`) now carries 16 motorbikes, 5 sedans, 3 SUVs, 2 taxis and a bus, in two lanes at ramp speed.
+- Checked: day oblique; a bike is seen on the ramp. Not checked: cars/bus close up, night, sunset, whether vehicles clip the merge at the deck end.
