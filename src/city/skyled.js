@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { v3, rng, box, cyl, merge, mesh, instances, beams, canvasTexture } from './kit.js';
 import { SKYLED } from './layout.js';
+import { lightPools } from './glow.js';
 import { shrub, flowerClump, leafMaterial } from './plants.js';
 
 const steel = new THREE.MeshStandardMaterial({ color: 0x626d78, roughness: 0.46, metalness: 0.55 });
@@ -351,6 +352,10 @@ function screen(spec, seed) {
   const lit = face(len, h, spec.art, spec.px, seed * 2.3);
   lit.position.set(0.02, base + h / 2, 0);
   g.add(lit);
+  // after dark the screen throws its colour onto the ground in front of it (the real one glows pink, white and blue on the river)
+  const spill = [];
+  for (let z = -len / 2 + len / 12; z < len / 2; z += len / 6) spill.push({ x: -16, y: 0.35, z, r: 32, halo: 0.01 });
+  g.add(lightPools(spill, { power: 0.5, color: 0xff5aa8 }));
 
   // service walkways with rails, one under the screen and three behind it
   for (const y of [base - 0.45, base + h * 0.25, base + h * 0.5, base + h * 0.75]) {

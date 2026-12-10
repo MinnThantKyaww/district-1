@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, instances, canvasTexture, rng } from './kit.js';
 import { shrub, leafMaterial, shadeTree, plant } from './plants.js';
+import { boostAtNight, glowAtNight } from './paint.js';
+import { lightPools } from './glow.js';
 
 export const EXHIBITION = { x: 259, z: 454 };
 
@@ -38,7 +40,8 @@ const panels = canvasTexture(512, 512, (c) => {
   }
 });
 const skin = new THREE.MeshStandardMaterial({ color: 0xe6e4e0, map: panels, bumpMap: panels, bumpScale: 3, roughness: 0.26, metalness: 0.45, side: THREE.DoubleSide, emissive: 0x11161b });
-const glass = new THREE.MeshStandardMaterial({ color: 0x23384a, roughness: 0.08, metalness: 0.75, side: THREE.DoubleSide, emissive: 0x070d12 });
+// the lobby glass shows a warm lit interior after dark (its photos only show daytime, so this is kept modest)
+const glass = glowAtNight(new THREE.MeshStandardMaterial({ color: 0x23384a, roughness: 0.08, metalness: 0.75, side: THREE.DoubleSide }), 0xffc880, 0.22);
 
 // a surface from point(s, t), with its picture measured in metres
 function surface(cols, rows, point, material) {
@@ -204,7 +207,7 @@ export function exhibition() {
     c.font = '500 30px "Helvetica Neue", Arial, sans-serif';
     c.fillText('CITY PLANNING EXHIBITION CENTER', 512, 86, 980);
   }, { repeat: false });
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.14), new THREE.MeshStandardMaterial({ map: name, emissive: 0xffffff, emissiveMap: name, emissiveIntensity: 0.2 }));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.14), boostAtNight(new THREE.MeshStandardMaterial({ map: name, emissive: 0xffffff, emissiveMap: name }), 0.2, 0.9));
   sign.position.copy(put(-9.5, 6.27, 0.72));
   sign.rotation.y = turn;
   g.add(sign);
@@ -217,6 +220,8 @@ export function exhibition() {
     return { x: p.x, z: p.z, s: 0.6, ry: i * 2 };
   });
   g.add(plant(shadeTree(71, [0x4a9a20, 0x62ad24]), trees));
+  // after dark: warm light spilling from the lobby onto the forecourt
+  g.add(lightPools([-12, -4, 4, 12].map((side) => { const p = put(side, 6, 0.35); return { x: p.x, y: p.y, z: p.z, r: 9 }; }), { power: 0.6, color: 0xffd9a0 }));
   g.add(mesh(merge(parts)));
   return g;
 }

@@ -12,10 +12,12 @@ import { shrub, shadeTree, plant, flowerClump, grassTuft, leafMaterial, grassMat
 import { lookFor } from './people.js';
 import { inStage } from './layout.js';
 import { lightPools } from './glow.js';
+import { glowAtNight } from './paint.js';
 import { surfaced } from './textures.js';
 
 const WHITE = 0xf3f1ea, DARK = 0x2b3138, STONE = 0xbdb6a8;
-const glass = new THREE.MeshStandardMaterial({ color: 0x4d7894, roughness: 0.08, metalness: 0.6, side: THREE.DoubleSide, emissive: 0x0c1a24 });
+// at night the glass drum is lit from inside with a cool blue-cyan glow, as in the Google and TikTok night photos
+const glass = glowAtNight(new THREE.MeshStandardMaterial({ color: 0x4d7894, roughness: 0.08, metalness: 0.6, side: THREE.DoubleSide }), 0x3b8fe6, 0.6);
 const warm = new THREE.MeshStandardMaterial({ color: 0xffe2a6, emissive: 0xffb54d, emissiveIntensity: 0.9 });
 
 const middle = (ring) => ring.reduce(([a, b], [x, z]) => [a + x / ring.length, b + z / ring.length], [0, 0]);

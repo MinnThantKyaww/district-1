@@ -780,3 +780,10 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - LĀR: curtains +1.5 (backlit red), neon band +0.3, white block name +0.25 (first try +1.6 made a white blob), warm amber-red pools over the bar, indoor tables and terrace (1.4), glowing ceiling disc.
 - Highlands: ring lights +1.2, name and logo +0.3 (first try +1.1 blew out), ceiling curls thicker, a glowing white-gold ceiling disc, pools 0.45 -> 0.8, inside pool r 9.
 - Checked: night and day views of all three, console clean. Still weak: LĀR and Highlands interiors read as dim from a high camera because the roof and curtains hide them; Riverstage, Exhibition Center, SKY LED, Galleria and Opera night looks not compared to references yet. Not deployed.
+
+### Night lighting pass 2: Riverstage, SKY LED, Exhibition Center (2026-12-10)
+- References: Google Images and TikTok search (opened in the browser pane after the user asked for them), plus the Maps photo gallery. Riverstage: glass drum lit from inside in cool blue/cyan with white ring lines and a white sign (Google Images, Facebook posts from the venue). SKY LED: one long bright strip against dark surroundings with long coloured streaks reflected on the river (Google Images). Exhibition Center: only daytime and fireworks photos exist, so no real night look; kept modest. The TikTok video I opened was a table close-up, so only the TikTok thumbnails (night aerials, purple/blue riverside) were useful.
+- Riverstage: the glass material now glows blue (0x3b8fe6 at 0.6) only at night (glowAtNight).
+- SKY LED: pink light pools (r 32, power 0.5) on the ground in front of each screen at night. Not done: the long colour streaks on the water, because the river is far from the screens in our scene; the real photos show them clearly.
+- Exhibition Center: lobby glass glows warm at night (0.22; 0.5 looked like a flat orange slab), sign +0.9, four warm pools on the forecourt.
+- Checked: night and day views of all three, console clean. Not deployed. Still weak: SKY LED water reflection, Galleria and Opera night looks not compared, no real night photo for the Exhibition Center.
