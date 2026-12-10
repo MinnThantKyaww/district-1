@@ -5,10 +5,16 @@
 import * as THREE from 'three';
 import { box, cyl, ball, merge, mesh, canvasTexture } from './kit.js';
 import { glassMaterial } from './marina.js';
-import { plant, youngTree } from './plants.js';
+import { plant, youngTree, shadeTree, palm } from './plants.js';
 import { lightPools } from './glow.js';
 
 export const NEXUS = { x: -263, z: 74, ry: -0.2511 };
+// is a world point inside the Nexus block or one of its two neighbours? (the map's generic buildings are left out there)
+export function inNexusBlock(x, z) {
+  const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
+  const lx = dx * c - dz * s, lz = dx * s + dz * c;
+  return (Math.abs(lx) < 26 && Math.abs(lz) < 26) || (Math.abs(lx - 6) < 28 && Math.abs(lz + 54) < 30) || (Math.abs(lx - 8) < 32 && Math.abs(lz - 68) < 42) || (Math.abs(lx - 2) < 16 && Math.abs(lz + 98) < 16);
+}
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 
 export function nexus() {
@@ -18,9 +24,9 @@ export function nexus() {
   const glassParts = [], solid = [], steel = [], paving = [], green = [], ring = [];
 
   // ---- the two towers (aerials and river-side photo: two rectangular blue-teal glass towers with thin white vertical mullions) ----
-  const LOBBY = 8, MINT = 0x86dccb;
-  const TA = { x: -4, z: 8, w: 24, d: 22, H: 142, glass: 0x4a8fae };      // the taller one, set back from the river road
-  const TB = { x: 8, z: -9, w: 21, d: 20, H: 100, glass: 0x3f7f96 };      // the lower one beside it, nearer the road
+  const LOBBY = 8, MINT = 0x5fcab8;
+  const TA = { x: -4, z: 8, w: 24, d: 22, H: 142, glass: 0x5f9cc4 };      // the taller one, set back from the river road
+  const TB = { x: 8, z: -9, w: 21, d: 20, H: 100, glass: 0x5f9bcd };      // the lower one beside it, nearer the road
   solid.push(box(40, 0.5, 42, 0xcfc8b8, 0, 0.25, 0));                                   // plinth
   solid.push(box(37, LOBBY, 39, 0x2f5058, 0, 0.5 + LOBBY / 2, 0));                      // dark glass lobby
   for (let z = -18; z <= 18; z += 4.5) solid.push(box(0.5, LOBBY, 0.5, 0xdfe5e6, 18.8, 0.5 + LOBBY / 2, z));
@@ -29,10 +35,9 @@ export function nexus() {
     const y0 = LOBBY + 1, cy = y0 + t.H / 2;
     glassParts.push(box(t.w, t.H, t.d, t.glass, t.x, cy, t.z));
     // thin white vertical mullions up every face
-    for (let u = -t.w / 2 + 2.4; u < t.w / 2 - 1; u += 4.8) steel.push(box(0.3, t.H, 0.3, 0xe9f2f4, t.x + u, cy, t.z + t.d / 2 + 0.12), box(0.3, t.H, 0.3, 0xe9f2f4, t.x + u, cy, t.z - t.d / 2 - 0.12));
-    for (let u = -t.d / 2 + 2.4; u < t.d / 2 - 1; u += 4.8) steel.push(box(0.3, t.H, 0.3, 0xe9f2f4, t.x + t.w / 2 + 0.12, cy, t.z + u), box(0.3, t.H, 0.3, 0xe9f2f4, t.x - t.w / 2 - 0.12, cy, t.z + u));
+    for (let u = -t.w / 2 + 2.4; u < t.w / 2 - 1; u += 4.8) steel.push(box(0.3, t.H, 0.3, 0xc5dbe6, t.x + u, cy, t.z + t.d / 2 + 0.12), box(0.3, t.H, 0.3, 0xc5dbe6, t.x + u, cy, t.z - t.d / 2 - 0.12));
+    for (let u = -t.d / 2 + 2.4; u < t.d / 2 - 1; u += 4.8) steel.push(box(0.3, t.H, 0.3, 0xc5dbe6, t.x + t.w / 2 + 0.12, cy, t.z + u), box(0.3, t.H, 0.3, 0xc5dbe6, t.x - t.w / 2 - 0.12, cy, t.z + u));
     // dark spandrel bands every 3 floors
-    for (let y = y0 + 11.7; y < y0 + t.H - 3; y += 11.7) solid.push(box(t.w + 0.1, 0.7, t.d + 0.1, 0x1d3d4a, t.x, y, t.z));
   }
   // crowns: the tall tower carries a mint glass-and-steel pergola on its roof, the lower one a mint glass parapet round a plant deck
   {
@@ -61,6 +66,44 @@ export function nexus() {
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.5), lettering);
   sign.rotation.y = Math.PI / 2; sign.position.set(TB.x + TB.w / 2 + 0.5, 40, TB.z);
   g.add(sign);
+
+  // ---- the neighbours (river-side photo + Maps pins): Lotte Hotel to the south, Le Meridien to the north ----
+  const lettering2 = (text, w, h, size) => new THREE.MeshBasicMaterial({
+    map: canvasTexture(512, 96, (c, cw, ch) => { c.clearRect(0, 0, cw, ch); c.fillStyle = '#ffffff'; c.font = `600 ${size}px "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cw / 2, ch / 2 + 3); }, { repeat: false }),
+    transparent: true, depthWrite: false, toneMapped: false,
+  });
+  const hotel = (cx, cz, w, d, H, colour, green) => {
+    const gl = [], so = [];
+    gl.push(box(w, H, d, colour, cx, 0.5 + H / 2, cz));
+    so.push(box(w + 0.8, 1.2, d + 0.8, 0xe6e0d2, cx, 0.5 + H + 0.6, cz), box(w * 0.4, 3, d * 0.3, 0xd8d2c4, cx - w * 0.15, H + 2.5, cz + d * 0.1));
+    g.add(mesh(merge(gl), glassMaterial()), mesh(merge(so), std({ roughness: 0.8 })));
+    return so;
+  };
+  hotel(-2, 70, 34, 56, 62, 0xffe6dc);                                                   // Lotte Hotel Saigon: cream slab, about 19 floors
+  {
+    const wing = [box(22, 9, 46, 0xe8c9bd, 18, 4.5, 70), box(22.6, 0.6, 46.6, 0xd7b0a2, 18, 9.3, 70)];     // its low wing with the green roof
+    g.add(mesh(merge(wing), std({ roughness: 0.85 })));
+    const lt = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.6), lettering2('LOTTE HOTEL', 14, 2.6, 62));
+    lt.material.color = new THREE.Color(0x3a3a3a);
+    lt.rotation.y = Math.PI / 2; lt.position.set(15.2, 62, 70);
+    g.add(lt);
+  }
+  hotel(6, -54, 36, 42, 80, 0x2f9d8b);                                                   // Le Meridien: wide teal-green glass block, about 24 floors
+  {
+    const mt = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.4), lettering2('LE MÉRIDIEN', 14, 2.4, 60));
+    mt.rotation.y = Math.PI / 2; mt.position.set(23.2, 80, -54);
+    g.add(mt);
+  }
+
+  // the slender dark-blue tower with the white crown beyond Le Méridien (right of it in the river-side photo)
+  {
+    const sg = [box(20, 112, 20, 0x4f7fae, 2, 0.5 + 56, -98)], sw = [box(21, 3, 21, 0xf0f2f2, 2, 114, -98), box(11, 4, 11, 0xf6f7f7, 2, 117.5, -98)];
+    for (let u = -7; u <= 7; u += 3.5) sw.push(box(0.25, 112, 0.25, 0xcfe0ea, 2 + u, 56.5, -88), box(0.25, 112, 0.25, 0xcfe0ea, 2 + u, 56.5, -108), box(0.25, 112, 0.25, 0xcfe0ea, 12, 56.5, -98 + u), box(0.25, 112, 0.25, 0xcfe0ea, -8, 56.5, -98 + u));
+    g.add(mesh(merge(sg), glassMaterial()), mesh(merge(sw), std({ roughness: 0.6 })));
+  }
+  // palms along Lotte's front, and the big shade tree in front of the tall tower (photo)
+  g.add(plant(palm(7), [20, 25, 30, 35, 40, 45].map((z, i) => ({ x: 33, y: 0.2, z: 50 + z - 20 + i * 0.5, ry: i, s: 0.7 }))));
+  g.add(plant(shadeTree(71, [0x3f8f2a, 0x4a9a30]), [{ x: 15, y: 0.3, z: 22, ry: 1, s: 1.15 }]));
 
   // ---- Nexus Square: kept to the building's own forecourt, clear of the roads ----
   const X0 = 20.5, X1 = 33, Z0 = -17, Z1 = 17, ringC = 27;
