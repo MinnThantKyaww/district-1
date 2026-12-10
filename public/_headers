@@ -1,5 +1,11 @@
 /models/*
   Cache-Control: public, max-age=31536000, immutable
+/models/people_small/*
+  # Cloudflare only compresses file types it knows; .glb is not one, so call these JSON and it will brotli them
+  # (58 MB -> about 39 MB). The loader reads raw bytes and ignores the type.
+  Content-Type: application/json
+/models/nature/*
+  Content-Type: application/json
 /textures/*
   Cache-Control: public, max-age=31536000, immutable
 /fonts/*
