@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { v3, box, cyl, rod, paint, merge, solid, canvasTexture, rng } from './kit.js';
 import { soft, orb, profile } from './shape3d.js';
-import { glowAtNight, MOOD } from './paint.js';
+import { glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
 
 const YELLOW = 0xffc800, WHITE = 0xe6e9ea, DARK = 0x1c1e22, STEEL = 0xdfe5ea, ORANGE = 0xf25a1c;
@@ -23,19 +23,6 @@ paintwork.onBeforeCompile = (shader) => {
 const glass = glowAtNight(new THREE.MeshStandardMaterial({ color: 0x7fb4cc, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false }), 0xffd9a0, 1.1);
 const lamp = (c, k) => glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: c, emissiveIntensity: 0.15 }), c, k);
 const NAV = { red: lamp(0xff2a2a, 2.4), green: lamp(0x2aff66, 2.4), white: lamp(0xfff4dc, 2.8), led: lamp(0xffe2a8, 1.7), cabin: lamp(0xffd9a0, 2.2), under: lamp(0x4fd8ff, 2.6), head: lamp(0xfff6e0, 3.2) };
-// a faint cone of headlight in the night air, brightest at the lamp and fading out along its length
-const beamMat = new THREE.ShaderMaterial({
-  uniforms: { uNight: MOOD.uNight }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-  vertexShader: 'attribute float along; varying float vA; varying vec3 vN; varying vec3 vV; void main(){ vA = along; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-  fragmentShader: 'uniform float uNight; varying float vA; varying vec3 vN; varying vec3 vV; void main(){ float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); float a = pow(1.0 - vA, 1.7) * edge * 0.34 * uNight; gl_FragColor = vec4(vec3(1.0, 0.93, 0.78) * a, 1.0); }',
-});
-function beam(length, radius) {
-  const g = new THREE.ConeGeometry(radius, length, 28, 1, true).translate(0, -length / 2, 0);
-  const p = g.attributes.position, along = new Float32Array(p.count);
-  for (let i = 0; i < p.count; i++) along[i] = -p.getY(i) / length;
-  g.setAttribute('along', new THREE.BufferAttribute(along, 1));
-  return g.rotateX(-Math.PI / 2);
-}
 
 const flat = (g) => (g.index ? g.toNonIndexed() : g);
 const all = (parts) => merge(parts.map((g) => { const f = flat(g); f.deleteAttribute('uv'); return f; }));
@@ -270,10 +257,9 @@ export function riverTaxi({ docked = false } = {}) {
     boat.add(mark);
   }
 
-  // night lights: red and green side lights, a white masthead light, two searchlight-style headlights with soft beams, warm cabin
+  // night lights: red and green side lights, a white masthead light, two headlights (a pool of light on the water ahead stands in for the beam), warm cabin
   // strips and roof-edge LEDs, and a cool underglow beneath the hulls that tints the water
   for (const [key, geo] of Object.entries(built.lights)) boat.add(new THREE.Mesh(geo, NAV[key]));
-  for (const x of [-1.0, 1.0]) { const b = new THREE.Mesh(beam(24, 4.2), beamMat); b.position.set(x, 3.98, 5.3); b.rotation.x = 0.1; b.renderOrder = 5; boat.add(b); }
   boat.add(lightPools([
     { x: 0, y: 0.1, z: -1, r: 10, hy: 3.4, halo: 0 },
     { x: 0, y: 0.1, z: 13, r: 8, hy: 3.3, halo: 0 },
