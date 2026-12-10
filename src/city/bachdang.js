@@ -13,9 +13,10 @@ import { riverTaxi } from './waterbus.js';
 import { lookFor } from './people.js';
 import { lightPools } from './glow.js';
 
-export const BD = { x: -253, z: 540 };
+export const BD = { x: -253, z: 528 };      // OSM "Cầu tàu số 1" is at (-254, 522)
+export const PIER3 = { x: -312, z: 910 };   // OSM "Cầu tàu số 3" is at (-298, 910); the bank there is x -312
 export const bdAt = (x, z) => [BD.x + x, BD.z + z];
-export const inBachDang = (x, z) => x > BD.x - 27 && x < BD.x + 4 && z > BD.z - 30 && z < BD.z + 58;
+export const inBachDang = (x, z) => (x > BD.x - 27 && x < BD.x + 4 && z > BD.z - 30 && z < BD.z + 50) || (x > PIER3.x - 14 && x < PIER3.x + 4 && z > PIER3.z - 24 && z < PIER3.z + 24);
 
 const WATER = -2.5, G = 0.0, DOCK = -1.5;
 const WHITE = 0xf4f3ee, STEEL = 0x8d959c, DARK = 0x2a2e34, SLAB = 0xc9c6bd, YELLOW = 0xe3ad2c;
@@ -147,10 +148,10 @@ function dock(g) {
 export const BD_BIKES = [];
 function lot(g) {
   const parts = [], bushes = [];
-  const X0 = -23, X1 = -5, Z0 = 29, Z1 = 55;
+  const X0 = -23, X1 = -5, Z0 = 27, Z1 = 47;
   parts.push(box(X1 - X0, 0.08, Z1 - Z0, 0x4b4e53, (X0 + X1) / 2, 0.0, (Z0 + Z1) / 2), box(X1 - X0 + 0.5, 0.06, 0.25, 0xcfc9bb, (X0 + X1) / 2, 0.02, Z0 - 0.05), box(X1 - X0 + 0.5, 0.06, 0.25, 0xcfc9bb, (X0 + X1) / 2, 0.02, Z1 + 0.05));
-  for (const rz of [36, 42.5, 49]) for (let x = X0 + 1; x <= X1 - 0.5; x += 1.15) parts.push(box(0.05, 0.012, 2.0, 0xf2f2ee, x, 0.045, rz));
-  for (const rz of [33, 39, 45.5]) parts.push(box(X1 - X0 - 1, 0.012, 0.08, 0xf2d24a, (X0 + X1) / 2, 0.046, rz));
+  for (const rz of [32, 38.5, 44]) for (let x = X0 + 1; x <= X1 - 0.5; x += 1.15) parts.push(box(0.05, 0.012, 2.0, 0xf2f2ee, x, 0.045, rz));
+  for (const rz of [29.5, 35.3, 41.5]) parts.push(box(X1 - X0 - 1, 0.012, 0.08, 0xf2d24a, (X0 + X1) / 2, 0.046, rz));
   // entrance barrier with a red and white arm, and the booth
   parts.push(box(0.3, 1.0, 0.3, 0x3a3d42, X1 + 0.2, 0.5, Z0 + 1), box(0.14, 0.14, 4.0, 0xd8352b, X1 + 0.2, 1.0, Z0 + 3.1));
   for (let k = 0; k < 4; k++) parts.push(box(0.15, 0.15, 0.5, 0xf4f3ee, X1 + 0.2, 1.0, Z0 + 1.4 + k * 1.0));
@@ -168,9 +169,56 @@ function lot(g) {
   g.add(mesh(merge(parts.map(clean))));
   // the motorbikes, nose out, three rows
   const rnd = rng(6161);
-  [36, 42.5, 49].forEach((rz, r) => {
+  [32, 38.5, 44].forEach((rz, r) => {
     for (let x = X0 + 1.6; x <= X1 - 1; x += 1.15) if (rnd() < 0.86) BD_BIKES.push({ x: BD.x + x, y: 0.08, z: BD.z + rz + 0.2, ry: Math.PI / 2 * (r % 2 ? -1 : 1) + (r === 1 ? Math.PI : 0), base: 0 });
   });
+}
+
+// a white two-deck cruise boat (the Saigon River sightseeing boats that leave from the Bạch Đằng piers), no operator lettering
+function cruiseBoat() {
+  const g = new THREE.Group();
+  const hull = [], white = [], glassL = [], dark = [];
+  const L = 28, W = 6.6;
+  hull.push(box(W, 1.6, L, 0xf4f3ee, 0, 0.3, 0), box(W + 0.1, 0.4, L + 0.1, 0x2a3a52, 0, -0.6, 0), box(W + 0.12, 0.18, L, 0x2f6fb0, 0, 0.65, 0));
+  const bow = box(W, 1.6, 6, 0xf4f3ee, 0, 0.3, 0); bow.rotateY(0).translate(0, 0, L / 2 + 1.6); hull.push(bow);
+  const tip = cyl(0.1, W / 2, 6, 0xf4f3ee, 0, 0.3, L / 2 + 3.4, 4, Math.PI / 2, 0, Math.PI / 4); tip.scale(1, 1, 1); hull.push(tip);
+  white.push(box(W - 0.8, 0.12, L - 3, 0xe9e3d3, 0, 1.15, -1));
+  glassL.push(box(W - 0.8, 1.9, 17, 0x7fb4cc, 0, 2.1, -3), box(W - 2, 1.7, 11, 0x7fb4cc, 0, 4.4, -4));
+  white.push(box(W - 0.5, 0.3, 17.4, 0xf4f3ee, 0, 3.15, -3), box(W - 1.7, 0.3, 11.4, 0xf4f3ee, 0, 5.4, -4), box(W - 1.6, 0.14, 11, 0xdedbd1, 0, 5.62, -4));
+  for (const x of [-1, 1]) for (let z = -11; z <= 5; z += 2.8) white.push(box(0.12, 2.0, 0.12, 0xf4f3ee, x * (W / 2 - 0.4), 2.1, z));
+  for (let z = -10; z <= -0.5; z += 3.2) for (const x of [-1, 1]) white.push(box(0.1, 1.7, 0.1, 0xf4f3ee, x * (W / 2 - 1.1), 4.5, z));
+  dark.push(box(2.6, 1.0, 2.0, 0x2a2e34, 0, 4.1, 5.4), box(2.6, 0.2, 2.2, 0xcfd3d6, 0, 4.7, 5.4));
+  white.push(cyl(0.05, 0.05, 3.4, 0xcfd3d6, 0, 7.2, -6, 6), box(1.6, 0.1, 0.6, 0xcfd3d6, 0, 6.4, -6));
+  for (const z of [-12.5, 12.5]) hull.push(cyl(0.3, 0.3, 0.4, 0x8d959c, 0, 1.3, z, 8));
+  g.add(mesh(merge([...hull, ...white, ...dark].map(clean))), new THREE.Mesh(merge(glassL.map(clean)), new THREE.MeshStandardMaterial({ color: 0x7fb4cc, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.45, depthWrite: false })));
+  return g;
+}
+
+// pier no. 3 beside Bitexco: a gangway and a floating pontoon on the bank at (-312, 910), with a cruise boat alongside
+function pier3() {
+  const g = new THREE.Group(), parts = [], plaza = [];
+  plaza.push(box(16, 0.12, 34, 0xc6c3ba, -8, 0, 0), box(0.7, 0.3, 34, 0xc7bba3, 0.2, 0.15, 0));
+  for (const z of [-15, 15]) rail(parts, [[0.1, 0.3, z], [0.1, 0.3, z * 0.12]]);
+  const top = 0.4, foot = 13, drop = G - DOCK, run = foot - top;
+  const ramp = box(Math.hypot(run, drop), 0.18, 2.8, STEEL, 0, 0, 0);
+  ramp.rotateZ(-Math.atan2(drop, run)).translate((top + foot) / 2, (G + DOCK) / 2 - 0.1, 0);
+  parts.push(ramp);
+  for (const z of [-1.4, 1.4]) rail(parts, [[top, G + 0.3, z], [foot, DOCK, z], [17, DOCK, z]]);
+  const L = 36, X0 = 13, X1 = 19, mid = (X0 + X1) / 2;
+  parts.push(box(X1 - X0, 0.7, L, 0x3d444c, mid, DOCK - 0.45, 0), box(X1 - X0 + 0.1, 0.14, L + 0.1, 0xa9b0b6, mid, DOCK - 0.07, 0), box(0.45, 0.07, L, YELLOW, X1 - 0.25, DOCK + 0.04, 0));
+  for (let z = -L / 2; z <= L / 2; z += 3.2) parts.push(box(X1 - X0, 0.02, 0.035, 0x838b92, mid, DOCK + 0.013, z));
+  rail(parts, [[X0 - 0.1, DOCK, 1.4], [X0 - 0.1, DOCK, L / 2 - 0.2]]); rail(parts, [[X0 - 0.1, DOCK, -1.4], [X0 - 0.1, DOCK, -L / 2 + 0.2]]);
+  for (let z = -L / 2 + 2; z <= L / 2 - 2; z += 4.5) { const tyre = new THREE.TorusGeometry(0.42, 0.16, 8, 18).rotateY(Math.PI / 2).translate(X1 + 0.02, DOCK - 0.45, z); tyre.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(tyre.attributes.position.count * 3).fill(0.02), 3)); parts.push(tyre, cyl(0.13, 0.16, 0.34, YELLOW, X1 - 0.8, DOCK + 0.19, z + 1.6, 10)); }
+  for (const z of [-L / 2 - 1, L / 2 + 1]) parts.push(cyl(0.32, 0.32, 6, 0xd8d2c2, mid + 1, WATER + 1.4, z, 14), cyl(0.36, 0.36, 0.5, 0xd8352b, mid + 1, WATER + 4.5, z, 14));
+  // a light white canopy over the waiting end
+  for (const z of [-15, -9, -3]) for (const x of [X0 + 1.2, X1 - 1.5]) parts.push(cyl(0.07, 0.07, 2.8, WHITE, x, DOCK + 1.4, z, 10));
+  parts.push(soft(5.0, 0.16, 14, 0.08, WHITE, mid - 0.2, DOCK + 2.9, -9), box(5.02, 0.26, 14.02, 0x2f6fb0, mid - 0.2, DOCK + 2.7, -9));
+  g.add(mesh(merge(plaza.map(clean))), mesh(merge(parts.map(clean))));
+  const boat = cruiseBoat();
+  boat.position.set(X1 + 3.7, WATER, 4);
+  g.add(boat);
+  g.position.set(PIER3.x, 0, PIER3.z);
+  return g;
 }
 
 export function bachDang(crowd) {
@@ -185,7 +233,7 @@ export function bachDang(crowd) {
     b.updateMatrix();
     return b;
   });
-  group.add(...boats);
+  group.add(...boats, pier3());
   group.add(lightPools([...[-24, -8, 8, 24].map((z) => ({ x: BD.x + 9.6, y: 0.2, z: BD.z + z, r: 7, halo: 0.5, hy: 4.6 })), { x: BD.x - 14, y: 0.3, z: BD.z + 5, r: 13, halo: 0.5, hy: 4.2 }, { x: BD.x - 14, y: 0.3, z: BD.z + 21, r: 8, halo: 0.5, hy: 6 }], { power: 0.55, color: 0xffd9a0 }));
   let seed = 7700;
   const stand = (lx, y, lz, face, extra) => {

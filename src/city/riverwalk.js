@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import { box, cyl, ball, paint, merge, mesh } from './kit.js';
 import { plant, youngTree, shrub, leafMaterial } from './plants.js';
 import { instances } from './kit.js';
+import { inBachDang } from './bachdang.js';
 
-const BANK = [[-244, 500], [-244, 470], [-247, 458], [-255, 451], [-266, 446], [-278, 441], [-276, 420], [-276, 398], [-260, 342], [-251, 309], [-243, 280], [-226, 218], [-222, 207], [-205, 146], [-202, 135], [-181, 59], [-175, 38]];
+const BANK = [[-327, 1010], [-324, 980], [-316, 946], [-313, 927], [-311, 893], [-305, 869], [-300, 846], [-296, 813], [-294, 802], [-281, 719], [-278, 690], [-272, 647], [-271, 636], [-278, 627], [-278, 578], [-253, 577], [-254, 554], [-244, 500], [-244, 470], [-247, 458], [-255, 451], [-266, 446], [-278, 441], [-276, 420], [-276, 398], [-260, 342], [-251, 309], [-243, 280], [-226, 218], [-222, 207], [-205, 146], [-202, 135], [-181, 59], [-175, 38]];
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, ...o });
 
 // the peninsula south of the old promenade end: the map's tan block stood here, but the street view shows an open grass bank with a floating restaurant
@@ -29,6 +30,7 @@ export function riverWalk() {
   let run = 0;
   for (let i = 0; i < BANK.length - 1; i++) {
     const [ax, az] = BANK[i], [bx, bz] = BANK[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
+    if (inBachDang((ax + bx) / 2, (az + bz) / 2) || inBachDang(ax, az) || inBachDang(bx, bz)) { run += len; continue; }   // the stations build their own quays
     const nx = uz, nz = -ux, ang = Math.atan2(dx, dz);                       // nx < 0: points inland (west)
     const at = (t, o) => [ax + ux * t + nx * o, az + uz * t + nz * o];
     const strip = (list, w, h, y, color, o, ext = 0.3) => { const [x, z] = at(len / 2, o); list.push(box(w, h, len + ext, color, x, y, z, ang)); };
