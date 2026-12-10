@@ -45,19 +45,30 @@ controls.maxDistance = 1600;
 const sky = setupSky(renderer, scene);
 const effects = setupEffects(renderer, scene, camera);
 
+// first-screen progress: each stage paints before the next heavy build blocks the page
+const bar = document.getElementById('loadbar'), pct = document.getElementById('loadpct'), msg = document.getElementById('loadmsg');
+const stage = (p, text) => {
+  if (bar) { bar.style.width = Math.round(p * 100) + '%'; pct.textContent = Math.round(p * 100) + '%'; msg.textContent = text; }
+  return new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 80); });
+};
+await stage(0.08, 'Reading the map…');
 const map = await (await fetch('/data/bason.json')).json();
+await stage(0.2, 'Laying the river and bridge…');
 const water = buildWater(4400);
 const bank = buildBank();
 const bridge = buildBridge(map);
+await stage(0.35, 'Planting the riverside…');
 const life = buildLife(bridge, bank.seats);
 const extras = decor(map, ROAD); // lamps, flowers and blossom where they suit
 scene.add(extras.group);
 const postcard = buildPostcard();
 const details = buildDetails();
+await stage(0.5, 'Building the shops and plaza…');
 const garden = buildGarden();
 const wild = buildNature();
 const zoo = buildWildlife(map); // egrets, swans, deer and a flower meadow
 scene.add(zoo.group);
+await stage(0.7, 'Raising the city…');
 const far = buildFar(map);
 { // the water only needs to cover the cropped ground, not a 4400 m square
   const b = far.userData.bounds, w = b.x1 - b.x0, d = b.z1 - b.z0;
@@ -326,4 +337,6 @@ renderer.setAnimationLoop(() => {
   renderer.shadowMap.needsUpdate = frame++ % 2 === 0;
   effects.composer.render(dt);
 });
-document.getElementById('loading')?.remove();
+await stage(1, 'Ready');
+const overlay = document.getElementById('loading');
+if (overlay) { overlay.style.opacity = '0'; setTimeout(() => overlay.remove(), 700); }

@@ -225,7 +225,13 @@ export class Crowd {
     this.shadows = this.instanced(patch, dark, this.people.length);
     this.shadows.castShadow = this.shadows.receiveShadow = false;
 
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    // the people stream in after the city is shown; a small pill tells the visitor
+    const pill = document.getElementById('peoplepill');
+    const manager = new THREE.LoadingManager();
+    manager.onStart = () => { if (pill) pill.style.opacity = '1'; };
+    manager.onProgress = (url, done, total) => { if (pill) pill.textContent = `Loading people ${done}/${total}`; };
+    manager.onLoad = () => { if (pill) pill.style.opacity = '0'; };
+    const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
     const dir = 'people_small';   // meshopt copies; the uncompressed originals are kept in assets-src/people-originals
     for (const model of new Set(this.people.map((p) => p.look.model))) {
       loader.load(`/models/${dir}/${model}.glb`, (gltf) => this.ready(model, gltf.scene));

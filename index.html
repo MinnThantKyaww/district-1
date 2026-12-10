@@ -92,7 +92,16 @@
 </div>
 <button id="next" class="glass">Next view →</button>
 <div id="credit">Map data © OpenStreetMap contributors</div>
-<div id="loading" style="position:fixed;inset:0;display:grid;place-items:center;font-size:16px;pointer-events:none">Painting the riverside…</div>
+<div id="loading" style="position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;background:#0d1b2a;color:#f4efe4;font-family:system-ui,sans-serif;z-index:50;transition:opacity .6s">
+  <div style="width:min(320px,70vw);text-align:center">
+    <div style="font-size:20px;letter-spacing:.04em;margin-bottom:6px">Sài Gòn · Thủ Thiêm</div>
+    <div id="loadmsg" style="font-size:13px;opacity:.75;margin-bottom:14px">Painting the riverside…</div>
+    <div style="height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden"><div id="loadbar" style="height:100%;width:3%;background:#f2b441;border-radius:3px;transition:width .25s"></div></div>
+    <div id="loadpct" style="font-size:12px;opacity:.6;margin-top:8px">0%</div>
+  </div>
+</div>
+<div id="peoplepill" style="position:fixed;left:50%;bottom:64px;transform:translateX(-50%);padding:6px 14px;border-radius:99px;background:rgba(10,20,30,.7);color:#f4efe4;font:12px system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .4s;z-index:20">Loading people…</div>
+<style>body.quiet #peoplepill{display:none}</style>
 <script type="module" src="/src/city/main.js"></script>
 </body>
 </html>
