@@ -1144,3 +1144,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Removed the slender dark-blue tower beside Le Meridien (`nexus.js`) at the user's request; its footprint stays empty (still excluded from the generic map buildings). Checked: day aerial.
 
 - Waterfront tower matched to the river-side photo (right of Le Meridien): 124 m, deeper blue glass, bolder white mullions, white crown block on a flat roof; roof pool boxes dropped. Checked: day river-side view — skyline order Nexus, Le Meridien, Waterfront matches the photo; our tower is wider than the real one.
+
+## Waterfront front rebuilt in 3D; Le Meridien lined up with the road (Street View Jun 2024 + river-side photo)
+- `nexus.js` `waterfront()` road face: teal curtain wall with transoms, round white columns with collars, deep white cantilever slab (warm soffit strip for night), raised granite plaza with two stepped risers, black marble planter wall with shrubs and palms, gaps in the wall for steps.
+- Le Meridien now has its own group (`MER`) square to Ton Duc Thang, its north face 12 m south of the Waterfront, forecourt ending short of the carriageway; podium and sign move with it; `inNexusBlock` follows it.
+- Checked: day aerial and two close views. Not checked: sunset, night (soffit light strip), eye level on the plaza steps.

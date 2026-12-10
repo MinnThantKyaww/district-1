@@ -9,11 +9,19 @@ import { plant, youngTree, shadeTree, palm } from './plants.js';
 import { lightPools } from './glow.js';
 
 export const NEXUS = { x: -263, z: 74, ry: -0.2511 };
+// Le Meridien, lined up with the river road (photo: Nexus, Le Meridien, Waterfront stand in one row, a short gap between each).
+// Its lobby forecourt runs parallel to Ton Duc Thang and ends a few metres off the carriageway; the north face stands 12 m south of the Waterfront.
+export const MER = { x: -237.6, z: -7.9, ry: -0.3416 };
 // is a world point inside the Nexus block or one of its two neighbours? (the map's generic buildings are left out there)
+function merBlock(x, z) {
+  const c = Math.cos(MER.ry), s = Math.sin(MER.ry), dx = x - MER.x, dz = z - MER.z;
+  const lx = dx * c - dz * s, lz = dx * s + dz * c;
+  return lx > -18 && lx < 38 && Math.abs(lz) < 25;
+}
 export function inNexusBlock(x, z) {
   const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return (Math.abs(lx) < 26 && Math.abs(lz) < 26) || (Math.abs(lx + 6) < 18 && Math.abs(lz + 54) < 22) || (Math.abs(lx - 8) < 32 && Math.abs(lz - 68) < 42) || (Math.abs(lx - 2) < 16 && Math.abs(lz + 98) < 16);
+  return (Math.abs(lx) < 26 && Math.abs(lz) < 26) || merBlock(x, z) || (Math.abs(lx - 8) < 32 && Math.abs(lz - 68) < 42) || (Math.abs(lx - 2) < 16 && Math.abs(lz + 98) < 16);
 }
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 
@@ -72,11 +80,11 @@ export function nexus() {
     map: canvasTexture(512, 96, (c, cw, ch) => { c.clearRect(0, 0, cw, ch); c.fillStyle = '#ffffff'; c.font = `600 ${size}px "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cw / 2, ch / 2 + 3); }, { repeat: false }),
     transparent: true, depthWrite: false, toneMapped: false,
   });
-  const hotel = (cx, cz, w, d, H, colour, green) => {
+  const hotel = (cx, cz, w, d, H, colour, green, parent = g) => {
     const gl = [], so = [];
     gl.push(box(w, H, d, colour, cx, 0.5 + H / 2, cz));
     so.push(box(w + 0.8, 1.2, d + 0.8, 0xe6e0d2, cx, 0.5 + H + 0.6, cz), box(w * 0.4, 3, d * 0.3, 0xd8d2c4, cx - w * 0.15, H + 2.5, cz + d * 0.1));
-    g.add(mesh(merge(gl), glassMaterial()), mesh(merge(so), std({ roughness: 0.8 })));
+    parent.add(mesh(merge(gl), glassMaterial()), mesh(merge(so), std({ roughness: 0.8 })));
     return so;
   };
   hotel(-2, 70, 34, 56, 62, 0xffe6dc);                                                   // Lotte Hotel Saigon: cream slab, about 19 floors
@@ -88,11 +96,46 @@ export function nexus() {
     lt.rotation.y = Math.PI / 2; lt.position.set(15.2, 62, 70);
     g.add(lt);
   }
-  hotel(-6, -54, 30, 40, 80, 0x2f9d8b);                                                   // Le Meridien: wide teal-green glass block, about 24 floors
+  // Le Meridien lives in its own group so it can sit square to the road, not to the Nexus frame
+  const mer = new THREE.Group();
+  {
+    const c0 = Math.cos(NEXUS.ry), s0 = Math.sin(NEXUS.ry), dx = MER.x - NEXUS.x, dz = MER.z - NEXUS.z;
+    const lx = dx * c0 - dz * s0, lz = dx * s0 + dz * c0;                       // the target centre in Nexus-local coordinates
+    const dr = MER.ry - NEXUS.ry, cr = Math.cos(dr), sr = Math.sin(dr);
+    mer.rotation.y = dr;
+    mer.position.set(lx - (-6 * cr + -54 * sr), 0, lz - (6 * sr + -54 * cr));   // the block was authored around (-6,-54)
+    g.add(mer);
+  }
+  hotel(-6, -54, 30, 40, 80, 0x2f9d8b, false, mer);                                                   // Le Meridien: wide teal-green glass block, about 24 floors
   {
     const mt = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.4), lettering2('LE MÉRIDIEN', 14, 2.4, 60));
     mt.rotation.y = Math.PI / 2; mt.position.set(9.4, 80, -54);
-    g.add(mt);
+    mer.add(mt);
+  }
+  // Le Meridien's front (Street View Jun 2024): glazed podium with a deep flat stainless canopy on round white columns, a lower porte-cochere
+  // canopy over the drive-in, steps up to the lobby, a grey driveway with a kerb, planters and a row of tall kerbside trees.
+  {
+    const pg = [], ps = [], pst = [], pw = [], pt = [], tr = [];
+    const Z0 = -74, Z1 = -34, ZC = -54;
+    pg.push(box(10, 8, 40, 0x2b6a63, 14, 4.5, ZC));                                                           // glazed lobby podium
+    for (let z = Z0 + 1; z <= Z1; z += 2.5) pst.push(box(0.14, 7.8, 0.22, 0xcfd6d8, 19.1, 4.4, z));            // slim mullions
+    for (let z = Z0 + 3; z <= Z1 - 2; z += 6.5) pw.push(cyl(0.5, 0.5, 7.6, 0xf0f1f0, 21.6, 4.3, z, 14), cyl(0.7, 0.7, 0.3, 0xe2e4e3, 21.6, 0.65, z, 14));   // round white columns
+    pst.push(box(14, 0.5, 41, 0xd9dcde, 15.5, 8.6, ZC), box(0.4, 0.8, 41.2, 0xf4f5f5, 22.6, 8.5, ZC));        // upper canopy with a stainless edge
+    for (let z = Z0 + 2; z <= Z1; z += 4.5) pst.push(box(14, 0.12, 0.1, 0x8f979b, 15.5, 8.3, z));              // soffit ribs
+    pst.push(box(7, 0.4, 16, 0xdadddf, 25.4, 6.2, ZC), box(0.35, 0.7, 16.2, 0xf4f5f5, 28.9, 6.1, ZC));           // lower porte-cochere canopy over the drive-in
+    for (const z of [ZC - 7, ZC + 7]) pw.push(cyl(0.45, 0.45, 6, 0xf0f1f0, 28.0, 3.2, z, 12));
+    for (let z = Z0 + 3; z <= Z1 - 2; z += 6.5) pst.push(box(0.2, 0.2, 0.2, 0xffffff, 21.6, 8.2, z));
+    pt.push(box(11, 0.12, 22, 0x6b6e70, 24.5, 0.09, ZC));                                                      // grey driveway
+    pt.push(box(6, 0.55, 14, 0x77777a, 21.2, 0.28, ZC - 12), box(6, 0.55, 14, 0x77777a, 21.2, 0.28, ZC + 12));  // paved landings either side
+    for (let i = 0; i < 4; i++) pt.push(box(0.5, 0.5 - i * 0.12, 9, 0x8a8a8c, 19.6 + i * 0.5, (0.5 - i * 0.12) / 2, ZC));   // steps to the lobby
+    pt.push(box(5.5, 0.9, 1.1, 0x4a4d50, 27.5, 0.5, ZC + 13));                                                  // low stone sign wall
+    for (const z of [ZC - 12, ZC + 12]) pt.push(box(2.2, 0.8, 5, 0x2f6f3a, 22.5, 0.6, z));                      // planters
+    ps.push(box(0.5, 0.5, 0.5, 0xffffff, 0, -5, 0));
+    const sgn = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.3), lettering2('LE MÉRIDIEN', 9, 1.3, 58)); sgn.rotation.y = Math.PI / 2; sgn.position.set(22.9, 8.5, ZC + 2); mer.add(sgn);
+    const sg2 = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.7), lettering2('SAIGON', 4.6, 0.7, 52)); sg2.rotation.y = Math.PI / 2; sg2.position.set(30.35, 0.95, ZC + 13); mer.add(sg2);
+    for (let z = Z0 + 4; z <= Z1 - 3; z += 7) tr.push({ x: 31, y: 0.2, z, ry: z, s: 1.1 });
+    mer.add(mesh(merge(pg), glassMaterial()), mesh(merge(pst), std({ roughness: 0.3, metalness: 0.5 })), mesh(merge(pw), std({ roughness: 0.5 })), mesh(merge(pt), std({ roughness: 0.9 })));
+    mer.add(plant(shadeTree(77, [0x3a8a28, 0x4a9a30]), tr));
   }
 
   // palms along Lotte's front, and the big shade tree in front of the tall tower (photo)
@@ -177,7 +220,7 @@ export function waterfront() {
   const base = prism(chaikin(WF, 1), 0, BASE, 0x3f5b6a);
   const roof = prism(shrink(smooth, 0.97), H, H + 1.2, 0xb9bcc0);
   const crown = prism(shrink(smooth, 0.9), H + 1.2, H + 7, 0xf1f3f4);        // the white crown block (river-side photo)
-  const steel = [], mull = [], pale = [], trees = [], pave = [], dark = [], leaf = [];
+  const steel = [], mull = [], pale = [], trees = [], pave = [], dark = [], leaf = [], gla = [], col = [], lite = [], palms = [], stone = [];
   const n = smooth.length;
   for (let i = 0; i < n; i++) {
     const [ax, az] = smooth[i], [bx, bz] = smooth[(i + 1) % n], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
@@ -191,12 +234,19 @@ export function waterfront() {
     }
     if (ox > 0.2) {                                                                   // road side: canopy bands and slim mullions
       steel.push(box(1.4, 0.5, L + 0.1, 0xd4d8db, mx + ox * 1.0, BASE + 0.2, mz + oz * 1.0, ang), box(0.7, 0.3, L + 0.1, 0xd4d8db, mx + ox * 0.6, BASE - 1.4, mz + oz * 0.6, ang));
-      if (Math.hypot(mx + 203, mz + 64) > 14) {                                     // lobby front: bronze mullions, transom, black marble planter with shrubs
+      if (Math.hypot(mx + 203, mz + 64) > 14) {                                     // lobby front: teal curtain wall, round columns, big white cantilever slab, raised stone plaza (Street View Jun 2024)
+        gla.push(box(0.1, 7.6, L + 0.06, 0x4f97a6, mx + ox * 0.12, 4.6, mz + oz * 0.12, ang));
+        for (const y of [2.3, 4.6]) steel.push(box(0.1, 0.1, L + 0.06, 0xcfd6d8, mx + ox * 0.2, y, mz + oz * 0.2, ang));
+        steel.push(box(5.2, 0.45, L + 0.12, 0xeef0f1, mx + ox * 2.7, 8.55, mz + oz * 2.7, ang), box(0.3, 0.95, L + 0.12, 0xffffff, mx + ox * 5.25, 8.5, mz + oz * 5.25, ang));
+        lite.push(box(0.12, 0.1, L + 0.04, 0xffe2b0, mx + ox * 1.1, 8.25, mz + oz * 1.1, ang), box(0.12, 0.1, L + 0.04, 0xffe2b0, mx + ox * 4.4, 8.25, mz + oz * 4.4, ang));
+        if (i % 5 === 2) col.push(cyl(0.42, 0.42, 7.7, 0xf4f5f4, mx + ox * 3.4, 4.7, mz + oz * 3.4, 14), cyl(0.62, 0.62, 0.3, 0xdfe2e1, mx + ox * 3.4, 1.0, mz + oz * 3.4, 14), cyl(0.6, 0.6, 0.3, 0xdfe2e1, mx + ox * 3.4, 8.2, mz + oz * 3.4, 14));
+        stone.push(box(4.4, 0.85, L + 0.1, 0x8d8b86, mx + ox * 2.6, 0.43, mz + oz * 2.6, ang), box(1.0, 0.57, L + 0.1, 0x7d7b77, mx + ox * 5.1, 0.29, mz + oz * 5.1, ang), box(1.0, 0.28, L + 0.1, 0x6f6d6a, mx + ox * 6.1, 0.14, mz + oz * 6.1, ang));
         steel.push(box(0.12, 5.2, 0.3, 0xb09660, mx + ox * 0.3, 3.4, mz + oz * 0.3, ang), box(0.14, 0.26, L + 0.05, 0xb09660, mx + ox * 0.3, 5.7, mz + oz * 0.3, ang), box(0.14, 0.2, L + 0.05, 0xb09660, mx + ox * 0.3, 1.1, mz + oz * 0.3, ang));
         steel.push(box(2.6, 0.3, L + 0.3, 0xd7dbde, mx + ox * 1.7, 6.0, mz + oz * 1.7, ang), box(0.3, 0.55, L + 0.3, 0xe6e9eb, mx + ox * 3.0, 6.0, mz + oz * 3.0, ang));
         if (i % 3 === 0) steel.push(rod(v3(mx + ox * 0.3, 8.2, mz + oz * 0.3), v3(mx + ox * 2.6, 6.1, mz + oz * 2.6), 0.09, 0.09, 0xb7bcc0, 5));
-        dark.push(box(1.0, 0.95, L + 0.05, 0x15171a, mx + ox * 1.3, 0.48, mz + oz * 1.3, ang), box(1.2, 0.08, L + 0.05, 0x2a2d31, mx + ox * 1.3, 0.98, mz + oz * 1.3, ang));
-        leaf.push(ball(0.75, i % 2 ? 0x2f6a2a : 0x3a7a30, mx + ox * 1.3, 1.5, mz + oz * 1.3, 1, 1.2, 0.8, 1));
+        if (i % 9 !== 4) dark.push(box(0.9, 0.75, L + 0.05, 0x15171a, mx + ox * 4.15, 1.23, mz + oz * 4.15, ang), box(1.1, 0.08, L + 0.05, 0x2a2d31, mx + ox * 4.15, 1.64, mz + oz * 4.15, ang));
+        if (i % 9 !== 4) leaf.push(ball(0.7, i % 2 ? 0x2f6a2a : 0x3f8a34, mx + ox * 4.15, 2.0, mz + oz * 4.15, 1, 1.3, 0.8, 1));
+        if (i % 6 === 2) palms.push({ x: mx + ox * 4.15, y: 0.85, z: mz + oz * 4.15, ry: i, s: 0.9 });
       }
       // pavement and a row of big shade trees along the kerb (Street View Feb 2021)
       pave.push(box(5.5, 0.16, L + 0.2, 0x7e7d7b, mx + ox * 4.2, 0.08, mz + oz * 4.2, ang), box(5.5, 0.17, 0.06, 0x5f5e5b, mx + ox * 4.2, 0.085, mz + oz * 4.2, ang), box(0.4, 0.18, L + 0.1, 0x25262a, mx + ox * 6.9, 0.09, mz + oz * 6.9, ang));
@@ -209,6 +259,11 @@ export function waterfront() {
   pale.push(box(0.1, 0.1, 0.1, 0xffffff, cx, H + 7.2, cz));
   g.add(mesh(shaft, glassMaterial()), mesh(base, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 })), mesh(roof, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })), mesh(crown, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })));
   if (steel.length) g.add(mesh(merge(steel), std({ roughness: 0.25, metalness: 0.8 })));
+  if (gla.length) g.add(mesh(merge(gla), glassMaterial()));
+  if (col.length) g.add(mesh(merge(col), std({ roughness: 0.45 })));
+  if (stone.length) g.add(mesh(merge(stone), std({ roughness: 0.95 })));
+  if (lite.length) g.add(mesh(merge(lite), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+  if (palms.length) g.add(plant(palm(11), palms));
   if (mull.length) g.add(mesh(merge(mull), std({ roughness: 0.4 })));
   g.add(mesh(merge(pale), std({ roughness: 0.2, metalness: 0.2 })));
   if (dark.length) g.add(mesh(merge(dark), std({ roughness: 0.3, metalness: 0.2 })), mesh(merge(leaf), std({ roughness: 0.95 })));
