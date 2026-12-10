@@ -957,3 +957,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Search: Saigon Marina IFC (55 floors, Marina Central Tower) stands at Tôn Đức Thắng / Nguyễn Hữu Cảnh beside Ba Son bridge, with a direct link to Ba Son metro (gates 4 and 5 in the compound). Moved the lead tower to world (-150,-225), by gate 3 and the road, and shifted the 47-floor tower to (-182,-244).
 - Restyled from the user's video frames: terraced podium (four tiers, planting, gold edge lines), deep-red LED shaft with fine bright vertical lines and one "VIỆT NAM" word rotated down each face, red flag panel with yellow star on the upper block, roof fireworks and flat spoke rings from the ledges. Fireworks made smaller, fewer and higher so the other towers stay visible.
 - Checked: the red shaft and text at night close-up (before the final smaller lettering). Not checked: the new lettering, the podium, the apartments' view of the bursts. Not deployed.
+
+### Moving LED screens, tower stands alone (2026-12-10, marina.js, far.js)
+- The tower's screens are no longer static: the lower shaft scrolls rotated words (VIỆT NAM, 80 NĂM QUỐC KHÁNH, TỰ DO · HẠNH PHÚC, VƯƠN MÌNH, SÀI GÒN; changes every 9 s) with a light band climbing, and the flag panel ripples while the star pulses (canvas redrawn about 12 times a second at night only).
+- Per the poster: no apartments beside or in front of the tower. Removed my 47-floor tower next to it and skip OSM blocks within 240 m of the tower on the river side and beside it; blocks behind stay. Gold ledge glow lowered (2.4 to 1.3).
+- Checked: moving words and the flag top at night. Not re-checked after the 240 m radius and glow edits. Not deployed.

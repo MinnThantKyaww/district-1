@@ -120,7 +120,6 @@ export function marina() {
   const blue = 0x7a9fb8, teal = 0x6e9aa0, slate = 0x8296aa, silver = 0x93aab8;
   const sites = [
     { x: -150, z: -225, w: 36, d: 36, floors: 55, glass: 0x56616d, crown: 'icon' },   // the lead tower: 55 floors, about 240 m, screens on every face
-    { x: -182, z: -244, w: 30, d: 28, floors: 47, glass: teal, crown: 'flat' },    // apartment tower 1
     { x: -252, z: -258, w: 30, d: 28, floors: 47, glass: slate, crown: 'flat' },   // apartment tower 2
     { x: -226, z: -262, w: 28, d: 26, floors: 36, glass: silver, crown: 'flat' },  // apartment tower 3
   ];
@@ -133,17 +132,38 @@ export function marina() {
   // the lead tower wears an LED matrix on every face: a red field, and the yellow stars of National Day on the upper block
   const pix = (c, w, h) => { c.fillStyle = 'rgba(0,0,0,0.72)'; for (let y = 0; y < h; y += 4) c.fillRect(0, y + 3, w, 1); for (let x = 0; x < w; x += 4) c.fillRect(x + 3, 0, 1, h); };
   const star = (c, cx, cy, R) => { c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? R * 0.4 : R, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } c.closePath(); c.fill(); };
-  const stripes = canvasTexture(128, 512, (c) => {
-    c.fillStyle = '#b3101e'; c.fillRect(0, 0, 128, 512);                        // deep red with fine bright vertical lines, as in the video
+  // the screens are alive: words run down the shaft and change, a light band climbs, the flag ripples and the star pulses
+  const dyn = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; return { cv, c: cv.getContext('2d'), tx }; };
+  const lowerLed = dyn(128, 512), upperLed = dyn(256, 256);
+  const stripes = lowerLed.tx, stars = upperLed.tx;
+  const words = ['VIỆT NAM', '80 NĂM QUỐC KHÁNH', 'TỰ DO · HẠNH PHÚC', 'VƯƠN MÌNH', 'SÀI GÒN'];
+  const drawLower = (t) => {
+    const c = lowerLed.c;
+    c.fillStyle = '#a80f1c'; c.fillRect(0, 0, 128, 512);
     for (let x = 0; x < 128; x += 4) { c.fillStyle = x % 8 ? '#ff2a3a' : '#ff6a70'; c.fillRect(x, 0, 2, 512); }
-    c.save(); c.translate(64, 256); c.rotate(Math.PI / 2);                       // the anniversary words run down the face, white on red
-    c.fillStyle = '#ffffff'; c.strokeStyle = '#b3101e'; c.lineWidth = 4; c.font = '800 56px "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.strokeText('VIỆT NAM', 0, 0); c.fillText('VIỆT NAM', 0, 0);
-    c.fillStyle = 'rgba(179,16,30,0.55)'; for (let x = -130; x < 130; x += 5) c.fillRect(x, -40, 1.5, 80);
+    const word = words[Math.floor(t / 9) % words.length];
+    c.save(); c.translate(64, 0); c.rotate(Math.PI / 2);
+    c.font = '800 54px "Helvetica Neue", Arial, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'left';
+    const len = c.measureText(word).width + 120, y0 = -((t * 70) % len);
+    for (let k = 0; k < 3; k++) {
+      c.fillStyle = '#ffffff'; c.fillText(word, y0 + k * len, 0);
+      c.fillStyle = 'rgba(179,16,30,0.55)'; for (let x = y0 + k * len; x < y0 + k * len + len; x += 5) c.fillRect(x, -36, 1.5, 72);
+    }
     c.restore();
-  });
-  stripes.repeat.set(1, 1);
-  const stars = canvasTexture(256, 256, (c) => { c.fillStyle = '#d8203a'; c.fillRect(0, 0, 256, 256); c.fillStyle = '#ffd84a'; star(c, 128, 134, 92); pix(c, 256, 256); }, { repeat: false });
+    const band = 512 - ((t * 130) % 700);
+    const gr = c.createLinearGradient(0, band - 60, 0, band + 60); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,200,200,0.38)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gr; c.fillRect(0, band - 60, 128, 120);
+    lowerLed.tx.needsUpdate = true;
+  };
+  const drawUpper = (t) => {
+    const c = upperLed.c;
+    for (let y = 0; y < 256; y += 4) { const l = 38 + 8 * Math.sin(y * 0.05 - t * 2.2); c.fillStyle = `hsl(352, 82%, ${l}%)`; c.fillRect(0, y, 256, 4); }
+    c.fillStyle = '#ffd84a'; star(c, 128, 134, 88 + 7 * Math.sin(t * 2.4));
+    pix(c, 256, 256);
+    upperLed.tx.needsUpdate = true;
+  };
+  drawLower(0); drawUpper(0);
+  let ledClock = 0;
   const lead = sites[0], skinMat = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, fog: false });
   const lowerSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w + 1.2, ICON.lower, lead.d + 1.2).translate(0, 10 + ICON.lower / 2, 0), skinMat(stripes));
   const upperSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.98 + 0.8, ICON.upper, lead.d * 0.98 + 0.8).translate(0, 10 + ICON.lower + ICON.ledges + ICON.upper / 2, 0), skinMat(stars));
@@ -359,6 +379,8 @@ export function marina() {
   let clock = 0, last = performance.now();
   g.userData.update = () => {
     const nowMs = performance.now(), dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; clock += dt;
+    ledClock += dt;
+    if (ledSkin.visible && ledClock > 0.08) { ledClock = 0; drawLower(clock); drawUpper(clock); }
     const lit = Math.max(0, MOOD.uNight.value - 0.2) * 0.92;
     lowerSkin.material.opacity = upperSkin.material.opacity = lit;
     ledSkin.visible = lit > 0.01;
