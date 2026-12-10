@@ -56,7 +56,8 @@ export function buildFar(map) {
   const cxs = [], czs = [];
   for (const r of map.buildings) { cxs.push(r.reduce((a, p) => a + p[0], 0) / r.length); czs.push(r.reduce((a, p) => a + p[1], 0) / r.length); }
   const pct = (a, q) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(q * b.length))]; };
-  crop = { x0: Math.min(pct(cxs, 0.03) - 150, -100), x1: Math.max(pct(cxs, 0.97) + 150, 600), z0: Math.min(pct(czs, 0.03) - 150, -150), z1: Math.max(pct(czs, 0.97) + 150, 950) };
+  // the north-east side (Landmark 81) keeps the full extent of the data; the west and south sides are cropped tight
+  crop = { x0: Math.min(pct(cxs, 0.03) - 150, -100), x1: bx1 + M, z0: bz0 - M, z1: Math.max(pct(czs, 0.97) + 150, 950) };
   g.userData.bounds = crop;
   const inSlab = (x, z) => !outside(x, z);
   const land = new THREE.Shape([[bx0 - M, bz0 - M], [bx1 + M, bz0 - M], [bx1 + M, bz1 + M], [bx0 - M, bz1 + M]].map(([x, z]) => new THREE.Vector2(x, z)));
