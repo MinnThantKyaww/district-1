@@ -1151,3 +1151,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Checked: day aerial and two close views. Not checked: sunset, night (soffit light strip), eye level on the plaza steps.
 
 - Nexus group (Nexus towers, Lotte Hotel, Starbucks-side props) rotated and shifted to the road's bearing (`NEXUS = {x:-250,z:45,ry:-0.3416}`), so Lotte, Nexus, Le Meridien and the Waterfront stand in one row square to Ton Duc Thang as in the river-side photo. Checked: day aerial only; gaps between Nexus and Le Meridien are tight and the Lotte wing/roads near it not re-checked.
+
+## Nexus front rebuilt + night lighting (Street View Jun 2024, 4 photos)
+- `nexus.js` Nexus road face: smoked-teal curtain wall with dark mullion fins and transoms, big round white marble columns with collars, deep dark cantilever canopy with a stepped second slab, corten-red louvred "THE NEXUS" sign planter on a black granite planter with hedge, grey stone forecourt with dark stripes and bollards. Brand logos left off on purpose.
+- Night: lobby bays, soffit strips and column up-lights glow only after dark (`glowAtNight`), three forecourt lamp posts with light pools; same after-dark glowing lobby bays on the Waterfront and Le Meridien fronts.
+- Checked: day and night views of the Nexus front, night aerial of Le Meridien and the Waterfront. Not checked: sunset, eye level, crosswalk stripes and the VPBank corner (not built).

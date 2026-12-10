@@ -7,6 +7,7 @@ import { v3, rod, box, cyl, ball, merge, mesh, canvasTexture } from './kit.js';
 import { glassMaterial } from './marina.js';
 import { plant, youngTree, shadeTree, palm } from './plants.js';
 import { lightPools } from './glow.js';
+import { glowAtNight } from './paint.js';
 
 export const NEXUS = { x: -250, z: 45, ry: -0.3416 };   // square to Ton Duc Thang, like the Waterfront and Le Meridien beside it
 // Le Meridien, lined up with the river road (photo: Nexus, Le Meridien, Waterfront stand in one row, a short gap between each).
@@ -30,6 +31,10 @@ export function nexus() {
   g.position.set(NEXUS.x, 0, NEXUS.z);
   g.rotation.y = NEXUS.ry;
   const glassParts = [], solid = [], steel = [], paving = [], green = [], ring = [];
+  const lettering2n = (text) => new THREE.MeshBasicMaterial({
+    map: canvasTexture(512, 100, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#f4efe6'; c.font = '700 66px "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 3); }, { repeat: false }),
+    transparent: true, depthWrite: false, toneMapped: false,
+  });
 
   // ---- the two towers (aerials and river-side photo: two rectangular blue-teal glass towers with thin white vertical mullions) ----
   const LOBBY = 8, MINT = 0x5fcab8;
@@ -37,7 +42,6 @@ export function nexus() {
   const TB = { x: 8, z: -9, w: 21, d: 20, H: 100, glass: 0x5f9bcd };      // the lower one beside it, nearer the road
   solid.push(box(40, 0.5, 42, 0xcfc8b8, 0, 0.25, 0));                                   // plinth
   solid.push(box(37, LOBBY, 39, 0x2f5058, 0, 0.5 + LOBBY / 2, 0));                      // dark glass lobby
-  for (let z = -18; z <= 18; z += 4.5) solid.push(box(0.5, LOBBY, 0.5, 0xdfe5e6, 18.8, 0.5 + LOBBY / 2, z));
   steel.push(box(38.5, 0.5, 40.5, MINT, 0, LOBBY + 0.8, 0));                            // thin mint canopy edge
   for (const t of [TA, TB]) {
     const y0 = LOBBY + 1, cy = y0 + t.H / 2;
@@ -46,6 +50,45 @@ export function nexus() {
     for (let u = -t.w / 2 + 2.4; u < t.w / 2 - 1; u += 4.8) steel.push(box(0.3, t.H, 0.3, 0xc5dbe6, t.x + u, cy, t.z + t.d / 2 + 0.12), box(0.3, t.H, 0.3, 0xc5dbe6, t.x + u, cy, t.z - t.d / 2 - 0.12));
     for (let u = -t.d / 2 + 2.4; u < t.d / 2 - 1; u += 4.8) steel.push(box(0.3, t.H, 0.3, 0xc5dbe6, t.x + t.w / 2 + 0.12, cy, t.z + u), box(0.3, t.H, 0.3, 0xc5dbe6, t.x - t.w / 2 - 0.12, cy, t.z + u));
     // dark spandrel bands every 3 floors
+  }
+  // ---- the road-side lobby front (Street View Jun 2024): smoked teal curtain wall with dark fins, big round white marble columns,
+  //      a deep dark cantilever canopy, a corten-red sign planter, stone forecourt with dark stripes, bollards ----
+  {
+    const fg = [], fd = [], fm = [], fc = [], fl = [], fp = [], fs = [];
+    fg.push(box(0.2, 8.2, 38.4, 0x2d7480, 18.65, 4.6, 0));                                        // smoked teal glass
+    for (let z = -18.9; z <= 18.95; z += 2.1) fd.push(box(0.3, 8.2, 0.26, 0x252c31, 18.85, 4.6, z));       // dark mullion fins
+    for (const y of [2.6, 5.0, 7.4]) fd.push(box(0.26, 0.14, 38.4, 0x252c31, 18.85, y, 0));
+    for (let z = -16.5; z <= 16.6; z += 5.5) {                                                      // round white marble columns, collars top and foot
+      fm.push(cyl(0.78, 0.78, 8.0, 0xecebe6, 22.0, 4.5, z, 18), cyl(0.92, 0.92, 0.35, 0xd8d6cf, 22.0, 0.75, z, 18), cyl(0.9, 0.9, 0.3, 0xd8d6cf, 22.0, 8.3, z, 18));
+      fd.push(box(0.1, 8, 0.5, 0xb9b6ac, 22.0, 4.5, z));
+    }
+    fd.push(box(7.6, 0.6, 39.5, 0x2b3237, 22.4, 9.0, 0), box(0.4, 1.0, 39.7, 0x59636b, 26.1, 9.0, 0), box(0.2, 0.2, 39.5, 0x7a858c, 26.3, 8.5, 0));   // deep cantilever canopy
+    fd.push(box(8.6, 0.3, 17, 0x353d43, 22.0, 9.5, 0));                                              // stepped second slab
+    for (const x of [19.4, 24.2]) fl.push(box(0.14, 0.1, 38.6, 0xffe3b5, x, 8.65, 0));              // warm soffit strips
+    const wl = [], lamps = [], lampHeads = [], lpools = [];
+    for (let z = -17.85; z <= 17.9; z += 2.1) { wl.push(box(0.06, 3.9, 1.7, 0x2d7480, 18.8, 2.7, z)); wl.push(box(0.06, 1.9, 1.7, 0x2d7480, 18.8, 6.3, z)); }   // lit lobby bays (glow after dark)
+    for (const z of [-14, 0, 14]) { lamps.push(cyl(0.09, 0.12, 6.2, 0x59636b, 31.6, 3.4, z, 8), box(1.6, 0.1, 0.1, 0x59636b, 30.9, 6.5, z)); lampHeads.push(box(0.5, 0.14, 0.3, 0xfff1d0, 30.2, 6.4, z)); lpools.push({ x: 29.8, y: 0.4, z, r: 9, halo: 0.5, hy: 6.2 }); }
+    for (let z = -16.5; z <= 16.6; z += 5.5) lampHeads.push(box(0.5, 0.12, 0.5, 0xfff1d0, 22.0, 0.45, z), box(0.12, 0.12, 0.5, 0xfff1d0, 22.0, 8.0, z));    // up-lights at the column feet
+    // corten-red louvred sign planter, with black granite planter and low hedge
+    const SX = 25.2, SZ = -9.5;
+    fp.push(box(4.4, 0.9, 10.5, 0x2c3033, SX, 0.45, SZ), box(4.6, 0.1, 10.7, 0x3d4247, SX, 0.95, SZ));
+    fc.push(box(1.0, 2.5, 8.0, 0xa84a2c, SX - 0.9, 2.2, SZ));
+    for (let y = 1.2; y < 3.4; y += 0.28) fc.push(box(0.16, 0.12, 8.2, 0xc4562f, SX - 0.35, y, SZ));      // louvres
+    fc.push(box(0.1, 1.5, 2.1, 0x6e2d1b, SX - 0.32, 2.2, SZ - 2.4), box(0.1, 1.5, 2.1, 0x6e2d1b, SX - 0.32, 2.2, SZ + 2.4));
+    for (let k = 0; k < 14; k++) fs.push(ball(0.5, k % 3 ? 0x3f7a2e : 0x56933a, SX + 1.4 + (k % 2) * 0.4, 1.3, SZ - 4.6 + k * 0.72, 1, 1.1, 0.7, 1));
+    for (let k = 0; k < 5; k++) fs.push(ball(0.4, 0x2f6a2a, SX - 0.2 + (k % 2) * 0.5, 3.3, SZ - 3.2 + k * 1.6, 1, 1, 0.5, 1));
+    // dark stone stripes across the forecourt and bollards along its road edge
+    for (let z = -15; z <= 15; z += 3) fp.push(box(12, 0.03, 0.9, 0x6c6e72, 26.8, 0.37, z));
+    for (let z = -16; z <= 16; z += 3.2) fp.push(cyl(0.11, 0.11, 0.85, 0x9aa0a5, 33.1, 0.75, z, 8), cyl(0.12, 0.12, 0.08, 0x2a2d31, 33.1, 1.2, z, 8));
+    g.add(mesh(merge(fg), glassMaterial()), mesh(merge(fd), std({ roughness: 0.35, metalness: 0.6 })), mesh(merge(fm), std({ roughness: 0.25, metalness: 0.1 })),
+      mesh(merge(fc), std({ roughness: 0.6, metalness: 0.3 })), mesh(merge(fp), std({ roughness: 0.85 })), mesh(merge(fs), std({ roughness: 0.95 })),
+      mesh(merge(fl), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+    g.add(mesh(merge(wl), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2 }), 0xffd08a, 1.1)),
+      mesh(merge(lamps), std({ roughness: 0.5, metalness: 0.5 })), mesh(merge(lampHeads), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xfff1d0, 3)));
+    g.add(lightPools(lpools, { power: 0.55, color: 0xffe0a8 }));
+    const nl = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.9), lettering2n('THE NEXUS'));
+    nl.rotation.y = Math.PI / 2; nl.position.set(SX - 0.25, 1.75, SZ + 2.2); g.add(nl);
+    g.add(lightPools([{ x: 24, y: 0.4, z: -12, r: 9, halo: 0.4, hy: 3 }, { x: 24, y: 0.4, z: 12, r: 9, halo: 0.4, hy: 3 }, { x: 29, y: 0.4, z: 0, r: 8, halo: 0.3, hy: 3 }], { power: 0.5, color: 0xffd9a0 }));
   }
   // crowns: the tall tower carries a mint glass-and-steel pergola on its roof, the lower one a mint glass parapet round a plant deck
   {
@@ -117,7 +160,9 @@ export function nexus() {
   {
     const pg = [], ps = [], pst = [], pw = [], pt = [], tr = [];
     const Z0 = -74, Z1 = -34, ZC = -54;
-    pg.push(box(10, 8, 40, 0x2b6a63, 14, 4.5, ZC));                                                           // glazed lobby podium
+    pg.push(box(10, 8, 40, 0x2b6a63, 14, 4.5, ZC));
+    const mlit = []; for (let z = Z0 + 1.5; z <= Z1 - 1; z += 2.5) mlit.push(box(0.05, 3.6, 2.0, 0x2b6a63, 19.15, 2.9, z));
+    mer.add(mesh(merge(mlit), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2 }), 0xffd08a, 1.0)));                                                           // glazed lobby podium
     for (let z = Z0 + 1; z <= Z1; z += 2.5) pst.push(box(0.14, 7.8, 0.22, 0xcfd6d8, 19.1, 4.4, z));            // slim mullions
     for (let z = Z0 + 3; z <= Z1 - 2; z += 6.5) pw.push(cyl(0.5, 0.5, 7.6, 0xf0f1f0, 21.6, 4.3, z, 14), cyl(0.7, 0.7, 0.3, 0xe2e4e3, 21.6, 0.65, z, 14));   // round white columns
     pst.push(box(14, 0.5, 41, 0xd9dcde, 15.5, 8.6, ZC), box(0.4, 0.8, 41.2, 0xf4f5f5, 22.6, 8.5, ZC));        // upper canopy with a stainless edge
@@ -144,9 +189,9 @@ export function nexus() {
 
   // ---- Nexus Square: kept to the building's own forecourt, clear of the roads ----
   const X0 = 20.5, X1 = 33, Z0 = -17, Z1 = 17, ringC = 27;
-  paving.push(box(X1 - X0, 0.34, Z1 - Z0, 0xd9d3c4, (X0 + X1) / 2, 0.17, 0));
-  for (let z = Z0 + 3; z < Z1 - 2; z += 6) paving.push(box(X1 - X0 - 2, 0.04, 0.4, 0xb9b2a2, (X0 + X1) / 2, 0.36, z));
-  for (let x = X0 + 4; x < X1 - 2; x += 6) paving.push(box(0.4, 0.04, Z1 - Z0 - 2, 0xb9b2a2, x, 0.36, 0));
+  paving.push(box(X1 - X0, 0.34, Z1 - Z0, 0xa9a8a5, (X0 + X1) / 2, 0.17, 0));
+  for (let z = Z0 + 3; z < Z1 - 2; z += 6) paving.push(box(X1 - X0 - 2, 0.04, 0.4, 0x8e8d8a, (X0 + X1) / 2, 0.36, z));
+  for (let x = X0 + 4; x < X1 - 2; x += 6) paving.push(box(0.4, 0.04, Z1 - Z0 - 2, 0x8e8d8a, x, 0.36, 0));
   paving.push(box(3.6, 0.7, 3.6, 0x6b6e72, ringC, 0.5, 0));
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2;
@@ -155,7 +200,7 @@ export function nexus() {
   ring.push(box(0.5, 0.6, 0.5, 0x8d939a, ringC, 0.9, 0));
   for (const side of [-1, 1]) {
     green.push(box(X1 - X0 - 2, 0.7, 1.8, 0xe4dfd2, (X0 + X1) / 2, 0.45, side * 15.6), box(X1 - X0 - 3, 0.3, 1.3, 0x4f8f3a, (X0 + X1) / 2, 0.9, side * 15.6));
-    paving.push(box(2.4, 0.45, 0.7, 0x8c6a46, 25, 0.4, side * 11));
+    paving.push(box(2.4, 0.45, 0.7, 0x8c6a46, 30.5, 0.4, side * 11));
   }
   g.add(mesh(merge(ring), std({ roughness: 0.25, metalness: 0.8 })), mesh(merge(paving), std({ roughness: 0.9 })), mesh(merge(green), std({ roughness: 0.85 })));
   const trees = [];
@@ -220,7 +265,7 @@ export function waterfront() {
   const base = prism(chaikin(WF, 1), 0, BASE, 0x3f5b6a);
   const roof = prism(shrink(smooth, 0.97), H, H + 1.2, 0xb9bcc0);
   const crown = prism(shrink(smooth, 0.9), H + 1.2, H + 7, 0xf1f3f4);        // the white crown block (river-side photo)
-  const steel = [], mull = [], pale = [], trees = [], pave = [], dark = [], leaf = [], gla = [], col = [], lite = [], palms = [], stone = [];
+  const steel = [], mull = [], pale = [], trees = [], pave = [], dark = [], leaf = [], gla = [], col = [], lite = [], palms = [], stone = [], wfl = [];
   const n = smooth.length;
   for (let i = 0; i < n; i++) {
     const [ax, az] = smooth[i], [bx, bz] = smooth[(i + 1) % n], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
@@ -236,6 +281,7 @@ export function waterfront() {
       steel.push(box(1.4, 0.5, L + 0.1, 0xd4d8db, mx + ox * 1.0, BASE + 0.2, mz + oz * 1.0, ang), box(0.7, 0.3, L + 0.1, 0xd4d8db, mx + ox * 0.6, BASE - 1.4, mz + oz * 0.6, ang));
       if (Math.hypot(mx + 203, mz + 64) > 14) {                                     // lobby front: teal curtain wall, round columns, big white cantilever slab, raised stone plaza (Street View Jun 2024)
         gla.push(box(0.1, 7.6, L + 0.06, 0x4f97a6, mx + ox * 0.12, 4.6, mz + oz * 0.12, ang));
+        if (i % 2 === 0) wfl.push(box(0.05, 3.8, L * 0.8, 0x4f97a6, mx + ox * 0.2, 3.0, mz + oz * 0.2, ang));   // lit lobby bays after dark
         for (const y of [2.3, 4.6]) steel.push(box(0.1, 0.1, L + 0.06, 0xcfd6d8, mx + ox * 0.2, y, mz + oz * 0.2, ang));
         steel.push(box(5.2, 0.45, L + 0.12, 0xeef0f1, mx + ox * 2.7, 8.55, mz + oz * 2.7, ang), box(0.3, 0.95, L + 0.12, 0xffffff, mx + ox * 5.25, 8.5, mz + oz * 5.25, ang));
         lite.push(box(0.12, 0.1, L + 0.04, 0xffe2b0, mx + ox * 1.1, 8.25, mz + oz * 1.1, ang), box(0.12, 0.1, L + 0.04, 0xffe2b0, mx + ox * 4.4, 8.25, mz + oz * 4.4, ang));
@@ -262,7 +308,8 @@ export function waterfront() {
   if (gla.length) g.add(mesh(merge(gla), glassMaterial()));
   if (col.length) g.add(mesh(merge(col), std({ roughness: 0.45 })));
   if (stone.length) g.add(mesh(merge(stone), std({ roughness: 0.95 })));
-  if (lite.length) g.add(mesh(merge(lite), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+  if (lite.length) g.add(mesh(merge(lite), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2b0, 3)));
+  if (wfl.length) g.add(mesh(merge(wfl), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2 }), 0xffd08a, 1.1)));
   if (palms.length) g.add(plant(palm(11), palms));
   if (mull.length) g.add(mesh(merge(mull), std({ roughness: 0.4 })));
   g.add(mesh(merge(pale), std({ roughness: 0.2, metalness: 0.2 })));
