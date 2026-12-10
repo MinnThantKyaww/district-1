@@ -14,7 +14,7 @@ import { plant, youngTree, shadeTree, shrub, palm } from './plants.js';
 import { parasol } from './parasol.js';
 
 export const MARINA = { x: -132, z: -153, ry: -0.2403 }; // site origin and the turn that lines +x up with the river
-const SB = { x: -194.5, z: -66, ry: -0.347, k: 0.62 }; // Starbucks - The Waterfront Saigon (Google Maps pin 10.78059, 106.70775); set at the foot of the OSM Waterfront block, which stands about 60 m south-west of the pin
+const SB = { x: -203, z: -64, ry: -0.347, k: 0.62 }; // Starbucks - The Waterfront Saigon (Google Maps pin 10.78059, 106.70775); set at the foot of the OSM Waterfront block, which stands about 60 m south-west of the pin
 const BANK = 40;       // the river's edge, in metres from the pin
 const QUAY_TOP = 0.1;
 
@@ -648,7 +648,10 @@ export function marina() {
     // car-park mouth with yellow-black kerbs and the black leasing hoarding above it.
     {
       const st = [], mar = [], gl = [], brz = [], steelR = [], kerb = [], shrubs = [], pl = [];
-      st.push(box(5.5, 0.18, 38, 0x7e7d7b, 12.6, 0.09, 29.5));                                              // pavement
+      st.push(box(5.5, 0.18, 38, 0x7e7d7b, 12.6, 0.09, 29.5));
+      st.push(box(19, 0.2, 62, 0x7a7977, 19, 0.1, 20));                                                        // a broad stone pavement so the shop front never stands on the carriageway
+      for (let x = 11; x < 28; x += 3.2) st.push(box(0.06, 0.205, 62, 0x5f5e5b, x, 0.1, 20));
+      for (let z = -10; z < 50; z += 3.2) st.push(box(19, 0.205, 0.06, 0x5f5e5b, 19, 0.1, z));                                              // pavement
       for (let z = 11; z < 48; z += 2.6) st.push(box(5.5, 0.19, 0.05, 0x65645f, 12.6, 0.1, z));
       st.push(box(15, 0.9, 22, 0x6c6b69, 0.5, 0.45, 22));                                                      // raised terrace in front of the lobby
       for (let i = 0; i < 7; i++) st.push(box(0.46, 0.9 - i * 0.125, 9.2, i % 2 ? 0x686765 : 0x726f6c, 7.9 + i * 0.46, (0.9 - i * 0.125) / 2, 22));   // seven shallow stone treads

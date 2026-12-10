@@ -1136,3 +1136,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ## Waterfront entrance cluster detail pass (Street View Jun 2024, 3 photos)
 - `marina.js` Starbucks group: 7 shallow stone treads; canopy now two nested tiers with rounded tube edges, diagonal struts and panel joints; etched gold-lotus glazed doors (canvas texture); granite wall in speckled panels with three steel rails; denser planting with spiky agave; car-park portal with stone frame, header, louvred vents and orange LỐI RA / LỐI VÀO signs. `nexus.js`: roadside trees thinned in front of the entrance.
 - Checked: day views from above and eye level — canopy tiers, planters and Starbucks read well; the door and steps are small and partly hidden by trees/ramp rail at oblique angles. Not checked: night, sunset, close-up of doors.
+
+## Starbucks off the carriageway (user report + Street View: shop sits in the tower's base behind a paved frontage)
+- `SB` moved to (-203,-64) so the shop front is flush with the tower face instead of out on the OSM road; a broad stone pavement (19x62 m in the group frame) now lies in front of it. Roadside trees keep clear of the new spot.
+- Checked: day top view — shop sits at the foot of the tower on pavement. Not checked: eye level, night.
