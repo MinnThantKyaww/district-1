@@ -206,7 +206,7 @@ export function waterfront() {
       // pavement and a row of big shade trees along the kerb (Street View Feb 2021)
       pave.push(box(5.5, 0.16, L + 0.2, 0x7e7d7b, mx + ox * 4.2, 0.08, mz + oz * 4.2, ang), box(5.5, 0.17, 0.06, 0x5f5e5b, mx + ox * 4.2, 0.085, mz + oz * 4.2, ang), box(0.4, 0.18, L + 0.1, 0x25262a, mx + ox * 6.9, 0.09, mz + oz * 6.9, ang));
       if (i % 7 === 3) pave.push(cyl(0.1, 0.15, 9.5, 0x8d939a, mx + ox * 7.4, 4.75, mz + oz * 7.4, 8), box(0.14, 0.14, 2.6, 0x8d939a, mx + ox * 6.3, 9.3, mz + oz * 6.3, ang + Math.PI / 2), box(0.5, 0.15, 0.25, 0xfff3d0, mx + ox * 5.1, 9.2, mz + oz * 5.1, ang));
-      if (i % 3 === 1 && Math.hypot(mx + 194.5, mz + 66) > 17) { trees.push({ x: mx + ox * 6.2, y: 0.16, z: mz + oz * 6.2, ry: i, s: 1.05 }); pave.push(cyl(0.85, 0.85, 0.05, 0x2a2b2d, mx + ox * 6.2, 0.19, mz + oz * 6.2, 12)); }
+      if (i % 3 === 1 && Math.hypot(mx + 194.5, mz + 66) > 17 && Math.hypot(mx + 199, mz + 53) > 12) { trees.push({ x: mx + ox * 6.2, y: 0.16, z: mz + oz * 6.2, ry: i, s: 1.05 }); pave.push(cyl(0.85, 0.85, 0.05, 0x2a2b2d, mx + ox * 6.2, 0.19, mz + oz * 6.2, 12)); }
       if (i % 2 === 0) mull.push(box(0.14, H - BASE, 0.5, 0xe4ecf1, mx + ox * 0.15, (H + BASE) / 2, mz + oz * 0.15, ang));
     }
   }

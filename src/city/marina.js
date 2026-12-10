@@ -651,10 +651,11 @@ export function marina() {
       st.push(box(5.5, 0.18, 38, 0x7e7d7b, 12.6, 0.09, 29.5));                                              // pavement
       for (let z = 11; z < 48; z += 2.6) st.push(box(5.5, 0.19, 0.05, 0x65645f, 12.6, 0.1, z));
       st.push(box(15, 0.9, 22, 0x6c6b69, 0.5, 0.45, 22));                                                      // raised terrace in front of the lobby
-      for (let i = 0; i < 4; i++) st.push(box(0.5, 0.8 - i * 0.2, 7, 0x6f6e6c, 8.6 + i * 0.5, (0.8 - i * 0.2) / 2, 22));   // entrance steps
+      for (let i = 0; i < 7; i++) st.push(box(0.46, 0.9 - i * 0.125, 9.2, i % 2 ? 0x686765 : 0x726f6c, 7.9 + i * 0.46, (0.9 - i * 0.125) / 2, 22));   // seven shallow stone treads
       mar.push(box(1.1, 1.0, 7.2, 0x15171a, 8.8, 0.5, 14.8), box(1.1, 1.0, 9, 0x15171a, 8.8, 0.5, 29.4));      // black marble planter walls either side
       mar.push(box(1.3, 0.1, 7.4, 0x24272b, 8.8, 1.05, 14.8), box(1.3, 0.1, 9.2, 0x24272b, 8.8, 1.05, 29.4));
       const R = rng(9);
+      for (const zc of [14.8, 29.4]) for (let k = 0; k < 9; k++) shrubs.push(ball(0.3, 0x4f7f2a, 8.8 + (R() - 0.5) * 0.4, 1.9 + R() * 0.5, zc + (R() - 0.5) * (zc < 20 ? 6.2 : 8), 1, 0.5, 2.6, 0.5));   // spiky agave and fern fans
       for (const zc of [14.8, 29.4]) for (let k = 0; k < 14; k++) shrubs.push(ball(0.75 + R() * 0.45, [0x2f6a2a, 0x3a7a30, 0x255a26][k % 3], 8.8 + (R() - 0.5) * 0.4, 1.35 + R() * 0.3, zc + (R() - 0.5) * (zc < 20 ? 6.4 : 8.2), 1, 1, 0.8, 1));
       for (const [px2, pz2] of [[8.8, 13], [8.8, 17], [8.8, 27], [8.8, 31.5]]) pl.push({ x: px2, y: 1.0, z: pz2, ry: pz2, s: 0.7 });
       // glazed entrance with bronze frames and etched doors
@@ -663,12 +664,19 @@ export function marina() {
       brz.push(box(0.2, 0.2, 24, 0x8a7550, -2.5, 5.3, 22), box(0.2, 0.2, 24, 0x8a7550, -2.5, 0.95, 22));
       brz.push(box(0.35, 3.4, 0.35, 0xa88d5e, -2.3, 2.7, 19), box(0.35, 3.4, 0.35, 0xa88d5e, -2.3, 2.7, 25), box(0.35, 0.3, 6.35, 0xa88d5e, -2.3, 4.45, 22));
       // the stainless canopy over the entrance
-      steelR.push(box(8.6, 0.32, 26, 0xc9ced2, 2.6, 5.9, 22), box(0.5, 0.55, 26.2, 0xdfe3e6, 6.8, 5.8, 22));
+      steelR.push(box(8.6, 0.32, 26, 0xc9ced2, 2.6, 5.9, 22), cyl(0.4, 0.4, 26.2, 0xdfe3e6, 6.9, 5.78, 22, 16, Math.PI / 2, 0), box(7.2, 0.26, 25, 0xc9ced2, 1.8, 4.7, 22), cyl(0.28, 0.28, 25.2, 0xdfe3e6, 5.5, 4.65, 22, 14, Math.PI / 2, 0));
+      for (let z = 10.8; z <= 33.4; z += 2.8) steelR.push(rod(v3(-2.2, 5.9, z), v3(5.2, 4.75, z), 0.07, 0.07, 0xb7bcc0, 5));
+      for (let x = -1; x < 7; x += 1.4) steelR.push(box(0.03, 0.34, 25.9, 0x9ea4a8, x, 5.9, 22));   // panel joints on the canopy soffit
       // car-park wall and rails
-      st.push(box(1.5, 1.1, 14, 0x8c8d90, 8.9, 0.55 + 0.1, 41));
-      steelR.push(rod(v3(8.4, 1.55, 34.2), v3(8.4, 1.55, 47.8), 0.04, 0.04, 0xcfd3d6, 5), rod(v3(8.4, 1.25, 34.2), v3(8.4, 1.25, 47.8), 0.03, 0.03, 0xcfd3d6, 5));
+      for (let z = 34.4; z < 47.8; z += 1.3) st.push(box(1.5, 1.1, 1.26, [0x8c8d90, 0x838488, 0x939499, 0x7e7f84][Math.floor(z / 1.3) % 4], 8.9, 0.65, z + 0.63));
+      steelR.push(rod(v3(8.4, 1.55, 34.2), v3(8.4, 1.55, 47.8), 0.04, 0.04, 0xcfd3d6, 5), rod(v3(8.4, 1.25, 34.2), v3(8.4, 1.25, 47.8), 0.03, 0.03, 0xcfd3d6, 5), rod(v3(8.4, 0.95, 34.2), v3(8.4, 0.95, 47.8), 0.03, 0.03, 0xcfd3d6, 5));
       for (let z = 34.4; z <= 47.8; z += 2.2) steelR.push(cyl(0.03, 0.03, 0.65, 0xcfd3d6, 8.4, 1.45, z, 5));
-      mar.push(box(0.2, 5.4, 12, 0x0b0c0d, -1.5, 3.2, 41));                                                    // the dark car-park mouth
+      mar.push(box(0.2, 5.4, 12, 0x0b0c0d, -1.5, 3.2, 41));
+      st.push(box(1.6, 6.2, 1.3, 0x77787b, -1.2, 3.1, 34.6), box(1.6, 6.2, 1.3, 0x77787b, -1.2, 3.1, 47.4), box(1.6, 1.0, 13.2, 0x7c7d80, -1.2, 5.9, 41));
+      for (let k = 0; k < 10; k++) mar.push(box(0.12, 0.14, 3.6, 0x3a3c3f, -1.0, 1.4 + k * 0.38, 32.6));   // louvred vents beside the ramp
+      for (const [zz, tx] of [[38, 'LỐI RA'], [44, 'LỐI VÀO']]) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.9), new THREE.MeshStandardMaterial({ map: canvasTexture(256, 90, (c, w, h) => { c.fillStyle = '#b8742a'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '700 34px Arial'; c.textAlign = 'center'; c.fillText(tx, w / 2 + 20, 56); c.fillStyle = '#c0261f'; c.beginPath(); c.arc(38, 45, 16, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillRect(28, 41, 20, 8); }), roughness: 0.6 })); sg.position.set(-1.3, 4.3, zz); sg.rotation.y = Math.PI / 2; sb.add(sg); }
+      { const doorTex = canvasTexture(256, 256, (c, w, h) => { c.fillStyle = '#1a140f'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c4a465'; c.lineWidth = 2; for (let a = 0; a < 7; a++) { c.beginPath(); c.ellipse(w / 2, h * 0.75, 22 + a * 14, 90 + a * 14, 0, Math.PI, 2 * Math.PI); c.stroke(); } for (let k = -4; k <= 4; k++) { c.beginPath(); c.moveTo(w / 2, h * 0.75); c.quadraticCurveTo(w / 2 + k * 30, h * 0.4, w / 2 + k * 22, h * 0.05); c.stroke(); } });
+        const door = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 3.4), new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.25, metalness: 0.5 })); door.position.set(-2.3, 2.2, 22); door.rotation.y = Math.PI / 2; sb.add(door); }                                                    // the dark car-park mouth
       for (let z = 34.5; z < 47.5; z += 1.2) kerb.push(box(0.5, 0.2, 0.6, Math.floor(z / 1.2) % 2 ? 0xe9b92c : 0x1a1b1d, 10.2, 0.28, z));
       sb.add(mesh(merge(st), std({ roughness: 0.9 })), mesh(merge(mar), std({ roughness: 0.3, metalness: 0.2 })), mesh(merge(shrubs), std({ roughness: 0.95 })), mesh(merge(brz), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(steelR), std({ roughness: 0.25, metalness: 0.8 })), mesh(merge(kerb), std({ roughness: 0.8 })));
       sb.add(mesh(merge(gl), std({ roughness: 0.08, metalness: 0.7 }), false), plant(palm(11), pl));

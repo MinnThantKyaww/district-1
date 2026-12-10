@@ -1132,3 +1132,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - `nexus.js waterfront()`: glassier lighter base, bronze mullions with transoms, two stainless canopy tiers with diagonal braces, stone paving with joints, dark kerb drain strip, lamp posts, tree grates.
 - `life.js`: the river-side ramp road along Ton Duc Thang (`bridge.ramps[0]`) now carries 16 motorbikes, 5 sedans, 3 SUVs, 2 taxis and a bus, in two lanes at ramp speed.
 - Checked: day oblique; a bike is seen on the ramp. Not checked: cars/bus close up, night, sunset, whether vehicles clip the merge at the deck end.
+
+## Waterfront entrance cluster detail pass (Street View Jun 2024, 3 photos)
+- `marina.js` Starbucks group: 7 shallow stone treads; canopy now two nested tiers with rounded tube edges, diagonal struts and panel joints; etched gold-lotus glazed doors (canvas texture); granite wall in speckled panels with three steel rails; denser planting with spiky agave; car-park portal with stone frame, header, louvred vents and orange LỐI RA / LỐI VÀO signs. `nexus.js`: roadside trees thinned in front of the entrance.
+- Checked: day views from above and eye level — canopy tiers, planters and Starbucks read well; the door and steps are small and partly hidden by trees/ramp rail at oblique angles. Not checked: night, sunset, close-up of doors.
