@@ -156,9 +156,12 @@ export function nexus() {
     const wall = [box(34, H, 56, 0xf1e6d3, -2, H / 2, 70)], win = [], sill = [], band = [], crown = [];
     for (let k = 0; k < NF; k++) {
       const y = Y0 + FL * k + FL * 0.55;
-      for (let z = Z0 + 1.6; z < Z1 - 1; z += 2.35) {
-        win.push(box(0.12, 1.65, 1.15, 0x56708a, X1 + 0.02, y, z), box(0.12, 1.65, 1.15, 0x56708a, X0 - 0.02, y, z));
-        sill.push(box(0.35, 0.16, 1.5, 0xfffaf0, X1 + 0.1, y - 0.9, z), box(0.35, 0.16, 1.5, 0xfffaf0, X0 - 0.1, y - 0.9, z));
+      const top = k === NF - 1, wh = top ? 1.25 : 1.65;                                       // the top floor has a lighter balcony band (photo)
+      for (let j = 0; j < 15; j++) {                                                            // 15 window bays between two solid end bays (photo: front elevation)
+        const z = Z0 + 4.9 + j * 3.2;
+        win.push(box(0.12, wh, 1.25, top ? 0x7d95ab : 0x56708a, X1 + 0.02, y, z), box(0.12, wh, 1.25, 0x56708a, X0 - 0.02, y, z));
+        sill.push(box(0.35, 0.16, 1.6, 0xfffaf0, X1 + 0.1, y - 0.9, z), box(0.35, 0.16, 1.6, 0xfffaf0, X0 - 0.1, y - 0.9, z));
+        if (top) sill.push(box(0.12, 0.5, 1.7, 0xf4ebdb, X1 + 0.24, y - 0.5, z));               // balcony rail
       }
       for (let x = X0 + 2.4; x < X1 - 1.5; x += 3.0) {
         win.push(box(1.15, 1.65, 0.12, 0x56708a, x, y, Z0 - 0.02), box(1.15, 1.65, 0.12, 0x56708a, x, y, Z1 + 0.02));
@@ -168,15 +171,17 @@ export function nexus() {
     for (const k of [4, 8, 12]) band.push(box(34.5, 0.35, 56.5, 0xe2d2b8, -2, Y0 + FL * k - 0.2, 70));
     // stepped crown: the south end rises higher in two setbacks, a warm peach top, a lift motor room
     crown.push(box(34.8, 1.0, 56.8, 0xe6dcc8, -2, H + 0.5, 70), box(30, 4.4, 30, 0xf0d9b8, -4, H + 3.2, 80), box(24, 3.6, 22, 0xf3dfc0, -4, H + 7.2, 84), box(12, 2.6, 12, 0xe9d6b6, -6, H + 10.3, 86), box(20, 2.4, 22, 0xf0d9b8, -3, H + 2.2, 56));
-    lotte.add(mesh(merge(wall), std({ roughness: 0.9 })), mesh(merge(sill.concat(band, crown)), std({ roughness: 0.8 })));
+    for (const zc of [Z0 + 3.4, Z1 - 3.4]) crown.push(box(34.8, 3.4, 6.8, 0xf1e6d3, -2, H + 2.4, zc), box(35.3, 0.55, 7.3, 0x7a5a48, -2, H + 4.35, zc));   // the two end pavilions with brown caps
+    crown.push(box(17, 1.3, 1.0, 0x4a3a34, 15.0, H + 1.25, 70));                                           // the dark parapet behind the roof sign
+    lotte.add(mesh(merge(wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.28)), mesh(merge(sill.concat(band, crown)), glowAtNight(std({ roughness: 0.8 }), 0xff9a58, 0.35)));
     lotte.add(mesh(merge(win), glowAtNight(std({ roughness: 0.25, metalness: 0.2 }), 0xffd9a0, 0.55)));
   }
   {
     const wing = [box(22, 9, 46, 0xe8c9bd, 18, 4.5, 70), box(22.6, 0.6, 46.6, 0xd7b0a2, 18, 9.3, 70)];     // its low wing with the green roof
     lotte.add(mesh(merge(wing), std({ roughness: 0.85 })));
-    const lt = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.6), lettering2('LOTTE HOTEL', 14, 2.6, 62));
-    lt.material.color = new THREE.Color(0x3a3a3a);
-    lt.rotation.y = Math.PI / 2; lt.position.set(15.35, 60.6, 70);
+    const lt = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.2), lettering2('LOTTE HOTELS', 16, 2.2, 62));   // white lit letters on the roof edge, as in the photo
+    lt.material.color = new THREE.Color(0xffffff);
+    lt.rotation.y = Math.PI / 2; lt.position.set(15.55, 62.6, 70);
     lotte.add(lt);
   }
   // Lotte Hotel Saigon's front (Street View Jun 2024): rose-stone podium with pilasters, a porte-cochere over the drive-in, a lawn
@@ -252,8 +257,15 @@ export function nexus() {
     mer.add(plant(shadeTree(77, [0x3a8a28, 0x4a9a30]), tr));
   }
 
+  // Lotte's front court (photo): a row of flagpoles down the lawn's south side and two bronze statues on stone plinths facing the hotel
+  {
+    const fp = [], fl = [], stt = [];
+    for (let k = 0; k < 6; k++) { const z = 48.5 + k * 1.9; fp.push(cyl(0.05, 0.07, 6.2, 0xcfd3d6, 36.2, 3.3, z, 6)); fl.push(box(0.04, 0.8, 1.2, [0xc0392b, 0x2462a8, 0xf4f2ec, 0x2f8f6a, 0xe8a229, 0x8b2f55][k], 36.2, 5.9, z + 0.65)); }
+    for (const z of [61, 79]) stt.push(box(1.4, 0.8, 1.4, 0xb9a98f, 33.5, 0.6, z), box(1.0, 0.2, 1.0, 0xa89a82, 33.5, 1.1, z), ball(0.45, 0x6b4f2a, 33.5, 1.6, z, 1, 1.3, 0.8, 1.3), ball(0.3, 0x6b4f2a, 33.5, 2.2, z + 0.1, 1));
+    lotte.add(mesh(merge(fp), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(fl), std({ roughness: 0.8 })), mesh(merge(stt), std({ roughness: 0.7 })));
+  }
   // palms along Lotte's front, and the big shade tree in front of the tall tower (photo)
-  lotte.add(plant(palm(7), [20, 25, 30, 35, 40, 45, 50, 55, 60, 65].map((z, i) => ({ x: i % 2 ? 37 : 32, y: 0.2, z: 50 + z - 20 + i * 0.5, ry: i, s: 0.75 })).filter((p) => p.z < 62 || p.z > 78)));
+  lotte.add(plant(palm(7), [20, 25, 30, 35, 40, 45, 50, 55, 60, 65].map((z, i) => ({ x: i % 2 ? 37 : 32, y: 0.2, z: 50 + z - 20 + i * 0.5, ry: i, s: 0.75 })).filter((p) => p.z < 62 || p.z > 78).concat([58.2, 59.8, 60.9, 79.4, 80.6, 82.0].map((z, i) => ({ x: i % 2 ? 36.3 : 35.2, y: 0.2, z, ry: i * 2.3, s: 0.82 + (i % 3) * 0.06 })))));
   g.add(plant(shadeTree(71, [0x3f8f2a, 0x4a9a30]), [{ x: 15, y: 0.3, z: 22, ry: 1, s: 1.15 }]));
 
   // ---- Nexus Square: kept to the building's own forecourt, clear of the roads ----
