@@ -16,6 +16,8 @@ import { streets, STREET_WAYS } from './streets.js';
 import { exhibition, EXHIBITION } from './exhibition.js';
 
 const LAND = 2200;
+const FAR_CUT = 650;   // beyond this from the river bend the far plain, distant blocks and skyline are left out
+const farAway = (x, z) => Math.hypot(x - 120, z - 420) > FAR_CUT;
 const ROAD_WIDTH = {
   trunk: 18, primary: 18, secondary: 14, tertiary: 11, residential: 7, unclassified: 7,
   primary_link: 8, secondary_link: 8, tertiary_link: 7, living_street: 5, service: 4.5,
@@ -111,6 +113,7 @@ function buildings(g, map, random, clear) {
     if (ring.length < 3 || !clear(ring)) continue;
     const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+    if (farAway(cx, cz)) continue;
     if (inGalleria(cx, cz) || inOpera(cx, cz) || inPier(cx, cz) || inStageArea(cx, cz) || inCentral(cx, cz) || inSkyled(cx, cz, 4)) continue;
     if (Math.hypot(cx - EXHIBITION.x, cz - EXHIBITION.z) < 12) continue; // built by hand
     const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
@@ -285,12 +288,7 @@ function skyline(g, random, map) {
       parts.push(...tower(random, w, h, color, x, z, turn));
     }
   };
-  cluster(1180, -1450, 300, 38, 90, 170);
-  cluster(900, -300, 320, 30, 30, 110);
-  cluster(-850, 500, 330, 55, 40, 190);
-  cluster(-800, -500, 420, 45, 20, 90);
-  cluster(500, 800, 420, 40, 20, 80);
-  cluster(0, -1500, 600, 45, 25, 80);
+  // (the distant tower clusters were taken out: only the buildings round the river are kept)
   // Landmark 81: a bundle of square tubes stepping up to a spire
   const [lx, lz] = [1345, -1660];
   let k = 0;

@@ -702,3 +702,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Weak point: hall was almost black at night. Added warm edge lines above/below both polished bands and along the roof edge, warm window panes on the upper floors (about 1 in 5 brighter), 8 downlights under the entrance canopy, 10 uplights in the front beds, warm light pools at the entrance and round the base, roof lettering emissive 0.45 -> 0.9. No change to shape or materials by day.
 - Also: LAR rabbit mascot removed (user request).
 - Checked at night from the plaza, console clean (the 500 line is from an earlier mid-edit load). Not checked: day view of the new panes, hall from the river side.
+
+### Far land trimmed (2026-12-10, far.js)
+- User asked to drop the far area beyond the boards ("far land only"). Map buildings more than 650 m from the river bend (FAR_CUT, centre 120,420) are no longer built, and the six distant skyline tower clusters are removed. Landmark 81 and everything near the river, boards and parks are kept. The flat ground plain itself is unchanged (no void at the horizon).
+- Checked at night from two river views, console clean. Not checked: day view, Landmark 81 line of sight. Revert = git checkout ee3f2cc -- src/city/far.js
