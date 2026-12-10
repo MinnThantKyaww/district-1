@@ -113,9 +113,9 @@
     #loading .lan:nth-of-type(3n){animation-delay:-2.2s}
     @keyframes bob{50%{transform:translateY(-6px)}}
     #loading .noodle{width:clamp(130px,11vw,190px);margin:6px auto 0;display:block;overflow:visible;filter:drop-shadow(0 4px 0 rgba(90,4,8,.28))}
-    #loading .strand{fill:none;stroke:#f8ecd6;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:7 5;animation:slurp 1.6s linear infinite}
+    #loading .strand{fill:none;stroke:#f8ecd6;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:7 5;animation:slurp 1.6s ease-in-out infinite}
     #loading .strand:nth-of-type(2n){animation-duration:2.1s;animation-direction:reverse}
-    @keyframes slurp{to{stroke-dashoffset:-48}}
+    @keyframes slurp{0%,100%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
     #loading .steam{fill:none;stroke:#f8ecd6;stroke-width:2.2;stroke-linecap:round;opacity:0;animation:steam 2.6s ease-out infinite}
     #loading .steam:nth-of-type(2){animation-delay:-.9s}
     #loading .steam:nth-of-type(3){animation-delay:-1.7s}
@@ -127,7 +127,7 @@
     #loading h1{margin:10px 0 2px;font-size:clamp(24px,3vw,40px);font-weight:600;letter-spacing:.05em}
     #loadmsg{font:clamp(13px,1.2vw,17px) system-ui,sans-serif;opacity:.85;letter-spacing:.06em}
     #loading .track{height:6px;border-radius:3px;background:rgba(248,236,214,.28);overflow:hidden;margin:16px auto 0;width:min(300px,70%)}
-    #loadbar{height:100%;width:3%;background:#f8ecd6;border-radius:3px;transition:width .25s}
+    #loadbar{height:100%;width:100%;background:#f8ecd6;border-radius:3px;transform:scaleX(.03);transform-origin:left;transition:transform 1.6s cubic-bezier(.2,.7,.2,1);will-change:transform}
     #loadpct{font:12px system-ui,sans-serif;opacity:.7;margin-top:8px}
   </style>
   <div class="wrap">
