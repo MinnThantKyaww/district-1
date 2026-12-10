@@ -54,6 +54,7 @@ function materials() {
     concrete: grain3d(std({ map: concrete, roughness: 0.78 }), 'mossy_rock', 5, 0.28),
     fascia: grain3d(std({ color: 0xe4ded0, roughness: 0.7 }), 'mossy_rock', 6, 0.25),
     median: grain3d(std({ color: 0xd9d6cc, roughness: 0.8 }), 'mossy_rock', 3, 0.08),
+    concrete: grain3d(std({ color: 0xb9b6ae, roughness: 0.85 }), 'mossy_rock', 6, 0.2),
     red: grain3d(std({ color: 0xb23a2b, roughness: 0.55, metalness: 0.15 }), 'mossy_rock', 8, 0.14),
     rail: std({ color: 0x7f8f9c, roughness: 0.42, metalness: 0.6 }),
     joint: std({ color: 0x55585e, roughness: 0.5, metalness: 0.6 }),
@@ -216,7 +217,7 @@ function deck(line, { sidewalks, lamps, towerS, inside, gaps = [] }) {
     g.add(roadWorks(line, towerS));
   }
 
-  const rails = [], girders = [], posts = [], kerbs = [], pipes = [], fins = [], leds = [];
+  const redG = [], rails = [], girders = [], posts = [], kerbs = [], pipes = [], fins = [], leds = [];
   const span = (list, i, across, dy, w, h = w) => list.push({ a: at(line[i], across(line[i]), dy), b: at(line[i + 1], across(line[i + 1]), dy), w, h });
   for (let i = 0; i < line.length - 1; i++) {
     const c = line[i];
@@ -239,13 +240,14 @@ function deck(line, { sidewalks, lamps, towerS, inside, gaps = [] }) {
         posts.push({ x: p.x, y: p.y + (stout ? 0.62 : 0.57), z: p.z, ry, sx: stout ? 1.7 : 1, sy: stout ? 1.1 : 1, sz: stout ? 4 : 1 });
       }
     }
+    const G = towerS !== undefined && Math.abs(c.s - towerS) < 230 ? redG : girders;   // red steel only by the pylon; concrete grey on the approaches
     if (c.y > 5) {
       const offs = sidewalks ? [-11, -3.7, 3.7, 11] : [-2.6, 2.6];
       for (const o of offs) {
-        span(girders, i, () => o, -1.5, 0.55, 1.9);
-        span(girders, i, () => o, -2.45, 1.1, 0.14);
+        span(G, i, () => o, -1.5, 0.55, 1.9);
+        span(G, i, () => o, -2.45, 1.1, 0.14);
       }
-      girders.push({ a: at(c, -half(c) + 0.7, -1.05), b: at(c, half(c) - 0.7, -1.05), w: 0.4, h: 1.0 });
+      G.push({ a: at(c, -half(c) + 0.7, -1.05), b: at(c, half(c) - 0.7, -1.05), w: 0.4, h: 1.0 });
       if (sidewalks) for (const s of [-1, 1]) fins.push({ a: at(c, s * (half(c) - 0.25), -0.7), b: at(c, s * (half(c) - 3.2), -2.5), w: 0.45, h: 0.45 }, { a: at(c, s * (half(c) - 0.25), -0.7), b: at(c, s * (half(c) - 0.25), -1.5), w: 0.42, h: 0.42 });
       for (const o of sidewalks ? [-7.5, 7.5] : [0]) span(pipes, i, () => o, -2.2, 0.35);
     } else if (c.y > 0.9) {
@@ -253,11 +255,11 @@ function deck(line, { sidewalks, lamps, towerS, inside, gaps = [] }) {
       for (const s of [-1, 1]) {
         const a = at(c, s * (half(c) - 0.4)), b = at(line[i + 1], s * (half(line[i + 1]) - 0.4));
         const hgt = (c.y + line[i + 1].y) / 2;
-        girders.push({ a: v3(a.x, hgt / 2 - 0.4, a.z), b: v3(b.x, hgt / 2 - 0.4, b.z), w: 0.8, h: hgt });
+        G.push({ a: v3(a.x, hgt / 2 - 0.4, a.z), b: v3(b.x, hgt / 2 - 0.4, b.z), w: 0.8, h: hgt });
       }
     }
   }
-  g.add(beams(leds, M.led), beams(rails, M.rail), beams(kerbs, M.fascia), ...(fins.length ? [beams(fins, M.fascia)] : []), beams(girders, M.red), beams(pipes, M.sleeve, { round: true }));
+  g.add(beams(leds, M.led), beams(rails, M.rail), beams(kerbs, M.fascia), ...(fins.length ? [beams(fins, M.fascia)] : []), ...(girders.length ? [beams(girders, M.concrete)] : []), ...(redG.length ? [beams(redG, M.red)] : []), beams(pipes, M.sleeve, { round: true }));
   g.add(instances(new THREE.BoxGeometry(0.075, 1.15, 0.026), M.rail, posts, false));
 
   // piers
@@ -269,7 +271,8 @@ function deck(line, { sidewalks, lamps, towerS, inside, gaps = [] }) {
     const top = c.y - 2.4, wide = sidewalks ? 8 : 0;
     const parts = [];
     for (const o of wide ? [-wide, wide] : [0]) {
-      parts.push(soft(3, top + 4, 2.4, 0.55, 0xcfc8b8, o, (top - 4) / 2, 0));
+      if (wide) parts.push(soft(3, top + 4, 2.4, 0.55, 0xcfc8b8, o, (top - 4) / 2, 0));
+      else parts.push(cyl(1.35, 1.2, top + 4, 0xc9c5bb, o, (top - 4) / 2, 0, 20), cyl(2.3, 1.35, 1.6, 0xc9c5bb, o, top - 1.6, 0, 20));
       parts.push(profile([[-1.2, top - 2.6], [1.2, top - 2.6], [1.5, top - 1.4], [-1.5, top - 1.4]], 3.9, 0xd5cebd, 0.12).translate(o, 0, 0));
       for (const s of [-1, 1]) parts.push(box(0.12, top - 1, 0.12, 0xbbb3a2, o + s * 0.45, (top - 1) / 2 - 1, 1.2), box(0.12, top - 1, 0.12, 0xbbb3a2, o + s * 0.45, (top - 1) / 2 - 1, -1.2));
     }

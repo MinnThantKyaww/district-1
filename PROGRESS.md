@@ -1092,3 +1092,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Cause: the Marina "keep clear" rule in `far.js` dropped every OSM building within 240 m of the lead tower; narrowed to 165 m, so the real blocks stand on that corner again.
 - Le Meridien in `nexus.js` pulled back to x -6, 30x40 m so it no longer swallows the neighbouring OSM building; added `roadside()` (pale pavement, big shade trees, lamps, bus shelter along the west side of Ton Duc Thang).
 - Checked: day oblique. Not checked: sunset/night for the new blocks.
+
+## Under-bridge look matched to Street View (Apr 2022 walk along Ton Duc Thang)
+- Reference: walked the road-level Street View at 10.7800,106.7077 — the deck approach is pale grey concrete on big round columns with flared caps, not red steel on square piers.
+- `bridge.js`: girders are concrete grey except within 230 m of the pylon (red steel stays there); ramp piers are now round columns (r 1.35) with a flared cap.
+- Checked: day eye-level from (-186,2,-22) looking north. Not checked: night/sunset, Starbucks terrace steps/curved glass canopy of The Waterfront (seen in Street View, not yet built).
