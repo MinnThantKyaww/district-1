@@ -862,3 +862,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - User screenshot: the big riverside park (lawn, trees, glass dome) was dark at night with only tiny lamp pools.
 - tallposts.js: 9 m posts on a 30 m staggered grid over the park (off the roads, walk, garden patch, wildlife pond, bridge), 28 m pools; festoon strings of warm bulbs (every 5th pink) sagging between neighbouring posts up to 36 m apart; glowing amber bollards every 7 m on both sides of the park path, each with a small pool and halo.
 - Checked: night view from above, console clean. Weak: the string web looks a little regular from above; the far west lawn beyond the grid is still dark; no decoration on the dome itself yet. Not deployed after this change.
+
+### Glass dome and west lawn lit (2026-12-10)
+- tallposts.js: the dome (garden.js centre 222,-4, r 24) gets a violet rim ring (y 4.5), a smaller pink ring at 13.3 m, a bright finial at 19.2 m, and 28 pink floor uplights with pools round its base. The park post grid now starts at x 125 so the west lawn gets posts and string lights too.
+- Checked: close and high night views of the dome and lawn, console clean. Not checked: day look (rings are a dim emissive tint by day), eye level inside the dome. Not deployed after this change.

@@ -79,7 +79,7 @@ export function tallPosts() {
   // the big park by the river (swans, meadow, the glass dome): 9 m posts on a 30 m grid over the lawn, off the roads, the lakes and the dome
   const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; };
   parkHeads = [];
-  for (let x = 205; x < 345; x += 30) for (let z = -62; z < 125; z += 30) {
+  for (let x = 125; x < 345; x += 30) for (let z = -62; z < 125; z += 30) {
     const px = x + (Math.round(z / 30) % 2 ? 15 : 0);
     if (!inPoly(ZONE, px, z) || underBridge(px, z, 26) || distToLine(ROAD, px, z) < 12 || distToLine(WALK, px, z) < 4) continue;
     if (Math.hypot(px - GARDEN_PATCH.x, z - GARDEN_PATCH.z) < GARDEN_PATCH.r + 5 || Math.hypot(px - WILD.x, z - WILD.z) < WILD.r + 4) continue;
@@ -117,6 +117,21 @@ export function tallPosts() {
     group.add(new THREE.Mesh(merge(bol), bulbMat(0xffc27a, 2.4)));
     group.add(lightPools(bolSpots, { power: 0.32, color: 0xffb860 }));
   }
+  // the glass dome (garden.js: centre 222,-4, radius 24, rim 4.4 m): a glowing violet ring on its rim, a pink ring of floor
+  // uplights washing the glass, and a bright finial on top
+  const dome = { x: 222, z: -4, r: 24 };
+  const domeMat = (c, k) => glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: c, emissiveIntensity: 0.25 }), c, k);
+  group.add(new THREE.Mesh(new THREE.TorusGeometry(dome.r, 0.16, 6, 120).rotateX(Math.PI / 2).translate(dome.x, 4.5, dome.z), domeMat(0xb98aff, 3.4)));
+  group.add(new THREE.Mesh(new THREE.TorusGeometry(dome.r * 0.64, 0.1, 6, 90).rotateX(Math.PI / 2).translate(dome.x, 13.3, dome.z), domeMat(0xff8ad0, 2.6)));
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8).translate(dome.x, 19.2, dome.z), domeMat(0xfff0d0, 4)));
+  const up = [], upSpots = [];
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2, x = dome.x + Math.cos(a) * (dome.r + 1.6), z = dome.z + Math.sin(a) * (dome.r + 1.6);
+    up.push(new THREE.CylinderGeometry(0.22, 0.28, 0.35, 8).translate(x, 0.18, z));
+    upSpots.push({ x: dome.x + Math.cos(a) * (dome.r - 1.5), y: 0.3, z: dome.z + Math.sin(a) * (dome.r - 1.5), r: 7, hy: 0.4, halo: 0.9 });
+  }
+  group.add(new THREE.Mesh(merge(up), domeMat(0xff9ad8, 3)));
+  group.add(lightPools(upSpots, { power: 0.45, color: 0xff9ad8 }));
   if (!dark.length) return group;
   group.add(mesh(merge(dark)));
   group.add(new THREE.Mesh(merge(heads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 0.4 }), 0xfff2d8, 3.2)));
