@@ -123,7 +123,7 @@ export function lotteHotel() {
 
   // ---------- the court (not shifted): lawn, fountain, drive loop, statues, flags, fence, hedges, palms ----------
   {
-    const gr = [], stn = [], wat = [], jet = [], cob = [], fn = [], fp = [], fl = [], hg = [];
+    const gr = [], stn = [], wat = [], jet = [], cob = [], fn = [], fp = [], fl = [], hg = [], lion = [];
     const CX = 23, CZ = 70, RING = 9;
     for (let k = 0; k < 12; k++) gr.push(box(39, 0.16, 46 / 12 + 0.02, k % 2 ? 0x5f9f45 : 0x57973e, 18.5, 0.08, 47 + (k + 0.5) * 46 / 12));   // mown stripes
     // the cobbled drive: a ring round the pool, plus the approach from the gate; pink kerb stones either side
@@ -140,10 +140,17 @@ export function lotteHotel() {
     stn.push(cyl(0.5, 0.65, 1.3, 0xcfc2b0, CX, 1.0, CZ, 14), cyl(1.9, 0.9, 0.38, 0xd8cbb8, CX, 1.55, CZ, 20), cyl(1.15, 0.55, 0.3, 0xd8cbb8, CX, 2.35, CZ, 16), cyl(0.3, 0.4, 1.2, 0xcfc2b0, CX, 2.2, CZ, 10), cyl(0.7, 0.4, 0.22, 0xd8cbb8, CX, 3.1, CZ, 12));
     jet.push(cyl(0.04, 0.09, 2.2, 0xeaf7fb, CX, 4.3, CZ, 6));
     for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; jet.push(cyl(0.03, 0.06, 1.7, 0xeaf7fb, CX + 3.4 * Math.cos(a), 1.35, CZ + 3.4 * Math.sin(a), 6)); }
-    // two bronze statues on plinths flanking the pool
-    for (const z of [52, 88]) stn.push(box(1.8, 0.9, 1.8, 0xb9a98f, 23, 0.6, z), box(1.3, 0.25, 1.3, 0xa89a82, 23, 1.2, z), ball(0.6, 0x6b4f2a, 23, 1.8, z, 1, 1.4, 0.8, 1.4), ball(0.38, 0x6b4f2a, 23, 2.55, z + 0.15, 1));
-    // a row of flagpoles down the lawn's left side
-    for (let k = 0; k < 6; k++) { const z = 85 + k * 1.5; fp.push(cyl(0.05, 0.07, 6.2, 0xcfd3d6, 28, 3.3, z, 6)); fl.push(box(0.04, 0.8, 1.2, [0xb3262f, 0xece8e0, 0x24407a, 0xb3262f, 0xece8e0, 0x24407a][k], 28, 5.9, z + 0.65)); }
+    // two bronze lions couchant on stepped stone plinths flanking the pool
+    for (const z of [52, 88]) {
+      const f = z < 70 ? 1 : -1, BR = 0x6b4f2a, BR2 = 0x7d5e33;
+      stn.push(box(2.8, 0.5, 1.9, 0xb9a98f, 23, 0.4, z), box(2.4, 0.5, 1.5, 0xc6b79d, 23, 0.9, z), box(2.5, 0.12, 1.6, 0xa89a82, 23, 1.22, z));
+      lion.push(ball(0.62, BR, 23, 1.75, z, 2, 1.7, 0.62, 0.72), ball(0.5, BR2, 23 + f * 0.0, 1.78, z + f * 0.82, 2, 0.9, 0.95, 0.95), ball(0.36, BR, 23, 2.2, z + f * 0.9, 2),
+        ball(0.2, BR2, 23 + 0.22, 2.4, z + f * 0.95, 1), ball(0.2, BR2, 23 - 0.22, 2.4, z + f * 0.95, 1), ball(0.16, BR, 23, 2.15, z + f * 1.22, 1),
+        cyl(0.13, 0.15, 0.55, BR, 23 + 0.3, 1.55, z + f * 0.6, 6), cyl(0.13, 0.15, 0.55, BR, 23 - 0.3, 1.55, z + f * 0.6, 6), cyl(0.13, 0.17, 0.5, BR, 23 + 0.32, 1.52, z - f * 0.7, 6), cyl(0.13, 0.17, 0.5, BR, 23 - 0.32, 1.52, z - f * 0.7, 6),
+        cyl(0.05, 0.07, 1.1, BR, 23 + 0.35, 1.45, z - f * 1.3, 6, 1.3, 0));
+    }
+    // a short row of flagpoles down the lawn's south side, flags hanging in soft folds
+    for (let k = 0; k < 5; k++) { const z = 83 + k * 2.7; fp.push(cyl(0.05, 0.07, 6.4, 0xcfd3d6, 28, 3.4, z, 6), ball(0.1, 0xe3c46a, 28, 6.65, z, 1)); fl.push(box(0.04, 1.0, 1.6, [0xb3262f, 0xece8e0, 0x24407a, 0xb3262f, 0xece8e0][k], 28.05 + (k % 2) * 0.05, 5.55, z + 0.85, 0, 0.05 * (k % 2 ? 1 : -1), 0)); }
     // the pink stone fence with pyramid-capped posts, and the hedges behind it
     for (const [z0, z1] of [[47, 62.5], [77.5, 93]]) { fn.push(box(0.5, 0.7, z1 - z0, 0xd2a592, 38, 0.38, (z0 + z1) / 2)); hg.push(box(1.0, 0.95, z1 - z0 - 1, 0x2e6a28, 37, 0.7, (z0 + z1) / 2)); }
     for (let z = 47.5; z <= 93; z += 6.5) if (z < 62.5 || z > 77.5) fn.push(box(1.0, 1.6, 1.0, 0xd2a592, 38, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 38, 1.95, z, 4));
@@ -160,7 +167,7 @@ export function lotteHotel() {
     for (const z of [58, 82]) { lampsL.push(cyl(0.1, 0.13, 6.4, 0x59636b, 38.9, 3.3, z, 8), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z + 0.9), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z - 0.9)); headsL.push(box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z + 1.8), box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z - 1.8)); pools.push({ x: 37.5, y: 0.3, z, r: 9, halo: 0.5, hy: 6.3 }); }
     L.add(mesh(merge(gr), std({ roughness: 0.95 })), mesh(merge(hg), std({ roughness: 0.95 })), mesh(merge(cob), std({ roughness: 0.95 })), mesh(merge(fn), std({ roughness: 0.9 })),
       mesh(merge(stn), std({ roughness: 0.8 })), mesh(merge(wat), poolWater(0.78)), mesh(merge(jet), std({ roughness: 0.2, transparent: true, opacity: 0.6 })),
-      mesh(merge(fp), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(fl), std({ roughness: 0.8 })), mesh(merge(lampsL), std({ roughness: 0.5, metalness: 0.5 })),
+      mesh(merge(lion), std({ roughness: 0.45, metalness: 0.5 })), mesh(merge(fp), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(fl), std({ roughness: 0.8 })), mesh(merge(lampsL), std({ roughness: 0.5, metalness: 0.5 })),
       mesh(merge(headsL), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xfff1d0, 3)));
     L.add(lightPools(pools.concat([{ x: CX, y: 0.4, z: CZ, r: 12, halo: 0.5, hy: 3 }, { x: 9, y: 0.3, z: 70, r: 9, halo: 0.5, hy: 5 }]), { power: 0.5, color: 0xffd9a0 }));
 

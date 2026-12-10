@@ -389,19 +389,19 @@ export function palm(seed, colors = [0x3f8f2a, 0x4a9a2a, 0x357f24]) {
   const N = 7;
   for (let i = 1; i <= N; i++) {
     const k = i / N, p = v3(lean * k * k * 1.4, height * k, random.range(-0.05, 0.05) + lean * 0.3 * k * k);
-    trunk.push(rod(last, p, 0.3 - (i - 1) * 0.022, 0.3 - i * 0.022, i === 1 ? 0x6e5a44 : 0x8a7a64, 8));
+    trunk.push(rod(last, p, 0.24 - (i - 1) * 0.016, 0.24 - i * 0.016, i === 1 ? 0x8a7a66 : 0xa39682, 10));
     last = p;
   }
   for (let i = 1; i < 26; i++) { // growth rings
     const k = i / 26, y = height * k, x = lean * k * k * 1.4;
-    trunk.push(cyl(0.31 - k * 0.14, 0.31 - k * 0.14, 0.05, 0x5e4e3a, x, y, lean * 0.3 * k * k, 8));
+    if (i % 2) trunk.push(cyl(0.245 - k * 0.1, 0.245 - k * 0.1, 0.03, 0x8e8170, x, y, lean * 0.3 * k * k, 10));
   }
-  trunk.push(rod(last, v3(last.x, last.y + 0.9, last.z), 0.17, 0.2, 0x6aa030, 8), ball(0.24, 0x4a7a22, last.x, last.y + 1.0, last.z, 1));
+  trunk.push(rod(last, v3(last.x, last.y + 0.8, last.z), 0.14, 0.17, 0x7c9a4e, 10), ball(0.2, 0x5f7f3a, last.x, last.y + 0.9, last.z, 1));
   for (let i = 0; i < 3; i++) trunk.push(ball(0.11, 0x6a4a2a, last.x + Math.cos(i * 2.1) * 0.22, last.y - 0.1, last.z + Math.sin(i * 2.1) * 0.22, 0)); // coconuts
   const base = v3(last.x, last.y + 0.95, last.z);
   const leaves = { pos: [], uv: [], col: [], light: [] };
   const color = new THREE.Color();
-  const count = 12;
+  const count = 15;
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 + random.range(-0.15, 0.15);
     const dir = v3(Math.cos(a), 0, Math.sin(a));
