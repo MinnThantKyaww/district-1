@@ -1103,3 +1103,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Checked: day oblique. Weak: canopy bands are thin and float rather than attach to the tower; night/sunset not checked.
 
 - Bridge concrete-grey/round-column change above was REVERTED at the user's request; the earlier red-girder, square-pier bridge is back.
+
+- Ramp junction: restored `bridge.js` to the version before the tangent-merge rewrite (state at 7213d9e), at the user's request — the merge version looked wrong.
