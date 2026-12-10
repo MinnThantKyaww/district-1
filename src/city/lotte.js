@@ -1,7 +1,7 @@
 // Lotte Hotel Saigon (formerly the Legend Hotel Saigon, 2A-4A Ton Duc Thang; listings: 17 floors, 283 rooms).
 // Built from the dusk front-elevation photo and the Street View / hotel-site photos:
 //  - a wide cream slab, 16 floors of small paired windows over white sills in 15 bays between solid end bays, a lighter balcony band on
-//    the top floor, two end pavilions with brown caps, and a lit white "LOTTE HOTELS" sign on a dark roof parapet;
+//    the top floor, two end pavilions with brown caps, and a lit white "LOTTE HOTELS" sign on the roof edge;
 //  - a three-storey rose-granite podium with a deep flat-roofed portico (green roof, glass pyramid skylight) on round columns;
 //  - a 12-floor pale-pink wing set back on the left;
 //  - a deep lawn with a round fountain pool in front of the portico, a cobbled drive that loops round it from the gate, two bronze
@@ -49,7 +49,6 @@ export function lotteHotel() {
     for (let y = 13; y < 62; y += 3.45) band.push(box(0.32, 0.16, 53, 0xf4ebe1, 15.25, y, 70));                     // ledge lines on the road face
     crown.push(box(34.8, 1.0, 56.8, 0xe6dcc8, -2, H + 0.5, 70));
     for (const zc of [Z0 + 3.4, Z1 - 3.4]) crown.push(box(34.8, 3.4, 6.8, 0xf1e6d3, -2, H + 2.4, zc), box(35.3, 0.55, 7.3, 0x7a5a48, -2, H + 4.35, zc));   // end pavilions, brown caps
-    crown.push(box(17, 1.3, 1.0, 0x4a3a34, 15.0, H + 1.25, 70));                                                     // dark parapet behind the sign
     T.add(mesh(merge(wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.28)), mesh(merge(sill.concat(band, crown)), glowAtNight(std({ roughness: 0.8 }), 0xff9a58, 0.35)));
     T.add(mesh(merge(win), glowAtNight(std({ roughness: 0.25, metalness: 0.2 }), 0xffd9a0, 0.55)));
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.2), letters('LOTTE HOTELS', 62));
