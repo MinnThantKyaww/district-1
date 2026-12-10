@@ -56,7 +56,7 @@ function materials() {
     median: grain3d(std({ color: 0xd9d6cc, roughness: 0.8 }), 'mossy_rock', 3, 0.08),
     red: grain3d(std({ color: 0xb23a2b, roughness: 0.55, metalness: 0.15 }), 'mossy_rock', 8, 0.14),
     rail: std({ color: 0x7f8f9c, roughness: 0.42, metalness: 0.6 }),
-    joint: std({ color: 0x2b2d31, roughness: 0.5, metalness: 0.6 }),
+    joint: std({ color: 0x55585e, roughness: 0.5, metalness: 0.6 }),
     reflect: std({ color: 0xffa21e, emissive: 0x7a4300, roughness: 0.3 }),
     cable: glowAtNight(std({ color: 0xf2eee2, roughness: 0.45 }), 0x9fd8ff, 0.95),
     led: glowAtNight(std({ color: 0xeef4ff, roughness: 0.4 }), 0xd6e6ff, 1.6),
@@ -129,14 +129,14 @@ export function buildBridge(map) {
   // the north branch N2 (OSM 945317490) is left out: on the Maps satellite the park by Cửa 2 sits right against the main carriageways
   for (const b of map.bridge.filter((b) => b.link && b.id !== 945317490)) {
     // the end that meets the main deck stops at its edge (half width plus the barrier), so the branch no longer lies across the lanes
-    const pts = resample(b.pts, 4).filter(([x, z]) => centre.reduce((m, c) => Math.min(m, Math.hypot(c.x - x, c.z - z) - c.w / 2), 1e9) > 1.5);
+    const pts = resample(b.pts, 4).filter(([x, z]) => centre.reduce((m, c) => Math.min(m, Math.hypot(c.x - x, c.z - z) - c.w / 2), 1e9) > -2.5);
     const near = ([x, z]) => centre.reduce((m, c) => (Math.hypot(c.x - x, c.z - z) < m.d ? { d: Math.hypot(c.x - x, c.z - z), y: c.y } : m), { d: 1e9, y: 0 });
     const first = near(pts[0]), last = near(pts.at(-1));
     const atStart = first.d < last.d;
     const top = atStart ? first.y : last.y;
     const line = pts.map((p, i) => {
       const t = atStart ? 1 - i / (pts.length - 1) : i / (pts.length - 1);
-      return { x: p[0], z: p[1], w: 9, y: 0.7 + (top - 0.8) * smooth(t, 0, 1), s: i * 4 };
+      return { x: p[0], z: p[1], w: 9, y: 0.7 + (top - 0.7) * smooth(t, 0, 1), s: i * 4 };
     });
     frames(line);
     ramps.push(line);

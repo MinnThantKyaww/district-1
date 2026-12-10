@@ -1053,3 +1053,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Bridge road lighter, branch trimmed at the deck edge (2026-12-10, bridge.js)
 - User: road error where a branch lies across the main deck, and the bridge road too dark. Asphalt base lifted from #4a4b50 to #6b6d73 (speckle too). Link-ramp points inside the main deck footprint (+1.5 m) are dropped, so branches stop at the deck edge instead of lying across the lanes.
 - Checked: day, two views of the junction. Night and sunset road brightness not rechecked. Not deployed.
+
+### Branch ramp joins the main deck (2026-12-10, bridge.js)
+- User: the two bridge sections must read as one. The ramp I trimmed last time stopped short and lower. Now it runs 2.5 m under the deck edge and its top height equals the deck height (was 0.8 m lower), so it merges flush. Expansion-joint strips lightened (#55585e) to suit the lighter asphalt.
+- Checked: day close-up of the junction. Night not rechecked. Not deployed.
