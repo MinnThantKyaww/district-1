@@ -89,8 +89,8 @@ function slab(parts, { x, z, w, d, floors, glass }) {
   const h = floors * 3.4, base = 8, out = [];
   out.push(box(w * 1.12, base, d * 1.1, 0x4a4d52, 0, base / 2, 0));
   out.push(box(w, h, d, glass, 0, base + h / 2, 0));
-  for (let f = 6; f < floors; f += 6) out.push(box(w + 0.5, 0.35, d + 0.5, 0x7d848c, 0, base + f * 3.4, 0));
-  for (let i = -1; i <= 1; i++) out.push(box(0.6, h, d + 0.4, 0x1b242e, i * w * 0.32, base + h / 2, 0));        // dark mullion strips up the long faces
+  for (let f = 6; f < floors; f += 6) out.push(box(w + 0.5, 0.35, d + 0.5, 0xdfe9f2, 0, base + f * 3.4, 0));
+  for (let i = -1; i <= 1; i++) out.push(box(0.6, h, d + 0.4, 0x35597f, i * w * 0.32, base + h / 2, 0));        // dark mullion strips up the long faces
   out.push(box(w * 1.02, 1.0, d * 1.02, 0x6b7279, 0, base + h + 0.5, 0), box(w * 0.7, 4, d * 0.7, 0x3b4148, 0, base + h + 3, 0));
   for (const g of out) parts.push(g.applyMatrix4(new THREE.Matrix4().makeRotationY(MARINA.ry).setPosition(x, 0, z)));
 }
@@ -228,7 +228,7 @@ export function marina() {
   ];
   const goldLines = [];
   iconTower(gl, leds, goldLines, sites[0]);
-  for (const s of sites.slice(1)) slab(gl, { ...s, glass: 0x26323f });
+  for (const s of sites.slice(1)) slab(gl, { ...s, glass: 0x5a92c8 });
   const goldMoved = goldLines.map((m) => m.applyMatrix4(new THREE.Matrix4().makeRotationY(MARINA.ry).setPosition(sites[0].x, 0, sites[0].z)));
   g.add(mesh(merge(gl), glass, false));
   if (leds.band.length) g.add(new THREE.Mesh(merge(leds.band), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xdfeaff, roughness: 0.4 }), 0x7fa4e0, 0.9)));
@@ -428,7 +428,7 @@ export function marina() {
   // white townhouses with red-tile roofs between them and the water
   const U = [0.238, -0.971], R = [0.971, 0.238], lead0 = sites[0];
   const tall = [], rowGl = [];
-  [[58, 0x2b3a4a], [52, 0x34475c], [60, 0x2e3e50], [50, 0x3a4e63], [56, 0x2b3a4a], [48, 0x34475c]].forEach(([floors, glass], k) => {
+  [[58, 0x5a92c8], [52, 0x669fd4], [60, 0x5088be], [50, 0x72a9d9], [56, 0x5a92c8], [48, 0x669fd4]].forEach(([floors, glass], k) => {
     const sd = 100 + k * 26;
     slab(rowGl, { x: lead0.x + U[0] * sd + R[0] * (k % 2 ? -14 : -8), z: lead0.z + U[1] * sd + R[1] * (k % 2 ? -14 : -8), w: 22, d: 32, floors, glass });
   });

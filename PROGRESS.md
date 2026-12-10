@@ -1037,3 +1037,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Spiral stair raised to the deck and moved beside it (2026-12-10, marina.js)
 - User: the circle ladder must be the same height as the bridge and close to it so people can walk down. Deck height read from bridge.js maths (12.7 m here, edge ~13 m from the centre line); stair moved to (-144, -91.5), height 12.4 m, 2.6 turns, with a short railed walkway from the top landing to the deck edge.
 - Checked: day views from the deck and from the park (stair reaches the deck underside at its edge). Not checked at night or with people on it. Not deployed.
+
+### Blue daytime glass on the apartment slabs (2026-12-10, marina.js)
+- User: day glass too dark, make it blue and good; night is already good. Slab glass colours lifted from near-black (0x26323f..0x3a4e63) to mid blues (0x5088be..0x72a9d9), floor bands near-white, mullions mid blue. The window shader darkens panes by 0.42-0.72 so the day colour reads blue without going toy-bright; night windows are separate, so night is unchanged.
+- Checked: day, sunset and night from the river. Not deployed.
