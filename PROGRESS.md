@@ -1028,3 +1028,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Built: glazed shop (mullions, timber bar ledge with stools, tables, counter), rolled canopy with lit edge, glowing STARBUCKS fascia, lime slat wall, planter ledge with LED line and three palms, black terrace tables and chairs, tower sign, warm pools, 9 shared-model customers on the terrace.
 - Placement: the pin falls on open ground 60 m north of the OSM Waterfront block, so the shop sits at that block's north-east foot (-209, -8) beside the road instead.
 - Checked: night close-up of the front (matches the photo), night overview. Not checked by day at eye level, sunset. Not deployed.
+
+### Park side of the bridge: extra road removed, spiral stair (2026-12-10, bridge.js, marina.js)
+- User: the road on the bridge beside the park is wrong; there should be a place like the photo (a concrete spiral stair under the bridge) and the Maps layout (park directly against the main carriageways). Removed the OSM north branch N2 (id 945317490) from the raised ramps in bridge.js; the main deck and N1 remain.
+- Added `spiral()` in marina.js: stout concrete column, a stair winding 1.75 turns with stained concrete edges, round landings, grey steel railing with ball posts, at world (-152, -99) under the deck, top at 9.2 m.
+- Checked: top-down (extra strip gone), eye level from the lawn (stair stands under the red-beamed deck). Night and the height meeting the deck not checked. Not deployed.

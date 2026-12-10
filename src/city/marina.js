@@ -537,6 +537,34 @@ export function marina() {
     pk.add(mesh(merge([box(5, 0.5, 0.7, 0x9b9488, -14, 0.35, 60.2, -0.5)]), std({ roughness: 0.8 })));
   }
 
+  // ---------- the spiral concrete stair from the park up to the bridge approach (user's photo of the stair under Cầu Ba Son) ----------
+  // a stout central column, a stair that winds round it with stained concrete edges, a round landing at each turn and a grey steel
+  // railing with ball posts
+  const spiral = (x, z, H, turns, dir = 1) => {
+    const sg = new THREE.Group();
+    sg.position.set(x, 0, z);
+    const conc = [], steel = [];
+    conc.push(cyl(1.5, 1.7, H + 0.8, 0xc9c3b4, 0, (H + 0.8) / 2, 0, 18));                                  // column
+    conc.push(cyl(3.9, 3.9, 0.55, 0xb9b2a2, 0, H, 0, 24));                                                  // top landing
+    conc.push(cyl(3.7, 3.7, 0.5, 0xb4ad9d, 0, H * 0.5 - 0.1, 0, 24));                                      // middle landing
+    const N = Math.round(turns * 20), R = 3.1;
+    for (let i = 0; i <= N; i++) {
+      const a = dir * (i / N) * turns * Math.PI * 2, y = 0.2 + (i / N) * (H - 0.5);
+      conc.push(box(1.9, 0.3, 1.2, i % 2 ? 0xbcb5a5 : 0xc4bdad, Math.cos(a) * R, y, Math.sin(a) * R, -a + Math.PI / 2));
+      if (i % 2 === 0) {
+        steel.push(cyl(0.04, 0.04, 1.05, 0x8d969a, Math.cos(a) * (R + 1.0), y + 0.6, Math.sin(a) * (R + 1.0), 5));
+        if (i % 6 === 0) steel.push(ball(0.12, 0x9aa3a6, Math.cos(a) * (R + 1.0), y + 1.15, Math.sin(a) * (R + 1.0), 1));
+      }
+      if (i < N) { const b = dir * ((i + 1) / N) * turns * Math.PI * 2, y2 = 0.2 + ((i + 1) / N) * (H - 0.5);
+        const ax = Math.cos(a) * (R + 1.0), az = Math.sin(a) * (R + 1.0), bx = Math.cos(b) * (R + 1.0), bz = Math.sin(b) * (R + 1.0);
+        steel.push(rod(v3(ax, y + 1.1, az), v3(bx, y2 + 1.1, bz), 0.03, 0.03, 0x8d969a, 5), rod(v3(ax, y + 0.65, az), v3(bx, y2 + 0.65, bz), 0.025, 0.025, 0x8d969a, 5));
+      }
+    }
+    sg.add(mesh(merge(conc), std({ roughness: 0.95 })), mesh(merge(steel), std({ roughness: 0.5, metalness: 0.4 })));
+    return sg;
+  };
+  g.add(spiral(-152, -99, 9.2, 1.75, 1));
+
   // ---------- Starbucks - The Waterfront Saigon (Google Maps pin 10.78059, 106.70775, shop G.02 at the foot of The Waterfront) ----------
   // From the Maps night photo: a dark curved canopy over a glazed shopfront, a white STARBUCKS fascia, lime-green backlit slats on the
   // back wall, big potted palms and a dark stone planter ledge with warm uplights along the front, and the standing tower sign.

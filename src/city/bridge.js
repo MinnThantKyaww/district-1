@@ -126,7 +126,8 @@ export function buildBridge(map) {
 
   // ---- side ramps to the District 1 riverside ----
   const ramps = [];
-  for (const b of map.bridge.filter((b) => b.link)) {
+  // the north branch N2 (OSM 945317490) is left out: on the Maps satellite the park by Cửa 2 sits right against the main carriageways
+  for (const b of map.bridge.filter((b) => b.link && b.id !== 945317490)) {
     const pts = resample(b.pts, 4);
     const near = ([x, z]) => centre.reduce((m, c) => (Math.hypot(c.x - x, c.z - z) < m.d ? { d: Math.hypot(c.x - x, c.z - z), y: c.y } : m), { d: 1e9, y: 0 });
     const first = near(pts[0]), last = near(pts.at(-1));
