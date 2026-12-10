@@ -26,6 +26,8 @@ const SOFT = new Set(['pedestrian', 'footway', 'path', 'cycleway', 'steps']);
 let crop = null;
 const outside = (x, z) => crop && !(x > crop.x0 && x < crop.x1 && z > crop.z0 && z < crop.z1);
 // the full slab keeps the river holes intact; fragments beyond the crop are discarded in the shader
+let riverRing = null;
+const inRiver = (x, z) => riverRing && inside(riverRing, x, z);
 function keepInside(m) {
   const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey ? m.customProgramCacheKey() : '', c = crop;
   m.onBeforeCompile = (sh, r) => {
@@ -59,6 +61,7 @@ export function buildFar(map) {
   // the north-east side (Landmark 81) keeps the full extent of the data; the west and south sides are cropped tight
   crop = { x0: Math.min(pct(cxs, 0.03) - 150, -100), x1: bx1 + M, z0: bz0 - M, z1: Math.max(pct(czs, 0.97) + 150, 950) };
   g.userData.bounds = crop;
+  riverRing = map.river[0];
   const inSlab = (x, z) => !outside(x, z);
   const land = new THREE.Shape([[bx0 - M, bz0 - M], [bx1 + M, bz0 - M], [bx1 + M, bz1 + M], [bx0 - M, bz1 + M]].map(([x, z]) => new THREE.Vector2(x, z)));
   for (const ring of map.river) land.holes.push(new THREE.Path(ring.map(([x, z]) => new THREE.Vector2(x, z))));
@@ -139,7 +142,7 @@ function buildings(g, map, random, clear) {
     if (ring.length < 3 || !clear(ring)) continue;
     const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
-    if (outside(cx, cz)) continue;
+    if (outside(cx, cz) || inRiver(cx, cz) || ring.some(([x, z]) => inRiver(x, z))) continue;   // nothing stands in the water
     if (inGalleria(cx, cz) || inOpera(cx, cz) || inPier(cx, cz) || inStageArea(cx, cz) || inCentral(cx, cz) || inSkyled(cx, cz, 4)) continue;
     if (Math.hypot(cx - EXHIBITION.x, cz - EXHIBITION.z) < 12) continue; // built by hand
     const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
@@ -311,7 +314,7 @@ function skyline(g, random, map) {
     for (let i = 0; i < count; i++) {
       const h = random.range(lo, hi), w = random.range(18, 34);
       const color = random.pick(glass), x = cx + random.range(-spread, spread), z = cz + random.range(-spread, spread), turn = random() * 1.5;
-      if (!onGround(x, z, w)) continue;
+      if (!onGround(x, z, w) || inRiver(x, z) || inRiver(x + w, z + w) || inRiver(x - w, z - w) || inRiver(x + w, z - w) || inRiver(x - w, z + w)) continue;
       if ((x > -60 && x < 340 && z > 280 && z < 660) || inSkyled(x, z, 30)) continue; // not on the places built by hand
       if (roadNear(x, z, w * 0.95 + 8) || builtNear(x, z, w * 0.9)) continue; // nor on real streets and blocks
       parts.push(...tower(random, w, h, color, x, z, turn));
