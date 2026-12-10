@@ -233,9 +233,22 @@ export class Crowd {
     manager.onLoad = () => { if (pill) pill.style.opacity = '0'; };
     const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
     const dir = 'people_small';   // meshopt copies; the uncompressed originals are kept in assets-src/people-originals
-    for (const model of new Set(this.people.map((p) => p.look.model))) {
-      loader.load(`/models/${dir}/${model}.glb`, (gltf) => this.ready(model, gltf.scene));
-    }
+    // download them all at once, but unpack them one at a time with a pause between, so decoding 43 models
+    // never freezes the page (and the loading animation) for seconds in one go
+    const models = [...new Set(this.people.map((p) => p.look.model))];
+    const files = models.map((model) => {
+      const url = `/models/${dir}/${model}.glb`;
+      manager.itemStart(url);
+      return fetch(url).then((r) => r.arrayBuffer()).then((buffer) => ({ model, url, buffer }));
+    });
+    (async () => {
+      for (const file of files) {
+        const { model, url, buffer } = await file;
+        await new Promise((done) => loader.parse(buffer, '', (gltf) => { this.ready(model, gltf.scene); done(); }, done));
+        manager.itemEnd(url);
+        await new Promise((r) => setTimeout(r, 16));
+      }
+    })();
     return this.group;
   }
 

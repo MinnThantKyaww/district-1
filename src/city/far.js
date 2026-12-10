@@ -40,7 +40,10 @@ function keepInside(m) {
 }
 const flat = (color) => keepInside(grainGround(new THREE.MeshStandardMaterial({ color, roughness: 0.95 })));
 
-export function buildFar(map) {
+// a short pause so the browser can paint and animate between the big pieces of the build
+const breathe = () => new Promise((r) => setTimeout(r, 0));
+
+export async function buildFar(map) {
   const g = new THREE.Group();
   const random = rng(5);
   const detailed = ([x, z]) => inside(ZONE, x, z);
@@ -74,6 +77,7 @@ export function buildFar(map) {
   ]);
   slabMesh.receiveShadow = true;
   g.add(slabMesh);
+  await breathe();
 
   g.add(flatPolygons(map.green.filter((r) => !r.every(detailed) && !outside(r[0][0], r[0][1])), 0.03, flat(0x52a62a)));
   g.add(flatPolygons(map.water.filter((r) => clear(r) && !inCentral(r[0][0], r[0][1]) && r.every(([x, z]) => inSlab(x, z))), 0.25, new THREE.MeshStandardMaterial({ color: 0x2f8f94, roughness: 0.3 })));
@@ -86,14 +90,22 @@ export function buildFar(map) {
     }
   }
   g.add(ribbons(paths, 0.2, flat(0xe6d9b8)), ribbons(roads, 0.3, flat(0x55565a)));
+  await breathe();
 
   const levels = buildings(g, map, random, clear);
+  await breathe();
   const forest = trees(g, map, random);
+  await breathe();
   g.userData.update = (camera) => {
     showNear(levels, camera);
     forest.userData.update(camera);
   };
-  g.add(residence(), galleria(), streets(map), stagePark(map), exhibition(), skyled());
+  g.add(residence(), galleria());
+  await breathe();
+  g.add(streets(map), stagePark(map));
+  await breathe();
+  g.add(exhibition(), skyled());
+  await breathe();
   skyline(g, random, map);
   return g;
 }

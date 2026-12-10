@@ -47,6 +47,7 @@ const effects = setupEffects(renderer, scene, camera);
 
 // first-screen progress: each stage paints before the next heavy build blocks the page
 const bar = document.getElementById('loadbar'), pct = document.getElementById('loadpct'), msg = document.getElementById('loadmsg');
+const breathe = () => new Promise((r) => setTimeout(r, 0));   // lets the browser paint and animate between the big pieces
 const stage = (p, text) => {
   document.getElementById('loading')?.style.setProperty('--p', p);
   // the bar creeps by itself (a CSS animation the browser keeps running while the page is busy), so it never stops and goes;
@@ -66,21 +67,31 @@ await stage(0.15, 'Reading the map…');
 const map = await (await fetch('/data/bason.json')).json();
 await stage(0.35, 'Laying the river and bridge…');
 const water = buildWater(4400);
+await breathe();
 const bank = buildBank();
+await breathe();
 const bridge = buildBridge(map);
+await breathe();
 await stage(0.5, 'Planting the riverside…');
 const life = buildLife(bridge, bank.seats);
+await breathe();
 const extras = decor(map, ROAD); // lamps, flowers and blossom where they suit
 scene.add(extras.group);
+await breathe();
 const postcard = buildPostcard();
+await breathe();
 const details = buildDetails();
+await breathe();
 await stage(0.7, 'Building the shops and plaza…');
 const garden = buildGarden();
+await breathe();
 const wild = buildNature();
+await breathe();
 const zoo = buildWildlife(map); // egrets, swans, deer and a flower meadow
+await breathe();
 scene.add(zoo.group);
 await stage(0.95, 'Raising the city…');
-const far = buildFar(map);
+const far = await buildFar(map);
 { // the water only needs to cover the cropped ground, not a 4400 m square
   const b = far.userData.bounds, w = b.x1 - b.x0, d = b.z1 - b.z0;
   water.mesh.scale.set(w / 4400, d / 4400, 1);

@@ -121,7 +121,12 @@
        and the heavy work of building the city on the main thread cannot make it stutter */
     #loading .noodle{position:relative;width:clamp(150px,12vw,220px);aspect-ratio:200/150;margin:0 auto clamp(18px,3vh,34px)}
     #loading .layer{position:absolute;inset:0;width:100%;height:100%;overflow:visible;backface-visibility:hidden}
+    #loading .strands{will-change:transform;animation:sway 8s cubic-bezier(.45,0,.55,1) infinite}
     #loading .strands path{fill:none;stroke:#f8ecd6;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:7 5}
+    #loading .sw2{animation-duration:10s;animation-delay:-2.6s}
+    #loading .sw3{animation-duration:7s;animation-delay:-4.1s}
+    #loading .sw4{animation-duration:11.5s;animation-delay:-1.3s}
+    @keyframes sway{0%,100%{transform:translate3d(-1%,0,0)}50%{transform:translate3d(1%,-.4%,0)}}
     #loading .steam{opacity:0;will-change:transform,opacity;animation:steam 10s cubic-bezier(.3,.1,.4,1) infinite}
     #loading .steam path{fill:none;stroke:#f8ecd6;stroke-width:2.2;stroke-linecap:round}
     #loading .st2{animation-delay:-3.3s}
@@ -130,7 +135,7 @@
     #loading .sticks{transform-origin:50% 27%;will-change:transform;animation:lift 9.5s cubic-bezier(.45,0,.55,1) infinite}
     @keyframes lift{0%,100%{transform:translate3d(0,1%,0) rotate(-.8deg)}50%{transform:translate3d(0,-2%,0) rotate(1.2deg)}}
     #loading .pull{fill:none;stroke:#f8ecd6;stroke-width:2.4;stroke-linecap:round}
-    @media (prefers-reduced-motion:reduce){#loading .steam,#loading .sticks{animation:none}}
+    @media (prefers-reduced-motion:reduce){#loading .steam,#loading .sticks,#loading .strands{animation:none}}
     #loading h1{margin:0;font-size:clamp(30px,3.6vw,58px);font-weight:500;line-height:1.1;letter-spacing:.14em;text-transform:uppercase;text-indent:.14em}
     #loadmsg{margin-top:clamp(16px,2.6vh,28px);font:400 clamp(13px,1.15vw,17px)/1.65 system-ui,sans-serif;opacity:.88;letter-spacing:.04em;min-height:1.65em}   /* the same sub font as the story text */
     #loading .track{height:8px;border-radius:3px;background:rgba(248,236,214,.28);overflow:hidden;margin:clamp(26px,4.6vh,48px) auto 0;width:min(380px,66%)}
@@ -144,7 +149,10 @@
       <svg class="layer steam st1" viewBox="0 0 200 150" aria-hidden="true"><path d="M72 42 q-9 -11 0 -22 t0 -20"/></svg>
       <svg class="layer steam st2" viewBox="0 0 200 150" aria-hidden="true"><path d="M100 36 q-9 -11 0 -22 t0 -20"/></svg>
       <svg class="layer steam st3" viewBox="0 0 200 150" aria-hidden="true"><path d="M128 42 q-9 -11 0 -22 t0 -20"/></svg>
-      <svg class="layer" viewBox="0 0 200 150" aria-hidden="true"><g class="strands"><path d="M54 72 q11 -26 22 0 t22 0 t22 0 t22 0"/><path d="M60 62 q10 -22 20 0 t20 0 t20 0 t18 0"/><path d="M68 52 q9 -18 18 0 t18 0 t18 0"/><path d="M58 80 q12 -14 24 0 t24 0 t24 0 t20 0"/></g></svg>
+      <svg class="layer strands sw1" viewBox="0 0 200 150" aria-hidden="true"><path d="M54 72 q11 -26 22 0 t22 0 t22 0 t22 0"/></svg>
+      <svg class="layer strands sw2" viewBox="0 0 200 150" aria-hidden="true"><path d="M60 62 q10 -22 20 0 t20 0 t20 0 t18 0"/></svg>
+      <svg class="layer strands sw3" viewBox="0 0 200 150" aria-hidden="true"><path d="M68 52 q9 -18 18 0 t18 0 t18 0"/></svg>
+      <svg class="layer strands sw4" viewBox="0 0 200 150" aria-hidden="true"><path d="M58 80 q12 -14 24 0 t24 0 t24 0 t20 0"/></svg>
       <svg class="layer sticks" viewBox="0 0 200 150" aria-hidden="true"><path class="pull" d="M88 62 q-3 14 3 24 q5 8 -1 16"/><path class="pull" d="M96 64 q4 12 -2 22 q-4 9 2 14"/><rect class="paper" x="80" y="0" width="4.5" height="76" rx="2.2" transform="rotate(16 82 38)"/><rect class="paper" x="99" y="0" width="4.5" height="76" rx="2.2" transform="rotate(25 101 38)"/></svg>
       <svg class="layer" viewBox="0 0 200 150" aria-hidden="true"><ellipse cx="100" cy="82" rx="68" ry="9" fill="#e9d9bd"/><path class="paper" d="M32 82 h136 q-1 14 -8 28 q-10 20 -34 26 h-52 q-24 -6 -34 -26 q-7 -14 -8 -28 z"/><path d="M38 98 q62 9 124 0" stroke="#c5151f" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M45 109 q55 8 110 0" stroke="#c5151f" stroke-width="2" stroke-linecap="round" fill="none" opacity=".7"/><path class="paper" d="M74 136 h52 l-4 9 h-44 z"/></svg>
     </div>
