@@ -848,3 +848,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - New tallposts.js (added in main.js): 9 m poles with a bending arm and bright LED head every 38 m along the main road, alternating sides 8.5 m from the centre, skipping the bridge and the Riverstage zone; each with a 26 m warm-white pool and halo (power 0.62).
 - bridge.js: the round water wash under the pylon 120 m / 0.5 -> 90 m / 0.2. water.js: the skyline streaks fade out faster at steep viewing angles (1.4 -> view*1.5, 2.2).
 - Checked: street and top views at night, console clean. Still weak: Exhibition Center, garden park paths, temple area still dark and have no posts; far riverbank to the north is plain; lag unresolved. Not deployed.
+
+### Posts for the Exhibition Center, temple and park path (2026-12-10)
+- tallposts.js now also builds: a ring of 9 m posts every 30 m just outside the Exhibition Center quad, a ring of 8 m posts inside the temple grounds boundary, and 5.5 m posts (15 m pools) every 30 m on alternating sides of the park path; same bright LED head and warm-white pool as the road posts.
+- Checked at night: Exhibition view (posts and forecourt glow visible), temple view, sunflower view, console clean. Not checked: temple posts from outside, eye-level path posts, day look. Not deployed.
