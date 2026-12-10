@@ -23,13 +23,13 @@ const ROAD_WIDTH = {
 };
 const SOFT = new Set(['pedestrian', 'footway', 'path', 'cycleway', 'steps']);
 // the visible ground: a crop of the map data. Outside it nothing is built or drawn.
-let crop = null;
+let crop = null, ground = null;   // crop: where things are built; ground: the visible slab, a little wider so the drone view never sees the cut
 const outside = (x, z) => crop && !(x > crop.x0 && x < crop.x1 && z > crop.z0 && z < crop.z1);
 // the full slab keeps the river holes intact; fragments beyond the crop are discarded in the shader
 let riverRing = null;
 const inRiver = (x, z) => riverRing && inside(riverRing, x, z);
 function keepInside(m) {
-  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey ? m.customProgramCacheKey() : '', c = crop;
+  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey ? m.customProgramCacheKey() : '', c = ground;
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(m, sh, r);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKeep;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKeep = (modelMatrix * vec4(position, 1.0)).xyz;');
@@ -60,7 +60,8 @@ export function buildFar(map) {
   const pct = (a, q) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(q * b.length))]; };
   // the north-east side (Landmark 81) keeps the full extent of the data; the west and south sides are cropped tight
   crop = { x0: Math.min(pct(cxs, 0.32) + 130, -100), x1: bx1 + M, z0: bz0 - M, z1: Math.max(pct(czs, 0.72) - 130, 800) };
-  g.userData.bounds = crop;
+  ground = { x0: crop.x0 - 350, x1: crop.x1, z0: crop.z0, z1: crop.z1 + 450 };
+  g.userData.bounds = ground;
   riverRing = map.river[0];
   const inSlab = (x, z) => !outside(x, z);
   const land = new THREE.Shape([[bx0 - M, bz0 - M], [bx1 + M, bz0 - M], [bx1 + M, bz1 + M], [bx0 - M, bz1 + M]].map(([x, z]) => new THREE.Vector2(x, z)));
