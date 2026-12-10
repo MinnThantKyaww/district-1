@@ -28,7 +28,7 @@ function signMat(w, h) {
     c.fillText('PHÚC LONG', 512, px * 0.52, 900);
   }, { repeat: false });
   map.wrapS = THREE.RepeatWrapping; map.repeat.x = -1; // the café is built mirrored (see phucLong), so the lettering is flipped back here
-  return boostAtNight(new THREE.MeshStandardMaterial({ map, roughness: 0.4, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.35, transparent: true, depthWrite: false }), 0.35, 1.6);
+  return boostAtNight(new THREE.MeshStandardMaterial({ map, roughness: 0.4, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.35, transparent: true, depthWrite: false }), 0.35, 0.6);
 }
 
 // the engraved wave pattern: a few long silver arcs on dark green
@@ -182,7 +182,7 @@ export function phucLong(outer) {
   parts.push(cyl(0.55, 0.55, 1.8, 0xc9d0d2, cx + 1.0, top + 0.75, Z1 - 1.8, 16, 0, Math.PI / 2), box(1.5, 0.1, 1.2, 0x8a9996, cx + 1.0, top + 0.37, Z1 - 1.8));
 
   // warm glowing ceiling (seen through the glass at dusk, as in the videos) and lit back-bar shelves
-  boostAtNight(slab(top - 0.06, 0.04, -0.12, 0xfff1d6, { emissive: 0xffd49a, emissiveIntensity: 0.55, roughness: 0.9 }).material, 1.0, 1.8); // after dark the ceiling is a bright warm panel
+  boostAtNight(slab(top - 0.06, 0.04, -0.12, 0xfff1d6, { emissive: 0xffd49a, emissiveIntensity: 0.55, roughness: 0.9 }).material, 0.8, 1.0); // after dark the ceiling is a bright warm panel
   g.add(lightPools([{ x: cx - 0.4, y: F + 0.07, z: cz - 2.6, r: 8, hy: F + 3, halo: 0 }, { x: cx - 0.4, y: F + 0.07, z: cz + 2.6, r: 8, hy: F + 3, halo: 0 }, { x: cx - 0.4, y: F + 0.07, z: cz, r: 10, hy: F + 3, halo: 2.2 }], { power: 1.1, color: 0xffd9a0 }));
   for (const dz of [-2.4, 0, 2.4]) parts.push(box(0.06, 0.05, 2.0, 0xfff0c8, X1 - 1.0, F + 1.7, cz + dz), box(0.06, 0.05, 2.0, 0xfff0c8, X1 - 1.0, F + 2.25, cz + dz));
   g.add(new THREE.Mesh(new THREE.PlaneGeometry(W - 0.4, H - 0.3).rotateY(-Math.PI / 2).translate(X1 - 0.12, F + (H - 0.3) / 2 + 0.1, cz),
@@ -265,7 +265,7 @@ export function phucLong(outer) {
     corner.push(logo);
     for (const d of [-0.45, 0.45]) parts.push(rod(v3(ox + d * k, top + 0.8, oz - d * k), v3(ox + d * k, top + 1.0, oz - d * k), 0.02, 0.02, STEEL, 6));
   }
-  const warm = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffd98a, emissiveIntensity: 0.7 }), 1.3, 1.7);
+  const warm = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffd98a, emissiveIntensity: 0.7 }), 1.0, 1.0);
   const bright = new THREE.MeshStandardMaterial({ color: 0xcfd9d6, roughness: 0.15, metalness: 0.9 });
 
   // wave-pattern green panel on the road face (east), single-sided, outward
@@ -277,7 +277,7 @@ export function phucLong(outer) {
   const west = new THREE.Mesh(new THREE.PlaneGeometry(Z1 + 0.3 - zf, 0.7).rotateY(-Math.PI / 2).translate(X0 - 0.34, top + 0.4, (zf + Z1 + 0.3) / 2), signMat(Z1 + 0.3 - zf, 0.7));
   const eastSign = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.5, 0.7).rotateY(Math.PI / 2).translate(X1 + 0.34, top + 0.4, cz), signMat(W + 0.5, 0.7));
   // warm LED strip under the green fascia, round the curved corner and along both glass faces (video, dusk)
-  const led = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffc870, emissiveIntensity: 1.6 }), 1.6, 1.8);
+  const led = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffc870, emissiveIntensity: 1.6 }), 1.2, 0.6);
   const ledArc = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.07, 32, 1, true, Math.PI, Math.PI / 2), led);
   ledArc.position.set(xf, top - 0.08, zf);
   g.add(ledArc, new THREE.Mesh(merge([

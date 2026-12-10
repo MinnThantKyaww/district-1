@@ -921,3 +921,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Phúc Long interior lit at all hours (2026-12-10, phuclong.js)
 - User screenshot (evening): the café interior seen through the glass was still dark. The interior glow only had a small base value, so it was dim at sunset. Raised the base (all-day) glow: ceiling panel 0.55 -> 1.0, floor 0.18 -> 0.45, back wall 0.4 -> 0.85, pendant/warm lamps 0.7 -> 1.3, glass frost 0.14 -> 0.4. The night boosts stay on top. Day was not re-checked, so the interior may look a little bright by day.
 - Checked: the glass corner from the terrace side with the world on the night/sunset mood, console clean. Not deployed.
+
+### Ticket sign and Phúc Long toned down (2026-12-10)
+- User: ticket counter text and Phúc Long too bright. stationroof.js: ticket sign night boost 1.8 -> 0.7, station name board 1.1 -> 0.5, roof LED 1.4 -> 0.7, screens 0.6 -> 0.35. phuclong.js: shop sign 1.6 -> 0.6, LED strip 1.2 base +0.6 (was 1.6 + 1.8), warm lamps 1.0 + 1.0, ceiling 0.8 + 1.0. Interior glow stays clearly lit.
+- Checked: Phúc Long front at night, console clean; the sign text is readable. Not deployed.
