@@ -1105,3 +1105,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Bridge concrete-grey/round-column change above was REVERTED at the user's request; the earlier red-girder, square-pier bridge is back.
 
 - Ramp junction: restored `bridge.js` to the version before the tangent-merge rewrite (state at 7213d9e), at the user's request — the merge version looked wrong.
+
+## The Waterfront street front (Street View Jun 2024, 4 photos)
+- `marina.js` (Starbucks group): grey stone pavement, black marble planter walls with shrubs and palms, wide stone steps to a bronze-framed dark-glass entrance under a stainless canopy slab, granite wall with steel rails, dark car-park mouth with yellow-black kerbs, black leasing hoarding (no phone number) above it. `far.js` drops the low OSM shop-front at (-223,12) that sat on that spot.
+- Checked: day oblique only. Weak: curved canopy bands still thin; no night/sunset check; the median trees and white ornamental rail at the shop end are not built.

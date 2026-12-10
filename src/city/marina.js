@@ -643,6 +643,39 @@ export function marina() {
       const ring = (r, y, h, th) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48, 1, true, -th / 2 + Math.PI / 2, th), std({ color: 0xdfe3e6, roughness: 0.5, metalness: 0.25, side: THREE.DoubleSide })); m.position.set(-14, y, 0); m.castShadow = true; return m; };
       sb.add(ring(24.5, 5.9, 0.55, 1.7), ring(24.1, 5.2, 0.28, 1.7));
     }
+    // the rest of The Waterfront's street front, north of the shop (Street View, Jun 2024): grey stone pavement, a black marble planter wall
+    // full of shrubs and palms, the wide steps up to a bronze-framed glass entrance, then a granite wall with steel rails, the dark
+    // car-park mouth with yellow-black kerbs and the black leasing hoarding above it.
+    {
+      const st = [], mar = [], gl = [], brz = [], steelR = [], kerb = [], shrubs = [], pl = [];
+      st.push(box(5.5, 0.18, 38, 0x7e7d7b, 12.6, 0.09, 29.5));                                              // pavement
+      for (let z = 11; z < 48; z += 2.6) st.push(box(5.5, 0.19, 0.05, 0x65645f, 12.6, 0.1, z));
+      st.push(box(15, 0.9, 22, 0x6c6b69, 0.5, 0.45, 22));                                                      // raised terrace in front of the lobby
+      for (let i = 0; i < 4; i++) st.push(box(0.5, 0.8 - i * 0.2, 7, 0x6f6e6c, 8.6 + i * 0.5, (0.8 - i * 0.2) / 2, 22));   // entrance steps
+      mar.push(box(1.1, 1.0, 7.2, 0x15171a, 8.8, 0.5, 14.8), box(1.1, 1.0, 9, 0x15171a, 8.8, 0.5, 29.4));      // black marble planter walls either side
+      mar.push(box(1.3, 0.1, 7.4, 0x24272b, 8.8, 1.05, 14.8), box(1.3, 0.1, 9.2, 0x24272b, 8.8, 1.05, 29.4));
+      const R = rng(9);
+      for (const zc of [14.8, 29.4]) for (let k = 0; k < 14; k++) shrubs.push(ball(0.75 + R() * 0.45, [0x2f6a2a, 0x3a7a30, 0x255a26][k % 3], 8.8 + (R() - 0.5) * 0.4, 1.35 + R() * 0.3, zc + (R() - 0.5) * (zc < 20 ? 6.4 : 8.2), 1, 1, 0.8, 1));
+      for (const [px2, pz2] of [[8.8, 13], [8.8, 17], [8.8, 27], [8.8, 31.5]]) pl.push({ x: px2, y: 1.0, z: pz2, ry: pz2, s: 0.7 });
+      // glazed entrance with bronze frames and etched doors
+      gl.push(box(0.12, 4.4, 24, 0x1f3038, -2.6, 3.1, 22));
+      for (let z = 10.5; z <= 33.6; z += 2.3) brz.push(box(0.2, 4.5, 0.18, 0x8a7550, -2.5, 3.1, z));
+      brz.push(box(0.2, 0.2, 24, 0x8a7550, -2.5, 5.3, 22), box(0.2, 0.2, 24, 0x8a7550, -2.5, 0.95, 22));
+      brz.push(box(0.35, 3.4, 0.35, 0xa88d5e, -2.3, 2.7, 19), box(0.35, 3.4, 0.35, 0xa88d5e, -2.3, 2.7, 25), box(0.35, 0.3, 6.35, 0xa88d5e, -2.3, 4.45, 22));
+      // the stainless canopy over the entrance
+      steelR.push(box(8.6, 0.32, 26, 0xc9ced2, 2.6, 5.9, 22), box(0.5, 0.55, 26.2, 0xdfe3e6, 6.8, 5.8, 22));
+      // car-park wall and rails
+      st.push(box(1.5, 1.1, 14, 0x8c8d90, 8.9, 0.55 + 0.1, 41));
+      steelR.push(rod(v3(8.4, 1.55, 34.2), v3(8.4, 1.55, 47.8), 0.04, 0.04, 0xcfd3d6, 5), rod(v3(8.4, 1.25, 34.2), v3(8.4, 1.25, 47.8), 0.03, 0.03, 0xcfd3d6, 5));
+      for (let z = 34.4; z <= 47.8; z += 2.2) steelR.push(cyl(0.03, 0.03, 0.65, 0xcfd3d6, 8.4, 1.45, z, 5));
+      mar.push(box(0.2, 5.4, 12, 0x0b0c0d, -1.5, 3.2, 41));                                                    // the dark car-park mouth
+      for (let z = 34.5; z < 47.5; z += 1.2) kerb.push(box(0.5, 0.2, 0.6, Math.floor(z / 1.2) % 2 ? 0xe9b92c : 0x1a1b1d, 10.2, 0.28, z));
+      sb.add(mesh(merge(st), std({ roughness: 0.9 })), mesh(merge(mar), std({ roughness: 0.3, metalness: 0.2 })), mesh(merge(shrubs), std({ roughness: 0.95 })), mesh(merge(brz), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(steelR), std({ roughness: 0.25, metalness: 0.8 })), mesh(merge(kerb), std({ roughness: 0.8 })));
+      sb.add(mesh(merge(gl), std({ roughness: 0.08, metalness: 0.7 }), false), plant(palm(11), pl));
+      const hoard = canvasTexture(512, 256, (c, w, h) => { c.fillStyle = '#0d0e10'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8e8e8'; c.font = '600 30px "Helvetica Neue", Arial'; c.fillText('THE WATERFRONT SAIGON', 40, 60); c.fillStyle = '#5fe0a0'; c.fillRect(40, 150, 300, 4); c.fillStyle = '#fff'; c.font = '700 42px "Helvetica Neue", Arial'; c.fillText('EXCLUSIVE LEASING AGENT', 40, 140); c.font = '800 46px "Helvetica Neue", Arial'; c.fillText('CBRE', 380, 60); });
+      const hd = new THREE.Mesh(new THREE.PlaneGeometry(12, 5.2), new THREE.MeshStandardMaterial({ map: hoard, roughness: 0.6 }));
+      hd.position.set(-1.35, 7.3, 41); hd.rotation.y = Math.PI / 2; sb.add(hd);
+    }
     sb.add(lightPools([{ x: 5.5, y: 0.3, z: 0, r: 14, hy: 3, halo: 0.4 }, { x: -2, y: 0.4, z: 0, r: 10, halo: 0 }], { power: 0.9, color: 0xffd9a0 }));
   }
 

@@ -166,6 +166,7 @@ function buildings(g, map, random, clear) {
     if ((cz < -550 && cx < 900) || outside(cx, cz) || ring.some(([x, z]) => outside(x, z)) || inRiver(cx, cz) || ring.some(([x, z]) => inRiver(x, z))) continue;   // nothing stands in the water
     if (inGalleria(cx, cz) || inOpera(cx, cz) || inPier(cx, cz) || inStageArea(cx, cz) || inCentral(cx, cz) || inSkyled(cx, cz, 4)) continue;
     if (Math.hypot(cx - EXHIBITION.x, cz - EXHIBITION.z) < 12) continue; // built by hand
+    if (Math.hypot(cx + 223, cz - 12) < 14) continue; // the low shop-front beside Starbucks: replaced by The Waterfront's hand-built entrance
     if (inNexusBlock(cx, cz)) continue; // The Nexus, Lotte Hotel and Le Méridien, built by hand
     { // the Saigon Marina IFC tower stands alone on the riverfront: nothing beside it or in front, only blocks behind
       const dx = cx + 150, dz = cz + 225;
