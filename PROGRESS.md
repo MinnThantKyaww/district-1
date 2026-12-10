@@ -882,3 +882,6 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Exhibition Center (exhibition.js): panel skin lit cold blue-white at night through its own panel texture (0.08 day, +1.0 night), white LED line along the four roof edges, blue-white uplight pools along every base edge. By day only the faint tint changes.
 - Stone sculpture garden (stage.js, tallposts.js): pools under every stone (r 6.5, power 0.8), glowing plinths, a cool wash over the lawn, eight 7 m posts on a ring round it.
 - Checked: ponds and lawn, Exhibition view, wide night overview, console clean. Not checked: the stone garden close up, the white bridge phase. Not deployed after these changes.
+
+### Lotus pond pink border removed (2026-12-10)
+- User asked to remove the violet/pink LED line round the two lotus pond rims (temple.js). Removed; the cyan water wash, floating lanterns and glowing lotus blooms stay. Not deployed.

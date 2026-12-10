@@ -272,16 +272,14 @@ function lotus(g) {
     cyl(0.06, 0.04, 0.09, 0xf2d03a, 0, 0.1, 0, 8),
   ]);
   g.add(instances(flower, boostAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, emissive: 0x2a0c16 }), 1, 0.6), blooms, false));
-  // night: the lotus ponds glow. A pink-violet LED line runs round each stone rim, a cyan wash lies on the water, and
+  // night: the lotus ponds glow. a cyan wash lies on the water, and
   // floating lotus lanterns (pink and amber) drift among the leaves, each with a small halo
-  const rim = [], lanterns = [], glowSpots = [], lights = [];
+  const lanterns = [], glowSpots = [], lights = [];
   for (const [x0, x1] of [[117, 139], [143, 166]]) {
-    const cx = (x0 + x1) / 2, w = x1 - x0 + 2.4;
-    rim.push(box(w, 0.06, 0.16, 0xffffff, cx, 0.5, 515.2), box(w, 0.06, 0.16, 0xffffff, cx, 0.5, 556.8), box(0.16, 0.06, 41.6, 0xffffff, x0 - 0.6, 0.5, 536), box(0.16, 0.06, 41.6, 0xffffff, x1 + 0.6, 0.5, 536));
+    const cx = (x0 + x1) / 2;
     glowSpots.push({ x: cx, y: 0.3, z: 536, r: 36, halo: 0 });
     for (let i = 0; i < 16; i++) { const lx = random.range(x0 + 1.5, x1 - 1.5), lz = random.range(518, 554); lanterns.push(orb(0.22, 0.26, 0.22, i % 3 ? 0xff8ac0 : 0xffc060, lx, 0.5, lz, 10)); lights.push({ x: lx, y: 0.3, z: lz, r: 3.4, hy: 0.55, halo: 0.75 }); }
   }
-  g.add(new THREE.Mesh(merge(rim), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xd68aff, emissiveIntensity: 0.2 }), 0xd68aff, 3)));
   g.add(new THREE.Mesh(merge(lanterns), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffb070, emissiveIntensity: 0.2 }), 0xffb070, 3.2)));
   g.add(lightPools(glowSpots, { power: 0.45, color: 0x6fd8ff }), lightPools(lights, { power: 0.4, color: 0xffa8c8 }));
   g.add(instances(new THREE.CylinderGeometry(0.018, 0.018, 1, 5).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0x4f8a3c }), stalks, false));
