@@ -962,3 +962,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - The tower's screens are no longer static: the lower shaft scrolls rotated words (VIỆT NAM, 80 NĂM QUỐC KHÁNH, TỰ DO · HẠNH PHÚC, VƯƠN MÌNH, SÀI GÒN; changes every 9 s) with a light band climbing, and the flag panel ripples while the star pulses (canvas redrawn about 12 times a second at night only).
 - Per the poster: no apartments beside or in front of the tower. Removed my 47-floor tower next to it and skip OSM blocks within 240 m of the tower on the river side and beside it; blocks behind stay. Gold ledge glow lowered (2.4 to 1.3).
 - Checked: moving words and the flag top at night. Not re-checked after the 240 m radius and glow edits. Not deployed.
+
+### Podium light calmed, screen made solid (2026-12-10, marina.js)
+- Gold ledge/tier lines were blowing out at the tower base (bloom): lines thinned (0.07-0.08 m) and glow 1.3 to 0.45, pinker colour. LED skin now fully opaque at night so the window grid no longer shows through the red screen.
+- TikTok @huongnoilamphim (Saigon Marina IFC rooftop park): the podium tiers are a public sky park with wood decking, railings and yellow/cyan edge lights. Not built yet; podium tiers are plain with planting. The user's photo of the front also shows a lawn with the old low building and a lit pavilion at the quay: not built.
+- Checked: base glow no longer blown out (night close-up). Skin opacity change not re-viewed. Not deployed.

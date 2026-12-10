@@ -90,7 +90,7 @@ function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
   for (let t = 0; t < 4; t++) {
     const k = 2.0 - t * 0.2, y = t * 2.5 + 1.25;
     out.push(box(w * k, 2.5, d * k, t % 2 ? 0x2c2f35 : 0x3a3d44, 0, y, 0), box(w * k + 1.2, 0.5, d * k + 1.2, 0x4f7f3a, 0, y + 1.4, 0));
-    gold.push(box(w * k + 1.4, 0.14, d * k + 1.4, 0xffffff, 0, y + 1.7, 0));
+    gold.push(box(w * k + 1.4, 0.07, d * k + 1.4, 0xffffff, 0, y + 1.7, 0));
   }
   out.push(box(w, ICON.lower, d, glass, 0, base + ICON.lower / 2, 0));
   out.push(box(w * 0.13, ICON.lower, d * 1.02, 0x6b4a3a, w * 0.435, base + ICON.lower / 2, 0));          // the bronze column up one edge
@@ -98,7 +98,7 @@ function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
   for (let i = 0; i < 9; i++) {
     const y = y1 + 1.2 + i * (ICON.ledges - 2.4) / 8, k = 1.1 + (i % 2) * 0.09 - Math.abs(i - 4) * 0.012;
     out.push(box(w * k, 1.5, d * k, 0xb8955a, 0, y, 0));
-    gold.push(box(w * k + 0.2, 0.18, d * k + 0.2, 0xffffff, 0, y + 0.85, 0));
+    gold.push(box(w * k + 0.2, 0.08, d * k + 0.2, 0xffffff, 0, y + 0.85, 0));
   }
   out.push(box(w * 0.98, ICON.upper, d * 0.98, glass, 0, y2 + ICON.upper / 2, 0));
   out.push(box(w * 1.04, 1.4, d * 1.04, 0x6b4a3a, 0, y3 + 0.7, 0), box(w * 0.2, 1.1, d * 1.04, TRIM, w * 0.4, y3 + 1.0, 0));
@@ -173,7 +173,7 @@ export function marina() {
   ledSkin.rotation.y = MARINA.ry;
   ledSkin.visible = false;
   g.add(ledSkin);
-  g.add(mesh(merge(goldMoved), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffe2a0 }), 0xffc860, 1.3), false));
+  g.add(mesh(merge(goldMoved), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffe2a0 }), 0xffb090, 0.45), false));
   g.add(new THREE.Mesh(merge(leds.beacon), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff4040 }), 0xff2a2a, 3.6)));
 
   // ---------- the riverfront site ----------
@@ -381,7 +381,7 @@ export function marina() {
     const nowMs = performance.now(), dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; clock += dt;
     ledClock += dt;
     if (ledSkin.visible && ledClock > 0.08) { ledClock = 0; drawLower(clock); drawUpper(clock); }
-    const lit = Math.max(0, MOOD.uNight.value - 0.2) * 0.92;
+    const lit = Math.min(1, Math.max(0, MOOD.uNight.value - 0.2) * 1.4);
     lowerSkin.material.opacity = upperSkin.material.opacity = lit;
     ledSkin.visible = lit > 0.01;
     lowerSkin.material.color.setHSL(0.99, 0.2, 0.92);
