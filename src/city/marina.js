@@ -89,17 +89,22 @@ function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
   // the terraced podium: four stepped tiers with planting and a gold light line on each edge (photo)
   for (let t = 0; t < 4; t++) {
     const k = 2.0 - t * 0.2, y = t * 2.5 + 1.25;
-    out.push(box(w * k, 2.5, d * k, t % 2 ? 0x2c2f35 : 0x3a3d44, 0, y, 0), box(w * k + 1.2, 0.5, d * k + 1.2, 0x4f7f3a, 0, y + 1.4, 0));
+    out.push(box(w * k, 2.5, d * k, t % 2 ? 0x2c2f35 : 0x3a3d44, 0, y, 0), box(w * k + 1.2, 0.5, d * k + 1.2, 0x3a7030, 0, y + 1.4, 0));
     gold.push(box(w * k + 1.4, 0.07, d * k + 1.4, 0xffffff, 0, y + 1.7, 0));
   }
   out.push(box(w, ICON.lower, d, glass, 0, base + ICON.lower / 2, 0));
-  out.push(box(w * 0.13, ICON.lower, d * 1.02, 0x6b4a3a, w * 0.435, base + ICON.lower / 2, 0));          // the bronze column up one edge
+  out.push(box(w * 0.14, ICON.lower, d * 1.02, 0x6b4a3a, w * 0.45, base + ICON.lower / 2, 0));          // the bronze column up one edge
   out.push(box(w * 0.94, ICON.ledges, d * 0.94, 0x2c3138, 0, y1 + ICON.ledges / 2, 0));               // dark core behind the ledges
   for (let i = 0; i < 9; i++) {
     const y = y1 + 1.2 + i * (ICON.ledges - 2.4) / 8, k = 1.1 + (i % 2) * 0.09 - Math.abs(i - 4) * 0.012;
-    out.push(box(w * k, 1.5, d * k, 0xb8955a, 0, y, 0));
+    out.push(box(w * k, 1.5, d * k, 0xe6dfcd, 0, y, 0));
+    for (const sx of [-1, 1]) out.push(box(w * k + 0.4, 0.6, 1.2, 0x4a7f3a, 0, y + 1.0, sx * (d * k / 2 - 0.4)), box(1.2, 0.6, d * k + 0.4, 0x4a7f3a, sx * (w * k / 2 - 0.4), y + 1.0, 0));
     gold.push(box(w * k + 0.2, 0.08, d * k + 0.2, 0xffffff, 0, y + 0.85, 0));
   }
+  // the sky park on top of the podium (video: wood decking, railings, yellow edge light)
+  out.push(box(w * 1.2, 0.2, d * 1.2, 0x9a6f45, 0, 10.2, 0));
+  for (let i = -6; i <= 6; i++) for (const sx of [-1, 1]) out.push(box(0.08, 1.0, 0.08, 0xd9d9d9, i * w * 0.1, 10.8, sx * d * 0.6), box(0.08, 1.0, 0.08, 0xd9d9d9, sx * w * 0.6, 10.8, i * d * 0.1));
+  for (const sx of [-1, 1]) out.push(box(w * 1.2, 0.06, 0.06, 0xd9d9d9, 0, 11.3, sx * d * 0.6), box(0.06, 0.06, d * 1.2, 0xd9d9d9, sx * w * 0.6, 11.3, 0));
   out.push(box(w * 0.98, ICON.upper, d * 0.98, glass, 0, y2 + ICON.upper / 2, 0));
   out.push(box(w * 1.04, 1.4, d * 1.04, 0x6b4a3a, 0, y3 + 0.7, 0), box(w * 0.2, 1.1, d * 1.04, TRIM, w * 0.4, y3 + 1.0, 0));
   out.push(cyl(7.5, 7.5, 0.5, 0xc9ccd0, 0, y3 + 1.6, 0, 20));                                          // helipad
@@ -108,6 +113,57 @@ function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
   for (const g of out) parts.push(g.applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z)));
   leds.beacon.push(new THREE.SphereGeometry(0.9, 8, 6).translate(w * 0.35, y3 + 15.5, d * 0.35).applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z)));
   return { y1, y2, y3 };
+}
+
+// the front of the tower (Maps, the user's photos and the TikTok flycam): a lawn with a patterned flower parterre,
+// the old red-brick Ba Son building at one corner, paths, hedges and a lit pavilion on the quay
+function front(g, lead) {
+  const f = new THREE.Group();
+  f.position.set(lead.x, 0, lead.z);
+  f.rotation.y = MARINA.ry;
+  g.add(f);
+  const ground = [], steel = [], brick = [], roof = [], glowParts = [], hedge = [];
+  ground.push(box(42, 0.16, 118, 0x5f9a3e, 56, 0.1, 0));                                     // lawn from the podium to the quay
+  ground.push(box(5, 0.2, 118, 0xd8d0be, 76, 0.14, 0));                                       // the quay walk
+  for (const z of [-30, 30]) ground.push(box(34, 0.2, 3.2, 0xd8d0be, 56, 0.14, z));            // cross paths
+  ground.push(box(3.6, 0.2, 100, 0xd8d0be, 38.5, 0.14, 0));                                  // path along the podium
+  f.add(mesh(merge(ground), std({ roughness: 0.95 })));
+  // the parterre: concentric diamonds of red, yellow and pink bedding on a green field
+  const bed = canvasTexture(512, 448, (c, w, h) => {
+    c.fillStyle = '#4f8f36'; c.fillRect(0, 0, w, h);
+    c.translate(w / 2, h / 2);
+    const cols = ['#c8303a', '#f2c230', '#e86aa0', '#f7f1d8', '#c8303a', '#f2c230'];
+    for (let k = 6; k >= 1; k--) { c.save(); c.rotate(Math.PI / 4); c.fillStyle = cols[6 - k]; c.fillRect(-k * 26, -k * 26, k * 52, k * 52); c.restore(); }
+    c.fillStyle = '#3f7a2d'; c.beginPath(); c.arc(0, 0, 22, 0, 6.3); c.fill();
+    for (const [x, y] of [[-190, -150], [190, -150], [-190, 150], [190, 150]]) { c.fillStyle = '#f2c230'; c.beginPath(); c.arc(x, y, 26, 0, 6.3); c.fill(); c.fillStyle = '#c8303a'; c.beginPath(); c.arc(x, y, 12, 0, 6.3); c.fill(); }
+  }, { repeat: false });
+  const bedMesh = new THREE.Mesh(new THREE.PlaneGeometry(30, 26).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: bed, roughness: 0.95 }));
+  bedMesh.position.set(56, 0.22, 0);
+  bedMesh.receiveShadow = true;
+  f.add(bedMesh);
+  // box hedge round the parterre
+  for (const sz of [-1, 1]) hedge.push(box(31, 0.8, 0.9, 0x2f6a2a, 56, 0.6, sz * 13.6), box(0.9, 0.8, 27.6, 0x2f6a2a, 56 + sz * 15.4, 0.6, 0));
+  // the old red-brick building at the corner, hipped roof and white trim
+  brick.push(box(11, 6.5, 9, 0xa4513a, 52, 3.4, -44), box(11.6, 0.5, 9.6, 0xf1ece0, 52, 6.7, -44), box(11.2, 0.4, 9.2, 0xf1ece0, 52, 0.4, -44));
+  for (let i = 0; i < 4; i++) { brick.push(box(1.1, 2.4, 0.2, 0xf4efe4, 48 + i * 2.7, 3.2, -39.45)); brick.push(box(0.9, 2.1, 0.12, 0x2a2f36, 48 + i * 2.7, 3.2, -39.38)); }
+  roof.push(cyl(0, 8.4, 3.2, 0x7a3326, 52, 8.5, -44, 4, 0, 0, Math.PI / 4));
+  f.add(mesh(merge(brick), std({ roughness: 0.85 })), mesh(merge(roof), std({ roughness: 0.8 })), mesh(merge(hedge), std({ roughness: 1 })));
+  // the lit pavilion on the quay: white tiered roof on posts, glowing from inside
+  const px = 69, pz = 24;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) steel.push(box(0.3, 3.6, 0.3, 0xf4efe4, px + sx * 4.2, 1.9, pz + sz * 3));
+  steel.push(box(9.6, 0.25, 7.2, 0xf4efe4, px, 3.8, pz), box(9, 0.15, 6.6, 0xf4efe4, px, 0.3, pz));
+  roof.length = 0;
+  roof.push(cyl(0, 6.8, 2.6, 0xfbf4e2, px, 5.2, pz, 4, 0, 0, Math.PI / 4), cyl(0, 3.6, 1.6, 0xfbf4e2, px, 6.8, pz, 4, 0, 0, Math.PI / 4));
+  glowParts.push(box(8.6, 0.12, 6.2, 0xffffff, px, 3.62, pz), box(3, 0.1, 3, 0xffffff, px, 0.45, pz));
+  f.add(mesh(merge(steel), std({ roughness: 0.6 })), mesh(merge(roof), std({ roughness: 0.7 })));
+  f.add(new THREE.Mesh(merge(glowParts), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff3d8 }), 0xffe2a8, 2.2)));
+  // lamp bollards along the paths, with soft pools; low yellow-lit planters toward the podium
+  const bol = [], pools = [];
+  for (let z = -54; z <= 54; z += 9) { bol.push(cyl(0.18, 0.2, 0.9, 0x2d3036, 76 - 2.2, 0.55, z, 8)); bol.push(box(0.3, 0.12, 0.3, 0xffffff, 76 - 2.2, 1.05, z)); pools.push({ x: 76 - 2.2, y: 0.25, z, r: 6, halo: 0.3 }); }
+  f.add(mesh(merge(bol.filter((_, i) => i % 2 === 0)), std({ roughness: 0.6 })));
+  f.add(new THREE.Mesh(merge(bol.filter((_, i) => i % 2 === 1)), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d6 }), 0xffe0a8, 2.2)));
+  f.add(lightPools(pools, { power: 0.5, color: 0xffd9a0 }));
+  f.add(lightPools([{ x: 56, y: 0.3, z: 0, r: 22, halo: 0 }, { x: px, y: 0.3, z: pz, r: 12, hy: 3.6, halo: 0.5 }, { x: 52, y: 0.3, z: -44, r: 10, halo: 0 }], { power: 0.5, color: 0xffe2b8 }));
 }
 
 export function marina() {
@@ -119,7 +175,7 @@ export function marina() {
   const gl = [], leds = { band: [], beacon: [] };
   const blue = 0x7a9fb8, teal = 0x6e9aa0, slate = 0x8296aa, silver = 0x93aab8;
   const sites = [
-    { x: -150, z: -225, w: 36, d: 36, floors: 55, glass: 0x56616d, crown: 'icon' },   // the lead tower: 55 floors, about 240 m, screens on every face
+    { x: -150, z: -225, w: 36, d: 36, floors: 55, glass: 0x3d5873, crown: 'icon' },   // the lead tower: 55 floors, about 240 m, screens on every face
     { x: -252, z: -258, w: 30, d: 28, floors: 47, glass: slate, crown: 'flat' },   // apartment tower 2
     { x: -226, z: -262, w: 28, d: 26, floors: 36, glass: silver, crown: 'flat' },  // apartment tower 3
   ];
@@ -314,6 +370,8 @@ export function marina() {
   site.add(new THREE.Mesh(merge(work), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff }), 0xfff0d0, 3.2)));
   site.add(new THREE.Mesh(merge(red), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff3a2a }), 0xff2a1a, 3)), new THREE.Mesh(merge(green), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x40ff80 }), 0x30ff70, 3)));
   site.add(lightPools([-36, 0, 36].map((z) => ({ x: BANK + 52, y: -0.5, z, r: 16, halo: 0 })), { power: 0.35, color: 0xffd9a0 }));
+
+  front(g, sites[0]);
 
   // ---------- Ba Son metro station, gate 3 (Google Maps pin 10.781938, 106.708449, about (-115, -214), which is on the road
   // itself in the map data, so the entrance stands a few metres toward the river). The photo behind the link would not open for me:

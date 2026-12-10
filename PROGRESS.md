@@ -967,3 +967,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Gold ledge/tier lines were blowing out at the tower base (bloom): lines thinned (0.07-0.08 m) and glow 1.3 to 0.45, pinker colour. LED skin now fully opaque at night so the window grid no longer shows through the red screen.
 - TikTok @huongnoilamphim (Saigon Marina IFC rooftop park): the podium tiers are a public sky park with wood decking, railings and yellow/cyan edge lights. Not built yet; podium tiers are plain with planting. The user's photo of the front also shows a lawn with the old low building and a lit pavilion at the quay: not built.
 - Checked: base glow no longer blown out (night close-up). Skin opacity change not re-viewed. Not deployed.
+
+### Front of the Marina tower, day look (2026-12-10, marina.js)
+- From the user's photos and the TikTok flycam videos (@huongnoilamphim, @nguyenthanhtai30031994): by day the tower is dark blue-black glass with cream ledges carrying a green planting strip, and in front a lawn with a patterned flower parterre, the old red-brick Ba Son building at a corner, and a lit pavilion on the quay. Built all of that (lawn, diamond-bed parterre, hedge, brick building with hipped roof, white tiered pavilion that glows at night, quay bollard lamps, pools), plus a wood-deck sky park with railings on top of the podium.
+- Day fixes: shaft glass 0x3d5873 so the window grid reads blue, not brown; planting colours; bronze edge column pushed proud to stop z-fighting (it showed as a large brown patch).
+- Checked: day views of the tower and ledge band (before the column fix). Not checked: the lawn parterre up close, the pavilion and brick building at night, sunset. Not deployed.
