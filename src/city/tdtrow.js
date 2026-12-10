@@ -15,7 +15,7 @@ export const ROW = { x: -230, z: 139, ry: -0.253 };
 export function inSouthRow(x, z) {
   const c = Math.cos(ROW.ry), s = Math.sin(ROW.ry), dx = x - ROW.x, dz = z - ROW.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return lx > -62 && lx < -17 && lz > 36 && lz < 335;
+  return lx > -62 && lx < -17 && lz > 36 && lz < 319;
 }
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, ...o });
@@ -194,7 +194,7 @@ export function southRow() {
         plinth(d, z0w, z1w);
       }
       // --- yellow window block z 272..312: five floors of paired windows between white band courses, two floors with small balconies
-      { const z0w = 262, z1w = 290, d = 14, zc = (z0w + z1w) / 2, FL = 3.5, NF = 4, H = FL * NF + 0.5;
+      { const z0w = 262, z1w = 274, d = 14, zc = (z0w + z1w) / 2, FL = 3.5, NF = 4, H = FL * NF + 0.5;
         P.wall.push(box(d, H, z1w - z0w, YEL, OX - d / 2, H / 2, zc));
         for (let k = 1; k <= NF; k++) P.trim.push(box(0.6, 0.28, z1w - z0w + 0.3, CRM, OX + 0.22, k * FL, zc));
         P.trim.push(box(0.9, 0.5, z1w - z0w + 0.5, CRM, OX + 0.3, H + 0.15, zc), box(0.3, 0.9, z1w - z0w, YEL2, OX + 0.1, H - 0.7, zc));
@@ -207,7 +207,7 @@ export function southRow() {
         P.wall.push(box(6, 2.4, 8, 0xc9c2b2, OX - 8, H + 1.2, zc));                                                                       // roof plant room
       }
       // --- tall cream block z 312..338: pale piers with long dark vertical glazing, a roof edge and a rooftop mast
-      { const z0w = 290, z1w = 310, d = 14, zc = (z0w + z1w) / 2, H = 24;
+      { const z0w = 274, z1w = 294, d = 14, zc = (z0w + z1w) / 2, H = 24;
         P.wall.push(box(d, H, z1w - z0w, 0xe9dcc0, OX - d / 2, H / 2, zc));
         for (let z = z0w + 1.6; z < z1w - 1; z += 2.5) { P.dark.push(box(0.14, H - 9, 1.0, 0x2b3c4a, OX + 0.05, 4.5 + (H - 9) / 2, z)); P.trim.push(box(0.4, H - 8, 0.45, 0xf2e8d0, OX + 0.25, 4.5 + (H - 8) / 2, z + 1.25)); }
         P.trim.push(box(0.9, 0.6, z1w - z0w + 0.5, 0xf2e8d0, OX + 0.3, H + 0.2, zc), box(0.6, 0.3, z1w - z0w, 0xf2e8d0, OX + 0.2, 4.4, zc));
@@ -215,16 +215,16 @@ export function southRow() {
         P.sill.push(cyl(0.08, 0.1, 9, 0xc9ced2, OX - 7, H + 4.5, zc, 6));
       }
       // --- low red cafe z 338..352 with a flat roof and a pink flowering tree at the corner
-      { const z0w = 310, z1w = 320, d = 12, zc = (z0w + z1w) / 2, H = 6;
+      { const z0w = 294, z1w = 304, d = 12, zc = (z0w + z1w) / 2, H = 6;
         P.wall.push(box(d, H, z1w - z0w, 0xc9382c, OX - d / 2, H / 2, zc), box(d + 0.6, 0.4, z1w - z0w + 0.6, 0xe8e0d0, OX - d / 2, H + 0.2, zc));
         P.dark.push(box(0.14, 2.4, z1w - z0w - 2, 0x2a3a44, OX + 0.05, 1.8, zc), box(0.14, 1.6, z1w - z0w - 2, 0x3d4f56, OX + 0.05, 4.7, zc));
       }
-      { const tz = 303, tx = FX - 4.6;
+      { const tz = 287, tx = FX - 4.6;
         P.trim.push(cyl(0.18, 0.28, 3.2, 0x5a4636, tx, 1.7, tz, 6));
         for (const [dx, dy, dz, r] of [[0, 4.2, 0, 1.8], [1.1, 3.6, 1.2, 1.5], [-1.0, 3.7, -1.1, 1.5], [0.4, 5.0, -0.5, 1.3]]) P.trim.push(ball(r, 0xd83a8c, tx + dx, dy, tz + dz, 1));
       }
       // --- the low yellow perimeter wall along the footway: dark brick plinth, white piers, framed panels with lotus and anchor roundels; gate gap in the middle
-      { const wx = FX - 2.4, segs = [[216, GZ - 5], [GZ + 5, 312]];
+      { const wx = FX - 2.4, segs = [[216, GZ - 5], [GZ + 5, 296]];
         for (const [w0, w1] of segs) {
           const wl = w1 - w0, wc = (w0 + w1) / 2;
           P.wall.push(box(0.5, 2.5, wl, YEL, wx, 1.25, wc), box(0.62, 0.5, wl, 0x4a3f36, wx, 0.25, wc));
@@ -267,7 +267,7 @@ export function southRow() {
   }
 
   // the footway in front of the whole row, with a bus stop on the plaza between The Landmark and the museum
-  P.wall.push(box(4.2, 0.36, 160, 0xcfc9bb, FX + 2, 0.19, 124), box(4.2, 0.36, 126, 0xcfc9bb, FX + 2, 0.19, 267));
+  P.wall.push(box(4.2, 0.36, 160, 0xcfc9bb, FX + 2, 0.19, 124), box(4.2, 0.36, 110, 0xcfc9bb, FX + 2, 0.19, 259));
   P.trim.push(box(4.2, 0.12, 1.6, 0x4d6f86, FX + 2.4, 2.7, 160), box(0.1, 2.6, 1.5, 0x9db6c4, FX + 1.7, 1.5, 160), box(0.1, 2.6, 1.5, 0x9db6c4, FX + 3.1, 1.5, 160));
 
   G.add(mesh(merge(P.wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.12)), mesh(merge(P.trim), std({ roughness: 0.8 })),
@@ -275,7 +275,7 @@ export function southRow() {
 
   // shade trees and palms on the footway, king palms by the museum lawn
   const trees = [];
-  for (let z = 56; z < 330; z += 13) trees.push({ x: FX + 3.3, y: 0.3, z: z + ((z * 7) % 5), ry: z, s: 0.95 + ((z * 3) % 4) * 0.06 });
+  for (let z = 56; z < 314; z += 13) trees.push({ x: FX + 3.3, y: 0.3, z: z + ((z * 7) % 5), ry: z, s: 0.95 + ((z * 3) % 4) * 0.06 });
   G.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees));
   G.add(plant(palm(5), [182, 191, 199].map((z, i) => ({ x: FX - 4.4, y: 0.12, z, ry: i * 2, s: 0.8 }))));
 
