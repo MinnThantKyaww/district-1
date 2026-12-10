@@ -22,7 +22,21 @@ const ROAD_WIDTH = {
   pedestrian: 5, footway: 2.2, path: 2, cycleway: 2, steps: 2, construction: 8,
 };
 const SOFT = new Set(['pedestrian', 'footway', 'path', 'cycleway', 'steps']);
-const flat = (color) => grainGround(new THREE.MeshStandardMaterial({ color, roughness: 0.95 }));
+// the visible ground: a crop of the map data. Outside it nothing is built or drawn.
+let crop = null;
+const outside = (x, z) => crop && !(x > crop.x0 && x < crop.x1 && z > crop.z0 && z < crop.z1);
+// the full slab keeps the river holes intact; fragments beyond the crop are discarded in the shader
+function keepInside(m) {
+  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey ? m.customProgramCacheKey() : '', c = crop;
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev.call(m, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKeep;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKeep = (modelMatrix * vec4(position, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKeep;').replace('void main() {', `void main() {\n if (vKeep.x > ${c.x1.toFixed(1)} || vKeep.x < ${c.x0.toFixed(1)} || vKeep.z > ${c.z1.toFixed(1)} || vKeep.z < ${c.z0.toFixed(1)}) discard;`);
+  };
+  m.customProgramCacheKey = () => prevKey + 'keep' + [c.x0, c.x1, c.z0, c.z1].map(Math.round).join('_');
+  return m;
+}
+const flat = (color) => keepInside(grainGround(new THREE.MeshStandardMaterial({ color, roughness: 0.95 })));
 
 export function buildFar(map) {
   const g = new THREE.Group();
@@ -37,26 +51,32 @@ export function buildFar(map) {
   let [bx0, bz0, bx1, bz1] = [1e9, 1e9, -1e9, -1e9];
   for (const rings of [map.river, map.buildings, map.green, map.roads.map((r) => r.pts)]) for (const r of rings) for (const [x, z] of r) { bx0 = Math.min(bx0, x); bz0 = Math.min(bz0, z); bx1 = Math.max(bx1, x); bz1 = Math.max(bz1, z); }
   const M = 120;
-  g.userData.bounds = { x0: bx0 - M, x1: bx1 + M, z0: bz0 - M, z1: bz1 + M };
-  const inSlab = (x, z) => x > bx0 - M && x < bx1 + M && z > bz0 - M && z < bz1 + M;
+  // the crop: where most of the buildings are (3rd to 97th percentile of their centres) plus a margin,
+  // always keeping the hand-built area; sparse outskirts and the blank ground round them are dropped
+  const cxs = [], czs = [];
+  for (const r of map.buildings) { cxs.push(r.reduce((a, p) => a + p[0], 0) / r.length); czs.push(r.reduce((a, p) => a + p[1], 0) / r.length); }
+  const pct = (a, q) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(q * b.length))]; };
+  crop = { x0: Math.min(pct(cxs, 0.03) - 150, -100), x1: Math.max(pct(cxs, 0.97) + 150, 600), z0: Math.min(pct(czs, 0.03) - 150, -150), z1: Math.max(pct(czs, 0.97) + 150, 950) };
+  g.userData.bounds = crop;
+  const inSlab = (x, z) => !outside(x, z);
   const land = new THREE.Shape([[bx0 - M, bz0 - M], [bx1 + M, bz0 - M], [bx1 + M, bz1 + M], [bx0 - M, bz1 + M]].map(([x, z]) => new THREE.Vector2(x, z)));
   for (const ring of map.river) land.holes.push(new THREE.Path(ring.map(([x, z]) => new THREE.Vector2(x, z))));
   const slab = new THREE.ExtrudeGeometry(land, { depth: 6, bevelEnabled: false });
   slab.rotateX(Math.PI / 2);
   const slabMesh = new THREE.Mesh(slab, [
-    meadow(new THREE.MeshStandardMaterial({ color: 0xc2c79a, roughness: 1, side: THREE.DoubleSide })),
-    new THREE.MeshStandardMaterial({ color: 0x8f8775, roughness: 1, side: THREE.DoubleSide }),
+    keepInside(meadow(new THREE.MeshStandardMaterial({ color: 0xc2c79a, roughness: 1, side: THREE.DoubleSide }))),
+    keepInside(new THREE.MeshStandardMaterial({ color: 0x8f8775, roughness: 1, side: THREE.DoubleSide })),
   ]);
   slabMesh.receiveShadow = true;
   g.add(slabMesh);
 
-  g.add(flatPolygons(map.green.filter((r) => !r.every(detailed)), 0.03, flat(0x52a62a)));
+  g.add(flatPolygons(map.green.filter((r) => !r.every(detailed) && !outside(r[0][0], r[0][1])), 0.03, flat(0x52a62a)));
   g.add(flatPolygons(map.water.filter((r) => clear(r) && !inCentral(r[0][0], r[0][1]) && r.every(([x, z]) => inSlab(x, z))), 0.25, new THREE.MeshStandardMaterial({ color: 0x2f8f94, roughness: 0.3 })));
   const roads = [], paths = [];
   for (const [ri, r] of map.roads.entries()) {
     for (let i = 1; i < r.pts.length; i++) {
       const seg = [r.pts[i - 1], r.pts[i]];
-      if (detailed([(seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2]) || ri in STREET_WAYS) continue; // the main streets are drawn in streets.js
+      if (detailed([(seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2]) || ri in STREET_WAYS || outside(seg[0][0], seg[0][1])) continue; // the main streets are drawn in streets.js
       (SOFT.has(r.kind) ? paths : roads).push({ pts: seg, width: ROAD_WIDTH[r.kind] ?? 5 });
     }
   }
@@ -118,6 +138,7 @@ function buildings(g, map, random, clear) {
     if (ring.length < 3 || !clear(ring)) continue;
     const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+    if (outside(cx, cz)) continue;
     if (inGalleria(cx, cz) || inOpera(cx, cz) || inPier(cx, cz) || inStageArea(cx, cz) || inCentral(cx, cz) || inSkyled(cx, cz, 4)) continue;
     if (Math.hypot(cx - EXHIBITION.x, cz - EXHIBITION.z) < 12) continue; // built by hand
     const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
@@ -188,6 +209,7 @@ function trees(g, map, random) {
   });
   const add = (x, z, a = 0.6, b = 1.1) => {
     if (onRoad(x, z)) return;
+    if (outside(x, z)) return;
     if (inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z)) return; // those places plant their own
     spots[random() < 0.5 ? 0 : 1].push({ x, z, ry: random() * 6, s: random.range(a, b) });
   };
@@ -283,7 +305,7 @@ function skyline(g, random, map) {
   const { roadNear, builtNear } = keepClear(map);
   const glass = [0x8fb0c4, 0x9fbccb, 0xb9c6cc, 0x7d9db4, 0xd8d3c4];
   const parts = [], bd = g.userData.bounds;
-  const onGround = (x, z, w) => x - w > bd.x0 && x + w < bd.x1 && z - w > bd.z0 && z + w < bd.z1;   // towers hanging past the cropped ground are not built
+  const onGround = (x, z, w) => !outside(x - w, z - w) && !outside(x + w, z + w);   // towers hanging past the cropped ground are not built
   const cluster = (cx, cz, spread, count, lo, hi) => {
     for (let i = 0; i < count; i++) {
       const h = random.range(lo, hi), w = random.range(18, 34);

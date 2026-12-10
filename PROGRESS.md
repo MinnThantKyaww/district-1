@@ -722,3 +722,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### People models compressed with meshopt (2026-12-10)
 - Installed nothing permanently: ran npx @gltf-transform/cli meshopt --level medium on all 49 people GLBs into public/models/people_small (177 MB -> 59 MB, f11: 6.9 -> 2.0 MB). people.js now uses GLTFLoader.setMeshoptDecoder (three's bundled decoder) and loads people_small by default; add ?full to the URL to load the originals for comparison. Originals are still in public/models/people (not deleted).
 - Checked at night: all 43 models requested from people_small, 200 OK, console clean, guests at LAR tables look right. Not checked: every pose close-up, day view, the guide/Grab riders up close.
+
+### Tighter crop on the west/north side (2026-12-10)
+- far.js: the visible ground is now cropped to where the buildings are (3rd-97th percentile of building centres + 150 m, never smaller than the hand-built area) instead of the bounding box of all data. The full slab stays (so river holes stay valid) and fragments outside the crop are discarded in a shader (keepInside). Far buildings, trees, roads, green polygons and skyline towers outside the crop are no longer built. Water plane follows the crop.
+- Checked at night: high view and a west-side view, console clean, river intact. Landmark 81 (outside the crop) keeps its grass pad, which now floats as a disc over the void: not checked in day.
