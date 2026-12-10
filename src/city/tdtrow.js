@@ -211,7 +211,7 @@ export function southRow() {
       // --- tall cream block z 274..294 (Street View): eight floors, five tall arched dark-glass strips between wide cream piers, a ground floor of
       // open shops with festive red lanterns, pink flowers and umbrellas, a dark timber pergola on the roof and a blank red-and-white billboard
       { const z0w = 274, z1w = 294, d = 14, zc = (z0w + z1w) / 2, H = 27, GF = 4.6;
-        P.wall.push(box(d, H, z1w - z0w, 0xeadfc2, OX - d / 2, H / 2, zc));
+        P.wall.push(box(d, H, z1w - z0w, 0xf0e2b0, OX - d / 2, H / 2, zc));
         const n = 5, pitch = (z1w - z0w) / n;
         for (let k = 0; k < n; k++) { const z = z0w + (k + 0.5) * pitch;
           P.dark.push(box(0.14, H - GF - 3.2, 2.3, 0x27384a, OX + 0.06, GF + (H - GF - 3.2) / 2, z), cyl(1.15, 1.15, 0.14, 0x27384a, OX + 0.06, H - 3.2, z, 16, 0, Math.PI / 2));
@@ -228,7 +228,8 @@ export function southRow() {
         for (const z of [z0w + 4, zc, z1w - 4]) { P.sill.push(cyl(0.04, 0.04, 2.4, 0xcfcfcf, OX + 3.6, 1.2, z, 6)); P.trim.push(cyl(0.06, 1.3, 0.55, [0xe9d3b0, 0xd4887f, 0xe9d3b0][Math.round(z) % 3], OX + 3.6, 2.5, z, 10)); }
         P.wall.push(box(d - 3, 0.8, z1w - z0w - 1, 0x4a3426, OX - d / 2 - 1.2, H + 0.6, zc));
         for (let z = z0w + 1; z < z1w; z += 1.2) P.wall.push(box(d - 2, 0.12, 0.2, 0x3a281c, OX - d / 2 - 1.2, H + 1.15, z));
-        P.wall.push(box(0.3, 1.2, z1w - z0w - 6, 0x2c2c2c, OX - 1.4, H + 1.4, zc), box(0.25, 3.0, z1w - z0w - 5.5, 0xc9372c, OX - 1.2, H + 3.1, zc), box(0.28, 0.5, z1w - z0w - 5.5, 0xf6f0e4, OX - 1.2, H + 2.0, zc));
+        P.wall.push(box(0.3, 1.2, z1w - z0w - 6, 0x2c2c2c, OX - 1.4, H + 1.4, zc), box(0.25, 3.4, z1w - z0w - 5.5, 0x1d4e9e, OX - 1.2, H + 3.3, zc), box(0.3, 0.3, z1w - z0w - 5.4, 0xf6f0e4, OX - 1.2, H + 5.1, zc), box(0.3, 0.3, z1w - z0w - 5.4, 0xf6f0e4, OX - 1.2, H + 1.7, zc));
+        for (let z = z0w + 3.6; z < z1w - 3; z += 1.7) { P.wall.push(box(1.0, 0.06, 0.06, 0x3a3a3a, OX - 0.7, H + 5.55, z)); P.trim.push(box(0.22, 0.14, 0.22, 0xfff3cf, OX - 0.15, H + 5.62, z)); }
       }
       // --- red cafe z 294..306: two floors in red, a big red ribbon bow on the roof, a dark gold-framed board, wide dark-wood windows, planters
       const cafeShrubs = [], cafeFlowers = [];

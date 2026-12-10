@@ -33,37 +33,43 @@ const frustum = (w0, w1, h, color, y) => cyl((w1 * Math.SQRT1_2), (w0 * Math.SQR
 function vietcombank() {
   const g = new THREE.Group();
   const glass = [], stone = [], steel = [], lights = [];
-  const GL = 0x4c6a84, GL2 = 0x5c7c96, STONE = 0xd5c9b0, WHITE = 0xe9e6dc, DARK = 0x2b3640;
+  const GL = 0x8da3b6, GL2 = 0x7f97ac, STONE = 0xd5c9b0, WHITE = 0xe9e6dc;
   // podium: five storeys, pale stone piers and bands with dark glass between, an entrance canopy
   const PW = 46, PH = 22;
-  glass.push(box(PW - 1.2, PH, PW - 1.2, GL, 0, PH / 2, 0));
+  glass.push(box(PW - 1.2, PH, PW - 1.2, 0x4c6a84, 0, PH / 2, 0));
   for (const s of [-1, 1]) for (let k = -4; k <= 4; k++) { stone.push(box(1.2, PH, 1.0, STONE, k * (PW - 2) / 8, PH / 2, s * (PW / 2 - 0.2)), box(1.0, PH, 1.2, STONE, s * (PW / 2 - 0.2), PH / 2, k * (PW - 2) / 8)); }
   for (let y = 5; y <= PH; y += 4.4) stone.push(box(PW + 0.6, 0.5, PW + 0.6, WHITE, 0, y, 0));
   stone.push(box(PW + 1.2, 1.0, PW + 1.2, WHITE, 0, PH + 0.3, 0), box(18, 0.5, 8, WHITE, 0, 6.2, PW / 2 + 3), ...[-7, 7].map((x) => box(0.5, 6.2, 0.5, WHITE, x, 3.1, PW / 2 + 6.5)));
-  // shaft: four tiers, each a little narrower, with a stone corner spine and a setback ledge between them
-  const tiers = [[PH + 1, 66, 36, 34.5], [66, 104, 34.5, 31.5], [104, 138, 31.5, 28.5], [138, 150, 28.5, 25.5]];
-  tiers.forEach(([y0, y1, w0, w1], i) => {
-    glass.push(frustum(w0, w1, y1 - y0, i % 2 ? GL2 : GL, y0));
-    stone.push(box(w0 + 0.8, 0.9, w0 + 0.8, WHITE, 0, y0 + 0.3, 0));
-    // white vertical fins: one at each corner and two on every face, leaning in with the taper
-    for (const a of [0, 1, 2, 3]) {
-      const ang = a * Math.PI / 2;
-      for (const f of [-0.5, -0.22, 0, 0.22, 0.5]) {
-        const lean = (w0 - w1) / 2, ox = f * w0, oxTop = f * w1;
-        const bottom = v3(ox, y0, w0 / 2 + 0.25), top = v3(oxTop, y1, w1 / 2 + 0.25);
-        const r = (p) => v3(p.x * Math.cos(ang) + p.z * Math.sin(ang), p.y, -p.x * Math.sin(ang) + p.z * Math.cos(ang));
-        steel.push(rod(r(bottom), r(top), Math.abs(f) === 0.5 ? 0.45 : 0.16, Math.abs(f) === 0.5 ? 0.4 : 0.14, Math.abs(f) === 0.5 ? STONE : WHITE, 6));
-        void lean;
+  // shaft: one long taper (as the street photo shows, a pale ribbed prism narrowing evenly), cut into short tiers with hairline ledges,
+  // every face covered in fine vertical fins
+  const TIERS = 8, Y0 = PH + 1, Y1 = 150, W0 = 36, W1 = 25.5;
+  for (let t = 0; t < TIERS; t++) {
+    const y0 = Y0 + (Y1 - Y0) * t / TIERS, y1 = Y0 + (Y1 - Y0) * (t + 1) / TIERS;
+    const w0 = W0 + (W1 - W0) * t / TIERS, w1 = W0 + (W1 - W0) * (t + 1) / TIERS;
+    glass.push(frustum(w0, w1, y1 - y0, t % 2 ? GL2 : GL, y0));
+    stone.push(box(w0 + 0.5, 0.35, w0 + 0.5, WHITE, 0, y0 + 0.17, 0));
+    const wm = (w0 + w1) / 2, n = Math.round(wm / 2.3);
+    for (let a = 0; a < 4; a++) {
+      const ang = a * Math.PI / 2, ca = Math.cos(ang), sa = Math.sin(ang);
+      for (let k = 0; k <= n; k++) {
+        const f = -wm / 2 + k * wm / n, edge = k === 0 || k === n;
+        const px = f, pz = wm / 2 + 0.12;
+        steel.push(box(edge ? 0.7 : 0.22, y1 - y0, edge ? 0.7 : 0.3, edge ? STONE : 0xe6e2d6, px * ca + pz * sa, (y0 + y1) / 2, -px * sa + pz * ca, ang));
       }
     }
+  }
+  // crown: stepped narrowing in pale stone, then a tall blade fin with a sloped top and the mast
+  [[150, 155.5, 25.5, 22], [155.5, 161, 22, 18.5], [161, 166.5, 18.5, 15], [166.5, 172, 15, 11.5]].forEach(([y0, y1, w0, w1]) => {
+    glass.push(frustum(w0, w1, y1 - y0, GL, y0));
+    stone.push(box(w0 + 0.5, 0.5, w0 + 0.5, WHITE, 0, y0 + 0.25, 0));
   });
-  // crown: a short frustum narrowing into a pyramid, lit edges, then the mast with a red lamp
-  glass.push(frustum(25.5, 17, 14, GL, 150));
-  stone.push(box(26, 0.8, 26, WHITE, 0, 150.2, 0), frustum(17, 1.6, 20, WHITE, 164), cyl(0.5, 0.9, 5, WHITE, 0, 186.5, 0, 8), cyl(0.12, 0.5, 18, 0xcfd3d6, 0, 197, 0, 8));
-  for (const a of [0, 1, 2, 3]) { const ang = a * Math.PI / 2 + Math.PI / 4; lights.push(rod(v3(Math.cos(ang) * 6.0, 164, Math.sin(ang) * 6.0), v3(Math.cos(ang) * 1.0, 184, Math.sin(ang) * 1.0), 0.18, 0.1, 0xfff0d0, 6)); }
+  stone.push(box(11.8, 0.5, 11.8, WHITE, 0, 172.2, 0));
+  const blade = box(2.6, 19, 10, WHITE, 0, 182, 0); blade.translate(0, 0, 0);
+  stone.push(blade, box(2.8, 1.2, 10.4, 0xcfd3d6, 0, 191.6, 0), box(1.6, 0.8, 6, 0xcfd3d6, 0, 192.4, -1.5), box(0.5, 1.2, 4.2, 0xdad8d0, 0, 192.9, -2.4, 0, 0, 0), cyl(0.12, 0.5, 14, 0xcfd3d6, 0, 199.2, 0, 8));
+  for (let y = 173; y < 190; y += 2.4) lights.push(box(0.1, 0.12, 9.4, 0xfff0d0, 1.34, y, 0), box(0.1, 0.12, 9.4, 0xfff0d0, -1.34, y, 0));
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff3b30 }), 0xff2a20, 2.6));
   beacon.position.set(0, 206, 0);
-  g.add(mesh(merge(glass.map(clean)), glassMaterial()), mesh(merge(stone.map(clean)), std({ roughness: 0.65 })), mesh(merge(steel.map(clean)), std({ roughness: 0.4, metalness: 0.3 })), new THREE.Mesh(merge(lights.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.4)), beacon);
+  g.add(mesh(merge(glass.map(clean)), glassMaterial()), mesh(merge(stone.map(clean)), std({ roughness: 0.65 })), mesh(merge(steel.map(clean)), std({ roughness: 0.5 })), new THREE.Mesh(merge(lights.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.4)), beacon);
   g.position.set(VCB.x, 0, VCB.z);
   g.rotation.y = VCB.ry;
   return g;
@@ -72,21 +78,26 @@ function vietcombank() {
 function hilton() {
   const g = new THREE.Group();
   const glass = [], stone = [];
-  const GL = 0x3f5f78, STONE = 0xe6dfcf;
-  // a slab 44 x 22 m: stone-framed podium of four floors, a glass shaft with terraces cut in at the corners as it rises, a pale crown
-  glass.push(box(44, 20, 24, 0x54738a, 0, 10, 0));
-  for (let y = 4.5; y < 20; y += 4.5) stone.push(box(45, 0.5, 25, STONE, 0, y, 0));
-  stone.push(box(46, 1.2, 26, STONE, 0, 20.4, 0));
-  const tiers = [[21, 78, 40, 21], [78, 118, 35, 20], [118, 146, 29, 19]];
-  tiers.forEach(([y0, y1, w, d], i) => {
-    glass.push(box(w, y1 - y0, d, i % 2 ? 0x4a6a84 : GL, 0, (y0 + y1) / 2, 0));
-    for (let y = y0 + 3.5; y < y1; y += 7) stone.push(box(w + 0.6, 0.35, d + 0.6, STONE, 0, y, 0));
-    stone.push(box(w + 1.2, 1.0, d + 1.2, STONE, 0, y0 + 0.5, 0));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) stone.push(box(0.9, y1 - y0, 0.9, STONE, sx * (w / 2), (y0 + y1) / 2, sz * (d / 2)));
-    for (let x = -w / 2 + 4.4; x < w / 2 - 1; x += 4.4) for (const sz of [-1, 1]) stone.push(box(0.3, y1 - y0, 0.3, 0xdcd6c6, x, (y0 + y1) / 2, sz * (d / 2 + 0.1)));
-  });
-  stone.push(box(30, 4, 20, STONE, 0, 148, 0), box(26, 1.4, 17, 0xcfc8b6, 0, 150.7, 0), box(10, 3, 8, 0xcfc8b6, -4, 153, 0));
-  g.add(mesh(merge(glass.map(clean)), glassMaterial()), mesh(merge(stone.map(clean)), std({ roughness: 0.65 })));
+  const GL = 0x1f3448, GL2 = 0x28405a, SLAB = 0xaab5bf;
+  // Hilton Saigon, as the street photo shows it: a dark blue-grey glass slab whose every floor edge carries a pale projecting slab,
+  // the floors stepping sideways in staggered groups so the long faces read as a stack of shifted terraces, and at the top a deep crown
+  // of horizontal louvres wider than the shaft.
+  const W = 40, D = 21, P = 20, FL = 3.6, TOP = 140;
+  glass.push(box(W + 1.5, P - 3, D + 1.5, 0x2c3d4a, 0, P / 2 + 1, 0));
+  for (let y = 4; y < P; y += 4) stone.push(box(W + 2.4, 0.4, D + 2.4, 0xe6dfcf, 0, y, 0));
+  stone.push(box(W + 3, 1.2, D + 3, 0xe6dfcf, 0, P + 0.2, 0));
+  let group = 0;
+  for (let y = P + 1; y < TOP - 0.1; y += FL * 4, group++) {
+    const h = Math.min(FL * 4, TOP - y), off = (group % 3 - 1) * 1.1, wd = W - (group > 4 ? 2 : 0) - (group > 6 ? 2 : 0);
+    glass.push(box(wd, h, D, group % 2 ? GL2 : GL, off, y + h / 2, 0));
+    for (let f = 0; f < 4; f++) { const yy = y + (f + 1) * FL - 0.1; if (yy < TOP) stone.push(box(wd + 1.2, 0.16, D + 1.2, SLAB, off, yy, 0)); }
+    for (const sx of [-1, 1]) stone.push(box(0.4, h, D + 0.6, 0x5d6b78, off + sx * wd / 2, y + h / 2, 0));
+  }
+  // the crown: eight deep louvre fins, wider than the shaft, and a lit pale cap
+  for (let k = 0; k < 8; k++) stone.push(box(W + 4.2, 0.45, D + 4.2, 0xe3e6e8, 0, TOP + 0.5 + k * 1.5, 0));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) stone.push(box(0.5, 12, 0.5, 0xe3e6e8, sx * (W / 2 + 1.9), TOP + 6, sz * (D / 2 + 1.9)));
+  stone.push(box(W + 4.6, 0.9, D + 4.6, 0xf0f2f2, 0, TOP + 12.5, 0), box(W - 12, 2.4, D - 6, 0xcfd3d6, 0, TOP + 14, 0));
+  g.add(mesh(merge(glass.map(clean)), glassMaterial()), mesh(merge(stone.map(clean)), std({ roughness: 0.6 })));
   g.position.set(HILTON.x, 0, HILTON.z);
   g.rotation.y = HILTON.ry;
   return g;
