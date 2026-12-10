@@ -2,11 +2,11 @@
 // each throwing a wide pool of warm white light. They line the main road, ring the Exhibition Center and the temple
 // grounds, and a shorter kind lights the park path. Poles stand by day too (dark steel); the light only shows after dark.
 import * as THREE from 'three';
-import { box, cyl, merge, mesh } from './kit.js';
+import { box, cyl, rod, v3, merge, mesh } from './kit.js';
 import { glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
 import { distToLine } from './kit.js';
-import { PIER, pierAt, ROAD, WALK, ZONE, GARDEN_PATCH, WILD, PARK_PATH, LOT, TENTS, CASTLE, SUNDAY, PADS, PLAY, underBridge, inStage, inLot, inDjoy, inCrescent } from './layout.js';
+import { riverAt, EDGE, PIER, pierAt, ROAD, WALK, ZONE, GARDEN_PATCH, WILD, PARK_PATH, LOT, TENTS, CASTLE, SUNDAY, PADS, PLAY, underBridge, inStage, inLot, inDjoy, inCrescent } from './layout.js';
 
 const EXPO = [[225, 426], [216, 465], [293, 482], [301, 442]];
 const TEMPLE = [[80, 449], [184, 455], [178, 512], [76, 512]];
@@ -169,6 +169,30 @@ export function tallPosts() {
     group.add(new THREE.Mesh(merge(bank), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.4 }), 0xfff6e6, 4.2)));
     group.add(lightPools(bankPools, { power: 0.5, color: 0xfff1dc }));
   }
+  // the river's edge, both banks: a thin warm kerb light and low pools along the bank, so the water's edge reads as one line of light
+  // instead of vanishing between lamps. North bank follows EDGE inset 1.4 m; the south bank (sunflowers, fountain) follows riverAt
+  const kerb = [], edgePools = [], inland = [];
+  const bankLine = (pts) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1], len = Math.hypot(bx - ax, bz - az);
+      if (len < 0.5 || underBridge((ax + bx) / 2, (az + bz) / 2, 20)) continue;
+      kerb.push(rod(v3(ax, 0.55, az), v3(bx, 0.55, bz), 0.045, 0.045, 0xffffff, 5));
+    }
+  };
+  const north = [];
+  for (let i = 0; i < EDGE.length - 1; i++) {
+    const [ax, az] = EDGE[i], [bx, bz] = EDGE[i + 1], len = Math.hypot(bx - ax, bz - az), nx = (bz - az) / len, nz = -(bx - ax) / len;
+    for (let d = 0; d < len; d += 3) north.push([ax + (bx - ax) * (d / len) + nx * 1.4, az + (bz - az) * (d / len) + nz * 1.4]);
+    for (let d = 4; d < len; d += 10) if (!underBridge(ax + (bx - ax) * (d / len), az + (bz - az) * (d / len), 20)) edgePools.push({ x: ax + (bx - ax) * (d / len) + nx * 3, y: 0.4, z: az + (bz - az) * (d / len) + nz * 3, r: 6.5, halo: 0 });
+  }
+  bankLine(north);
+  const south = [];
+  for (let z = 410; z <= 606; z += 3) south.push([riverAt(z) + 1.0, z]);
+  bankLine(south);
+  for (let z = 412; z <= 604; z += 9) edgePools.push({ x: riverAt(z) + 3.5, y: 0.4, z, r: 7, halo: 0 });
+  for (let z = 420; z <= 600; z += 15) inland.push({ x: riverAt(z) + 11, y: 0.4, z, r: 10, halo: 0 }); // into the sunflower field
+  if (kerb.length) group.add(new THREE.Mesh(merge(kerb), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffb868, emissiveIntensity: 0.2 }), 0xffb868, 2.2)));
+  group.add(lightPools(edgePools, { power: 0.5, color: 0xffc888 }), lightPools(inland, { power: 0.4, color: 0xffe0a8 }));
   if (!dark.length) return group;
   group.add(mesh(merge(dark)));
   group.add(new THREE.Mesh(merge(heads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 0.4 }), 0xfff2d8, 3.2)));

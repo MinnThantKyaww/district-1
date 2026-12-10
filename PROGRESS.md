@@ -937,3 +937,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Phúc Long interior and hall tubes calmed (2026-12-10)
 - User sent a screenshot with no text: the café interior was blown out to white and the hall tube lights were harsh streaks. Read as "too bright". phuclong.js: glass glow 0.7 -> 0.2, interior pools power 1.1 -> 0.45 (halo 2.2 -> 0.6), ceiling 0.8+1.0 -> 0.6+0.6, floor 0.45+0.6 -> 0.3+0.3, lamps 1.0+1.0 -> 0.8+0.6. stationroof.js: hall tubes 2.4 -> 1.2.
 - Checked: night view from the road side, the interior now shows counter and plants instead of white, console clean. Not deployed.
+
+### River's edge lit on both banks (2026-12-10, tallposts.js)
+- Weak points from the riverside survey: the water's edge vanished between lamps, the strip beside the sunflowers was dim, and the north end of the bank was dark. Added a thin warm kerb light (glow 2.2, 0.045 m rod) along the north bank (EDGE inset 1.4 m, skipped under the bridge) and the south bank (riverAt + 1.0 m, z 410-606), low warm pools every 9-10 m along both (r 6.5-7, power 0.5), and cooler pools every 15 m into the sunflower field (r 10, power 0.4).
+- Checked: the sunflower strip and fountain side, and the north bank beside the dome, at night, console clean. Not checked: sunset, eye level. The far north meadow past the park (outside ZONE) is untouched. Not deployed.
