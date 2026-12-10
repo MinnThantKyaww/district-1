@@ -870,3 +870,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Side court blocks lit, night survey (2026-12-10)
 - tallposts.js: the two side court blocks (PADS) get four 8 m floodlight posts at their corners leaning in, plus a cool white pool (power 0.8) over every court. The lot grid had skipped them, which is why they looked dark in the user's screenshot.
 - Survey at night (cafe, pavilion, tulips, aerobics, bird, taxi): cafe, bell pavilion and waterbus read well; still dark: the long strip of lawn along the river north of the bell garden (tulips view), the far District 1 bank ground (bird view: dark flat land beside the lit towers), and the bridge approach roads outside the post grid. Console clean. Not deployed after this change.
+
+### Temple night lighting (2026-12-10, temple.js)
+- Analysis of what lit the temple at night: only a faint 0.14 board glow and 0.6 lantern glow, everything else dark.
+- Added: name and couplet boards glow (0.14 + 0.95 at night) so the gold letters read; gilded ridge and dragons glow slightly (1 + 1.1); under-eave lanterns glow stronger (0.6 + 2.2) with red halos and pools; warm halos below the gate board and the hall board; broad warm pools over the court; four warm uplight fixtures at the foot of the boards.
+- Checked: temple view at night, console clean. Not lit yet: the lotus pond, the stele and censer, side houses. Not deployed after this change.

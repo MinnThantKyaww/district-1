@@ -9,6 +9,8 @@ import { soft, orb } from './shape3d.js';
 import { shrub, leafMaterial } from './plants.js';
 import { lookFor } from './people.js';
 import { surfaced } from './textures.js';
+import { boostAtNight } from './paint.js';
+import { lightPools } from './glow.js';
 import { ridgeCrest } from './dragon.js';
 import { columnFoot, pinePot, censer, screenWall, roundel, blinds, redGinger } from './shrinework.js';
 
@@ -36,7 +38,7 @@ const tiles = canvasTexture(256, 256, (c) => {
 });
 // the same drawing also raises the tiles, so each one catches the light
 const tileMat = new THREE.MeshStandardMaterial({ map: tiles, bumpMap: tiles, bumpScale: 11, roughness: 0.42, side: THREE.DoubleSide });
-const gilt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.7, emissive: 0x3a2500 });
+const gilt = boostAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.7, emissive: 0x3a2500 }), 1, 1.1); // gilded ridge and dragons glow a little after dark
 
 // a tiled hip roof: slopes that dip in the middle and flick up at the corners.
 // w along z (across the front), d along x, ridge length r along z
@@ -135,6 +137,7 @@ function board(out, x, y, z, w, h, text, bg, ink, upright = false) {
     }
   }, { repeat: false });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, roughness: 0.4, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.14 }));
+  boostAtNight(m.material, 0.14, 0.95); // the name boards are lit after dark, gold letters on red
   m.position.set(x, y, z);
   m.rotation.y = -Math.PI / 2;
   out.group.add(m);
@@ -294,7 +297,19 @@ export function temple(crowd) {
   const weathered = surfaced(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }), 'old');
   const dressed = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.46 });
   group.add(mesh(flat(out.parts), weathered), mesh(flat(out.smooth), dressed), mesh(flat(out.gold), gilt));
-  group.add(new THREE.Mesh(flat(out.lamps), new THREE.MeshStandardMaterial({ color: 0xff6a3a, emissive: 0xff3a10, emissiveIntensity: 0.6 })));
+  group.add(new THREE.Mesh(flat(out.lamps), boostAtNight(new THREE.MeshStandardMaterial({ color: 0xff6a3a, emissive: 0xff3a10, emissiveIntensity: 0.6 }), 0.6, 2.2)));
+  // night light, all local to the temple: red halos at the hall lanterns, floodlit boards and facades, a warm glow over the court
+  const lanterns = [];
+  for (let z = -7.4; z <= 7.4; z += 3.68) lanterns.push({ x: -15.6, y: 0.4, z, r: 4.2, hy: 4.35, halo: 1.5 });
+  group.add(lightPools(lanterns, { power: 0.5, color: 0xff5a30 }));
+  group.add(lightPools([
+    { x: -29.5, y: 0.45, z: 0, r: 12, hy: 5.3, halo: 3.2 },            // below the gate board
+    { x: -17.5, y: 0.45, z: -5, r: 9, hy: 5.2, halo: 2.4 }, { x: -17.5, y: 0.45, z: 5, r: 9, hy: 5.2, halo: 2.4 }, // the hall's name board
+    { x: -34, y: 0.4, z: 0, r: 20, halo: 0 }, { x: -24, y: 0.4, z: -9, r: 12, halo: 0 }, { x: -24, y: 0.4, z: 9, r: 12, halo: 0 }, // the court
+  ], { power: 0.6, color: 0xffb870 }));
+  // two warm uplights at the foot of each name board, throwing light up the face of the gate and hall
+  const spots = [[-28.4, -2.4], [-28.4, 2.4], [-16.2, -2], [-16.2, 2]].map(([x, z]) => box(0.4, 0.22, 0.4, 0xffe2a6, x, GROUND + 0.18, z));
+  group.add(new THREE.Mesh(merge(spots), boostAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd27a, emissiveIntensity: 0.3 }), 0.3, 3)));
   group.add(instances(shrub(101, [0x3c8426, 0x56a230]), leafMaterial, out.leaves));
 
   const world = new THREE.Group();
