@@ -13,8 +13,16 @@ import { glowAtNight } from './paint.js';
 export const VCB = { x: -438, z: 474, ry: 0.78 };
 export const HILTON = { x: -415, z: 546, ry: 0.35 };
 export const STATUE = { x: -349, z: 521 };
+// the other buildings round the square, from OSM names and positions (Overpass) and the mapped footprints' orientation
+const OTHERS = {
+  renaissance: { x: -356, z: 626, ry: 1.11 },     // Khách sạn Renaissance Riverside Sài Gòn, 21 floors
+  melinh: { x: -398, z: 607, ry: -2.46 },         // Mê Linh Point
+  grand: { x: -371, z: 722, ry: -0.74 },          // Grand Hotel (1930 colonial)
+  majestic: { x: -386, z: 781, ry: -0.73 },       // Majestic Hotel (1925 colonial)
+  times: { x: -515, z: 670, ry: -2.33 },          // Times Square, about 165 m
+};
 // mapped footprints those buildings replace (skip rule used by far.js)
-export const inCircleTowers = (x, z) => Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || Math.hypot(x - STATUE.x, z - STATUE.z) < 20;
+export const inCircleTowers = (x, z) => Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || Math.hypot(x - STATUE.x, z - STATUE.z) < 20;
 export const inMeLinh = (x, z) => Math.hypot(x - STATUE.x, z - STATUE.z) < 15;
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
@@ -33,7 +41,7 @@ function vietcombank() {
   for (let y = 5; y <= PH; y += 4.4) stone.push(box(PW + 0.6, 0.5, PW + 0.6, WHITE, 0, y, 0));
   stone.push(box(PW + 1.2, 1.0, PW + 1.2, WHITE, 0, PH + 0.3, 0), box(18, 0.5, 8, WHITE, 0, 6.2, PW / 2 + 3), ...[-7, 7].map((x) => box(0.5, 6.2, 0.5, WHITE, x, 3.1, PW / 2 + 6.5)));
   // shaft: four tiers, each a little narrower, with a stone corner spine and a setback ledge between them
-  const tiers = [[PH + 1, 84, 36, 34], [84, 140, 34, 30.5], [140, 190, 30.5, 26.5], [190, 208, 26.5, 22]];
+  const tiers = [[PH + 1, 66, 36, 34.5], [66, 104, 34.5, 31.5], [104, 138, 31.5, 28.5], [138, 150, 28.5, 25.5]];
   tiers.forEach(([y0, y1, w0, w1], i) => {
     glass.push(frustum(w0, w1, y1 - y0, i % 2 ? GL2 : GL, y0));
     stone.push(box(w0 + 0.8, 0.9, w0 + 0.8, WHITE, 0, y0 + 0.3, 0));
@@ -50,11 +58,11 @@ function vietcombank() {
     }
   });
   // crown: a short frustum narrowing into a pyramid, lit edges, then the mast with a red lamp
-  glass.push(frustum(22, 12, 14, GL, 208));
-  stone.push(box(22.8, 0.8, 22.8, WHITE, 0, 208.2, 0), frustum(12, 1.6, 18, WHITE, 222), cyl(0.5, 0.9, 6, WHITE, 0, 243, 0, 8), cyl(0.12, 0.5, 42, 0xcfd3d6, 0, 267, 0, 8));
-  for (const a of [0, 1, 2, 3]) { const ang = a * Math.PI / 2 + Math.PI / 4; lights.push(rod(v3(Math.cos(ang) * 8.5, 222, Math.sin(ang) * 8.5), v3(Math.cos(ang) * 1.2, 240, Math.sin(ang) * 1.2), 0.18, 0.1, 0xfff0d0, 6)); }
+  glass.push(frustum(25.5, 17, 14, GL, 150));
+  stone.push(box(26, 0.8, 26, WHITE, 0, 150.2, 0), frustum(17, 1.6, 20, WHITE, 164), cyl(0.5, 0.9, 5, WHITE, 0, 186.5, 0, 8), cyl(0.12, 0.5, 18, 0xcfd3d6, 0, 197, 0, 8));
+  for (const a of [0, 1, 2, 3]) { const ang = a * Math.PI / 2 + Math.PI / 4; lights.push(rod(v3(Math.cos(ang) * 6.0, 164, Math.sin(ang) * 6.0), v3(Math.cos(ang) * 1.0, 184, Math.sin(ang) * 1.0), 0.18, 0.1, 0xfff0d0, 6)); }
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff3b30 }), 0xff2a20, 2.6));
-  beacon.position.set(0, 289, 0);
+  beacon.position.set(0, 206, 0);
   g.add(mesh(merge(glass.map(clean)), glassMaterial()), mesh(merge(stone.map(clean)), std({ roughness: 0.65 })), mesh(merge(steel.map(clean)), std({ roughness: 0.4, metalness: 0.3 })), new THREE.Mesh(merge(lights.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.4)), beacon);
   g.position.set(VCB.x, 0, VCB.z);
   g.rotation.y = VCB.ry;
@@ -69,7 +77,7 @@ function hilton() {
   glass.push(box(44, 20, 24, 0x54738a, 0, 10, 0));
   for (let y = 4.5; y < 20; y += 4.5) stone.push(box(45, 0.5, 25, STONE, 0, y, 0));
   stone.push(box(46, 1.2, 26, STONE, 0, 20.4, 0));
-  const tiers = [[21, 62, 40, 21], [62, 92, 35, 20], [92, 112, 29, 19]];
+  const tiers = [[21, 78, 40, 21], [78, 118, 35, 20], [118, 146, 29, 19]];
   tiers.forEach(([y0, y1, w, d], i) => {
     glass.push(box(w, y1 - y0, d, i % 2 ? 0x4a6a84 : GL, 0, (y0 + y1) / 2, 0));
     for (let y = y0 + 3.5; y < y1; y += 7) stone.push(box(w + 0.6, 0.35, d + 0.6, STONE, 0, y, 0));
@@ -77,7 +85,7 @@ function hilton() {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) stone.push(box(0.9, y1 - y0, 0.9, STONE, sx * (w / 2), (y0 + y1) / 2, sz * (d / 2)));
     for (let x = -w / 2 + 4.4; x < w / 2 - 1; x += 4.4) for (const sz of [-1, 1]) stone.push(box(0.3, y1 - y0, 0.3, 0xdcd6c6, x, (y0 + y1) / 2, sz * (d / 2 + 0.1)));
   });
-  stone.push(box(30, 4, 20, STONE, 0, 114, 0), box(26, 1.4, 17, 0xcfc8b6, 0, 116.7, 0), box(10, 3, 8, 0xcfc8b6, -4, 119, 0));
+  stone.push(box(30, 4, 20, STONE, 0, 148, 0), box(26, 1.4, 17, 0xcfc8b6, 0, 150.7, 0), box(10, 3, 8, 0xcfc8b6, -4, 153, 0));
   g.add(mesh(merge(glass.map(clean)), glassMaterial()), mesh(merge(stone.map(clean)), std({ roughness: 0.65 })));
   g.position.set(HILTON.x, 0, HILTON.z);
   g.rotation.y = HILTON.ry;
@@ -110,8 +118,62 @@ function statue() {
   return g;
 }
 
+// a modern hotel or office tower: stone podium, glass shaft in a wall colour, bands, corner posts, a stepped crown
+function tower({ x, z, ry }, { w, d, h, wall, glass: gc, band, podium = 12, crown = 6, post }) {
+  const g = new THREE.Group();
+  const gl = [], st = [];
+  st.push(box(w + 3, podium, d + 3, band, 0, podium / 2, 0), box(w + 3.6, 0.8, d + 3.6, 0xf1ece0, 0, podium + 0.2, 0));
+  for (let a = -w / 2 - 1; a <= w / 2 + 1; a += 4.2) for (const sz of [-1, 1]) st.push(box(1.0, podium, 1.0, 0xe9e1d0, a, podium / 2, sz * (d / 2 + 1.5)));
+  gl.push(box(w + 1.6, podium - 3, d + 1.6, 0x3a4a52, 0, podium / 2 + 1, 0));
+  gl.push(box(w, h - podium, d, wall, 0, podium + (h - podium) / 2, 0));
+  for (let y = podium + 9; y < h - 4; y += 9) st.push(box(w + 0.5, 0.5, d + 0.5, band, 0, y, 0));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) st.push(box(1.1, h - podium, 1.1, post ?? band, sx * (w / 2), podium + (h - podium) / 2, sz * (d / 2)));
+  // dark glass strips up the middle of each long face, like the photo's glazed bands
+  for (const sz of [-1, 1]) gl.push(box(w * 0.26, h - podium - 6, 0.25, gc, 0, podium + (h - podium) / 2, sz * (d / 2 + 0.1)));
+  for (const sx of [-1, 1]) gl.push(box(0.25, h - podium - 6, d * 0.26, gc, sx * (w / 2 + 0.1), podium + (h - podium) / 2, 0));
+  st.push(box(w + 1.2, 1.2, d + 1.2, band, 0, h + 0.1, 0), box(w - 4, crown * 0.6, d - 4, wall, 0, h + 0.7 + crown * 0.3, 0), box(w - 7, crown * 0.4, d - 7, band, 0, h + 0.7 + crown * 0.8, 0), cyl(0.15, 0.3, 12, 0xcfd3d6, 0, h + crown + 6.5, 0, 6));
+  g.add(mesh(merge(gl.map(clean)), glassMaterial()), mesh(merge(st.map(clean)), std({ roughness: 0.7 })));
+  g.position.set(x, 0, z); g.rotation.y = ry;
+  return g;
+}
+
+// a colonial hotel: a long cream block of five-to-seven floors with arched window rows, balcony bands, a cornice, a red-tile hip roof and a central tower
+function colonial({ x, z, ry }, { w, d, floors, wall = 0xe9d8a8, roof = 0xb5522e }) {
+  const g = new THREE.Group();
+  const gl = [], st = [], F = 4.4, h = floors * F;
+  st.push(box(w, h, d, wall, 0, h / 2, 0));
+  for (let y = F; y < h; y += F) st.push(box(w + 0.6, 0.3, d + 0.6, 0xf3ead2, 0, y, 0));
+  // tall windows with white frames and arched heads, one per bay per floor on both long faces, shuttered on the end faces
+  const bays = Math.round(w / 4.4), pitch = w / bays;
+  for (let f = 0; f < floors; f++) {
+    const y = f * F + (f === 0 ? 2.5 : 2.3), wh = f === 0 ? 3.4 : 2.7;
+    for (let i = 0; i < bays; i++) for (const sz of [-1, 1]) {
+      const wx = -w / 2 + (i + 0.5) * pitch, wz = sz * (d / 2 + 0.06);
+      st.push(box(1.9, wh + 0.5, 0.08, 0xf6eed8, wx, y, wz), box(1.5, wh, 0.1, 0x2b3a44, wx, y, wz + sz * 0.03), cyl(0.95, 0.95, 0.1, 0x2b3a44, wx, y + wh / 2, wz + sz * 0.03, 14, Math.PI / 2, 0, 0), box(0.06, wh, 0.12, 0xf6eed8, wx, y, wz + sz * 0.05));
+      if (f > 0) st.push(box(2.1, 0.12, 0.5, 0xf6eed8, wx, y - wh / 2 - 0.2, wz + sz * 0.2));
+    }
+  }
+  for (let i = 0; i <= Math.round(w / 4.4); i++) for (const sz of [-1, 1]) st.push(box(0.8, h, 0.7, 0xf3ead2, -w / 2 + i * (w / Math.round(w / 4.4)), h / 2, sz * (d / 2 + 0.1)));
+  for (let y = 2 * F; y < h; y += 2 * F) for (const sz of [-1, 1]) st.push(box(w + 1.2, 0.2, 1.4, 0xf3ead2, 0, y - 1.4, sz * (d / 2 + 0.6)), box(w + 1.2, 0.9, 0.12, 0xf3ead2, 0, y - 0.8, sz * (d / 2 + 1.2)));
+  st.push(box(w + 1.6, 1.0, d + 1.6, 0xf6eed8, 0, h + 0.1, 0), box(w + 2.4, 0.5, d + 2.4, 0xd8c48a, 0, h - 0.3, 0));
+  // hip roof, a gabled central tower with a small dome
+  st.push(cyl(0.01, 1, 1, roof, 0, 0, 0, 4));   // placeholder keeps merge happy if the roof is skipped
+  const RH = 4.5, rf = cyl(Math.max(0.1, d * 0.12), (d + 1.2) * 0.72, RH, roof, 0, h + 1 + RH / 2, 0, 4, 0, 0, Math.PI / 4);
+  rf.scale(w / d * 0.75 + 0.55, 1, 1);
+  st.push(rf, box(11, 6, d + 3, wall, 0, h + 3, 0), box(12, 0.8, d + 3.8, 0xf6eed8, 0, h + 6.2, 0), cyl(0.2, 3.4, 4, roof, 0, h + 8.4, 0, 8), ball(0.8, 0xd8c48a, 0, h + 10.8, 0, 2));
+  g.add(mesh(merge(st.map(clean)), std({ roughness: 0.75 })));
+  void gl;
+  g.position.set(x, 0, z); g.rotation.y = ry;
+  return g;
+}
+
 export function circleTowers() {
   const g = new THREE.Group();
   g.add(vietcombank(), hilton(), statue());
+  g.add(tower(OTHERS.renaissance, { w: 33, d: 26, h: 80, wall: 0xd9b9a0, glass: 0x4a6676, band: 0xe8d8c4, podium: 12 }));
+  g.add(tower(OTHERS.melinh, { w: 34, d: 34, h: 104, wall: 0x8a3b2f, glass: 0x4f8a8c, band: 0xc9b9a4, podium: 14, crown: 10, post: 0x6e2c22 }));
+  g.add(tower(OTHERS.times, { w: 38, d: 30, h: 165, wall: 0x6a7f92, glass: 0x34526a, band: 0xd8dde0, podium: 16, crown: 12 }));
+  g.add(colonial(OTHERS.grand, { w: 56, d: 15, floors: 7, wall: 0xe6d6ac }));
+  g.add(colonial(OTHERS.majestic, { w: 52, d: 15, floors: 7, wall: 0xf0e2b8, roof: 0xa84a2a }));
   return g;
 }
