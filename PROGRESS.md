@@ -1041,3 +1041,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Blue daytime glass on the apartment slabs (2026-12-10, marina.js)
 - User: day glass too dark, make it blue and good; night is already good. Slab glass colours lifted from near-black (0x26323f..0x3a4e63) to mid blues (0x5088be..0x72a9d9), floor bands near-white, mullions mid blue. The window shader darkens panes by 0.42-0.72 so the day colour reads blue without going toy-bright; night windows are separate, so night is unchanged.
 - Checked: day, sunset and night from the river. Not deployed.
+
+### Marina tower day colour (2026-12-10, marina.js)
+- User: the tower colour too. The river face was solid black by day: the "bronze edge column" box was d*1.02 deep, so it covered the whole river face, not an edge (and the day photos show no column). Removed it, and lifted the lead glass from 0x3d5873 to 0x5a8fc6 so it reads blue like the slabs. Night is unchanged (the LED skin covers the shaft).
+- Checked: day from the south-east. Night/sunset of the tower not rechecked. Not deployed.

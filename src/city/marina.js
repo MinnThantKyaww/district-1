@@ -115,7 +115,6 @@ function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
   out.push(box(2, 5.4, d * 0.9, 0x6fb3b8, w / 2 + 0.6, 3.4, 0));                                  // teal glass entrance at the foot
   out.push(box(10, 0.3, d * 0.9 + 1, 0x4d7a82, w / 2 + 5, 6.2, 0));
   out.push(box(w, ICON.lower, d, glass, 0, base + ICON.lower / 2, 0));
-  out.push(box(w * 0.14, ICON.lower, d * 1.02, 0x1b242e, w * 0.45, base + ICON.lower / 2, 0));          // the bronze column up one edge
   out.push(box(w * 0.94, ICON.ledges, d * 0.94, 0x2c3138, 0, y1 + ICON.ledges / 2, 0));               // dark core behind the ledges
   for (let i = 0; i < 9; i++) {
     const y = y1 + 1.2 + i * (ICON.ledges - 2.4) / 8, k = 1.1 + (i % 2) * 0.09 - Math.abs(i - 4) * 0.012;
@@ -221,7 +220,7 @@ export function marina() {
   const gl = [], leds = { band: [], beacon: [] };
   const blue = 0x7a9fb8, teal = 0x6e9aa0, slate = 0x8296aa, silver = 0x93aab8;
   const sites = [
-    { x: -150, z: -225, w: 36, d: 36, floors: 55, glass: 0x3d5873, crown: 'icon' },   // the lead tower: 55 floors, about 240 m, screens on every face
+    { x: -150, z: -225, w: 36, d: 36, floors: 55, glass: 0x5a8fc6, crown: 'icon' },   // the lead tower: 55 floors, about 240 m, screens on every face
     { x: -252, z: -258, w: 30, d: 28, floors: 47, glass: 0x6f9ccc, crown: 'flat' },   // apartment tower 2
     { x: -226, z: -262, w: 28, d: 26, floors: 36, glass: 0x82abd6, crown: 'flat' },
     { x: -244, z: -292, w: 30, d: 28, floors: 52, glass: 0x75a0d0, crown: 'flat' },  // apartment tower 3
