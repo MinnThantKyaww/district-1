@@ -1156,3 +1156,9 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - `nexus.js` Nexus road face: smoked-teal curtain wall with dark mullion fins and transoms, big round white marble columns with collars, deep dark cantilever canopy with a stepped second slab, corten-red louvred "THE NEXUS" sign planter on a black granite planter with hedge, grey stone forecourt with dark stripes and bollards. Brand logos left off on purpose.
 - Night: lobby bays, soffit strips and column up-lights glow only after dark (`glowAtNight`), three forecourt lamp posts with light pools; same after-dark glowing lobby bays on the Waterfront and Le Meridien fronts.
 - Checked: day and night views of the Nexus front, night aerial of Le Meridien and the Waterfront. Not checked: sunset, eye level, crosswalk stripes and the VPBank corner (not built).
+
+## Lotte Hotel front, Meridien trees, traffic on Ton Duc Thang (Street View Jun 2024)
+- `nexus.js` Lotte: rose-stone podium with pilasters, string course and glazed bands, porte-cochere with pyramid roof and lit lobby, stepped entrance, lawn with round island, pink stone fence with pyramid-capped posts (gap for the gate), hedges, double-arm lamps with night glow, palms moved off the drive, ledge lines up the cream tower.
+- Le Meridien's kerbside trees cut to four small ones clear of the canopy; roadside pavement/trees/lamps now yield to its forecourt (`merFront`); the bus shelter moved south beside Lotte. Guarded empty merges in `roadside()` (an empty pavement array had broken loading).
+- `life.js`: ground traffic path `tdt` along Ton Duc Thang (46 bikes, cars, SUVs, taxis, buses) and a denser river-side ramp (44 bikes, 12 cars, 8 SUVs, 6 taxis, 3 buses).
+- Checked: day views of Lotte front, Nexus front and the traffic. Not checked: night/sunset for Lotte, the ground road is mostly hidden under the ramp from the drone angle.

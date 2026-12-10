@@ -19,6 +19,11 @@ function merBlock(x, z) {
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
   return lx > -18 && lx < 38 && Math.abs(lz) < 25;
 }
+function merFront(x, z) {                                                       // Le Meridien's forecourt strip, where the street pavement gives way to its own
+  const c = Math.cos(MER.ry), s = Math.sin(MER.ry), dx = x - MER.x, dz = z - MER.z;
+  const lx = dx * c - dz * s, lz = dx * s + dz * c;
+  return lx > 20 && lx < 35 && Math.abs(lz) < 21;
+}
 export function inNexusBlock(x, z) {
   const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
@@ -139,6 +144,35 @@ export function nexus() {
     lt.rotation.y = Math.PI / 2; lt.position.set(15.2, 62, 70);
     g.add(lt);
   }
+  // Lotte Hotel Saigon's front (Street View Jun 2024): rose-stone podium with pilasters, a porte-cochere over the drive-in, a lawn
+  // with palms behind a pink stone fence with pyramid-capped posts, hedges, a round island, and ledge lines up the cream tower.
+  {
+    const st = [], gl = [], fn = [], gr = [], lt = [], tw = [];
+    for (let z = 47.6; z <= 92.4; z += 4.1) st.push(box(0.55, 9.2, 0.7, 0xdcbfae, 29.2, 4.6, z));                         // pilasters
+    for (const [z0, z1] of [[47.5, 62], [78, 92.5]]) { const zc = (z0 + z1) / 2, L = z1 - z0; gl.push(box(0.12, 1.9, L, 0x39434d, 29.1, 2.9, zc), box(0.12, 1.9, L, 0x39434d, 29.1, 6.4, zc)); }
+    st.push(box(0.7, 0.35, 45.5, 0xe9d3c4, 29.3, 9.0, 70), box(0.5, 0.2, 45.4, 0xc19a86, 29.3, 4.5, 70));              // cornice and string course
+    for (let y = 13; y < 62; y += 3.45) tw.push(box(0.32, 0.16, 53, 0xf4ebe1, 15.25, y, 70));                         // ledge lines on the tower's road face
+    // porte-cochere
+    st.push(box(9.5, 0.5, 15, 0xe6d0c1, 34.0, 5.8, 70), box(9.6, 0.25, 15.1, 0xc9a08c, 34.0, 5.45, 70), box(0.5, 0.9, 15.2, 0xf0e2d6, 38.8, 5.9, 70));
+    for (const z of [63.2, 76.8]) for (const x of [31.2, 38.2]) st.push(cyl(0.38, 0.38, 5.4, 0xdcbfae, x, 2.9, z, 12));
+    st.push(cyl(0.05, 3.6, 2.2, 0xcaa593, 33.6, 7.1, 70, 4));                                                         // little pyramid roof
+    gl.push(box(0.12, 4.4, 9, 0x2d3a44, 29.1, 2.7, 70));                                                                // the lobby glass
+    lt.push(box(0.14, 3.4, 8.4, 0xffd9a0, 29.0, 2.6, 70), box(8.8, 0.1, 0.1, 0xffe3b5, 33.6, 5.3, 64), box(8.8, 0.1, 0.1, 0xffe3b5, 33.6, 5.3, 76));
+    for (let k = 0; k < 4; k++) st.push(box(0.6, 0.14 + k * 0.14, 9, 0xd5b9a8, 29.8 + k * 0.55, 0.1 + k * 0.07, 70));      // steps
+    // lawn, drive and island
+    gr.push(box(11, 0.16, 46, 0x58a63c, 35.5, 0.08, 70), cyl(3.8, 3.8, 0.24, 0x4a9a34, 34.5, 0.12, 70, 24));
+    fn.push(box(7.5, 0.2, 14.5, 0xcdbaa9, 33.4, 0.1, 70), cyl(3.9, 3.9, 0.14, 0xc3b09f, 34.5, 0.1, 70, 24));
+    // pink stone fence with pyramid-capped posts, hedges and park palms
+    for (const [z0, z1] of [[47, 65.5], [74.5, 93]]) { fn.push(box(0.5, 0.7, z1 - z0, 0xd2a592, 41.4, 0.38, (z0 + z1) / 2)); gr.push(box(1.0, 0.95, z1 - z0 - 1, 0x2e6a28, 40.4, 0.7, (z0 + z1) / 2)); }
+    for (let z = 47.5; z <= 93; z += 6.5) if (z < 65.5 || z > 74.5) fn.push(box(1.0, 1.6, 1.0, 0xd2a592, 41.4, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 41.4, 1.95, z, 4));
+    for (let k = 0; k < 10; k++) gr.push(ball(0.55, k % 2 ? 0x3a7a30 : 0x4a8f38, 39.0, 0.9, 49 + k * 4.4, 1, 1.2, 0.8, 1.1));
+    const lampsL = [], headsL = [], pools = [];
+    for (const z of [58, 82]) { lampsL.push(cyl(0.1, 0.13, 6.4, 0x59636b, 42.4, 3.3, z, 8), box(0.1, 0.1, 1.8, 0x59636b, 42.4, 6.6, z + 0.9), box(0.1, 0.1, 1.8, 0x59636b, 42.4, 6.6, z - 0.9)); headsL.push(box(0.4, 0.14, 0.5, 0xfff1d0, 42.4, 6.5, z + 1.8), box(0.4, 0.14, 0.5, 0xfff1d0, 42.4, 6.5, z - 1.8)); pools.push({ x: 41, y: 0.3, z, r: 9, halo: 0.5, hy: 6.3 }); }
+    g.add(mesh(merge(st), std({ roughness: 0.75 })), mesh(merge(gl), glassMaterial()), mesh(merge(fn), std({ roughness: 0.9 })), mesh(merge(gr), std({ roughness: 0.95 })),
+      mesh(merge(tw), std({ roughness: 0.7 })), mesh(merge(lampsL), std({ roughness: 0.5, metalness: 0.5 })),
+      mesh(merge(lt), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffd9a0, 2.2)), mesh(merge(headsL), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xfff1d0, 3)));
+    g.add(lightPools(pools.concat([{ x: 34, y: 0.3, z: 70, r: 10, halo: 0.5, hy: 5 }]), { power: 0.5, color: 0xffd9a0 }));
+  }
   // Le Meridien lives in its own group so it can sit square to the road, not to the Nexus frame
   const mer = new THREE.Group();
   {
@@ -178,13 +212,13 @@ export function nexus() {
     ps.push(box(0.5, 0.5, 0.5, 0xffffff, 0, -5, 0));
     const sgn = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.3), lettering2('LE MÉRIDIEN', 9, 1.3, 58)); sgn.rotation.y = Math.PI / 2; sgn.position.set(22.9, 8.5, ZC + 2); mer.add(sgn);
     const sg2 = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.7), lettering2('SAIGON', 4.6, 0.7, 52)); sg2.rotation.y = Math.PI / 2; sg2.position.set(30.35, 0.95, ZC + 13); mer.add(sg2);
-    for (let z = Z0 + 4; z <= Z1 - 3; z += 7) tr.push({ x: 31, y: 0.2, z, ry: z, s: 1.1 });
+    for (let z = Z0 + 6; z <= Z1 - 4; z += 10) tr.push({ x: 33.5, y: 0.2, z, ry: z * 0.7, s: 0.85 });   // four kerbside trees, clear of the canopy
     mer.add(mesh(merge(pg), glassMaterial()), mesh(merge(pst), std({ roughness: 0.3, metalness: 0.5 })), mesh(merge(pw), std({ roughness: 0.5 })), mesh(merge(pt), std({ roughness: 0.9 })));
     mer.add(plant(shadeTree(77, [0x3a8a28, 0x4a9a30]), tr));
   }
 
   // palms along Lotte's front, and the big shade tree in front of the tall tower (photo)
-  g.add(plant(palm(7), [20, 25, 30, 35, 40, 45].map((z, i) => ({ x: 33, y: 0.2, z: 50 + z - 20 + i * 0.5, ry: i, s: 0.7 }))));
+  g.add(plant(palm(7), [20, 25, 30, 35, 40, 45, 50, 55, 60, 65].map((z, i) => ({ x: i % 2 ? 37 : 32, y: 0.2, z: 50 + z - 20 + i * 0.5, ry: i, s: 0.75 })).filter((p) => p.z < 62 || p.z > 78)));
   g.add(plant(shadeTree(71, [0x3f8f2a, 0x4a9a30]), [{ x: 15, y: 0.3, z: 22, ry: 1, s: 1.15 }]));
 
   // ---- Nexus Square: kept to the building's own forecourt, clear of the roads ----
@@ -223,20 +257,23 @@ export function roadside() {
     if (az > 62 || bz > 62) continue;                                                        // the Nexus forecourt takes over further south
     for (let t = 0; t < len; t += 3) {
       const mx = ax + dx * (t / len), mz = az + dz * (t / len);
-      if (Math.hypot(mx + nx * 11.8 + 219, mz + nz * 11.8 + 9) < 24) continue;   // keep the Starbucks terrace and its steps clear
+      if (merFront(mx + nx * 11.8, mz + nz * 11.8)) continue;   // Le Meridien's own forecourt and trees take over here
       paving.push(box(6.4, 0.3, 3.1, 0xcfc9bb, mx + nx * 11.8, 0.15, mz + nz * 11.8, ang));
       if (Math.round((run + t) / 3) % 3 === 0) trees.push({ x: mx + nx * 11.6, y: 0.3, z: mz + nz * 11.6, ry: run + t, s: 0.95 + ((Math.round(run + t) % 5) * 0.04) });
     }
     for (let t = 6; t < len; t += 22) {
       const mx = ax + dx * (t / len), mz = az + dz * (t / len);
+      if (merFront(mx + nx * 9.2, mz + nz * 9.2)) continue;
       posts.push(cyl(0.13, 0.17, 7.5, 0x8d939a, mx + nx * 9.2, 3.75, mz + nz * 9.2, 8), box(2.4, 0.18, 0.18, 0x8d939a, mx + nx * 8.1, 7.4, mz + nz * 8.1, ang + Math.PI / 2));
     }
     run += len;
   }
   // a bus stop with a glass shelter, half way along
-  const sx = -197.5 - 9.3, sz = 14;
+  const sx = -212.5, sz = 44;
   posts.push(box(4.2, 0.2, 1.6, 0x4d6f86, sx, 2.6, sz, -0.1), box(0.1, 2.5, 1.5, 0x9db6c4, sx - 0.9, 1.35, sz, -0.1), box(0.1, 2.5, 1.5, 0x9db6c4, sx + 0.9, 1.35, sz, -0.1), box(2.2, 0.12, 0.4, 0x8c6a46, sx, 0.65, sz, -0.1));
-  g.add(mesh(merge(paving), std({ roughness: 0.9 })), mesh(merge(posts), std({ roughness: 0.5, metalness: 0.4 })), plant(shadeTree(81, [0x4a9a20, 0x5aa824]), trees));
+  if (paving.length) g.add(mesh(merge(paving), std({ roughness: 0.9 })));
+  g.add(mesh(merge(posts), std({ roughness: 0.5, metalness: 0.4 })));
+  if (trees.length) g.add(plant(shadeTree(81, [0x4a9a20, 0x5aa824]), trees));
   return g;
 }
 
