@@ -1009,3 +1009,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Glass skirt back on its face; gate 3 moved to the tower foot (2026-12-10, marina.js)
 - User: the glass was right on the first face; put it back and keep it off the ground. Skirt restored to the south face, 14 m deep, bottom lifted to about 3 m. Gate 3 canopy moved from 26 m out to the tower's south-east corner (-129, -208); people queue at its front.
 - Checked: day view from the south-east (skirt, steps). Gate and queue not seen up close, night not checked. Not deployed.
+
+### Real trees and parasols; townhouses closer to the slabs (2026-12-10, marina.js)
+- Replaced the ball-on-stick trees (south beds, lawn strips, quay) with the project's `youngTree` (timber tripod stakes, as in the user's photo) and `shadeTree`; the five event umbrellas now use `parasol()`. Townhouse row moved from 30 m to 19 m toward the river so it hugs the slab bases (user's night aerial).
+- Checked: night view of the row, day close-up of the trees (render, leafy). Parasols and fairy lights on the new trees not checked up close. The speaker towers and paving still look basic. Not deployed.

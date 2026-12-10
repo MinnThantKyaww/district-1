@@ -10,6 +10,8 @@ import { v3, box, cyl, ball, rod, merge, mesh, canvasTexture, rng } from './kit.
 import { glowAtNight, boostAtNight, lightWindows, MOOD } from './paint.js';
 import { lightPools } from './glow.js';
 import { lookFor } from './people.js';
+import { plant, youngTree, shadeTree } from './plants.js';
+import { parasol } from './parasol.js';
 
 export const MARINA = { x: -132, z: -153, ry: -0.2403 }; // site origin and the turn that lines +x up with the river
 const BANK = 40;       // the river's edge, in metres from the pin
@@ -189,20 +191,20 @@ function front(g, lead) {
 
   // ---- the south side, between the tower and the bridge (the user's two ground photos): a glass skirt sloping out from
   // the base, striped granite paving, lawn beds edged in pale stone, young trees held by timber stakes, a gravel bed, event umbrellas
-  const sg = [], sStone = [], sTrees = [], sStakes = [], sCanopy = [], sPole = [];
+  const sg = [], sStone = [], sPara = [], youngSpots = [];
   sg.push(box(58, 0.14, 74, 0x8f9195, -11, 0.09, 61));                                                // grey paving
   for (let z = 30; z < 96; z += 6) sg.push(box(58, 0.16, 2.4, 0xe3dcc6, -11, 0.1, z));                // cream bands across it
   const lawnBed = (x0, x1, z0, z1) => {
     sg.push(box(x1 - x0, 0.22, z1 - z0, 0x62a042, (x0 + x1) / 2, 0.12, (z0 + z1) / 2));
     sStone.push(box(x1 - x0 + 1.2, 0.28, 0.6, 0xdad7cf, (x0 + x1) / 2, 0.14, z0 - 0.3), box(x1 - x0 + 1.2, 0.28, 0.6, 0xdad7cf, (x0 + x1) / 2, 0.14, z1 + 0.3),
       box(0.6, 0.28, z1 - z0, 0xdad7cf, x0 - 0.3, 0.14, (z0 + z1) / 2), box(0.6, 0.28, z1 - z0, 0xdad7cf, x1 + 0.3, 0.14, (z0 + z1) / 2));
-    for (let i = 0; i < 5; i++) { const tx = x0 + 3 + ((i * 7.3) % (x1 - x0 - 6)), tz = z0 + 3 + ((i * 11.1) % (z1 - z0 - 6)); sTrees.push(cyl(0.09, 0.12, 3.2, 0x6b5a48, tx, 1.7, tz, 5), ball(1.3, 0x6aa84a, tx, 3.7, tz, 1, 1, 0.9, 1)); for (const k of [0, 2.1, 4.2]) sStakes.push(cyl(0.035, 0.035, 2.6, 0x9a7a52, tx + Math.cos(k) * 0.7, 1.2, tz + Math.sin(k) * 0.7, 4, Math.sin(k) * 0.3, -Math.cos(k) * 0.3)); }
+    for (let i = 0; i < 5; i++) youngSpots.push({ x: x0 + 3 + ((i * 7.3) % (x1 - x0 - 6)), y: 0.2, z: z0 + 3 + ((i * 11.1) % (z1 - z0 - 6)), ry: i * 1.7, s: 0.9 + (i % 3) * 0.1 });
   };
   lawnBed(-38, -14, 34, 62); lawnBed(-8, 12, 52, 90); lawnBed(-38, -14, 70, 92);
   sg.push(box(10, 0.16, 28, 0x9d9d9a, 12, 0.12, 40));                                                 // gravel bed
   sStone.push(box(10.8, 0.3, 0.5, 0xcfcac0, 12, 0.15, 25.7), box(10.8, 0.3, 0.5, 0xcfcac0, 12, 0.15, 54.3), box(0.5, 0.3, 28.6, 0xcfcac0, 6.6, 0.15, 40), box(0.5, 0.3, 28.6, 0xcfcac0, 17.4, 0.15, 40));
-  for (const [ux, uz] of [[-4, 36], [-4, 44], [2, 40], [-10, 40]]) { sPole.push(cyl(0.06, 0.06, 2.6, 0x8a8f95, ux, 1.4, uz, 5)); sCanopy.push(cyl(0.05, 2.3, 0.9, 0xfbf8ef, ux, 2.9, uz, 10)); }
-  f.add(mesh(merge(sg), std({ roughness: 0.9 })), mesh(merge(sStone), std({ roughness: 0.8 })), mesh(merge(sTrees), std({ roughness: 0.95 })), mesh(merge(sStakes), std({ roughness: 1 })), mesh(merge(sPole), std({ roughness: 0.6 })), mesh(merge(sCanopy), std({ roughness: 0.8 })));
+  for (const [ux, uz, uc] of [[-4, 36, 0xfbf8ef], [-4, 44, 0xf3f0e6], [2, 40, 0xfbf8ef], [-10, 40, 0xf3f0e6], [-2, 52, 0xfbf8ef]]) sPara.push(...parasol(ux, 0.12, uz, uc, { r: 1.5, rim: 2.2 }));
+  f.add(mesh(merge(sg), std({ roughness: 0.9 })), mesh(merge(sStone), std({ roughness: 0.8 })), mesh(merge(sPara), std({ roughness: 0.75, side: THREE.DoubleSide })), plant(youngTree(21), youngSpots.filter((_, k) => k % 2 === 0)), plant(youngTree(22), youngSpots.filter((_, k) => k % 2 === 1)));
   // the glass skirt: a canted wall of teal glass that slopes out from the shaft to the paving
   const skirt = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.92, 0.3, 14).rotateX(0.9).translate(0, 8.5, lead.d / 2 + 4.3), new THREE.MeshStandardMaterial({ color: 0x7ec7cb, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.8 }));
   f.add(skirt);
@@ -348,16 +350,10 @@ export function marina() {
   trim.push(box(JX1 - JX0, 0.08, 0.1, 0xf2efe6, (JX0 + JX1) / 2, 1.1, 2.1), box(JX1 - JX0, 0.08, 0.1, 0xf2efe6, (JX0 + JX1) / 2, 1.1, -2.1));
 
   // trees on the lawn strips and a few along the promenade
-  const crowns = [], trunks = [];
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
-    const x = 0 + i * 5.2, z = s * (33 + random.range(-1.2, 1.2)), r = random.range(2.6, 3.6);
-    trunks.push(cyl(0.22, 0.34, 3.2, 0x5a4636, x, 2.1, z, 6));
-    crowns.push(ball(r, 0x4f8f3a, x, 5.2 + r * 0.4, z, 1, 1, 0.9, 1), ball(r * 0.7, 0x5da044, x + 0.9, 6 + r * 0.3, z - 0.7, 1));
-  }
-  for (let z = -48; z <= 48; z += 24) {
-    trunks.push(cyl(0.18, 0.28, 2.8, 0x5a4636, BANK - 11, 1.6, z, 6));
-    crowns.push(ball(2.2, 0x58a03f, BANK - 11, 4.3, z, 1, 1, 0.9, 1));
-  }
+  const crowns = [], trunks = [], lawnTrees = [], quayTrees = [];
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) lawnTrees.push({ x: i * 5.2, y: 0.1, z: s * (33 + random.range(-1.2, 1.2)), ry: random() * 6.3, s: random.range(0.85, 1.1) });
+  for (let z = -48; z <= 48; z += 24) quayTrees.push({ x: BANK - 11, y: 0.1, z, ry: random() * 6.3, s: 0.75 });
+  site.add(plant(shadeTree(31, [0x4a9a20, 0x5aa824]), lawnTrees), plant(youngTree(33), quayTrees));
 
   // ---------- night decoration: fairy lights in the trees, LED edges, light arches ----------
   const fairy = [], strips = [], arches = [];
@@ -426,7 +422,7 @@ export function marina() {
   g.add(mesh(merge(rowGl), glass, false));
   const homes = [], tiles = [];
   for (let sd = 78; sd <= 240; sd += 11) {
-    const hx = lead0.x + U[0] * sd + R[0] * 30, hz = lead0.z + U[1] * sd + R[1] * 30, wob = (Math.sin(sd) * 0.5);
+    const hx = lead0.x + U[0] * sd + R[0] * 19, hz = lead0.z + U[1] * sd + R[1] * 19, wob = (Math.sin(sd) * 0.5);
     homes.push(box(9, 7.5, 8.4, 0xefece4, hx, 3.75, hz, MARINA.ry + wob * 0.1), box(9.6, 0.4, 9, 0xd9d3c2, hx, 7.7, hz, MARINA.ry + wob * 0.1));
     tiles.push(cyl(0, 6.6, 2.6, 0xb5543a, hx, 9, hz, 4, 0, 0, MARINA.ry + Math.PI / 4 + wob * 0.1));
   }
