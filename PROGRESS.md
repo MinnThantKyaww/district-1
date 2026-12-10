@@ -1065,3 +1065,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Ramp joint: continuous rail and filled corner (2026-12-10, bridge.js)
 - User marked (red) a railing gap and (green) a missing deck/barrier wedge at the ramp join. Ramp now runs 6 m under the main deck (surface 5 cm below it, hidden), filling the corner wedge; ramp rails are dropped only on spans fully inside the main deck, so they run unbroken up to the main deck's own barrier.
 - Checked: day view over the junction, rail and deck continuous. Night not rechecked. Not deployed.
+
+### Turning road opened between ramp and main deck (2026-12-10, bridge.js)
+- User: open the turning connection so traffic runs from the ramp onto the bridge. The main deck's own barrier, kerb, posts and edge lights are now left out within 11 m of where each ramp meets it (same trim the ramp uses), so the ramp lanes flow into the carriageway.
+- Checked: day view over the junction, barrier gone, lanes run through. Night not rechecked; vehicles do not yet route down the ramp. Not deployed.

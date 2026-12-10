@@ -106,7 +106,14 @@ export function buildBridge(map) {
     c.w += 15 * Math.exp(-(((c.s - base.s) / 13) ** 2)); // the deck swells around the tower legs
   }
   frames(centre);
-  group.add(deck(centre, { sidewalks: true, lamps: true, towerS: base.s }));
+  // where a ramp turns off the carriageway the main deck's own barrier opens, so the road runs through
+  const gaps = map.bridge.filter((b) => b.link && b.id !== 945317490).map((b) => {
+    const d = ([x, z]) => centre.reduce((m, c) => Math.min(m, Math.hypot(c.x - x, c.z - z) - c.w / 2), 1e9);
+    const pts = resample(b.pts, 4).filter((p) => d(p) > -6);               // the same trim the ramp itself gets
+    const e = d(pts[0]) < d(pts.at(-1)) ? pts[0] : pts.at(-1);
+    return { x: e[0], z: e[1] };
+  });
+  group.add(deck(centre, { sidewalks: true, lamps: true, towerS: base.s, gaps }));
   // the water glows in the bridge colour: a big pool round the pylon and a soft strip under the deck
   const glowMap = canvasTexture(128, 128, (c) => {
     const grad = c.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -176,7 +183,8 @@ function strip(line, a, b, material, uv = (c) => [0, 1, c.s / 12]) {
   return mesh(g, material);
 }
 
-function deck(line, { sidewalks, lamps, towerS, inside }) {
+function deck(line, { sidewalks, lamps, towerS, inside, gaps = [] }) {
+  const open = (p) => gaps.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 11);
   const g = new THREE.Group();
   const half = (c) => c.w / 2;
   const road = (c) => (sidewalks ? Math.min(12.4, half(c) - 1.2) : half(c) - 0.4);
@@ -205,6 +213,7 @@ function deck(line, { sidewalks, lamps, towerS, inside }) {
     for (const s of [-1, 1]) {
       const edge = (p) => s * (half(p) - 0.2);
       // a ramp edge lying on the main carriageway has no rails of its own; they stop exactly where the main deck's own barrier starts
+      if (open(at(c, edge(c)))) continue;
       if (inside && inside(at(c, edge(c))) && inside(at(line[i + 1], edge(line[i + 1])))) continue;
       span(rails, i, edge, 1.36, 0.17, 0.09);
       span(rails, i, edge, 1.17, 0.05);
