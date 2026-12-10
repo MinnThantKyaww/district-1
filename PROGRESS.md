@@ -1017,3 +1017,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Speaker hangs on the stage (2026-12-10, marina.js)
 - Beside each LED column: a rigged line array of 12 fanned cabinets with grille faces, plus a row of nine subwoofers at the deck front (were plain black slabs).
 - Checked: night view of the stage (hangs read as real speaker stacks, console loads). Day not rechecked. Not deployed.
+
+### Công viên gầm cầu Ba Son and Cửa 2 - Ga Ba Son (2026-12-10, marina.js)
+- Reference: Google Maps. Cửa 2 - Ga Ba Son = 10.78108, 106.70798 (a stair gate on the bridge-approach road edge, reviews: "gate 2 leads towards the bridge"); Công viên gầm cầu Ba Son = 10.78088, 106.70822 (4.6 stars, 242 reviews, view of the bridge and Landmark 81). Satellite: a green wedge between the approach road and the river bank, gate 2 about 25 m north-west of it.
+- Built: a lawn wedge south of the stage plaza, winding stone path from gate 2 to a stone river edge, steel railing, bollards, granite steps down to the water, 9 shade trees, staked young trees, shrubs, benches, six lamps with ground pools, a green name sign "CÔNG VIÊN GẦM CẦU BA SON". The metro gate builder is now a function; gate 2 reuses it (sign "CỬA SỐ 2 · GATE 2") at world (-166, -119).
+- Checked: day and night view from the river. Not checked at eye level or sunset; the bridge underside has no extra columns. Not deployed.

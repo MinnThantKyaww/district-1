@@ -10,7 +10,7 @@ import { v3, box, cyl, ball, rod, merge, mesh, canvasTexture, rng } from './kit.
 import { glowAtNight, boostAtNight, lightWindows, MOOD } from './paint.js';
 import { lightPools } from './glow.js';
 import { lookFor } from './people.js';
-import { plant, youngTree, shadeTree } from './plants.js';
+import { plant, youngTree, shadeTree, shrub } from './plants.js';
 import { parasol } from './parasol.js';
 
 export const MARINA = { x: -132, z: -153, ry: -0.2403 }; // site origin and the turn that lines +x up with the river
@@ -445,8 +445,9 @@ export function marina() {
   // ---------- Ba Son metro station, gate 3 (Google Maps pin 10.781938, 106.708449, about (-115, -214), which is on the road
   // itself in the map data, so the entrance stands a few metres toward the river). The photo behind the link would not open for me:
   // a steel-and-glass canopy over a stair down, a lit gate sign and the line-1 red are my guess from how the other Ba Son exits look.
+  const makeGate = (gx, gz, num) => {
   const gateG = new THREE.Group();
-  gateG.position.set(-129, 0, -208);
+  gateG.position.set(gx, 0, gz);
   gateG.rotation.y = MARINA.ry;
   g.add(gateG);
   const gSteel = [], gGlass = [], gSign = [];
@@ -464,8 +465,8 @@ export function marina() {
     c.fillStyle = '#d5232f'; c.beginPath(); c.arc(40, 40, 28, 0, 6.3); c.fill();
     c.fillStyle = '#fff'; c.font = '700 34px Arial, sans-serif'; c.textAlign = 'center'; c.fillText('M', 40, 52);
     c.fillStyle = '#16355f'; c.font = '700 34px "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'left'; c.fillText('GA BA SON', 86, 38);
-    c.fillStyle = '#d5232f'; c.font = '600 22px "Helvetica Neue", Arial, sans-serif'; c.fillText('CỬA SỐ 3 · GATE 3', 86, 66);
-    c.fillStyle = '#16355f'; c.beginPath(); c.arc(462, 40, 26, 0, 6.3); c.fill(); c.fillStyle = '#fff'; c.font = '700 40px Arial'; c.textAlign = 'center'; c.fillText('3', 462, 54);
+    c.fillStyle = '#d5232f'; c.font = '600 22px "Helvetica Neue", Arial, sans-serif'; c.fillText(`CỬA SỐ ${num} · GATE ${num}`, 86, 66);
+    c.fillStyle = '#16355f'; c.beginPath(); c.arc(462, 40, 26, 0, 6.3); c.fill(); c.fillStyle = '#fff'; c.font = '700 40px Arial'; c.textAlign = 'center'; c.fillText(String(num), 462, 54);
   }, { repeat: false });
   const signMat = boostAtNight(new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: new THREE.Color(0xffffff), roughness: 0.5 }), 0.12, 0.7);
   const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.0), signMat);
@@ -474,6 +475,66 @@ export function marina() {
   gateG.add(signMesh, signBack);
   gateG.add(new THREE.Mesh(merge([box(7.8, 0.12, 0.12, 0xffffff, 0, 3.78, 2.55), box(7.8, 0.12, 0.12, 0xffffff, 0, 3.78, -2.55)]), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d6 }), 0xfff0d0, 2.2)));
   gateG.add(lightPools([{ x: 0, y: 0.3, z: 0, r: 11, hy: 3.7, halo: 0.6 }], { power: 0.8, color: 0xffe6c0 }));
+  };
+  makeGate(-129, -208, 3);
+  makeGate(-166, -119, 2); // Google Maps pin 'Cửa 2 - Ga Ba Son' 10.78108, 106.70798, on the bridge-approach road edge
+
+  // ---------- Công viên gầm cầu Ba Son: the small park beside the bridge approach (Google Maps pin 10.78088, 106.70822) ----------
+  // Satellite view: a green wedge between the approach road and the river bank, a path down from gate 2 to a stone river edge with
+  // railing, bollards and steps to the water, mature trees, benches, and the sunflower-view lookout of the reviews.
+  {
+    const pk = new THREE.Group();
+    pk.position.set(MARINA.x, 0, MARINA.z);
+    pk.rotation.y = MARINA.ry;
+    site.parent.add(pk);
+    const rnd = rng(55), pg = [], stone = [], rail = [], lamps = [], wood = [], trees = [], youngs = [], shrubs = [];
+    const Z0 = 58, Z1 = 96;
+    pg.push(box(48, 0.2, Z1 - Z0, 0x62a042, 14, 0.09, (Z0 + Z1) / 2));                                  // the lawn wedge
+    pg.push(box(8, 0.2, Z1 - Z0, 0xe3dccb, BANK - 3.5, 0.11, (Z0 + Z1) / 2));                          // river-edge promenade
+    pg.push(box(1.2, 3.3, Z1 - Z0, 0x9b9488, BANK + 0.4, -1.55, (Z0 + Z1) / 2));                        // quay wall
+    stone.push(box(1.8, 0.28, Z1 - Z0, 0xbdb6a6, BANK - 0.1, 0.12, (Z0 + Z1) / 2));                      // coping
+    // the winding path from gate 2 (local -25, 41) through the lawn to the river edge
+    const way = [[-25, 46], [-18, 58], [-6, 66], [8, 72], [22, 78], [BANK - 7, 82]];
+    for (let i = 0; i < way.length - 1; i++) {
+      const [ax, az] = way[i], [bx, bz] = way[i + 1], L = Math.hypot(bx - ax, bz - az);
+      stone.push(box(2.6, 0.16, L + 0.5, 0xd9d4c8, (ax + bx) / 2, 0.19, (az + bz) / 2, Math.atan2(bx - ax, bz - az)));
+      stone.push(box(0.14, 0.2, L + 0.5, 0xb9b3a6, (ax + bx) / 2 + 1.35 * Math.cos(Math.atan2(bx - ax, bz - az)), 0.2, (az + bz) / 2 - 1.35 * Math.sin(Math.atan2(bx - ax, bz - az)), Math.atan2(bx - ax, bz - az)));
+    }
+    // steel railing and bollards along the river edge, with a gap and granite steps down to the water
+    for (let z = Z0; z <= Z1; z += 2.4) {
+      if (z > 78 && z < 85) continue;
+      rail.push(box(0.08, 1.05, 0.08, 0x8c939b, BANK - 0.7, 0.62, z));
+      if (z + 2.4 <= Z1 && !(z + 2.4 > 78 && z < 85)) rail.push(box(0.06, 0.06, 2.4, 0xdcdcdc, BANK - 0.7, 1.1, z + 1.2));
+    }
+    for (let z = Z0 + 3; z <= Z1; z += 6) { if (z > 77 && z < 86) continue; stone.push(cyl(0.16, 0.18, 0.5, 0x3a3d44, BANK - 1.5, 0.35, z, 8)); }
+    for (let i = 0; i < 6; i++) stone.push(box(2.2 - i * 0.05, 0.5, 6.6, 0xc4beb0, BANK - 0.2 + i * 0.7, -0.1 - i * 0.5, 81.5));   // steps going down to the water
+    // benches, lamps and a low welcome stone
+    for (const [bx, bz, br] of [[10, 62, 0.2], [BANK - 6.2, 66, Math.PI / 2], [BANK - 6.2, 90, Math.PI / 2], [18, 88, -0.5], [-2, 78, 0.9]]) {
+      wood.push(box(0.5, 0.08, 2.0, 0x9a6b3e, bx, 0.52, bz, br), box(0.08, 0.5, 2.0, 0x8a5c32, bx - 0.25 * Math.cos(br), 0.8, bz + 0.25 * Math.sin(br), br));
+      stone.push(box(0.12, 0.5, 0.12, 0x2f3238, bx, 0.28, bz - 0.8, br), box(0.12, 0.5, 0.12, 0x2f3238, bx, 0.28, bz + 0.8, br));
+    }
+    const lampPts = [[-18, 56], [-3, 63], [14, 73], [BANK - 5, 62], [BANK - 5, 74], [BANK - 5, 90]];
+    for (const [lx, lz] of lampPts) { stone.push(cyl(0.07, 0.1, 4.2, 0x2f3238, lx, 2.2, lz, 8)); lamps.push(new THREE.SphereGeometry(0.28, 8, 6).translate(lx, 4.4, lz)); }
+    // trees: shade trees on the lawn, young staked trees along the path, shrubs at the edges
+    for (let i = 0; i < 9; i++) trees.push({ x: -6 + rnd() * 36, y: 0.15, z: Z0 + 4 + rnd() * (Z1 - Z0 - 8), ry: rnd() * 6.3, s: 0.85 + rnd() * 0.35 });
+    for (let i = 0; i < way.length; i++) youngs.push({ x: way[i][0] + 3.5, y: 0.2, z: way[i][1] - 1, ry: i, s: 0.95 });
+    for (let i = 0; i < 12; i++) shrubs.push({ x: -10 + rnd() * 44, y: 0.15, z: Z0 + 2 + rnd() * (Z1 - Z0 - 4), ry: rnd() * 6.3, s: 0.7 + rnd() * 0.5 });
+    pk.add(mesh(merge(pg), std({ roughness: 0.95 })), mesh(merge(stone), std({ roughness: 0.8 })), mesh(merge(rail), std({ roughness: 0.5, metalness: 0.3 })), mesh(merge(wood), std({ roughness: 0.8 })));
+    pk.add(new THREE.Mesh(merge(lamps), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d6 }), 0xfff0d0, 2.4)));
+    pk.add(plant(shadeTree(41, [0x3c8c1e, 0x4a9a20]), trees), plant(youngTree(43), youngs), plant(shrub(47), shrubs));
+    pk.add(lightPools([...lampPts.map(([x, z]) => ({ x, y: 0.3, z, r: 7, halo: 0 })), { x: BANK - 5, y: 0.3, z: 82, r: 9, halo: 0 }], { power: 0.6, color: 0xffe2b8 }));
+    // the park's name on a low stone sign beside the path
+    const nameTex = canvasTexture(512, 96, (c) => {
+      c.fillStyle = '#2f5d3a'; c.fillRect(0, 0, 512, 96);
+      c.fillStyle = '#f4f2ec'; c.font = '700 34px "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'center'; c.fillText('CÔNG VIÊN GẦM CẦU BA SON', 256, 44);
+      c.font = '500 22px "Helvetica Neue", Arial, sans-serif'; c.fillStyle = '#cfe8c8'; c.fillText('Saigon Riverfront Park', 256, 76);
+    }, { repeat: false });
+    const nameSign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.86), boostAtNight(new THREE.MeshStandardMaterial({ map: nameTex, emissiveMap: nameTex, emissive: new THREE.Color(0xffffff), roughness: 0.6 }), 0.1, 0.5));
+    nameSign.position.set(-14, 1.1, 60.6);
+    nameSign.rotation.y = -0.5;
+    pk.add(nameSign);
+    pk.add(mesh(merge([box(5, 0.5, 0.7, 0x9b9488, -14, 0.35, 60.2, -0.5)]), std({ roughness: 0.8 })));
+  }
 
   // ---------- the fireworks: rockets rise from the barges, burst, and fall away ----------
   const BURSTS = 14, PER = 150, N = BURSTS * PER;
