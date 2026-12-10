@@ -765,3 +765,4 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Noodles inside the bowl are now still (no strand sway); only the steam and the chopsticks with their hanging noodles move. Preview page regenerated.
 - Loading sub text uses the site's sub font (system sans, as the story paragraphs), 13-17 px, no italic; preview page regenerated.
 - Bowl animation slowed again: steam 10 s per cycle, chopsticks 9.5 s per swing.
+- Bowl animation made independent of the city build: the bowl is now separate layers (steam x3, chopsticks with noodles, still noodles, bowl), each moving layer is its own svg element with will-change, so the browser animates it on the graphics layer instead of the busy main thread (before, the moving parts were shapes INSIDE one svg, which browsers often animate on the main thread and so stutter while the city builds). Checked: renders the same, five animations running. Not measured under the real load on a slow device.
