@@ -232,9 +232,9 @@ export function phucLong(outer) {
   // the terrace after dark: a small warm lamp on every table, each with a pool of light on the paving round its chairs, and wider
   // pools over the whole terrace so the chairs and the walkway beside them read lit
   g.add(new THREE.Mesh(merge(tables.map((t) => new THREE.SphereGeometry(0.1, 10, 8).translate(t.x, t.y + 0.86, t.z))),
-    glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd08a, emissiveIntensity: 0.2 }), 0xffd08a, 3)));
-  g.add(lightPools([...tables.map((t) => ({ x: t.x, y: t.y + 0.02, z: t.z, r: 3.6, hy: t.y + 0.9, halo: 0.45 })),
-    { x: X0 - 2.7, y: G + 0.16, z: cz, r: 15, halo: 0 }, { x: X0 - 2.7, y: G + 0.16, z: cz - 6, r: 9, halo: 0 }, { x: X0 - 2.7, y: G + 0.16, z: cz + 6, r: 9, halo: 0 }], { power: 0.8, color: 0xffd9a0 }));
+    glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd08a, emissiveIntensity: 0.2 }), 0xffd08a, 1.3)));
+  g.add(lightPools([...tables.map((t) => ({ x: t.x, y: t.y + 0.02, z: t.z, r: 3.0, hy: t.y + 0.9, halo: 0.1 })),
+    { x: X0 - 2.7, y: G + 0.16, z: cz, r: 15, halo: 0 }, { x: X0 - 2.7, y: G + 0.16, z: cz - 6, r: 9, halo: 0 }, { x: X0 - 2.7, y: G + 0.16, z: cz + 6, r: 9, halo: 0 }], { power: 0.4, color: 0xffd9a0 }));
 
   // beige planters with bird-of-paradise by the glass, between the terrace tables (photos)
   const leafs = [];

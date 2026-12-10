@@ -929,3 +929,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Phúc Long curved glass and terrace chairs lit (2026-12-10, phuclong.js)
 - User screenshot: the curved glass interior and the terrace chairs outside were dark. Glass material now glows warm at night (0.7), every terrace table has a small glowing lamp (3.0) with a 3.6 m pool and halo on the paving, and three wider warm pools (r 9-15) cover the terrace.
 - Checked: night view from the river side, the terrace reads lit with lamps over the chairs, console clean. The glass corner itself was not checked from the road side. Not deployed.
+
+### Hall roof lights, blue seats, calmer Phúc Long tables (2026-12-10)
+- User screenshot: the blue seats near the ticket counter and the hall under the roof were dark, and the Phúc Long outside table lamps were too bright. stationroof.js: four warm-white tube rows hung under the hall roof (LIP - 0.45, glow 2.4), a grid of cool pools down the hall (r 9, power 0.4), cool pools over the blue seats (power 0.7), seats a lighter blue (0x2f78bb). phuclong.js: table lamps 3.0 -> 1.3, per-table pools r 3.6 -> 3.0 with halo 0.45 -> 0.1, terrace pools 0.8 -> 0.4. First try put the tubes through the roof surface (a bright streak on top); lowered.
+- Checked: Phúc Long terrace and the hall at night, console clean. The blue seat rows themselves sit just out of frame in the checked view; not clearly seen. Not deployed.
