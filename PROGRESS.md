@@ -1196,3 +1196,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Waterfront/Starbucks corner: removed the group of people on the Starbucks terrace and the long black planter ledge (with its uplights) across the shop front (marina.js), as asked. Potted palms stay. Checked: day eye-level from the same side; no people or black slab left at the corner.
 
 - Empty motorbikes: the bikes I added on the Ton Duc Thang ramp (44) and on the ground road in front of the towers (46) were never given riders; only the deck and old street bikes were. Both sets now go through `riders()` in life.js (helmets, masks, jackets, delivery boxes, some passengers). That adds about 100 riders to the crowd. Checked: day eye-level along the road, riders on bikes. Not checked: frame rate on a slow machine, night/sunset.
+
+- Nexus forecourt: removed the staked young tree at the road end of the forecourt (local x 33.2, z -15.6), which stood on the kerb line beside the white edge line; three forecourt trees remain (x 23-29.8) well back from the road. Checked: day aerial of the forecourt.
