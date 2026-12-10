@@ -917,3 +917,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Interior light for Phúc Long and the ticket booth (2026-12-10)
 - phuclong.js: floor glow 0.18 + 0.55 at night, ceiling panel 0.55 + 1.8, lit back wall 0.4 + 1.2, three warm floor pools inside (r 8-10, power 1.1). stationroof.js: booth glass glows warm from inside (1.4), a warm ring light under the booth roof (3.6) and three warm floor pools. All night-only.
 - Checked: pier from the river side and from the road side at night, console clean; the booth reads warm. Phúc Long's interior is only visible through the curved glass corner and I did not get a clear view of it, so its interior brightness is unconfirmed. Not deployed.
+
+### Phúc Long interior lit at all hours (2026-12-10, phuclong.js)
+- User screenshot (evening): the café interior seen through the glass was still dark. The interior glow only had a small base value, so it was dim at sunset. Raised the base (all-day) glow: ceiling panel 0.55 -> 1.0, floor 0.18 -> 0.45, back wall 0.4 -> 0.85, pendant/warm lamps 0.7 -> 1.3, glass frost 0.14 -> 0.4. The night boosts stay on top. Day was not re-checked, so the interior may look a little bright by day.
+- Checked: the glass corner from the terrace side with the world on the night/sunset mood, console clean. Not deployed.
