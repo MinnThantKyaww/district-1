@@ -140,7 +140,8 @@ export function buildBridge(map) {
     });
     frames(line);
     ramps.push(line);
-    group.add(deck(line, { sidewalks: false, lamps: false }));
+    const insideMain = (p) => centre.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.w / 2 + 0.5);
+    group.add(deck(line, { sidewalks: false, lamps: false, inside: insideMain }));
   }
 
   group.add(tower(centre, base));
@@ -175,7 +176,7 @@ function strip(line, a, b, material, uv = (c) => [0, 1, c.s / 12]) {
   return mesh(g, material);
 }
 
-function deck(line, { sidewalks, lamps, towerS }) {
+function deck(line, { sidewalks, lamps, towerS, inside }) {
   const g = new THREE.Group();
   const half = (c) => c.w / 2;
   const road = (c) => (sidewalks ? Math.min(12.4, half(c) - 1.2) : half(c) - 0.4);
@@ -201,7 +202,8 @@ function deck(line, { sidewalks, lamps, towerS }) {
   const span = (list, i, across, dy, w, h = w) => list.push({ a: at(line[i], across(line[i]), dy), b: at(line[i + 1], across(line[i + 1]), dy), w, h });
   for (let i = 0; i < line.length - 1; i++) {
     const c = line[i];
-    for (const s of [-1, 1]) {
+    const onDeck = inside && (inside(c) || inside(line[i + 1]));   // a ramp end lying on the main carriageway has no rails of its own
+    for (const s of onDeck ? [] : [-1, 1]) {
       const edge = (p) => s * (half(p) - 0.2);
       span(rails, i, edge, 1.36, 0.17, 0.09);
       span(rails, i, edge, 1.17, 0.05);

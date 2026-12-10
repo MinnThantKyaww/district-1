@@ -1057,3 +1057,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Branch ramp joins the main deck (2026-12-10, bridge.js)
 - User: the two bridge sections must read as one. The ramp I trimmed last time stopped short and lower. Now it runs 2.5 m under the deck edge and its top height equals the deck height (was 0.8 m lower), so it merges flush. Expansion-joint strips lightened (#55585e) to suit the lighter asphalt.
 - Checked: day close-up of the junction. Night not rechecked. Not deployed.
+
+### Ramp end no longer blocks the road (2026-12-10, bridge.js)
+- User circled a railing/kerb standing across the main lanes where the branch ramp joins. The ramp's own rails, kerbs, posts and light lines are now skipped for any segment lying on the main deck footprint (+0.5 m).
+- Checked: day view down the carriageway, lanes clear. Night not rechecked. Not deployed.
