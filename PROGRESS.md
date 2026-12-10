@@ -1101,3 +1101,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ## Waterfront entrance (Street View Jun 2024)
 - `marina.js`: five wide granite entrance steps in front of the Starbucks terrace with stainless hand rails, and two curved stainless canopy bands wrapping the tower base; `nexus.js` roadside paving/trees now keep 24 m clear of the shop.
 - Checked: day oblique. Weak: canopy bands are thin and float rather than attach to the tower; night/sunset not checked.
+
+- Bridge concrete-grey/round-column change above was REVERTED at the user's request; the earlier red-girder, square-pier bridge is back.
