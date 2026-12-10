@@ -600,9 +600,7 @@ export function marina() {
     blk.push(cyl(0.45, 0.45, 20.2, 0x1d1f23, 6.0, 4.78, 0, 16, Math.PI / 2, 0));
     led.push(box(0.06, 0.1, 20, 0xfff0c8, 6.4, 4.45, 0), box(8, 0.05, 0.1, 0xfff0c8, 1.2, 4.62, 9.6), box(8, 0.05, 0.1, 0xfff0c8, 1.2, 4.62, -9.6));
     // the dark planter ledge across the front with warm uplights
-    stoneB.push(box(1.6, 0.9, 21, 0x26282b, 9.5, 0.55, 0), box(1.9, 0.12, 21.3, 0x3a3d40, 9.5, 1.06, 0));
-    led.push(box(0.06, 0.08, 20.6, 0xffc98a, 10.35, 0.35, 0));
-    for (let z = -9.5; z <= 9.5; z += 1.9) led.push(box(0.1, 0.1, 0.5, 0xffd9a0, 10.4, 0.18, z));
+    // (the long black planter ledge across the shop front was removed)
     // outdoor tables and chairs on the terrace
     for (const [tx, tz] of [[5.2, -6], [5.2, -1.5], [5.2, 3], [5.2, 7.5]]) {
       blk.push(cyl(0.55, 0.55, 0.06, 0x1d1f23, tx, 0.78, tz, 14), cyl(0.05, 0.05, 0.7, 0x1d1f23, tx, 0.4, tz, 6));
@@ -806,7 +804,8 @@ export function marinaPeople(crowd) {
     const matrix = new THREE.Matrix4().makeRotationY(random() * 6.3).setPosition(SB.x + lx * sc + lz * ss, 0.25, SB.z - lx * ss + lz * sc);
     crowd.add(lookFor(seed++, { pose }), () => ({ matrix, phase: seed }));
   };
-  for (let i = 0; i < 9; i++) putSb(3.5 + random() * 6, -9 + random() * 18, random.pick(['stand', 'phone', 'crossed', 'sit']));
+  for (let i = 0; i < 9; i++) random.pick(['stand', 'phone', 'crossed', 'sit']), random(), random();   // (the terrace crowd was removed; the draws stay so the other people keep their places)
+  void putSb;
   for (let i = 0; i < 30; i++) put(-36 + random() * 54, 32 + random() * 62, random.pick(poses));     // the paving and beds
   for (let i = 0; i < 22; i++) put(20 + random() * 16, 6 + random() * 22, random.pick(poses));       // the lawn steps and the quay walk
 }

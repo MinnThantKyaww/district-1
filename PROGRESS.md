@@ -1192,3 +1192,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 
 - Waterfront planter bushes rebuilt: the stacked-ball hedges looked low quality, so they are now real leaf-card shrubs (`shrub()` from plants.js, the same foliage as the trees, four deeper greens) two per bay with pink flower clumps, via `instances`. (`merge(leaf)` guarded -- an empty array crashed the load once while doing this.)
 - Waterfront corner above the Starbucks shop and car-park mouth (previously a blank dark wall): added the same teal curtain wall at 4.2-8.4 m with steel transoms and bronze mullions and a bronze sill line. Still weak: the lower wall (0-4 m) is plain dark teal and the car-park mouth is a plain black box. Checked: day eye-level. Not checked: night/sunset.
+
+- Waterfront/Starbucks corner: removed the group of people on the Starbucks terrace and the long black planter ledge (with its uplights) across the shop front (marina.js), as asked. Potted palms stay. Checked: day eye-level from the same side; no people or black slab left at the corner.
