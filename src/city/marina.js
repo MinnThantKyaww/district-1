@@ -10,10 +10,11 @@ import { v3, box, cyl, ball, rod, merge, mesh, canvasTexture, rng } from './kit.
 import { glowAtNight, boostAtNight, lightWindows, MOOD } from './paint.js';
 import { lightPools } from './glow.js';
 import { lookFor } from './people.js';
-import { plant, youngTree, shadeTree, shrub } from './plants.js';
+import { plant, youngTree, shadeTree, shrub, palm } from './plants.js';
 import { parasol } from './parasol.js';
 
 export const MARINA = { x: -132, z: -153, ry: -0.2403 }; // site origin and the turn that lines +x up with the river
+const SB = { x: -209, z: -8 }; // Starbucks - The Waterfront Saigon (Google Maps pin 10.78059, 106.70775); set at the foot of the OSM Waterfront block, which stands about 60 m south-west of the pin
 const BANK = 40;       // the river's edge, in metres from the pin
 const QUAY_TOP = 0.1;
 
@@ -536,6 +537,64 @@ export function marina() {
     pk.add(mesh(merge([box(5, 0.5, 0.7, 0x9b9488, -14, 0.35, 60.2, -0.5)]), std({ roughness: 0.8 })));
   }
 
+  // ---------- Starbucks - The Waterfront Saigon (Google Maps pin 10.78059, 106.70775, shop G.02 at the foot of The Waterfront) ----------
+  // From the Maps night photo: a dark curved canopy over a glazed shopfront, a white STARBUCKS fascia, lime-green backlit slats on the
+  // back wall, big potted palms and a dark stone planter ledge with warm uplights along the front, and the standing tower sign.
+  {
+    const sb = new THREE.Group();
+    sb.position.set(SB.x, 0, SB.z);
+    sb.rotation.y = MARINA.ry;
+    g.add(sb);
+    const dk = [], stoneB = [], wd = [], blk = [], glassB = [], led = [], palms = [];
+    dk.push(box(15, 0.22, 22, 0x6f6c66, 5.5, 0.11, 0));                                                    // terrace paving
+    dk.push(box(8, 0.3, 19, 0x4a4540, -2, 0.15, 0));                                                       // shop floor
+    dk.push(box(0.4, 4.6, 19.4, 0x232528, -6.2, 2.5, 0));                                                  // back wall
+    for (const z of [-9.6, 9.6]) dk.push(box(8.4, 4.6, 0.4, 0x232528, -2, 2.5, z));                         // side walls
+    // glazed front: dark mullions every 2.4 m, glass between, and a timber bar ledge inside
+    for (let z = -9.6; z <= 9.7; z += 2.4) blk.push(box(0.14, 4.1, 0.14, 0x1b1d20, 2.1, 2.35, z));
+    blk.push(box(0.14, 0.14, 19.4, 0x1b1d20, 2.1, 4.4, 0), box(0.14, 0.14, 19.4, 0x1b1d20, 2.1, 0.5, 0));
+    glassB.push(box(0.06, 3.8, 19.2, 0x9fb8c0, 2.1, 2.4, 0));
+    wd.push(box(1.0, 0.1, 14, 0x9a6b3e, 0.9, 1.0, 0), box(0.7, 0.9, 13.6, 0x6e4a2a, 0.9, 0.5, 0));       // bar ledge and base
+    for (let z = -6; z <= 6; z += 1.5) wd.push(cyl(0.22, 0.22, 0.06, 0x2a2c30, 0.2, 0.75, z, 10), cyl(0.04, 0.04, 0.7, 0x2a2c30, 0.2, 0.4, z, 6));  // stools
+    for (const z of [-4.5, 0, 4.5]) { wd.push(box(1.6, 0.08, 1.6, 0x9a6b3e, -2.8, 0.78, z), cyl(0.06, 0.06, 0.6, 0x2a2c30, -2.8, 0.45, z, 6)); }     // tables
+    wd.push(box(4.5, 1.0, 1.0, 0xe9e5db, -4.4, 0.65, -6), box(4.5, 0.12, 1.2, 0x9a6b3e, -4.4, 1.2, -6));    // counter
+    // curved roof canopy: a slab that rolls over at the front, with a lit underside
+    dk.push(box(11.5, 0.45, 20.2, 0x1d1f23, 0.2, 4.9, 0));
+    blk.push(cyl(0.45, 0.45, 20.2, 0x1d1f23, 6.0, 4.78, 0, 16, Math.PI / 2, 0));
+    led.push(box(0.06, 0.1, 20, 0xfff0c8, 6.4, 4.45, 0), box(8, 0.05, 0.1, 0xfff0c8, 1.2, 4.62, 9.6), box(8, 0.05, 0.1, 0xfff0c8, 1.2, 4.62, -9.6));
+    // the dark planter ledge across the front with warm uplights
+    stoneB.push(box(1.6, 0.9, 21, 0x26282b, 9.5, 0.55, 0), box(1.9, 0.12, 21.3, 0x3a3d40, 9.5, 1.06, 0));
+    led.push(box(0.06, 0.08, 20.6, 0xffc98a, 10.35, 0.35, 0));
+    for (let z = -9.5; z <= 9.5; z += 1.9) led.push(box(0.1, 0.1, 0.5, 0xffd9a0, 10.4, 0.18, z));
+    // outdoor tables and chairs on the terrace
+    for (const [tx, tz] of [[5.2, -6], [5.2, -1.5], [5.2, 3], [5.2, 7.5]]) {
+      blk.push(cyl(0.55, 0.55, 0.06, 0x1d1f23, tx, 0.78, tz, 14), cyl(0.05, 0.05, 0.7, 0x1d1f23, tx, 0.4, tz, 6));
+      for (const [cx, cz] of [[-0.9, 0], [0.9, 0]]) blk.push(box(0.5, 0.06, 0.5, 0x1d1f23, tx + cx, 0.48, tz + cz), box(0.06, 0.5, 0.5, 0x1d1f23, tx + cx * 1.2, 0.75, tz + cz));
+    }
+    // two big potted palms and a stack of clipped shrubs on the ledge
+    for (const [px2, pz2] of [[8.4, -8], [8.4, 8.2], [8.4, 0]]) { stoneB.push(cyl(0.7, 0.55, 0.9, 0x2a2c2e, px2, 0.55, pz2, 12)); palms.push({ x: px2, y: 0.9, z: pz2, ry: px2 * pz2, s: 0.55 }); }
+    sb.add(mesh(merge(dk), std({ roughness: 0.85 })), mesh(merge(stoneB), std({ roughness: 0.8 })), mesh(merge(wd), std({ roughness: 0.75 })), mesh(merge(blk), std({ roughness: 0.5, metalness: 0.2 })));
+    sb.add(mesh(merge(glassB), std({ roughness: 0.05, metalness: 0.6, transparent: true, opacity: 0.28 }), false));
+    sb.add(new THREE.Mesh(merge(led), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d6 }), 0xffd9a0, 1.8)));
+    sb.add(plant(palm(7), palms));
+    // lime-green backlit slats on the back wall, a white STARBUCKS fascia, and the tower sign standing at the corner
+    const slatTex = canvasTexture(256, 64, (c) => { c.fillStyle = '#2c3a14'; c.fillRect(0, 0, 256, 64); for (let x = 0; x < 256; x += 12) { c.fillStyle = '#9ac52b'; c.fillRect(x, 0, 8, 64); } }, { repeat: false });
+    const slatMat = boostAtNight(new THREE.MeshStandardMaterial({ map: slatTex, emissiveMap: slatTex, emissive: new THREE.Color(0xffffff), roughness: 0.7 }), 0.1, 0.9);
+    const slats = new THREE.Mesh(new THREE.PlaneGeometry(18.6, 2.6), slatMat);
+    slats.position.set(-5.95, 3.1, 0); slats.rotation.y = Math.PI / 2; sb.add(slats);
+    const fascia = canvasTexture(512, 64, (c) => { c.fillStyle = '#1a1c1f'; c.fillRect(0, 0, 512, 64); c.fillStyle = '#fff'; c.font = '700 40px "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'center'; c.fillText('S T A R B U C K S', 256, 46); }, { repeat: false });
+    const fMat = boostAtNight(new THREE.MeshStandardMaterial({ map: fascia, emissiveMap: fascia, emissive: new THREE.Color(0xffffff), roughness: 0.5 }), 0.15, 0.8);
+    const fa = new THREE.Mesh(new THREE.PlaneGeometry(10, 1.25), fMat);
+    fa.position.set(6.5, 4.85, -3); fa.rotation.y = Math.PI / 2; sb.add(fa);
+    const wfTex = canvasTexture(256, 128, (c) => { c.fillStyle = '#111317'; c.fillRect(0, 0, 256, 128); c.fillStyle = '#fff'; c.font = '700 26px "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'left'; c.fillText('THE', 70, 50); c.font = '700 30px Georgia, serif'; c.fillText('WATERFRONT', 70, 82); c.font = '500 16px Arial'; c.fillText('SAIGON', 70, 106); c.fillRect(22, 28, 10, 70); c.fillRect(36, 38, 10, 60); }, { repeat: false });
+    const wfMat = boostAtNight(new THREE.MeshStandardMaterial({ map: wfTex, emissiveMap: wfTex, emissive: new THREE.Color(0xffffff), roughness: 0.5 }), 0.12, 0.7);
+    const wfSign = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.0, 6), new THREE.MeshStandardMaterial({ color: 0x15171a }));
+    wfSign.position.set(11.8, 1.5, 12.2); sb.add(wfSign);
+    const wfFace = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 2.9), wfMat);
+    wfFace.position.set(12.07, 1.5, 12.2); wfFace.rotation.y = Math.PI / 2; sb.add(wfFace);
+    sb.add(lightPools([{ x: 5.5, y: 0.3, z: 0, r: 14, hy: 3, halo: 0.4 }, { x: -2, y: 0.4, z: 0, r: 10, halo: 0 }], { power: 0.9, color: 0xffd9a0 }));
+  }
+
   // ---------- the fireworks: rockets rise from the barges, burst, and fall away ----------
   const BURSTS = 14, PER = 150, N = BURSTS * PER;
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
@@ -640,6 +699,13 @@ export function marinaPeople(crowd) {
     crowd.add(lookFor(seed++, { pose }), () => ({ matrix, phase: seed }));
   };
   const poses = ['stand', 'stand', 'phone', 'crossed', 'walk'];
+  // customers on the Starbucks terrace (frame at the shop, front facing the river side)
+  const sc = Math.cos(MARINA.ry), ss = Math.sin(MARINA.ry);
+  const putSb = (lx, lz, pose) => {
+    const matrix = new THREE.Matrix4().makeRotationY(random() * 6.3).setPosition(SB.x + lx * sc + lz * ss, 0.25, SB.z - lx * ss + lz * sc);
+    crowd.add(lookFor(seed++, { pose }), () => ({ matrix, phase: seed }));
+  };
+  for (let i = 0; i < 9; i++) putSb(3.5 + random() * 6, -9 + random() * 18, random.pick(['stand', 'phone', 'crossed', 'sit']));
   for (let i = 0; i < 30; i++) put(-36 + random() * 54, 32 + random() * 62, random.pick(poses));     // the paving and beds
   for (let i = 0; i < 22; i++) put(20 + random() * 16, 6 + random() * 22, random.pick(poses));       // the lawn steps and the quay walk
 }
