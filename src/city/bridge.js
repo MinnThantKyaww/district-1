@@ -1,5 +1,5 @@
 // Cầu Ba Son: curved A-shaped tower, two cable planes, red steel girders.
-import { glowAtNight } from './paint.js';
+import { glowAtNight, MOOD } from './paint.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { v3, rng, box, cyl, rod, merge, mesh, solid, instances, beams, distToLine, canvasTexture, speckle, paint } from './kit.js';
@@ -67,8 +67,9 @@ function materials() {
 
 // at night the bridge runs a slow colour show like the real one in the Google and TikTok photos:
 // white for most of the time, then magenta, purple, blue and orange, each fading into the next
-const SHOW = [0x9fd8ff, 0xff3fb4, 0x9fd8ff, 0x9a5cff, 0x2f8bff, 0xff8a3a].map((c) => new THREE.Color(c));
-const HOLD = 14, FADE = 6;
+const SHOW = [0x19d4ff, 0xff3fb4, 0x9a5cff, 0x2f6bff, 0xff8a3a, 0xd6e6ff].map((c) => new THREE.Color(c));
+const HOLD = 10, FADE = 8;   // each colour dissolves into the next, like the TikTok video
+const washes = [];          // soft coloured light on the water under the bridge
 const lit = [];   // [material, how much of the colour it takes (the rest stays white-blue)]
 const tint = new THREE.Color(), white = new THREE.Color(0xd6e6ff);
 export function tintBridge(t) {
@@ -76,12 +77,13 @@ export function tintBridge(t) {
   const ease = k * k * (3 - 2 * k);
   tint.copy(SHOW[i]).lerp(SHOW[(i + 1) % SHOW.length], ease);
   for (const [material, share] of lit) material.emissive.copy(white).lerp(tint, share);
+  for (const w of washes) w.color.copy(tint).multiplyScalar(w.strength * MOOD.uNight.value);
 }
 
 export function buildBridge(map) {
   materials();
-  lit.length = 0;
-  lit.push([M.cable, 1], [M.led, 0.7]);
+  lit.length = 0; washes.length = 0;
+  lit.push([M.cable, 1], [M.led, 1]);
   const group = new THREE.Group();
   const way = (id) => map.bridge.find((b) => b.id === id).pts;
   const sideA = way(321564423);
@@ -105,6 +107,22 @@ export function buildBridge(map) {
   }
   frames(centre);
   group.add(deck(centre, { sidewalks: true, lamps: true, towerS: base.s }));
+  // the water glows in the bridge colour: a big pool round the pylon and a soft strip under the deck
+  const glowMap = canvasTexture(128, 128, (c) => {
+    const grad = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.35, 'rgba(255,255,255,0.45)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = grad; c.fillRect(0, 0, 128, 128);
+  }, { repeat: false });
+  const wash = (x, z, w, d, ry, strength) => {
+    const material = new THREE.MeshBasicMaterial({ map: glowMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    material.strength = strength;
+    washes.push(material);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), material);
+    m.position.set(x, -2.2, z); m.rotation.y = ry; m.renderOrder = 5;
+    group.add(m);
+  };
+  wash(base.x, base.z, 120, 120, 0, 0.5);
+  wash(base.x, base.z, 330, 60, Math.atan2(-base.tz, base.tx), 0.22);
 
   // ---- side ramps to the District 1 riverside ----
   const ramps = [];
@@ -187,7 +205,8 @@ function deck(line, { sidewalks, lamps, towerS }) {
       span(rails, i, edge, 1.17, 0.05);
       span(rails, i, edge, 0.34, 0.06);
       span(kerbs, i, edge, 0.26, 0.3, 0.16);
-      span(leds, i, (p) => edge(p) - s * 0.02, 0.5, 0.07, 0.05); // the white light line along each deck edge, as in the night photos
+      span(leds, i, (p) => edge(p) - s * 0.02, 0.5, 0.07, 0.05);
+      span(leds, i, (p) => edge(p) - s * 0.35, -0.95, 0.1, 0.07); // and a second line under the deck edge // the white light line along each deck edge, as in the night photos
       span(kerbs, i, (p) => s * (road(p) + 0.18), 0.28, 0.36, 0.5);
       const ry = Math.atan2(c.tx, c.tz);
       for (let k = 0; k < 20; k++) {
@@ -372,8 +391,8 @@ function tower(centre, base) {
   const p = (along, y, across) => v3(base.x, y, base.z).addScaledVector(axis, along).addScaledVector(side, across);
   const concrete = M.concrete.clone();
   concrete.side = THREE.DoubleSide;
-  glowAtNight(concrete, 0xd2e2ff, 0.4); // the tower is washed with white light at night, like the photos
-  lit.push([concrete, 0.55]);
+  glowAtNight(concrete, 0xd2e2ff, 1.0); // the tower is washed with white light at night, like the photos
+  lit.push([concrete, 1]);
 
   const legs = [1, -1].map((s) => new THREE.CatmullRomCurve3([
     p(-3, -4, s * 19.6), p(-0.5, 13, s * 18.8), p(7, 45, s * 14.2), p(17.5, 80, s * 7.4), p(27.6, 107, s * 3.5),
