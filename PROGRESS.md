@@ -852,3 +852,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Posts for the Exhibition Center, temple and park path (2026-12-10)
 - tallposts.js now also builds: a ring of 9 m posts every 30 m just outside the Exhibition Center quad, a ring of 8 m posts inside the temple grounds boundary, and 5.5 m posts (15 m pools) every 30 m on alternating sides of the park path; same bright LED head and warm-white pool as the road posts.
 - Checked at night: Exhibition view (posts and forecourt glow visible), temple view, sunflower view, console clean. Not checked: temple posts from outside, eye-level path posts, day look. Not deployed.
+
+### Dim fair lot lit with big posts (2026-12-10)
+- User screenshot: the big open lot in front of the Opera (D-Joy courts, rides, stalls, OM tents) was a dim grey slab with only small lamps.
+- tallposts.js: 10 m posts with 30 m pools on a 28 m staggered grid across LOT, skipping the D-Joy courts, tents, castle, Sunday Game hall, kids' pads, play area, crescent and bridge, lamps leaning toward the middle.
+- Checked: night view from above, console clean. Not checked: eye level, post count per area, whether a few posts stand close to stalls. Not deployed.

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { box, cyl, merge, mesh } from './kit.js';
 import { glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
-import { ROAD, PARK_PATH, underBridge, inStage } from './layout.js';
+import { ROAD, PARK_PATH, LOT, TENTS, CASTLE, SUNDAY, PADS, PLAY, underBridge, inStage, inLot, inDjoy, inCrescent } from './layout.js';
 
 const EXPO = [[225, 426], [216, 465], [293, 482], [301, 442]];
 const TEMPLE = [[80, 449], [184, 455], [178, 512], [76, 512]];
@@ -57,6 +57,21 @@ export function tallPosts() {
       post(ax + dx * d - dz * 3.5 * s, az + dz * d + dx * 3.5 * s, dz * s, -dx * s, 5.5, 15);
     }
     carry = (carry + Math.ceil((len - carry) / 30) * 30) - len;
+  }
+  // the big open lot in front of the Opera (fair ground, courts, rides, stalls): 10 m floodlight posts on a 28 m grid,
+  // kept off the tents, castle, courts, play area and the Sunday Game hall, their lamps leaning toward the middle
+  const clear = (x, z) => inLot(x, z, 4) && !inDjoy(x, z) && !inCrescent(x, z, 3) && !underBridge(x, z, 22)
+    && !TENTS.some((t) => Math.hypot(x - t.x, z - t.z) < t.r + 4)
+    && Math.hypot(x - CASTLE.x, z - CASTLE.z) > CASTLE.r + 4
+    && Math.hypot(x - SUNDAY.x, z - SUNDAY.z) > 24
+    && !PADS.some((p) => Math.hypot(x - p.x, z - p.z) < 22)
+    && !(Math.abs(x - PLAY.x) < PLAY.hx + 5 && Math.abs(z - PLAY.z) < PLAY.hz + 5);
+  const mx = LOT.reduce((a, p) => a + p[0], 0) / LOT.length, mz = LOT.reduce((a, p) => a + p[1], 0) / LOT.length;
+  for (let x = 120; x < 275; x += 28) for (let z = 130; z < 305; z += 28) {
+    const px = x + ((z / 28) % 2 ? 14 : 0);
+    if (!clear(px, z)) continue;
+    const l = Math.hypot(mx - px, mz - z) || 1;
+    post(px, z, (mx - px) / l, (mz - z) / l, 10, 30);
   }
   if (!dark.length) return group;
   group.add(mesh(merge(dark)));
