@@ -14,6 +14,7 @@ import { residence } from './residence.js';
 import { galleria } from './galleria.js';
 import { streets, STREET_WAYS } from './streets.js';
 import { exhibition, EXHIBITION } from './exhibition.js';
+import { marina } from './marina.js';
 
 const LAND = 2200;
 const ROAD_WIDTH = {
@@ -105,6 +106,8 @@ export async function buildFar(map) {
   g.add(streets(map), stagePark(map));
   await breathe();
   g.add(exhibition(), skyled());
+  await breathe();
+  g.add(marina());
   await breathe();
   skyline(g, random, map);
   return g;
