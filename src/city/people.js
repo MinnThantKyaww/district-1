@@ -3,6 +3,7 @@
 // so hundreds of people can walk, sit and ride at once.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { v3, rng, cyl, box, rod, merge, solid, canvasTexture, paint } from './kit.js';
 import { soft, orb } from './shape3d.js';
 
@@ -224,9 +225,10 @@ export class Crowd {
     this.shadows = this.instanced(patch, dark, this.people.length);
     this.shadows.castShadow = this.shadows.receiveShadow = false;
 
-    const loader = new GLTFLoader();
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const dir = new URLSearchParams(location.search).has('full') ? 'people' : 'people_small';   // compressed copies by default; ?full loads the originals
     for (const model of new Set(this.people.map((p) => p.look.model))) {
-      loader.load(`/models/people/${model}.glb`, (gltf) => this.ready(model, gltf.scene));
+      loader.load(`/models/${dir}/${model}.glb`, (gltf) => this.ready(model, gltf.scene));
     }
     return this.group;
   }
