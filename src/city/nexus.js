@@ -258,8 +258,8 @@ export function roadside() {
     for (let t = 0; t < len; t += 3) {
       const mx = ax + dx * (t / len), mz = az + dz * (t / len);
       if (merFront(mx + nx * 11.8, mz + nz * 11.8)) continue;   // Le Meridien's own forecourt and trees take over here
-      paving.push(box(6.4, 0.3, 3.1, 0xcfc9bb, mx + nx * 11.8, 0.15, mz + nz * 11.8, ang));
-      if (Math.round((run + t) / 3) % 3 === 0) trees.push({ x: mx + nx * 11.6, y: 0.3, z: mz + nz * 11.6, ry: run + t, s: 0.95 + ((Math.round(run + t) % 5) * 0.04) });
+      { const hh = 0.44 + (Math.round((run + t) / 3) % 2) * 0.012; paving.push(box(6.4, hh, 3.1, 0xcfc9bb, mx + nx * 11.8, hh / 2, mz + nz * 11.8, ang)); }   // a raised footway; alternate tiles differ by a hair so overlaps never z-fight
+      if (Math.round((run + t) / 3) % 3 === 0) trees.push({ x: mx + nx * 11.6, y: 0.46, z: mz + nz * 11.6, ry: run + t, s: 0.95 + ((Math.round(run + t) % 5) * 0.04) });
     }
     for (let t = 6; t < len; t += 22) {
       const mx = ax + dx * (t / len), mz = az + dz * (t / len);

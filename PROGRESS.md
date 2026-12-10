@@ -1167,3 +1167,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Measured the real carriageway by raycasting (road surface y 0.30, about 16 m wide between the pavement and the ramp rail). Le Meridien moved 6 m back from the road (`MER`), so its kerbside trees stand on the pavement; Lotte's fence, hedge, lawn and lamps pulled 3.4 m back and the gate widened; the bus shelter moved off the road to the pavement north of the Nexus.
 - Added lane markings (yellow double centre line, white dashes, solid edge lines) and lifted the ground traffic to the road surface (`life.js` `tdt` y 0.31), so cars no longer sink into the asphalt.
 - Checked: top-down and oblique day views. Not checked: night/sunset for these changes; the pavement in front of Lotte is still missing (the street pavement only runs north of Lotte).
+
+- Fixed the flickering pavement artefact on Ton Duc Thang: the footway tiles were coplanar with the road surface (both at y 0.30) and overlapped each other, so they z-fought. The footway is now a raised kerb-height slab (0.44 m) with alternate tiles 1 cm apart, and its trees sit on top. Checked in day oblique view: clean.
