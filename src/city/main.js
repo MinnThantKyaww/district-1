@@ -49,7 +49,17 @@ const effects = setupEffects(renderer, scene, camera);
 const bar = document.getElementById('loadbar'), pct = document.getElementById('loadpct'), msg = document.getElementById('loadmsg');
 const stage = (p, text) => {
   document.getElementById('loading')?.style.setProperty('--p', p);
-  if (bar) { bar.style.transform = `scaleX(${p})`; pct.textContent = Math.round(p * 100) + '%'; msg.textContent = text; }
+  // the bar creeps by itself (a CSS animation the browser keeps running while the page is busy), so it never stops and goes;
+  // the stages only change the words, and 'Ready' finishes it
+  if (bar) {
+    msg.textContent = text;
+    if (p >= 1) {
+      const now = getComputedStyle(bar).transform;
+      bar.style.transform = now; bar.style.animation = 'none';
+      void bar.offsetWidth;
+      bar.style.transition = 'transform .35s ease-out'; bar.style.transform = 'scaleX(1)';
+    }
+  }
   return new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 80); });
 };
 await stage(0.15, 'Reading the map…');
