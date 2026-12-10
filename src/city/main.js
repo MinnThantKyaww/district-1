@@ -6,7 +6,7 @@ import { buildFar } from './far.js';
 import { decor } from './decor.js';
 import { ROAD } from './layout.js';
 import { buildBank } from './bank.js';
-import { buildBridge } from './bridge.js';
+import { buildBridge, tintBridge } from './bridge.js';
 import { buildLife } from './life.js';
 import { buildPostcard } from './postcard.js';
 import { eye, hold } from './people.js';
@@ -342,6 +342,7 @@ renderer.setAnimationLoop(() => {
   }
   windTime.value = t;
   water.update(t);
+  tintBridge(t);
   bank.update(t);
   eye.copy(camera.position);
   life.update(t);
