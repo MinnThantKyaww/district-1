@@ -15,7 +15,7 @@ export const ROW = { x: -230, z: 139, ry: -0.253 };
 export function inSouthRow(x, z) {
   const c = Math.cos(ROW.ry), s = Math.sin(ROW.ry), dx = x - ROW.x, dz = z - ROW.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return lx > -62 && lx < -17 && lz > 36 && lz < 250;
+  return lx > -62 && lx < -17 && lz > 36 && lz < 292;
 }
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, ...o });
@@ -146,34 +146,77 @@ export function southRow() {
     for (let z = h0 + 2.4, k = 0; z < z1 + 1; z += 4.4, k++) P.trim.push(box(0.06, 1.8, 3.6, pan[k % pan.length], hx + 0.12, 1.9, z));
     P.wall.push(box(0.3, 3.0, 0.3, 0x6e6a60, hx, 1.5, h0 - 0.2));
     // the gate: guard booth and the brown name board on the north side of the gate
-    P.wall.push(box(2.6, 2.7, 3.2, 0xeeeae2, BX + 3, 1.35, z0 - 3.6), box(2.9, 0.3, 3.5, 0x9a9fa3, BX + 3, 2.8, z0 - 3.6));
-    P.dark.push(box(0.12, 1.2, 2.2, 0x2d3d48, BX + 3 + 1.33, 1.7, z0 - 3.6));
-    P.wall.push(box(0.5, 1.9, 4.4, 0x7a5a45, FX - 3.2, 0.95, z0 + 1.2));
-    // the old ochre Ba Son building to the south, behind the hoarding, with arched upper windows and a grey hip roof
-    { const oz0 = 209, oz1 = 233, ox = FX - 9, od = 22, oh = 7.4;
-      P.wall.push(box(od, oh, oz1 - oz0, 0xe2b872, ox - od / 2, oh / 2, (oz0 + oz1) / 2), box(od + 0.6, 0.35, oz1 - oz0 + 0.6, 0xf0d6a4, ox - od / 2, oh + 0.1, (oz0 + oz1) / 2));
-      P.trim.push(box(od, 0.9, oz1 - oz0, 0x6d7278, ox - od / 2, oh + 0.7, (oz0 + oz1) / 2));
-      for (let z = oz0 + 1.6; z < oz1 - 1; z += 2.6) P.dark.push(box(0.12, 1.5, 1.1, 0x4b5a63, ox + 0.04, 5.2, z), box(0.12, 1.3, 1.0, 0x4b5a63, ox + 0.04, 2.2, z));
+    P.wall.push(box(2.6, 2.7, 3.2, 0xe8bc5a, BX + 3, 1.35, 213.5), box(2.9, 0.3, 3.5, 0xdcd2b8, BX + 3, 2.8, 213.5)); P.trim.push(cyl(0.2, 2.5, 1.1, 0xa8452f, BX + 3, 3.5, 213.5, 4, 0, 0, Math.PI / 4));
+    P.dark.push(box(0.12, 1.2, 2.2, 0x2d3d48, BX + 3 + 1.33, 1.7, 213.5));
+    P.wall.push(box(0.5, 1.9, 4.4, 0x7a5a45, FX - 3.2, 0.95, 205.8));
+    // the old Ba Son building to the south (Street View): a long three-floor yellow wing with arcaded loggias, and a taller end wing with arched green-shuttered windows and a pale pyramid roof
+    { const OX = FX - 9, YEL = 0xe8bc5a, CRM = 0xf7eed6, GRN = 0x2f5a44, SHD = 0x7a6a50;
+      const arch = (x, y, z, w, h, c) => { P.dark.push(box(0.12, h, w, c, x, y, z)); P.dark.push(cyl(w / 2, w / 2, 0.12, c, x, y + h / 2, z, 14, 0, Math.PI / 2)); };
+      // long wing: z 232..280, 12.6 m, depth 13
+      { const z0w = 232, z1w = 280, d = 13, zc = (z0w + z1w) / 2;
+        P.wall.push(box(d, 15.6, z1w - z0w, 0xedc46e, OX - d / 2, 7.8, zc));
+        for (const y of [3.9, 7.8, 11.7, 15.5]) P.trim.push(box(0.5, 0.3, z1w - z0w + 0.4, CRM, OX + 0.2, y, zc));               // cornice bands
+        P.trim.push(box(0.7, 0.5, z1w - z0w + 0.6, CRM, OX + 0.3, 15.9, zc));
+        for (let z = z0w + 1.7; z < z1w - 1; z += 3.4) {
+          arch(OX + 0.04, 2.1, z, 1.4, 2.4, GRN);                                                                                // ground floor: arched shuttered windows
+          for (const [y0, y1] of [[3.9, 7.8], [7.8, 11.7], [11.7, 15.4]]) {                                                                    // two open loggias with white columns and arches
+            P.dark.push(box(0.5, y1 - y0 - 0.9, 3.0, 0xc98a55, OX - 0.05, (y0 + y1) / 2 + 0.2, z));
+            P.dark.push(cyl(1.5, 1.5, 0.5, SHD, OX - 0.05, y1 - 0.7, z, 14, 0, Math.PI / 2));
+            P.trim.push(box(0.5, y1 - y0 - 0.4, 0.4, CRM, OX + 0.3, (y0 + y1) / 2, z - 1.7), box(0.6, 0.9, 3.4, CRM, OX + 0.3, y0 + 0.45, z));
+          }
+        }
+        P.wall.push(box(0.9, 0.6, z1w - z0w, 0xd9caa0, OX + 0.2, 0.3, zc));                                                      // plinth
+      }
+      // end wing: z 214..232, 13 m, depth 14, hip roof
+      { const z0w = 214, z1w = 232, d = 14, zc = (z0w + z1w) / 2;
+        P.wall.push(box(d, 11, z1w - z0w, YEL, OX - d / 2, 5.5, zc));
+        for (const y of [4.6, 8.8]) P.trim.push(box(0.5, 0.3, z1w - z0w + 0.4, CRM, OX + 0.2, y, zc));
+        P.trim.push(box(0.8, 0.5, z1w - z0w + 0.6, CRM, OX + 0.3, 11.2, zc));
+        for (const z of [z0w + 0.4, z1w - 0.4]) P.trim.push(box(0.6, 11, 0.8, CRM, OX + 0.3, 5.5, z));                           // corner pilasters
+        for (const z of [zc - 3.2, zc + 3.2]) { arch(OX + 0.06, 7.0, z, 1.7, 3.4, GRN); P.trim.push(box(0.3, 0.3, 2.4, CRM, OX + 0.2, 8.9, z)); }   // tall arched windows above
+        arch(OX + 0.06, 2.4, zc, 1.8, 3.4, GRN);                                                                                  // one arched door below
+        P.trim.push(cyl(0.3, 8.6, 3.2, 0xbfd3c6, OX - d / 2, 12.8, zc, 4, 0, 0, Math.PI / 4));                                   // low pale-green pyramid roof
+        P.wall.push(box(0.9, 0.6, z1w - z0w, 0xd9caa0, OX + 0.2, 0.3, zc));
+      }
+      // the low yellow perimeter wall along the footway: a dark brick plinth, white piers, framed panels with lotus and anchor roundels
+      { const w0 = 227, w1 = 284, wx = FX - 2.4, wl = w1 - w0, wc = (w0 + w1) / 2;
+        P.wall.push(box(0.5, 2.5, wl, YEL, wx, 1.25, wc), box(0.62, 0.5, wl, 0x4a3f36, wx, 0.25, wc));
+        P.trim.push(box(0.8, 0.22, wl + 0.2, CRM, wx, 2.62, wc));
+        for (let z = w0; z <= w1 + 0.1; z += 5.6) P.trim.push(box(0.85, 3.1, 0.85, CRM, wx, 1.55, z), box(1.0, 0.25, 1.0, CRM, wx, 3.2, z));
+        for (let z = w0 + 2.8, k = 0; z < w1; z += 5.6, k++) {
+          P.trim.push(box(0.06, 1.5, 3.7, CRM, wx + 0.28, 1.5, z));
+          P.wall.push(box(0.06, 1.34, 3.5, YEL, wx + 0.31, 1.5, z));
+          P.trim.push(cyl(0.62, 0.62, 0.06, CRM, wx + 0.34, 1.5, z, 18, 0, Math.PI / 2));
+          P.sill.push(cyl(0.38, 0.38, 0.06, k % 2 ? 0x2c2c2c : 0xd9728f, wx + 0.38, 1.5, z, 14, 0, Math.PI / 2));
+        }
+        // the compound gate (Street View): tall yellow piers with white caps, green iron gates, a red and white barrier arm and a red name board
+        for (const z of [216.8, 225.2]) P.wall.push(box(1.5, 4.6, 1.5, YEL, wx, 2.3, z)), P.trim.push(box(1.9, 0.3, 1.9, CRM, wx, 4.75, z), box(1.7, 0.4, 1.7, CRM, wx, 0.2, z));
+        P.wall.push(box(0.9, 1.0, 9.6, YEL, wx, 5.1, 221), box(1.1, 0.25, 9.8, CRM, wx, 5.75, 221), box(0.12, 1.1, 9.2, 0xa8262c, wx + 0.5, 5.1, 221));
+        P.dark.push(box(0.1, 2.7, 2.2, 0x1f5c3a, wx + 0.2, 1.4, 217.9), box(0.1, 2.7, 2.2, 0x1f5c3a, wx + 0.2, 1.4, 224.1));
+        P.trim.push(box(0.1, 0.12, 6.4, 0xf2f2f2, wx + 0.8, 1.05, 221), ...[0, 1, 2, 3, 4, 5].map((k) => box(0.12, 0.14, 0.5, 0xd13a30, wx + 0.82, 1.05, 218.5 + k * 1.05)));
+        P.wall.push(box(0.4, 1.0, 0.4, 0xe9b58a, wx + 0.8, 0.5, 218.1));
+        G.add(sign('DOANH TRẠI QUÂN ĐỘI NHÂN DÂN VIỆT NAM', 9, 0.9, 40, 0xf4ead0)); const gs = G.children.at(-1); gs.position.set(wx + 0.58, 5.1, 221);
+        P.wall.push(box(1.2, 1.7, 0.9, 0xa9acaf, FX + 1.6, 0.85, 214.6));                                                      // grey utility cabinet
+        P.sill.push(cyl(0.05, 0.05, 2.8, 0x2f6fb8, FX + 1.5, 1.4, 219, 6), cyl(0.05, 0.05, 2.8, 0x2f6fb8, FX + 1.5, 1.4, 221, 6));
+        P.trim.push(box(0.1, 1.5, 2.2, 0x2f6fb8, FX + 1.5, 2.2, 220));                                                         // the blue bike-share board
+      }
+      // the guard booth stands at the foot of the end wing, a pale-wood panel on its front
       // white building to the south of the museum: pale concrete bands with grey balcony rails
       const sz0 = 144, sz1 = 168, sx = FX - 8.5, sd = 18, sh = 22;
       P.wall.push(box(sd, sh, sz1 - sz0, 0xf1efe8, sx - sd / 2, sh / 2, (sz0 + sz1) / 2));
       for (let y = 3.2; y < sh; y += 3.2) { P.trim.push(box(0.9, 0.25, sz1 - sz0, 0xd9d6cc, sx + 0.3, y, (sz0 + sz1) / 2)); P.dark.push(box(0.12, 2.0, sz1 - sz0 - 3, 0x5f7f90, sx + 0.04, y + 1.4, (sz0 + sz1) / 2)); P.sill.push(box(0.1, 0.6, sz1 - sz0, 0x6b7075, sx + 0.9, y + 0.3, (sz0 + sz1) / 2)); }
-      // the hoarding continues in front of the ochre building
-      const nx = FX - 1.2;
-      P.wall.push(box(0.18, 3.1, 28, 0xf3c24c, nx, 1.55, 220), box(0.2, 0.5, 28, 0xd23a2c, nx, 0.5, 220), box(0.22, 0.2, 28, 0x2f78c0, nx, 0.12, 220));
-      [0xe8dcec, 0x86b650, 0xd9809f, 0xf1c232].forEach((c, k) => P.trim.push(box(0.06, 1.8, 3.6, c, nx + 0.12, 1.9, 208.4 + k * 4.4)));
       // vendors' umbrellas, a pink flower sculpture on a turf plinth, red patterned pavers at the corner
       [[0xd9899a, 181], [0xd8402e, 184], [0xcdb59a, 187]].forEach(([c, z]) => { P.sill.push(cyl(0.03, 0.03, 1.9, 0x8a8a8a, FX + 0.9, 1.0, z, 6)); P.trim.push(cyl(0.08, 1.15, 0.5, c, FX + 0.9, 2.1, z, 12)); });
       P.wall.push(box(1.3, 0.5, 1.3, 0x5a9a3c, FX + 1.2, 0.45, 160), box(0.5, 4.6, 0.25, 0xe7ebee, FX + 1.2, 2.8, 160), box(0.2, 4.4, 0.18, 0x3a62a8, FX + 1.22, 2.7, 160.2));
       [[3.9, 0.7], [4.7, -0.4], [5.4, 0.3]].forEach(([y, dz]) => P.trim.push(ball(0.38, 0xd8456f, FX + 1.2, y, 160 + dz, 1)));
       P.trim.push(box(4, 0.02, 12, 0xc27a72, FX + 2, 0.385, 200), box(0.5, 0.02, 12, 0xe0d4c6, FX + 3.6, 0.39, 200));
     }
-    G.add(sign('TÔN ĐỨC THẮNG', 4.0, 0.6, 52, 0xf0e2c8)); const sb = G.children.at(-1); sb.position.set(FX - 2.93, 1.45, z0 + 1.2);
-    G.add(sign('MUSEUM', 4.0, 0.5, 46, 0xf0e2c8)); const sc = G.children.at(-1); sc.position.set(FX - 2.93, 0.85, z0 + 1.2);
+    G.add(sign('TÔN ĐỨC THẮNG', 4.0, 0.6, 52, 0xf0e2c8)); const sb = G.children.at(-1); sb.position.set(FX - 2.93, 1.45, 205.8);
+    G.add(sign('MUSEUM', 4.0, 0.5, 46, 0xf0e2c8)); const sc = G.children.at(-1); sc.position.set(FX - 2.93, 0.85, 205.8);
   }
 
   // the footway in front of the whole row, with a bus stop on the plaza between The Landmark and the museum
-  P.wall.push(box(4.2, 0.36, 160, 0xcfc9bb, FX + 2, 0.19, 124));
+  P.wall.push(box(4.2, 0.36, 160, 0xcfc9bb, FX + 2, 0.19, 124), box(4.2, 0.36, 84, 0xcfc9bb, FX + 2, 0.19, 246));
   P.trim.push(box(4.2, 0.12, 1.6, 0x4d6f86, FX + 2.4, 2.7, 160), box(0.1, 2.6, 1.5, 0x9db6c4, FX + 1.7, 1.5, 160), box(0.1, 2.6, 1.5, 0x9db6c4, FX + 3.1, 1.5, 160));
 
   G.add(mesh(merge(P.wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.12)), mesh(merge(P.trim), std({ roughness: 0.8 })),
@@ -181,7 +224,7 @@ export function southRow() {
 
   // shade trees and palms on the footway, king palms by the museum lawn
   const trees = [];
-  for (let z = 56; z < 210; z += 13) trees.push({ x: FX + 3.3, y: 0.3, z: z + ((z * 7) % 5), ry: z, s: 0.95 + ((z * 3) % 4) * 0.06 });
+  for (let z = 56; z < 286; z += 13) trees.push({ x: FX + 3.3, y: 0.3, z: z + ((z * 7) % 5), ry: z, s: 0.95 + ((z * 3) % 4) * 0.06 });
   G.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees));
   G.add(plant(palm(5), [182, 191, 199].map((z, i) => ({ x: FX - 4.4, y: 0.12, z, ry: i * 2, s: 0.8 }))));
 
