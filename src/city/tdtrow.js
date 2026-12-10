@@ -52,53 +52,73 @@ export function southRow() {
   G.position.set(ROW.x, 0, ROW.z); G.rotation.y = ROW.ry;
   const P = { wall: [], trim: [], win: [], sill: [], dark: [], glow: [] };
 
-  // ---------- Every Half Coffee Roasters: a low two-storey cafe ----------
+  // ---------- Every Half Coffee Roasters: a small two-storey cafe at the south corner of Lotte's wing ----------
   {
-    const z0 = 48, z1 = 68, d = 13, H = 8.2;
+    const z0 = 40, z1 = 52, d = 12, H = 8.2;
     P.wall.push(box(d, H, z1 - z0, 0xe6dac7, FX - d / 2, H / 2, (z0 + z1) / 2));
     P.trim.push(box(d + 0.6, 0.5, z1 - z0 + 0.6, 0x8a6a4c, FX - d / 2, H + 0.25, (z0 + z1) / 2), box(2.6, 0.22, z1 - z0 - 1.2, 0x7a5a3c, FX + 1.0, 3.6, (z0 + z1) / 2));
-    P.dark.push(box(0.14, 3.0, z1 - z0 - 3, 0x2a3a44, FX + 0.05, 1.8, (z0 + z1) / 2));                       // the shopfront glass
+    P.dark.push(box(0.14, 3.0, z1 - z0 - 2.4, 0x2a3a44, FX + 0.05, 1.8, (z0 + z1) / 2));
     facade({ z0, z1, floors: 1, fl: 3.2, y0: 4.2, depth: d, pitch: 3.2 }, P);
     G.add(sign('EVERY HALF COFFEE ROASTERS', 12, 0.9, 40, 0xfff3e0)); const s = G.children.at(-1); s.position.set(FX + 0.2, 5.2, (z0 + z1) / 2);
   }
 
-  // ---------- 4B: the pale pinkish mid-rise that stands just south of Lotte's wing (river-side night photo) ----------
+  // ---------- Saigon Riverside Office Center (4B), the building between Lotte's wing and The Landmark (Street View, Jun 2024):
+  // 14 floors in a grey stone-panel frame with teal-green glass ribbons, vertical louvres at the south end, an arched glass bay at the top
+  // north corner, a blue bank band over the ground floor and a brown site board at the kerb ----------
   {
-    const z0 = 72, z1 = 96, d = 24, NF = 11, fl = 3.3, y0 = 4.4, H = y0 + fl * NF;
-    P.wall.push(box(d, H, z1 - z0, 0xe6d6cb, FX - d / 2, H / 2, (z0 + z1) / 2));
-    P.dark.push(box(0.14, 3.6, z1 - z0 - 2, 0x2f3b44, FX + 0.05, 2.2, (z0 + z1) / 2));
-    P.trim.push(box(1.8, 0.2, z1 - z0 - 1, 0xc7392b, FX + 0.9, 4.0, (z0 + z1) / 2 - 3));                          // red shop awning (rescue service)
-    facade({ z0, z1, floors: NF, fl, y0, depth: d, pitch: 3.1 }, P);
-    for (let k = 1; k < NF; k++) P.trim.push(box(0.4, 0.22, z1 - z0 + 0.4, 0xcfc0b4, FX + 0.1, y0 + fl * k - 0.15, (z0 + z1) / 2));
-    for (let k = 3; k < NF; k += 2) for (let j = 0; j < 3; j++) P.dark.push(box(0.5, 0.7, 1.0, 0x9aa0a4, FX + 0.35, y0 + fl * k + 2.7, z0 + 4 + j * 7));   // air-con boxes
-    P.trim.push(box(8, 2.2, 8, 0xd3c4b6, FX - 9, H + 1.1, (z0 + z1) / 2), box(0.3, 2.5, 0.3, 0x8a8a8a, FX - 9, H + 3.4, (z0 + z1) / 2));
-    G.add(sign('4B', 2.2, 0.9, 80, 0x2b3a46)); const s = G.children.at(-1); s.position.set(FX + 0.2, 4.0, z0 + 3);
-  }
-
-  // ---------- the lower teal-glass wing at the north end of The Landmark (photo: a glazed block with a lit green-teal face) ----------
-  {
-    const z0 = 96, z1 = 109, d = 22, NF = 12, fl = 3.4, y0 = 4.6, H = y0 + fl * NF;
-    P.wall.push(box(d, H, z1 - z0, 0x3e8c88, FX - d / 2, H / 2, (z0 + z1) / 2));
-    for (let k = 0; k < NF; k++) { const y = y0 + fl * k + fl * 0.5; P.win.push(box(0.12, 2.1, z1 - z0 - 1.2, 0x3f7f88, FX + 0.05, y, (z0 + z1) / 2)); P.sill.push(box(0.35, 0.3, z1 - z0, 0xd9e6e4, FX + 0.1, y - 1.25, (z0 + z1) / 2)); }
-    for (let z = z0 + 1.6; z < z1; z += 3.2) P.trim.push(box(0.4, H - 4, 0.25, 0xe8efee, FX + 0.12, 4.6 + (H - 4.6) / 2, z));       // white mullions
-    P.dark.push(box(0.14, 3.6, z1 - z0 - 1.5, 0x2a3a40, FX + 0.05, 2.2, (z0 + z1) / 2));
-  }
-
-  // ---------- The Landmark (5B): 16 floors, a grey-brown concrete grid with dark glass bands, wider than Lotte (river-side night photo) ----------
-  {
-    const z0 = 109, z1 = 154, d = 34, NF = 16, fl = 3.4, y0 = 4.6, H = y0 + fl * NF;
-    P.wall.push(box(d, H, z1 - z0, 0x8a7f70, FX - d / 2, H / 2, (z0 + z1) / 2));
-    P.trim.push(box(d + 0.6, 0.6, z1 - z0 + 0.6, 0x655c50, FX - d / 2, H + 0.3, (z0 + z1) / 2));
-    P.dark.push(box(0.14, 3.8, z1 - z0 - 4, 0x2a3640, FX + 0.05, 2.4, (z0 + z1) / 2));
+    const z0 = 54, z1 = 92, d = 26, NF = 14, fl = 3.5, y0 = 5.5, H = y0 + fl * NF, zc = (z0 + z1) / 2, L = z1 - z0;
+    P.wall.push(box(d, H, L, 0xaea99e, FX - d / 2, H / 2, zc));
+    P.trim.push(box(d + 0.6, 0.6, L + 0.6, 0x8d887d, FX - d / 2, H + 0.3, zc));
     for (let k = 0; k < NF; k++) {
-      const y = y0 + fl * k + fl * 0.55;
-      P.win.push(box(0.12, 1.9, z1 - z0 - 2.4, 0x32485a, FX + 0.04, y, (z0 + z1) / 2));                              // continuous dark glass band
-      P.sill.push(box(0.35, 0.34, z1 - z0, 0xc9bdab, FX + 0.12, y - 1.2, (z0 + z1) / 2));                              // pale spandrel
+      const y = y0 + fl * k + fl * 0.52;
+      P.win.push(box(0.14, 2.2, L - 6.4, 0x4f9a98, FX + 0.05, y, zc - 1.4));                                          // teal glass ribbon
+      P.sill.push(box(0.5, 0.34, L - 5.6, 0xd8d3c8, FX + 0.14, y - 1.28, zc - 1.4), box(0.4, 0.2, L - 5.6, 0xc4beb2, FX + 0.12, y + 1.2, zc - 1.4));
+      P.dark.push(box(0.2, 1.7, 3.6, 0x4a4947, FX + 0.08, y, z1 - 2.2));                                              // louvre panels at the south end
     }
-    for (let z = z0 + 1.2; z < z1; z += 3.75) P.trim.push(box(0.42, H - 4, 0.3, 0xcbbfae, FX + 0.14, 4.6 + (H - 4.6) / 2, z));   // vertical mullions of the grid
-    P.trim.push(box(14, 3.2, 20, 0x6f665a, FX - 12, H + 1.9, (z0 + z1) / 2), box(4, 4.5, 4, 0xa8a094, FX - 20, H + 2.8, z0 + 8));
-    G.add(sign('THE LANDMARK', 12, 1.2, 56, 0xfff6e8)); const s = G.children.at(-1); s.position.set(FX + 0.25, 5.9, (z0 + z1) / 2);
-    P.trim.push(box(7, 0.3, 12, 0x6b5a46, FX + 3, 4.4, (z0 + z1) / 2), box(0.3, 4.3, 0.3, 0xb9b2a4, FX + 6.2, 2.2, (z0 + z1) / 2 - 5.5), box(0.3, 4.3, 0.3, 0xb9b2a4, FX + 6.2, 2.2, (z0 + z1) / 2 + 5.5));   // entrance canopy
+    for (let z = z0 + 1.5; z < z1 - 4; z += 3.2) P.trim.push(box(0.3, H - 5, 0.22, 0xe4dfd4, FX + 0.2, 5 + (H - 5) / 2, z));   // mullions
+    // the curved glass bay at the top north corner
+    for (let k = NF - 5; k < NF; k++) P.dark.push(box(0.5, fl - 0.4, 5.2, 0x2f7f86, FX + 0.35, y0 + fl * k + fl * 0.5, z0 + 3.2));
+    P.dark.push(cyl(2.6, 2.6, 0.5, 0x2f7f86, FX + 0.35, H - 0.4, z0 + 3.2, 16, 0, Math.PI / 2));
+    P.trim.push(box(12, 3.4, 10, 0xa8a398, FX - 14, H + 2.0, zc), box(0.5, 4.0, 0.5, 0x8a8a8a, FX - 16, H + 4.5, zc + 3));
+    // ground floor: grey stone piers, dark glass, a blue bank band and its canopy
+    P.dark.push(box(0.14, 3.6, L - 4, 0x2d3a42, FX + 0.05, 2.5, zc));
+    for (let z = z0 + 1; z < z1; z += 6.2) P.trim.push(box(1.0, 5.2, 1.0, 0x9a948a, FX + 0.4, 2.6, z));
+    P.trim.push(box(0.4, 1.7, 17, 0x1f5fb4, FX + 0.3, 4.8, z1 - 11), box(3.4, 0.3, 17, 0x9a948a, FX + 1.6, 3.9, z1 - 11));
+    P.trim.push(box(0.3, 3.2, 14, 0x5a3c30, FX + 2.2, 1.9, z0 + 14));                                                   // the site board at the kerb
+    G.add(sign('SAIGON RIVERSIDE OFFICE CENTER', 13, 1.1, 34, 0xf2eadf)); const sb = G.children.at(-1); sb.position.set(FX + 2.4, 2.4, z0 + 14);
+  }
+
+  // ---------- The Landmark (2-4 Ton Duc Thang, 16 floors; Street View Jun 2024): a white concrete frame with deep glazed bays, upper floors on the
+  // south half opening to cantilevered balconies with tan rails and round columns, an open pergola frame on the roof, three storeys of big square
+  // columns at the base with a dark fascia sign, the Vesper bar and a car-park opening ----------
+  {
+    const z0 = 92, z1 = 138, d = 34, NF = 16, fl = 3.5, y0 = 6.0, H = y0 + fl * NF, zc = (z0 + z1) / 2, L = z1 - z0, nb = 12, step = (L - 1.2) / nb;
+    P.wall.push(box(d - 1.8, H, L - 0.4, 0x6f818c, FX - 1.8 - (d - 1.8) / 2, H / 2, zc));                         // the recessed glazed core
+    const balc0 = z0 + L * 0.48;                                                                                      // balconies start here and run south
+    for (let k = 0; k < NF; k++) {
+      const yb = y0 + fl * k, y = yb + fl * 0.5;
+      P.win.push(box(0.1, fl - 0.7, L - 1.4, 0x9ec3d6, FX - 1.75, y, zc));
+      P.trim.push(box(2.0, 0.42, L, 0xeeebe4, FX - 1.0, yb, zc));                                                    // floor slabs, 2 m proud of the glass
+      if (k >= 7) {
+        const len = z1 - balc0, zm = (balc0 + z1) / 2;
+        P.trim.push(box(2.4, 0.36, len, 0xe6e2da, FX + 1.1, yb + 0.02, zm));                                           // cantilevered balcony
+        P.sill.push(box(0.07, 0.95, len, 0xd9a95c, FX + 2.25, yb + 0.7, zm), box(0.1, 0.1, len, 0xe9c77a, FX + 2.25, yb + 1.2, zm));   // tan rails
+        if (k % 2 === 1) for (let j = 0; j < nb; j++) { const z = z0 + 0.6 + j * step; if (z > balc0) P.trim.push(cyl(0.22, 0.22, fl * 2 - 0.4, 0xf0ede6, FX + 1.9, yb - fl + fl, z, 10)); }   // round columns under the balconies
+      }
+    }
+    for (let j = 0; j <= nb; j++) { const z = z0 + 0.6 + j * step; P.trim.push(box(0.8, H - 6, 0.7, 0xf0ede6, FX - 0.4, 6 + (H - 6) / 2, z)); }   // the frame's vertical piers
+    // the roof pergola: piers, a long beam and cross beams
+    for (let j = 0; j <= nb; j += 2) { const z = z0 + 0.6 + j * step; P.trim.push(box(0.7, 1.8, 0.7, 0xf0ede6, FX - 0.4, H + 0.9, z), box(d - 1, 0.4, 0.55, 0xeeebe4, FX - d / 2, H + 1.7, z)); }
+    P.trim.push(box(0.7, 0.45, L, 0xf0ede6, FX - 0.4, H + 1.75, zc), box(0.7, 0.45, L, 0xf0ede6, FX - d + 1.5, H + 1.75, zc));
+    // the base: big square columns, a dark fascia with the name, glazed lobby, the Vesper bar and the car-park opening
+    for (let j = 0; j <= 6; j++) P.trim.push(box(1.3, 6, 1.3, 0xe2ded6, FX + 0.3, 3, z0 + 1 + j * (L - 2) / 6));
+    P.trim.push(box(3.6, 0.5, 16, 0xd7d3ca, FX + 1.8, 5.7, z1 - 10));
+    P.dark.push(box(0.14, 4.2, 14, 0x24323c, FX - 0.5, 2.5, z1 - 10), box(0.14, 3.0, 8, 0x24323c, FX - 0.5, 2.0, z0 + 17));
+    P.wall.push(box(0.2, 3.2, 12, 0x15181c, FX - 0.4, 1.8, z0 + 7));                                                   // the dark car-park opening
+    P.dark.push(box(0.5, 1.3, 9, 0x39434d, FX + 0.2, 5.2, z1 - 10));                                                   // fascia
+    G.add(sign('The Landmark', 8, 1.0, 54, 0xe8e8ec)); const s1 = G.children.at(-1); s1.position.set(FX + 0.5, 5.2, z1 - 10);
+    P.dark.push(box(0.4, 1.0, 7, 0x2a2024, FX + 0.1, 3.9, z0 + 17));
+    G.add(sign('Vesper', 5, 0.9, 54, 0xe36a8e)); const s2 = G.children.at(-1); s2.position.set(FX + 0.4, 3.9, z0 + 17);
   }
 
   // ---------- the Ton Duc Thang museum: a low modern white block with vertical fins, over a lawn ----------
