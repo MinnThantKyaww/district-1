@@ -256,6 +256,15 @@ export function roadside() {
       for (const o of [-6.2, 6.2]) { const [x, z] = at(len / 2, o); white.push(box(0.16, 0.04, len, 0xeeeeea, x, 0.33, z, ang)); }
       for (let t = 2; t < len - 3; t += 6) for (const o of [-3.1, 3.1]) { const [x, z] = at(t + 1.4, o); white.push(box(0.14, 0.04, 2.8, 0xeeeeea, x, 0.33, z, ang)); }
     }
+    // the wide southern stretch (z 142 southward): double yellow centre, dashes between lanes, solid white edges
+    const south = [[-291, 380], [-279, 330], [-267, 280], [-256, 230], [-245.6, 180], [-235.7, 142]];
+    for (let i = 0; i < south.length - 1; i++) {
+      const [ax, az] = south[i], [bx, bz] = south[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len, nx = uz, nz = -ux, ang = Math.atan2(dx, dz);
+      const at = (t, o) => [ax + ux * t + nx * o, az + uz * t + nz * o];
+      for (const o of [-0.18, 0.18]) { const [x, z] = at(len / 2, o); yellow.push(box(0.12, 0.04, len, 0xe6b422, x, 0.33, z, ang)); }
+      for (const o of [-12.4, 12.4]) { const [x, z] = at(len / 2, o); white.push(box(0.16, 0.04, len, 0xeeeeea, x, 0.33, z, ang)); }
+      for (let t = 2; t < len - 3; t += 6) for (const o of [-4.1, 4.1, -8.2, 8.2]) { const [x, z] = at(t + 1.4, o); white.push(box(0.14, 0.04, 2.8, 0xeeeeea, x, 0.33, z, ang)); }
+    }
     g.add(mesh(merge(white), std({ roughness: 0.85 })), mesh(merge(yellow), std({ roughness: 0.85 })));
   }
   // zebra crossing over Ton Duc Thang just north of the Ngo Van Nam junction (satellite)

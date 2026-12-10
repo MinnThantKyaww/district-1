@@ -79,6 +79,10 @@ function traffic(model, road, list, colors) {
   };
 }
 // right-hand traffic: lane is positive on the right of the path's own direction
+// a one-way carriageway (the bridge ramp runs down onto Ton Duc Thang): every vehicle goes the same way, spread over the lanes
+function oneWay(road, count, offsets, speed) {
+  return Array.from({ length: count }, (_, i) => ({ dir: -1, lane: offsets[i % offsets.length] + random.range(-0.3, 0.3), start: ((i + random.range(0, 0.5)) / count) * road.length, speed }));
+}
 function lanes(road, count, offsets, speed) {
   return Array.from({ length: count }, (_, i) => {
     const dir = i % 2 ? 1 : -1;
@@ -409,7 +413,7 @@ export function buildLife(bridge, seats) {
   const crowd = new Crowd();
   riders(crowd, deckBikes);
   riders(crowd, streetBikes);
-  const rampBikes = ramp ? traffic(bike, ramp, lanes(ramp, 44, [1.5, 3.1], 6.5), bikeColors) : null;   // Ton Duc Thang ramp and the ground road in front of the towers: their bikes carry riders too
+  const rampBikes = ramp ? traffic(bike, ramp, oneWay(ramp, 44, [-4, -1.4, 1.4, 4], 6.5), bikeColors) : null;   // Ton Duc Thang ramp and the ground road in front of the towers: their bikes carry riders too
   const tdtBikes = traffic(bike, tdt, lanes(tdt, 46, [1.8, 3.3, 4.8], 6.8), bikeColors);
   if (rampBikes) riders(crowd, rampBikes);
   riders(crowd, tdtBikes);
@@ -475,7 +479,7 @@ export function buildLife(bridge, seats) {
     traffic(taxi(), deck, lanes(deck, 8, [2.6], 9.5), [0x17b3a6, 0xf2c230]),
     traffic(bus(), deck, lanes(deck, 4, [5.8], 7.5), [0x2f9a5c, 0x2f7ec0]),
     traffic(truck(), deck, lanes(deck, 4, [5.8], 8), [0x2f6fb8, 0xd8453a]),
-    ...(ramp ? [rampBikes, traffic(sedan(), ramp, lanes(ramp, 12, [2.3], 8), carColors), traffic(suv(), ramp, lanes(ramp, 8, [3.3], 7.5), carColors), traffic(taxi(), ramp, lanes(ramp, 6, [2.3], 8), [0x17b3a6, 0xf2c230]), traffic(bus(), ramp, lanes(ramp, 3, [3.2], 6), [0x2f9a5c])] : []),
+    ...(ramp ? [rampBikes, traffic(sedan(), ramp, oneWay(ramp, 12, [-2.8, 0, 2.8], 8), carColors), traffic(suv(), ramp, oneWay(ramp, 8, [-1.4, 1.4, 4], 7.5), carColors), traffic(taxi(), ramp, oneWay(ramp, 6, [-4, 0], 8), [0x17b3a6, 0xf2c230]), traffic(bus(), ramp, oneWay(ramp, 3, [1.4, -1.4], 6), [0x2f9a5c])] : []),
     ...(tdt ? [tdtSBikes, traffic(sedan(), tdtS, lanes(tdtS, 16, [3, 6, 9, 12], 8.5), carColors), traffic(suv(), tdtS, lanes(tdtS, 8, [3.2, 6.2, 9.2], 8), carColors), traffic(taxi(), tdtS, lanes(tdtS, 8, [3, 6, 9], 7.5), [0x17b3a6, 0xf2c230]), traffic(bus(), tdtS, lanes(tdtS, 4, [3.4, 6.4], 6.5), [0x2f9a5c, 0x2f7ec0]), tdtBikes, traffic(sedan(), tdt, lanes(tdt, 10, [2.6, 4.6], 8), carColors), traffic(suv(), tdt, lanes(tdt, 6, [2.8, 4.8], 7.6), carColors),
       traffic(taxi(), tdt, lanes(tdt, 6, [2.6, 4.6], 7), [0x17b3a6, 0xf2c230]), traffic(bus(), tdt, lanes(tdt, 3, [3.0], 6), [0x2f9a5c, 0x2f7ec0])] : []),   // Ton Duc Thang in front of Lotte, Nexus, Le Meridien and the Waterfront
     traffic(sedan(), street, lanes(street, 2, [2.6], 7), carColors),
