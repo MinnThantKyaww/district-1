@@ -33,7 +33,7 @@ export function merRoadClear(x, z) {
 export function inNexusBlock(x, z) {
   const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return (Math.abs(lx) < 26 && Math.abs(lz) < 26) || merBlock(x, z) || (Math.abs(lx - 4) < 36 && Math.abs(lz - 68) < 44) || (Math.abs(lx - 2) < 16 && Math.abs(lz + 98) < 16);
+  return (Math.abs(lx) < 26 && Math.abs(lz) < 26) || merBlock(x, z) || (Math.abs(lx - 2) < 36 && lz > 22 && lz < 134) || (Math.abs(lx - 2) < 16 && Math.abs(lz + 98) < 16);
 }
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 
@@ -263,6 +263,35 @@ export function nexus() {
     for (let k = 0; k < 6; k++) { const z = 48.5 + k * 1.9; fp.push(cyl(0.05, 0.07, 6.2, 0xcfd3d6, 36.2, 3.3, z, 6)); fl.push(box(0.04, 0.8, 1.2, [0xc0392b, 0x2462a8, 0xf4f2ec, 0x2f8f6a, 0xe8a229, 0x8b2f55][k], 36.2, 5.9, z + 0.65)); }
     for (const z of [61, 79]) stt.push(box(1.4, 0.8, 1.4, 0xb9a98f, 33.5, 0.6, z), box(1.0, 0.2, 1.0, 0xa89a82, 33.5, 1.1, z), ball(0.45, 0x6b4f2a, 33.5, 1.6, z, 1, 1.3, 0.8, 1.3), ball(0.3, 0x6b4f2a, 33.5, 2.2, z + 0.1, 1));
     lotte.add(mesh(merge(fp), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(fl), std({ roughness: 0.8 })), mesh(merge(stt), std({ roughness: 0.7 })));
+  }
+  // ---- Lotte's left wing (dusk photo): a 12-floor pale-pink block set back beside the tower, same small windows over sills ----
+  {
+    const X0 = -13, X1 = 9, Z0 = 98, Z1 = 128, NFW = 12, FLW = 3.25, Y0 = 3.5, HW = Y0 + FLW * NFW;
+    const wall = [box(22, HW, 30, 0xe9d2c6, -2, HW / 2, 113)], win = [], sill = [], cap = [box(22.8, 0.8, 30.8, 0xd8c0b2, -2, HW + 0.4, 113), box(23.2, 0.5, 31.2, 0x7a5a48, -2, HW + 1.05, 113)];
+    for (let k = 0; k < NFW; k++) {
+      const y = Y0 + FLW * k + FLW * 0.55;
+      for (let j = 0; j < 8; j++) { const z = Z0 + 2.6 + j * 3.6; win.push(box(0.12, 1.55, 1.2, 0x56708a, X1 + 0.02, y, z)); sill.push(box(0.35, 0.16, 1.55, 0xfffaf0, X1 + 0.1, y - 0.85, z)); }
+      for (let j = 0; j < 5; j++) { const x = X0 + 2.4 + j * 4.2; win.push(box(1.2, 1.55, 0.12, 0x56708a, x, y, Z1 + 0.02)); sill.push(box(1.55, 0.16, 0.35, 0xfffaf0, x, y - 0.85, Z1 + 0.1)); }
+    }
+    lotte.add(mesh(merge(wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.25)), mesh(merge(sill.concat(cap)), std({ roughness: 0.8 })), mesh(merge(win), glowAtNight(std({ roughness: 0.25, metalness: 0.2 }), 0xffd9a0, 0.5)));
+  }
+  // ---- the front court's water features (photos): two round fountain pools with jets, and the curved cobbled drive that loops in from the gate ----
+  {
+    const stn = [], wat = [], jet = [], cob = [];
+    for (const z of [53, 87]) {
+      stn.push(cyl(2.7, 2.7, 0.5, 0xd8c3b0, 34.5, 0.33, z, 28), cyl(2.3, 2.3, 0.56, 0xb8a592, 34.5, 0.34, z, 28));
+      wat.push(cyl(2.2, 2.2, 0.55, 0x6fb8cc, 34.5, 0.38, z, 28));
+      jet.push(cyl(0.12, 0.2, 1.4, 0xdff3f8, 34.5, 1.2, z, 8), ball(0.35, 0xdff3f8, 34.5, 2.0, z, 1), cyl(0.9, 0.9, 0.2, 0xdff3f8, 34.5, 0.7, z, 12));
+    }
+    const arc = (sgn) => { const pts = []; for (let t = 0; t <= 1.001; t += 0.1) pts.push([38.6 - 6.4 * Math.sin(t * Math.PI / 2) , 70 + sgn * (7.6 + (1 - Math.cos(t * Math.PI / 2)) * -3.2 - 0.0)]); return pts; };
+    for (const sgn of [-1, 1]) {
+      const pts = arc(sgn);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [ax, az] = pts[i], [bx, bz] = pts[i + 1], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+        cob.push(box(3.8, 0.12, L + 0.1, i % 2 ? 0xc3b5a0 : 0xb7a994, (ax + bx) / 2, 0.19, (az + bz) / 2, Math.atan2(dx, dz)), box(0.3, 0.2, L + 0.1, 0xdcbfae, (ax + bx) / 2 + 0.0, 0.22, (az + bz) / 2 + sgn * 2.1, Math.atan2(dx, dz)));
+      }
+    }
+    lotte.add(mesh(merge(stn), std({ roughness: 0.85 })), mesh(merge(wat), std({ roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.85 })), mesh(merge(jet), std({ roughness: 0.3 })), mesh(merge(cob), std({ roughness: 0.95 })));
   }
   // the canopy fascia sign, as in the Legend Hotel photo: dark letters on the pale fascia over the drive-in
   { const fs = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 0.8), lettering2('LOTTE HOTEL', 8.2, 0.8, 58)); fs.material.color = new THREE.Color(0x5a463c); fs.rotation.y = Math.PI / 2; fs.position.set(39.1, 5.92, 70); lotte.add(fs); }
