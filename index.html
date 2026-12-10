@@ -121,18 +121,18 @@
        and the heavy work of building the city on the main thread cannot make it stutter */
     #loading .noodle{position:relative;width:clamp(150px,12vw,220px);aspect-ratio:200/150;margin:0 auto clamp(18px,3vh,34px)}
     #loading .layer{position:absolute;inset:0;width:100%;height:100%;overflow:visible;backface-visibility:hidden}
-    #loading .strands{will-change:transform;animation:sway 8s cubic-bezier(.45,0,.55,1) infinite}
+    #loading .strands{will-change:transform;animation:sway 3.2s cubic-bezier(.45,0,.55,1) infinite}
     #loading .strands path{fill:none;stroke:#f8ecd6;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:7 5}
-    #loading .sw2{animation-duration:10s;animation-delay:-2.6s}
-    #loading .sw3{animation-duration:7s;animation-delay:-4.1s}
-    #loading .sw4{animation-duration:11.5s;animation-delay:-1.3s}
-    @keyframes sway{0%,100%{transform:translate3d(-1%,0,0)}50%{transform:translate3d(1%,-.4%,0)}}
-    #loading .steam{opacity:0;will-change:transform,opacity;animation:steam 10s cubic-bezier(.3,.1,.4,1) infinite}
+    #loading .sw2{animation-duration:4s;animation-delay:-2.6s}
+    #loading .sw3{animation-duration:2.8s;animation-delay:-4.1s}
+    #loading .sw4{animation-duration:4.6s;animation-delay:-1.3s}
+    @keyframes sway{0%,100%{transform:translate3d(-1.6%,0,0)}50%{transform:translate3d(1.6%,-.5%,0)}}
+    #loading .steam{opacity:0;will-change:transform,opacity;animation:steam 4.5s cubic-bezier(.3,.1,.4,1) infinite}
     #loading .steam path{fill:none;stroke:#f8ecd6;stroke-width:2.2;stroke-linecap:round}
-    #loading .st2{animation-delay:-3.3s}
-    #loading .st3{animation-delay:-6.6s}
+    #loading .st2{animation-delay:-1.5s}
+    #loading .st3{animation-delay:-3s}
     @keyframes steam{0%{opacity:0;transform:translate3d(0,5%,0)}30%{opacity:.6}70%{opacity:.25}100%{opacity:0;transform:translate3d(.5%,-7%,0)}}
-    #loading .sticks{transform-origin:50% 27%;will-change:transform;animation:lift 9.5s cubic-bezier(.45,0,.55,1) infinite}
+    #loading .sticks{transform-origin:50% 27%;will-change:transform;animation:lift 4s cubic-bezier(.45,0,.55,1) infinite}
     @keyframes lift{0%,100%{transform:translate3d(0,1%,0) rotate(-.8deg)}50%{transform:translate3d(0,-2%,0) rotate(1.2deg)}}
     #loading .pull{fill:none;stroke:#f8ecd6;stroke-width:2.4;stroke-linecap:round}
     @media (prefers-reduced-motion:reduce){#loading .steam,#loading .sticks,#loading .strands{animation:none}}
