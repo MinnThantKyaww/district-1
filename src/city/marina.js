@@ -86,7 +86,12 @@ const ICON = { lower: 140, ledges: 26, upper: 62 };
 function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
   const base = 10, ry = MARINA.ry, out = [];
   const y1 = base + ICON.lower, y2 = y1 + ICON.ledges, y3 = y2 + ICON.upper;
-  out.push(box(w * 1.5, base, d * 1.5, CONCRETE, 0, base / 2, 0), box(w * 1.56, 0.8, d * 1.56, TRIM, 0, base, 0));
+  // the terraced podium: four stepped tiers with planting and a gold light line on each edge (photo)
+  for (let t = 0; t < 4; t++) {
+    const k = 2.0 - t * 0.2, y = t * 2.5 + 1.25;
+    out.push(box(w * k, 2.5, d * k, t % 2 ? 0x2c2f35 : 0x3a3d44, 0, y, 0), box(w * k + 1.2, 0.5, d * k + 1.2, 0x4f7f3a, 0, y + 1.4, 0));
+    gold.push(box(w * k + 1.4, 0.14, d * k + 1.4, 0xffffff, 0, y + 1.7, 0));
+  }
   out.push(box(w, ICON.lower, d, glass, 0, base + ICON.lower / 2, 0));
   out.push(box(w * 0.13, ICON.lower, d * 1.02, 0x6b4a3a, w * 0.435, base + ICON.lower / 2, 0));          // the bronze column up one edge
   out.push(box(w * 0.94, ICON.ledges, d * 0.94, 0x2c3138, 0, y1 + ICON.ledges / 2, 0));               // dark core behind the ledges
@@ -114,8 +119,8 @@ export function marina() {
   const gl = [], leds = { band: [], beacon: [] };
   const blue = 0x7a9fb8, teal = 0x6e9aa0, slate = 0x8296aa, silver = 0x93aab8;
   const sites = [
-    { x: -182, z: -244, w: 36, d: 36, floors: 55, glass: 0x56616d, crown: 'icon' },   // the lead tower: 55 floors, about 240 m, screens on every face
-    { x: -156, z: -220, w: 30, d: 28, floors: 47, glass: teal, crown: 'flat' },    // apartment tower 1
+    { x: -150, z: -225, w: 36, d: 36, floors: 55, glass: 0x56616d, crown: 'icon' },   // the lead tower: 55 floors, about 240 m, screens on every face
+    { x: -182, z: -244, w: 30, d: 28, floors: 47, glass: teal, crown: 'flat' },    // apartment tower 1
     { x: -252, z: -258, w: 30, d: 28, floors: 47, glass: slate, crown: 'flat' },   // apartment tower 2
     { x: -226, z: -262, w: 28, d: 26, floors: 36, glass: silver, crown: 'flat' },  // apartment tower 3
   ];
@@ -129,12 +134,15 @@ export function marina() {
   const pix = (c, w, h) => { c.fillStyle = 'rgba(0,0,0,0.72)'; for (let y = 0; y < h; y += 4) c.fillRect(0, y + 3, w, 1); for (let x = 0; x < w; x += 4) c.fillRect(x + 3, 0, 1, h); };
   const star = (c, cx, cy, R) => { c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? R * 0.4 : R, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } c.closePath(); c.fill(); };
   const stripes = canvasTexture(128, 512, (c) => {
-    c.fillStyle = '#d8203a'; c.fillRect(0, 0, 128, 512);
-    for (let x = 0; x < 128; x += 16) { c.fillStyle = 'rgba(255,120,150,0.35)'; c.fillRect(x, 0, 6, 512); }
-    for (let y = 0; y < 512; y += 128) { c.fillStyle = 'rgba(255,225,120,0.4)'; c.fillRect(0, y + 40, 128, 8); }
-    pix(c, 128, 512);
+    c.fillStyle = '#b3101e'; c.fillRect(0, 0, 128, 512);                        // deep red with fine bright vertical lines, as in the video
+    for (let x = 0; x < 128; x += 4) { c.fillStyle = x % 8 ? '#ff2a3a' : '#ff6a70'; c.fillRect(x, 0, 2, 512); }
+    c.save(); c.translate(64, 256); c.rotate(Math.PI / 2);                       // the anniversary words run down the face, white on red
+    c.fillStyle = '#ffffff'; c.strokeStyle = '#b3101e'; c.lineWidth = 4; c.font = '800 56px "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.strokeText('VIỆT NAM', 0, 0); c.fillText('VIỆT NAM', 0, 0);
+    c.fillStyle = 'rgba(179,16,30,0.55)'; for (let x = -130; x < 130; x += 5) c.fillRect(x, -40, 1.5, 80);
+    c.restore();
   });
-  stripes.repeat.set(1, 2.2);
+  stripes.repeat.set(1, 1);
   const stars = canvasTexture(256, 256, (c) => { c.fillStyle = '#d8203a'; c.fillRect(0, 0, 256, 256); c.fillStyle = '#ffd84a'; star(c, 128, 134, 92); pix(c, 256, 256); }, { repeat: false });
   const lead = sites[0], skinMat = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, fog: false });
   const lowerSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w + 1.2, ICON.lower, lead.d + 1.2).translate(0, 10 + ICON.lower / 2, 0), skinMat(stripes));
@@ -343,7 +351,7 @@ export function marina() {
     b.r = 12 + Math.random() * 10;
     if (b.id >= 5) { // from the tower itself: sparks up from the roof, and flat rings of light out from the ledges
       const ring = b.id === 6;
-      b.from = [-70 + (Math.random() - 0.5) * 6, ring ? 168 : 243, -76 + (Math.random() - 0.5) * 6];
+      b.from = [-35 + (Math.random() - 0.5) * 6, ring ? 168 : 243, -66 + (Math.random() - 0.5) * 6];
       b.at = ring ? [b.from[0], 172, b.from[2]] : [b.from[0] + (Math.random() - 0.5) * 24, 262 + Math.random() * 30, b.from[2] + (Math.random() - 0.5) * 24];
       b.r = ring ? 32 : 24 + Math.random() * 10; b.flat = ring ? 0.1 : 1; b.up = ring ? 0.3 : 1.0;
     }
@@ -351,11 +359,10 @@ export function marina() {
   let clock = 0, last = performance.now();
   g.userData.update = () => {
     const nowMs = performance.now(), dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; clock += dt;
-    stripes.offset.y -= dt * 0.05;
     const lit = Math.max(0, MOOD.uNight.value - 0.2) * 0.92;
     lowerSkin.material.opacity = upperSkin.material.opacity = lit;
     ledSkin.visible = lit > 0.01;
-    lowerSkin.material.color.setHSL((0.97 + 0.04 * Math.sin(clock * 0.3)) % 1, 0.6, 0.78);
+    lowerSkin.material.color.setHSL(0.99, 0.2, 0.92);
     const on = MOOD.uNight.value > 0.5;
     sparks.visible = on;
     if (!on) return;

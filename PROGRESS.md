@@ -952,3 +952,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Gate 3, Ba Son station: pinned at 10.781938, 106.708449 (about (-115,-214), on a road in the map data, so placed a few metres toward the river). The street-view photo would not open; the canopy, stair and "GA BA SON / CỬA SỐ 3" sign are my guess.
 - TikTok @meowbui_ clip on the under-bridge park only shows the road approach and says to look for the car park and search the map; no park footage. Park still unbuilt.
 - Checked: tower red-and-star top seen at night before the gate was added. Gate, ledges up close, bursts from the roof not yet viewed (page was slow to load). Console showed NaN bounding-sphere warnings that may be from an earlier load: unconfirmed. Not deployed.
+
+### Marina tower relocated and restyled to the TikTok video (2026-12-10, marina.js)
+- Search: Saigon Marina IFC (55 floors, Marina Central Tower) stands at Tôn Đức Thắng / Nguyễn Hữu Cảnh beside Ba Son bridge, with a direct link to Ba Son metro (gates 4 and 5 in the compound). Moved the lead tower to world (-150,-225), by gate 3 and the road, and shifted the 47-floor tower to (-182,-244).
+- Restyled from the user's video frames: terraced podium (four tiers, planting, gold edge lines), deep-red LED shaft with fine bright vertical lines and one "VIỆT NAM" word rotated down each face, red flag panel with yellow star on the upper block, roof fireworks and flat spoke rings from the ledges. Fireworks made smaller, fewer and higher so the other towers stay visible.
+- Checked: the red shaft and text at night close-up (before the final smaller lettering). Not checked: the new lettering, the podium, the apartments' view of the bursts. Not deployed.
