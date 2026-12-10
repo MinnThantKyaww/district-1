@@ -369,7 +369,7 @@ function fountain(g) {
   }
   for (const sx of [-1, 1]) for (const sz of [-2.4, 2.4]) lamp(x + sx * 16.4, z + sz);
   g.add(mesh(merge(bench), stoneMat, true), mesh(merge(slats), MAT.agedWood(), true), mesh(merge(lampDark), MAT.paintedMetal({ side: THREE.DoubleSide }), true), mesh(merge(lampGlass), bulb, false));
-  g.add(lightPools(lampSpots, { power: 0.4, color: 0xffb860 }));
+  g.add(lightPools(lampSpots, { power: 0.65, color: 0xffb860 }));
 
   // two walks out of the plaza: west to the riverside promenade, east across the lawn; paved in cut slabs
   const walk = [];

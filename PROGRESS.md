@@ -821,3 +821,9 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - look.js night mood: moon light 0.6 -> 1.0, sky dome 0x4a5e9c -> 0x5a70b4 and fill 0.9 -> 1.35, ground bounce lighter, environment 0.5 -> 0.8, surface tint (0.13,0.2,0.36) -> (0.2,0.3,0.5), haze slightly lighter. Day and sunset untouched.
 - djoy.js: court floodlight pools 0.38 -> 0.75.
 - Checked: D-Joy and drone night views (ground, trees, water now readable, lit windows and bridge still stand out), console clean. Not re-checked: every other venue interior at night, sunset. Not deployed.
+
+### Night brightness compared with the user's three real photos (2026-12-10)
+- Photos (Thủ Thiêm plaza, skyline across the river, aerial of the bridge): dark navy sky but never black, plaza paving lit near-white by floodlights, water full of long coloured reflections, saturated tents and lit towers.
+- Tried a strong global lift (moon 1.9, fill 2.1): looked like moonlit twilight, turquoise river, lights lost contrast, rejected. Kept a middle value in look.js: moon light 0.6 -> 1.35 (day-one value 0.6), sky fill 0.9 -> 1.65, environment 0.5 -> 0.95, surface tint (0.13,0.2,0.36) -> (0.30,0.38,0.58), haze and sky colours about 2x lighter.
+- Local light instead of only a global lift: lamp pools on the riverside walk (bank.js 0.42 -> 0.72, radius 6.5 -> 9, halos 1.1), stall pools 0.55 -> 0.8, 0.5 -> 0.75, Central Park lamp pools 0.4 -> 0.65.
+- Checked: riverside (street) and drone night views, console clean. Still different from the photos: the plaza paving is not floodlit near-white and the water lacks long skyline reflections. Not deployed.

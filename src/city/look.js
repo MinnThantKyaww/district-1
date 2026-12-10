@@ -23,9 +23,9 @@ export const MOODS = {
     shade: rgb(0.24, 0.09, 0.25), cloud: rgb(1.0, 0.52, 0.30), glow: rgb(1.3, 0.55, 0.16),
   },
   night: {
-    from: [-0.3, 0.7, 0.55], sun: 0x9dbcff, power: 1.0, dome: 0x5a70b4, ground: 0x4a4034, fill: 1.35, env: 0.8,
-    haze: rgb(0.02, 0.036, 0.096), tint: rgb(0.2, 0.3, 0.5), night: 1, bloom: [0.55, 0.55, 0.76],
-    low: rgb(0.045, 0.062, 0.16), mid: rgb(0.008, 0.017, 0.07), top: rgb(0.0015, 0.004, 0.022),
+    from: [-0.3, 0.7, 0.55], sun: 0xa8c4ff, power: 1.35, dome: 0x6579b9, ground: 0x544a3e, fill: 1.65, env: 0.95,
+    haze: rgb(0.026, 0.044, 0.115), tint: rgb(0.3, 0.38, 0.58), night: 1, bloom: [0.55, 0.55, 0.76],
+    low: rgb(0.055, 0.075, 0.19), mid: rgb(0.011, 0.022, 0.08), top: rgb(0.0025, 0.006, 0.03),
     shade: rgb(0.008, 0.013, 0.04), cloud: rgb(0.05, 0.065, 0.13), glow: rgb(0.10, 0.13, 0.22),
   },
 };

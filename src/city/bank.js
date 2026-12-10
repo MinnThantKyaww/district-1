@@ -326,7 +326,7 @@ function verge(random, strict) {
   }
   if (lamps.length) g.add(instances(merge(pole), solid, lamps));
   if (lamps.length) g.add(instances(merge(heads), bulb, lamps, false));
-  if (pools.length) g.add(lightPools(pools, { power: 0.55, color: 0xffc27a }));
+  if (pools.length) g.add(lightPools(pools, { power: 0.8, color: 0xffc27a }));
   const hues = { magenta: 0xe0408f, orange: 0xf58a2a, white: 0xf7f2ea, lilac: 0xa88be8, yellow: 0xf6d33c };
   Object.entries(beds).forEach(([k, list], i) => list.length && g.add(instances(flowerClump(300 + i, hues[k]), leafMaterial, list, false)));
   if (grass.length) g.add(instances(grassTuft(311), grassMaterial, grass, false));
@@ -405,12 +405,12 @@ function streetDetails(random) {
   g.add(instances(new THREE.BoxGeometry(0.5, 0.07, 0.24).translate(2.15, 7.85, 0), glass, clear, false));
   // after dark each lamp throws a warm pool on the ground and has a halo round its head
   const wglow = clear.map((l) => ({ x: l.x + 2.15 * Math.cos(l.ry), z: l.z - 2.15 * Math.sin(l.ry), r: 11, hy: 7.9, halo: 1.8 }));
-  g.add(lightPools(wglow, { power: 0.5 }));
+  g.add(lightPools(wglow, { power: 0.75 }));
   const walkLamps = walkLine(WALK, 15, 6).map((p) => ({ x: p.x - p.nx * 3.1, z: p.z - p.nz * 3.1 }))
     .filter((l) => inside(ZONE, l.x, l.z) && !underBridge(l.x, l.z));
   g.add(instances(small, solid, walkLamps));
   g.add(instances(new THREE.CylinderGeometry(0.2, 0.14, 0.34, 8).translate(0, 3.98, 0), glass, walkLamps, false));
-  g.add(lightPools(walkLamps.map((l) => ({ x: l.x, z: l.z, r: 6.5, hy: 4.0, halo: 0.9 })), { power: 0.42, color: 0xffb860 }));
+  g.add(lightPools(walkLamps.map((l) => ({ x: l.x, z: l.z, r: 9, hy: 4.0, halo: 1.1 })), { power: 0.72, color: 0xffb860 }));
 
   const wood = 0x9a6a3f, iron = 0x3a3d40;
   const bench = merge([
