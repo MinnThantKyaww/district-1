@@ -51,6 +51,10 @@ export function lotteHotel() {
     for (const zc of [Z0 + 3.4, Z1 - 3.4]) crown.push(box(34.8, 3.4, 6.8, 0xf1e6d3, -2, H + 2.4, zc), box(35.3, 0.55, 7.3, 0x7a5a48, -2, H + 4.35, zc));   // end pavilions, brown caps
     T.add(mesh(merge(wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.28)), mesh(merge(sill.concat(band, crown)), glowAtNight(std({ roughness: 0.8 }), 0xff9a58, 0.35)));
     T.add(mesh(merge(win), glowAtNight(std({ roughness: 0.25, metalness: 0.2 }), 0xffd9a0, 0.55)));
+    const pil = [];
+    for (const zz of [Z0 + 0.4, Z0 + 6.9, Z1 - 6.9, Z1 - 0.4]) pil.push(box(0.55, H, 0.8, 0xe8ddc8, X1 + 0.22, H / 2, zz));                  // the pilasters that frame the end bays
+    pil.push(box(9, 2.6, 9, 0xd8cdb8, -10, H + 1.8, 70), cyl(2.2, 2.2, 3.2, 0xb9b3a6, -8, H + 3.0, 62, 14), box(0.3, 4, 0.3, 0x8a8a8a, -10, H + 4.9, 70));   // roof plant room, water tank and mast
+    T.add(mesh(merge(pil), std({ roughness: 0.8 })));
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.2), letters('LOTTE HOTELS', 62));
     sign.material.color = new THREE.Color(0xffffff);
     sign.rotation.y = Math.PI / 2; sign.position.set(15.55, H + 1.25, 70);
@@ -83,6 +87,10 @@ export function lotteHotel() {
     gl.push(box(9.2, 0.26, 27.2, 0x58a63c, 34.0, 6.2, 70), cyl(0.05, 3.8, 2.4, 0x9fd0d8, 33.6, 7.6, 70, 4), box(0.12, 4.4, 16, 0x2d3a44, 29.1, 2.7, 70));
     lt.push(box(0.14, 3.4, 15, 0xffd9a0, 29.0, 2.6, 70), box(9.2, 0.1, 0.1, 0xffe3b5, 33.6, 5.3, 58), box(9.2, 0.1, 0.1, 0xffe3b5, 33.6, 5.3, 82));
     for (let k = 0; k < 4; k++) st.push(box(0.6, 0.14 + k * 0.14, 16, 0xd5b9a8, 29.8 + k * 0.55, 0.1 + k * 0.07, 70));              // steps
+    // Romanesque touches (reviews: cream pillars, Eurasian Art Deco): tall arched windows between the pilasters at both ends of the podium, capitals on the portico columns, carriage lamps by the doors
+    for (const z of [49.65, 53.75, 86.25, 90.35]) { gl.push(box(0.12, 3.0, 1.3, 0x2d3a44, 29.07, 3.6, z), cyl(0.65, 0.65, 0.12, 0x2d3a44, 29.07, 5.1, z, 14, 0, Math.PI / 2)); st.push(box(0.2, 0.18, 1.8, 0xf0e2d6, 29.14, 2.05, z)); }
+    for (let k = 0; k < 6; k++) st.push(box(1.25, 0.32, 1.25, 0xe9d3c4, 38.2, 5.45, 57.6 + k * 4.96), cyl(0.55, 0.4, 0.34, 0xe9d3c4, 38.2, 5.15, 57.6 + k * 4.96, 12));
+    for (const z of [58.5, 81.5]) { st.push(box(0.12, 0.12, 0.5, 0x59636b, 29.2, 4.2, z)); lt.push(box(0.22, 0.4, 0.3, 0xffe3b5, 29.25, 3.9, z)); }
     P.add(mesh(merge(st), std({ roughness: 0.75 })), mesh(merge(gl), glassMaterial()), mesh(merge(lt), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffd9a0, 2.2)));
     const fs = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.8), letters('LOTTE HOTEL', 58));
     fs.material.color = new THREE.Color(0x5a463c); fs.rotation.y = Math.PI / 2; fs.position.set(39.1, 5.92, 70); P.add(fs);
@@ -139,6 +147,29 @@ export function lotteHotel() {
     for (const z of [65.5, 74.5]) tp.push(cyl(0.55, 0.45, 0.8, 0xc9b49a, 8.8, 0.6, z, 12), cyl(0.12, 0.12, 1.1, 0x5a4630, 8.8, 1.4, z, 6), ball(0.75, 0x2f6a2a, 8.8, 2.3, z, 2), ball(0.5, 0x3f8a34, 8.8, 3.1, z, 2));
     van.push(box(5.2, 1.7, 2.0, 0xf2f2f0, 4.6, 1.1, 70.5, Math.PI / 2), box(1.5, 0.5, 1.9, 0x39434d, 4.6, 1.85, 68.0, Math.PI / 2), box(2.4, 0.4, 1.9, 0xdadada, 4.6, 2.05, 71.2, Math.PI / 2));
     L.add(mesh(merge(tp), std({ roughness: 0.85 })), mesh(merge(van), std({ roughness: 0.4 })));
+  }
+
+  // ---------- the poolside garden south of the lawn (hotel site: "the largest outdoor pool in the area", a lush garden, a pool bar, a kids' pool) ----------
+  {
+    const deck = [], cope = [], wat = [], lounge = [], par = [], bar = [], fnz = [], hgz = [];
+    const ZC = 113;
+    deck.push(box(48, 0.14, 33, 0xdccfb8, 13, 0.07, ZC));
+    const blobs = [[4, 113, 7.2], [13, 110, 6.2], [21, 114, 5.2], [-3, 115, 5.0]];
+    for (const [x, z, r] of blobs) { cope.push(cyl(r + 0.9, r + 0.9, 0.2, 0xcdbfa6, x, 0.2, z, 36)); wat.push(cyl(r, r, 0.12, 0x4fc3d8, x, 0.27, z, 36)); }
+    cope.push(cyl(3.4, 3.4, 0.2, 0xcdbfa6, 29, 0.2, 105, 24)); wat.push(cyl(2.7, 2.7, 0.12, 0x79d6e6, 29, 0.27, 105, 24));      // the children's pool
+    for (let i = 0; i < 12; i++) { const z = i < 6 ? 101.4 : 124.6, x = -6 + (i % 6) * 5.2; lounge.push(box(2.0, 0.3, 0.75, 0xf4f1ea, x, 0.45, z), box(0.7, 0.5, 0.75, 0xf4f1ea, x - 1.0, 0.75, z, 0, 0, 0.7), box(0.12, 0.3, 0.75, 0x2f6f8f, x + 0.9, 0.4, z)); }
+    for (const [x, z, c] of [[-3, 100, 0xf3e7c8], [7, 100, 0xc0392b], [17, 100, 0xf3e7c8], [-3, 126, 0xc0392b], [7, 126, 0xf3e7c8], [17, 126, 0xc0392b]]) par.push(cyl(0.05, 0.05, 2.6, 0xdddddd, x, 1.4, z, 6), cyl(0.05, 2.0, 0.6, c, x, 2.85, z, 10));
+    bar.push(box(9, 3.2, 5.4, 0xe9ddc6, 30, 1.7, 124), box(10.4, 0.5, 6.8, 0x7a5a48, 30, 3.5, 124), box(8.4, 1.1, 0.5, 0x4a3a2c, 30, 0.9, 121.2), box(8.4, 0.12, 0.5, 0xe6d9c0, 30, 1.5, 121.2));
+    fnz.push(box(0.5, 0.7, 36, 0xd2a592, 38, 0.38, 112));
+    for (let z = 95; z <= 130; z += 6.5) fnz.push(box(1.0, 1.6, 1.0, 0xd2a592, 38, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 38, 1.95, z, 4));
+    hgz.push(box(1.0, 0.95, 34, 0x2e6a28, 37, 0.7, 112), box(46, 1.0, 1.0, 0x2e6a28, 13, 0.6, 130.4));
+    L.add(mesh(merge(deck), std({ roughness: 0.9 })), mesh(merge(cope), std({ roughness: 0.85 })), mesh(merge(wat), std({ roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.8 })),
+      mesh(merge(lounge), std({ roughness: 0.7 })), mesh(merge(par), std({ roughness: 0.8 })), mesh(merge(bar), std({ roughness: 0.8 })), mesh(merge(fnz), std({ roughness: 0.9 })), mesh(merge(hgz), std({ roughness: 0.95 })));
+    const pp = [];
+    for (let i = 0; i < 9; i++) pp.push({ x: -8 + i * 5.2, y: 0.2, z: 129 - (i % 2) * 1.4, ry: i * 2.4, s: 1.1 + (i % 3) * 0.1 });
+    for (const z of [97.5, 128.5]) pp.push({ x: 37, y: 0.2, z, ry: z, s: 1.2 });
+    L.add(plant(palm(9), pp));
+    L.add(lightPools([{ x: 8, y: 0.3, z: ZC, r: 14, halo: 0.5, hy: 3 }, { x: 30, y: 0.3, z: 124, r: 8, halo: 0.5, hy: 3.4 }], { power: 0.5, color: 0xffe0a8 }));
   }
   return L;
 }
