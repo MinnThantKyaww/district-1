@@ -18,7 +18,7 @@ export const MER = { x: -250.9, z: -12.5, ry: -0.3416 };
 function merBlock(x, z) {
   const c = Math.cos(MER.ry), s = Math.sin(MER.ry), dx = x - MER.x, dz = z - MER.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return lx > -18 && lx < 38 && Math.abs(lz) < 25;
+  return lx > -32 && lx < 38 && Math.abs(lz) < 25;
 }
 function merFront(x, z) {                                                       // Le Meridien's forecourt strip, where the street pavement gives way to its own
   const c = Math.cos(MER.ry), s = Math.sin(MER.ry), dx = x - MER.x, dz = z - MER.z;

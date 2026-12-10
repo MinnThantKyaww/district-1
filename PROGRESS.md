@@ -1230,3 +1230,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Checked: day aerials, no console errors. Not checked: night lighting on the pool garden, eye level. Not built: interior (lobby, restaurants), the green rooftop square with an X on the satellite crop (purpose unknown).
 
 - Traffic carried on along the southern road: new `tdtS` path from (-291,380) up to the end of the Lotte-side path at z 142, with about 70 riders-on-bikes, 16 cars, 8 SUVs, 8 taxis and 4 buses across four lane offsets (the asphalt there is about 32 m wide). Checked: day aerial, vehicles spread over the whole width and stay on the asphalt. Not checked: night, frame rate with the extra vehicles, the join at z 142 where vehicles loop back.
+
+- Removed the stray yellow four-storey OSM block that sat against Le Meridien's back and overlapped its base (centre at Meridien-local x -18, just outside the exclusion). `merBlock` now starts at lx -32. Checked by raycast: ground only where the block stood, Le Meridien itself untouched. Not checked by eye from the original camera.
