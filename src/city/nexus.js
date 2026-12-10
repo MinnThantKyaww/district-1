@@ -264,8 +264,17 @@ export function nexus() {
     for (const z of [61, 79]) stt.push(box(1.4, 0.8, 1.4, 0xb9a98f, 33.5, 0.6, z), box(1.0, 0.2, 1.0, 0xa89a82, 33.5, 1.1, z), ball(0.45, 0x6b4f2a, 33.5, 1.6, z, 1, 1.3, 0.8, 1.3), ball(0.3, 0x6b4f2a, 33.5, 2.2, z + 0.1, 1));
     lotte.add(mesh(merge(fp), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(fl), std({ roughness: 0.8 })), mesh(merge(stt), std({ roughness: 0.7 })));
   }
+  // the canopy fascia sign, as in the Legend Hotel photo: dark letters on the pale fascia over the drive-in
+  { const fs = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 0.8), lettering2('LOTTE HOTEL', 8.2, 0.8, 58)); fs.material.color = new THREE.Color(0x5a463c); fs.rotation.y = Math.PI / 2; fs.position.set(39.1, 5.92, 70); lotte.add(fs); }
+  // the portico (second photo): round clipped topiary in stone pots either side of the doors, and a white shuttle van waiting under the canopy
+  {
+    const tp = [], van = [];
+    for (const z of [63.6, 76.4]) tp.push(cyl(0.55, 0.45, 0.8, 0xc9b49a, 29.6, 0.6, z, 12), cyl(0.12, 0.12, 1.1, 0x5a4630, 29.6, 1.4, z, 6), ball(0.75, 0x2f6a2a, 29.6, 2.3, z, 2), ball(0.5, 0x3f8a34, 29.6, 3.1, z, 2));
+    van.push(box(5.2, 1.7, 2.0, 0xf2f2f0, 34.6, 1.1, 70.5, Math.PI / 2), box(1.5, 0.5, 1.9, 0x39434d, 34.6, 1.85, 68.0, Math.PI / 2), box(2.4, 0.4, 1.9, 0xdadada, 34.6, 2.05, 71.2, Math.PI / 2));
+    lotte.add(mesh(merge(tp), std({ roughness: 0.85 })), mesh(merge(van), std({ roughness: 0.4 })));
+  }
   // palms along Lotte's front, and the big shade tree in front of the tall tower (photo)
-  lotte.add(plant(palm(7), [20, 25, 30, 35, 40, 45, 50, 55, 60, 65].map((z, i) => ({ x: i % 2 ? 37 : 32, y: 0.2, z: 50 + z - 20 + i * 0.5, ry: i, s: 0.75 })).filter((p) => p.z < 62 || p.z > 78).concat([58.2, 59.8, 60.9, 79.4, 80.6, 82.0].map((z, i) => ({ x: i % 2 ? 36.3 : 35.2, y: 0.2, z, ry: i * 2.3, s: 0.82 + (i % 3) * 0.06 })))));
+  lotte.add(plant(palm(7), [20, 25, 30, 35, 40, 45, 50, 55, 60, 65].map((z, i) => ({ x: i % 2 ? 37 : 32, y: 0.2, z: 50 + z - 20 + i * 0.5, ry: i, s: 1.12 + (i % 3) * 0.1 })).filter((p) => p.z < 62 || p.z > 78).concat([58.2, 59.8, 60.9, 79.4, 80.6, 82.0].map((z, i) => ({ x: i % 2 ? 36.3 : 35.2, y: 0.2, z, ry: i * 2.3, s: 1.1 + (i % 3) * 0.08 })))));
   g.add(plant(shadeTree(71, [0x3f8f2a, 0x4a9a30]), [{ x: 15, y: 0.3, z: 22, ry: 1, s: 1.15 }]));
 
   // ---- Nexus Square: kept to the building's own forecourt, clear of the roads ----
