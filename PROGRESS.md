@@ -991,3 +991,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - User correction with the Maison Office photo: the terraced "ladder" podium is on the SIDE of the tower, not the front. Rebuilt the four cream slabs to run out along the north side (away from the bridge: 26, 20, 14, 8 m beyond the shaft) with planting, columns and a gold edge line; the river face now has only the teal glass entrance.
 - Fireworks: 14 shells (was 8): 9 from the barges, 5 from the roof and ledges (ring bursts on every second one).
 - Checked: night view of all red faces and the plain river face from the south-east. Not checked: the new side terraces up close (day or night), the extra fireworks in motion. Not deployed.
+
+### Slab row moved away and set back (2026-12-10, marina.js)
+- User's photo of Marina Central from the river: the dark slabs stand in a line along the harbour, set back behind the villas and beside, not against, the tower. Moved the row to start 100 m north of the tower (was 62), spaced 26 m, pushed 8-14 m inland, six slabs (was seven); townhouses run 78-240 m north at 30 m toward the water.
+- Checked: day view along the row. Not checked at night. Not deployed.

@@ -397,14 +397,14 @@ export function marina() {
   // white townhouses with red-tile roofs between them and the water
   const U = [0.238, -0.971], R = [0.971, 0.238], lead0 = sites[0];
   const tall = [], rowGl = [];
-  [[58, 0x2b3a4a], [52, 0x34475c], [60, 0x2e3e50], [50, 0x3a4e63], [56, 0x2b3a4a], [48, 0x34475c], [54, 0x2e3e50]].forEach(([floors, glass], k) => {
-    const sd = 62 + k * 24;
-    slab(rowGl, { x: lead0.x + U[0] * sd + R[0] * (k % 2 ? -6 : 0), z: lead0.z + U[1] * sd + R[1] * (k % 2 ? -6 : 0), w: 22, d: 32, floors, glass });
+  [[58, 0x2b3a4a], [52, 0x34475c], [60, 0x2e3e50], [50, 0x3a4e63], [56, 0x2b3a4a], [48, 0x34475c]].forEach(([floors, glass], k) => {
+    const sd = 100 + k * 26;
+    slab(rowGl, { x: lead0.x + U[0] * sd + R[0] * (k % 2 ? -14 : -8), z: lead0.z + U[1] * sd + R[1] * (k % 2 ? -14 : -8), w: 22, d: 32, floors, glass });
   });
   g.add(mesh(merge(rowGl), glass, false));
   const homes = [], tiles = [];
-  for (let sd = 50; sd <= 215; sd += 11) {
-    const hx = lead0.x + U[0] * sd + R[0] * 33, hz = lead0.z + U[1] * sd + R[1] * 33, wob = (Math.sin(sd) * 0.5);
+  for (let sd = 78; sd <= 240; sd += 11) {
+    const hx = lead0.x + U[0] * sd + R[0] * 30, hz = lead0.z + U[1] * sd + R[1] * 30, wob = (Math.sin(sd) * 0.5);
     homes.push(box(9, 7.5, 8.4, 0xefece4, hx, 3.75, hz, MARINA.ry + wob * 0.1), box(9.6, 0.4, 9, 0xd9d3c2, hx, 7.7, hz, MARINA.ry + wob * 0.1));
     tiles.push(cyl(0, 6.6, 2.6, 0xb5543a, hx, 9, hz, 4, 0, 0, MARINA.ry + Math.PI / 4 + wob * 0.1));
   }
