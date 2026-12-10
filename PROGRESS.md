@@ -1125,3 +1125,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Not built: the white curved corner canopy, bank signage (brand left out), the yellow barrier rail; day view only.
 
 - Waterfront south corner: white curved cantilever canopy round the rounded corner and a yellow barrier rail along the kerb (`nexus.js waterfront()`, within 17 m of (-205,-36)). Checked: day oblique only; the rail also runs along the side street.
+
+- Waterfront road face (side checked at user's request): the blank black base now has bronze glazing mullions and a transom, a black marble planter with shrubs along the foot, darker teal-grey base. Checked: day oblique from the river side; night/sunset not checked.

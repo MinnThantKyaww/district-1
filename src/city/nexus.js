@@ -180,9 +180,9 @@ export function waterfront() {
   const cx = WF.reduce((a, p) => a + p[0], 0) / WF.length, cz = WF.reduce((a, p) => a + p[1], 0) / WF.length;
   const shrink = (pts, k) => pts.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]);
   const shaft = prism(shrink(smooth, 0.97), BASE, H, 0x8fb8d6);
-  const base = prism(chaikin(WF, 1), 0, BASE, 0x3a464e);
+  const base = prism(chaikin(WF, 1), 0, BASE, 0x2a3c47);
   const roof = prism(shrink(smooth, 0.97), H, H + 1.2, 0xb9bcc0);
-  const steel = [], mull = [], pale = [], trees = [], pave = [];
+  const steel = [], mull = [], pale = [], trees = [], pave = [], dark = [], leaf = [];
   const n = smooth.length;
   for (let i = 0; i < n; i++) {
     const [ax, az] = smooth[i], [bx, bz] = smooth[(i + 1) % n], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
@@ -196,6 +196,11 @@ export function waterfront() {
     }
     if (ox > 0.2) {                                                                   // road side: canopy bands and slim mullions
       steel.push(box(1.4, 0.5, L + 0.1, 0xd4d8db, mx + ox * 1.0, BASE + 0.2, mz + oz * 1.0, ang), box(0.7, 0.3, L + 0.1, 0xd4d8db, mx + ox * 0.6, BASE - 1.4, mz + oz * 0.6, ang));
+      if (Math.hypot(mx + 194.5, mz + 66) > 14) {                                     // lobby front: bronze mullions, transom, black marble planter with shrubs
+        steel.push(box(0.2, 7.6, 0.24, 0x8a7550, mx + ox * 0.2, 4.7, mz + oz * 0.2, ang), box(0.16, 0.22, L + 0.05, 0x8a7550, mx + ox * 0.2, 5.4, mz + oz * 0.2, ang));
+        dark.push(box(1.0, 0.95, L + 0.05, 0x15171a, mx + ox * 1.3, 0.48, mz + oz * 1.3, ang), box(1.2, 0.08, L + 0.05, 0x2a2d31, mx + ox * 1.3, 0.98, mz + oz * 1.3, ang));
+        leaf.push(ball(0.75, i % 2 ? 0x2f6a2a : 0x3a7a30, mx + ox * 1.3, 1.5, mz + oz * 1.3, 1, 1.2, 0.8, 1));
+      }
       // pavement and a row of big shade trees along the kerb (Street View Feb 2021)
       pave.push(box(5.5, 0.16, L + 0.2, 0x7e7d7b, mx + ox * 4.2, 0.08, mz + oz * 4.2, ang));
       if (i % 3 === 1 && Math.hypot(mx + 194.5, mz + 66) > 17) trees.push({ x: mx + ox * 6.2, y: 0.16, z: mz + oz * 6.2, ry: i, s: 1.05 });
@@ -208,6 +213,7 @@ export function waterfront() {
   if (steel.length) g.add(mesh(merge(steel), std({ roughness: 0.25, metalness: 0.8 })));
   if (mull.length) g.add(mesh(merge(mull), std({ roughness: 0.4 })));
   g.add(mesh(merge(pale), std({ roughness: 0.2, metalness: 0.2 })));
+  if (dark.length) g.add(mesh(merge(dark), std({ roughness: 0.3, metalness: 0.2 })), mesh(merge(leaf), std({ roughness: 0.95 })));
   if (pave.length) g.add(mesh(merge(pave), std({ roughness: 0.9 })));
   if (trees.length) g.add(plant(shadeTree(83, [0x3f8a22, 0x4f9a2a]), trees));
   return g;
