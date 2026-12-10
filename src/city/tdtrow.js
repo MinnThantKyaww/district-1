@@ -62,41 +62,42 @@ export function southRow() {
     G.add(sign('EVERY HALF COFFEE ROASTERS', 12, 0.9, 40, 0xfff3e0)); const s = G.children.at(-1); s.position.set(FX + 0.2, 5.2, (z0 + z1) / 2);
   }
 
-  // ---------- 4B office building with the motorbike-rescue shopfront ----------
+  // ---------- 4B: the pale pinkish mid-rise that stands just south of Lotte's wing (river-side night photo) ----------
   {
-    const z0 = 72, z1 = 102, d = 24, NF = 9, fl = 3.3, y0 = 4.4, H = y0 + fl * NF;
-    P.wall.push(box(d, H, z1 - z0, 0xe3ddd1, FX - d / 2, H / 2, (z0 + z1) / 2));
-    P.dark.push(box(0.14, 3.6, z1 - z0 - 2, 0x2f3b44, FX + 0.05, 2.2, (z0 + z1) / 2));                         // ground-floor shop glass
+    const z0 = 72, z1 = 96, d = 24, NF = 11, fl = 3.3, y0 = 4.4, H = y0 + fl * NF;
+    P.wall.push(box(d, H, z1 - z0, 0xe6d6cb, FX - d / 2, H / 2, (z0 + z1) / 2));
+    P.dark.push(box(0.14, 3.6, z1 - z0 - 2, 0x2f3b44, FX + 0.05, 2.2, (z0 + z1) / 2));
     P.trim.push(box(1.8, 0.2, z1 - z0 - 1, 0xc7392b, FX + 0.9, 4.0, (z0 + z1) / 2 - 3));                          // red shop awning (rescue service)
     facade({ z0, z1, floors: NF, fl, y0, depth: d, pitch: 3.1 }, P);
-    for (let k = 1; k < NF; k++) P.trim.push(box(0.4, 0.22, z1 - z0 + 0.4, 0xcfc8b9, FX + 0.1, y0 + fl * k - 0.15, (z0 + z1) / 2));
-    for (let k = 3; k < NF; k += 2) for (let j = 0; j < 4; j++) P.dark.push(box(0.5, 0.7, 1.0, 0x9aa0a4, FX + 0.35, y0 + fl * k + 2.7, z0 + 4 + j * 7));   // air-con boxes
-    P.trim.push(box(8, 2.2, 8, 0xd3ccbc, FX - 9, H + 1.1, (z0 + z1) / 2), box(0.3, 2.5, 0.3, 0x8a8a8a, FX - 9, H + 3.4, (z0 + z1) / 2));
+    for (let k = 1; k < NF; k++) P.trim.push(box(0.4, 0.22, z1 - z0 + 0.4, 0xcfc0b4, FX + 0.1, y0 + fl * k - 0.15, (z0 + z1) / 2));
+    for (let k = 3; k < NF; k += 2) for (let j = 0; j < 3; j++) P.dark.push(box(0.5, 0.7, 1.0, 0x9aa0a4, FX + 0.35, y0 + fl * k + 2.7, z0 + 4 + j * 7));   // air-con boxes
+    P.trim.push(box(8, 2.2, 8, 0xd3c4b6, FX - 9, H + 1.1, (z0 + z1) / 2), box(0.3, 2.5, 0.3, 0x8a8a8a, FX - 9, H + 3.4, (z0 + z1) / 2));
     G.add(sign('4B', 2.2, 0.9, 80, 0x2b3a46)); const s = G.children.at(-1); s.position.set(FX + 0.2, 4.0, z0 + 3);
   }
 
-  // ---------- The Landmark (5B): 16 floors, tiered, tan with dark window bands ----------
+  // ---------- the lower teal-glass wing at the north end of The Landmark (photo: a glazed block with a lit green-teal face) ----------
   {
-    const z0 = 106, z1 = 152, d = 34, NF = 16, fl = 3.4, y0 = 4.6, H = y0 + fl * NF;
-    const lowN = 8, Hl = y0 + fl * lowN;
-    P.wall.push(box(d, Hl, z1 - z0, 0xd2bd9c, FX - d / 2, Hl / 2, (z0 + z1) / 2));                                // lower tiers fill the plot
-    P.wall.push(box(d - 8, H - Hl, z1 - z0 - 8, 0xc8b28e, FX - 8 - (d - 8) / 2, Hl + (H - Hl) / 2, (z0 + z1) / 2));  // tower set back 8 m
-    P.trim.push(box(d + 0.6, 0.5, z1 - z0 + 0.6, 0x9d8465, FX - d / 2, Hl + 0.25, (z0 + z1) / 2), box(d - 7.4, 0.5, z1 - z0 - 7.4, 0x9d8465, FX - 8 - (d - 8) / 2, H + 0.25, (z0 + z1) / 2));
+    const z0 = 96, z1 = 109, d = 22, NF = 12, fl = 3.4, y0 = 4.6, H = y0 + fl * NF;
+    P.wall.push(box(d, H, z1 - z0, 0x3e8c88, FX - d / 2, H / 2, (z0 + z1) / 2));
+    for (let k = 0; k < NF; k++) { const y = y0 + fl * k + fl * 0.5; P.win.push(box(0.12, 2.1, z1 - z0 - 1.2, 0x3f7f88, FX + 0.05, y, (z0 + z1) / 2)); P.sill.push(box(0.35, 0.3, z1 - z0, 0xd9e6e4, FX + 0.1, y - 1.25, (z0 + z1) / 2)); }
+    for (let z = z0 + 1.6; z < z1; z += 3.2) P.trim.push(box(0.4, H - 4, 0.25, 0xe8efee, FX + 0.12, 4.6 + (H - 4.6) / 2, z));       // white mullions
+    P.dark.push(box(0.14, 3.6, z1 - z0 - 1.5, 0x2a3a40, FX + 0.05, 2.2, (z0 + z1) / 2));
+  }
+
+  // ---------- The Landmark (5B): 16 floors, a grey-brown concrete grid with dark glass bands, wider than Lotte (river-side night photo) ----------
+  {
+    const z0 = 109, z1 = 154, d = 34, NF = 16, fl = 3.4, y0 = 4.6, H = y0 + fl * NF;
+    P.wall.push(box(d, H, z1 - z0, 0x8a7f70, FX - d / 2, H / 2, (z0 + z1) / 2));
+    P.trim.push(box(d + 0.6, 0.6, z1 - z0 + 0.6, 0x655c50, FX - d / 2, H + 0.3, (z0 + z1) / 2));
     P.dark.push(box(0.14, 3.8, z1 - z0 - 4, 0x2a3640, FX + 0.05, 2.4, (z0 + z1) / 2));
-    // the lower block: continuous dark window bands with pale spandrels
-    for (let k = 0; k < lowN; k++) {
+    for (let k = 0; k < NF; k++) {
       const y = y0 + fl * k + fl * 0.55;
-      P.win.push(box(0.12, 1.7, z1 - z0 - 3, 0x3b5266, FX + 0.04, y, (z0 + z1) / 2));
-      P.sill.push(box(0.5, 0.3, z1 - z0 - 1, 0xe9dcc4, FX + 0.12, y - 1.1, (z0 + z1) / 2));
+      P.win.push(box(0.12, 1.9, z1 - z0 - 2.4, 0x32485a, FX + 0.04, y, (z0 + z1) / 2));                              // continuous dark glass band
+      P.sill.push(box(0.35, 0.34, z1 - z0, 0xc9bdab, FX + 0.12, y - 1.2, (z0 + z1) / 2));                              // pale spandrel
     }
-    // the tower: windows in bays on the set-back face, a terrace roof with a plant room
-    const xt = FX - 8;
-    for (let k = lowN; k < NF; k++) {
-      const y = y0 + fl * k + fl * 0.55;
-      for (let j = 0; j < 10; j++) { const z = z0 + 8 + 2.1 + j * 3.45; P.win.push(box(0.12, 1.6, 1.5, 0x44627a, xt + 0.04, y, z)); P.sill.push(box(0.3, 0.14, 1.8, 0xf1e6d1, xt + 0.1, y - 1.0, z)); }
-    }
-    P.trim.push(box(14, 3, 14, 0xcdbb9c, xt - 10, H + 2, (z0 + z1) / 2));
-    G.add(sign('THE LANDMARK', 12, 1.2, 56, 0xfff6e8)); const s = G.children.at(-1); s.position.set(FX + 0.25, Hl - 1.6, (z0 + z1) / 2);
+    for (let z = z0 + 1.2; z < z1; z += 3.75) P.trim.push(box(0.42, H - 4, 0.3, 0xcbbfae, FX + 0.14, 4.6 + (H - 4.6) / 2, z));   // vertical mullions of the grid
+    P.trim.push(box(14, 3.2, 20, 0x6f665a, FX - 12, H + 1.9, (z0 + z1) / 2), box(4, 4.5, 4, 0xa8a094, FX - 20, H + 2.8, z0 + 8));
+    G.add(sign('THE LANDMARK', 12, 1.2, 56, 0xfff6e8)); const s = G.children.at(-1); s.position.set(FX + 0.25, 5.9, (z0 + z1) / 2);
     P.trim.push(box(7, 0.3, 12, 0x6b5a46, FX + 3, 4.4, (z0 + z1) / 2), box(0.3, 4.3, 0.3, 0xb9b2a4, FX + 6.2, 2.2, (z0 + z1) / 2 - 5.5), box(0.3, 4.3, 0.3, 0xb9b2a4, FX + 6.2, 2.2, (z0 + z1) / 2 + 5.5));   // entrance canopy
   }
 

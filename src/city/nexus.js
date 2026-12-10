@@ -31,6 +31,12 @@ export function merRoadClear(x, z) {
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
   return lx > -22 && lx < 34 && Math.abs(lz) < 42;
 }
+// the mapped lanes that cut across Lotte's front court are private; the street ribbons skip them
+export function lotteRoadClear(x, z) {
+  const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
+  const lx = dx * c - dz * s, lz = dx * s + dz * c;
+  return lx > -56 && lx < 33 && lz > 30 && lz < 136;
+}
 export function inNexusBlock(x, z) {
   const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;

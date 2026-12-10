@@ -15,7 +15,7 @@ import { galleria } from './galleria.js';
 import { streets, STREET_WAYS } from './streets.js';
 import { exhibition, EXHIBITION } from './exhibition.js';
 import { marina } from './marina.js';
-import { nexus, inNexusBlock, roadside, waterfront, inWaterfront, merRoadClear } from './nexus.js';
+import { nexus, inNexusBlock, roadside, waterfront, inWaterfront, merRoadClear, lotteRoadClear } from './nexus.js';
 import { southRow, inSouthRow } from './tdtrow.js';
 
 const LAND = 2200;
@@ -88,7 +88,7 @@ export async function buildFar(map) {
   for (const [ri, r] of map.roads.entries()) {
     for (let i = 1; i < r.pts.length; i++) {
       const seg = [r.pts[i - 1], r.pts[i]];
-      if (merRoadClear((seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2) || detailed([(seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2]) || ri in STREET_WAYS || outside(seg[0][0], seg[0][1])) continue; // the main streets are drawn in streets.js
+      if (merRoadClear((seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2) || lotteRoadClear((seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2) || detailed([(seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2]) || ri in STREET_WAYS || outside(seg[0][0], seg[0][1])) continue; // the main streets are drawn in streets.js
       (SOFT.has(r.kind) ? paths : roads).push({ pts: seg, width: ROAD_WIDTH[r.kind] ?? 5 });
     }
   }
