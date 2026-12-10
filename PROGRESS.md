@@ -896,3 +896,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - User screenshot: the yellow river taxi had no lights on the water at night.
 - Added: cabin windows glow warm from inside (1.1 at night), red port and green starboard lights, white masthead light, two bow headlights, a warm LED line along each side of the roof, and soft pools on the water under and ahead of the boat. All night-only.
 - Checked: taxi view at night, console clean. Headlights read slightly strong (bloom) and could be dimmed. Not deployed.
+
+### Waterbus detail + lights, fewer but bigger light posts (2026-12-10)
+- waterbus.js: more hardware (outboard engines with prop guards, bow bollards/cleats, anchor roller, hatches, radar scanner and antennas, searchlight, roof grab rails, deck cleats). Night lights redone: small red/green side lights, white masthead lamp, two headlights with soft additive beam cones, warm cabin strips, roof-edge LEDs, cyan underglow under the hulls, softer pools (no big halos).
+- tallposts.js: user said "too much light post, reduce count, just big power". Spacing about doubled everywhere (road 38->76 m, lot grid 28->56, park grid 30->60, rings 30->60, path 30->60, pier and pond rows halved, stone garden 8->4 posts), posts taller (12-14 m) with wider pools, pool power 0.62->0.75. Four 18 m floodlight masts (six-lamp banks, r 56 pools) over the fair plaza. First try with 8 masts at power 1.15 blew the plaza out to white; settled at 4 masts / power 0.5.
+- Checked: plaza from above, console clean. Boat close-up not re-checked after the detail pass. Not deployed.

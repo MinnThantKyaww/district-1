@@ -28,13 +28,13 @@ export function tallPosts() {
   for (let i = 0; i < ROAD.length - 1; i++) {
     const [ax, az] = ROAD[i], [bx, bz] = ROAD[i + 1];
     const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
-    for (let d = carry; d < len; d += 38) {
+    for (let d = carry; d < len; d += 76) {
       const s = side; side = -side;
       const x = ax + dx * d - dz * 8.5 * s, z = az + dz * d + dx * 8.5 * s;
       if (underBridge(x, z, 24) || inStage(x, z)) continue;
-      post(x, z, dz * s, -dx * s);
+      post(x, z, dz * s, -dx * s, 12, 42);
     }
-    carry = (carry + Math.ceil((len - carry) / 38) * 38) - len;
+    carry = (carry + Math.ceil((len - carry) / 76) * 76) - len;
   }
   // round a quad of ground: posts every 30 m just outside its edge, their lamps leaning in
   const ring = (quad, out, step, h = 9, reach = 26) => {
@@ -48,18 +48,18 @@ export function tallPosts() {
       }
     }
   };
-  ring(EXPO, 9, 30);
-  ring(TEMPLE, -6, 30, 8, 24);
+  ring(EXPO, 9, 60, 13, 44);
+  ring(TEMPLE, -6, 60, 12, 40);
   // the park path: shorter posts, a little warmer, every 30 m on alternating sides
   carry = 0; side = 1;
   for (let i = 0; i < PARK_PATH.length - 1; i++) {
     const [ax, az] = PARK_PATH[i], [bx, bz] = PARK_PATH[i + 1];
     const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
-    for (let d = carry; d < len; d += 30) {
+    for (let d = carry; d < len; d += 60) {
       const s = side; side = -side;
-      post(ax + dx * d - dz * 3.5 * s, az + dz * d + dx * 3.5 * s, dz * s, -dx * s, 5.5, 15);
+      post(ax + dx * d - dz * 3.5 * s, az + dz * d + dx * 3.5 * s, dz * s, -dx * s, 8, 24);
     }
-    carry = (carry + Math.ceil((len - carry) / 30) * 30) - len;
+    carry = (carry + Math.ceil((len - carry) / 60) * 60) - len;
   }
   // the big open lot in front of the Opera (fair ground, courts, rides, stalls): 10 m floodlight posts on a 28 m grid,
   // kept off the tents, castle, courts, play area and the Sunday Game hall, their lamps leaning toward the middle
@@ -70,37 +70,37 @@ export function tallPosts() {
     && !PADS.some((p) => Math.hypot(x - p.x, z - p.z) < 22)
     && !(Math.abs(x - PLAY.x) < PLAY.hx + 5 && Math.abs(z - PLAY.z) < PLAY.hz + 5);
   const mx = LOT.reduce((a, p) => a + p[0], 0) / LOT.length, mz = LOT.reduce((a, p) => a + p[1], 0) / LOT.length;
-  for (let x = 120; x < 275; x += 28) for (let z = 130; z < 305; z += 28) {
-    const px = x + ((z / 28) % 2 ? 14 : 0);
+  for (let x = 120; x < 275; x += 56) for (let z = 130; z < 305; z += 56) {
+    const px = x + ((z / 56) % 2 ? 28 : 0);
     if (!clear(px, z)) continue;
     const l = Math.hypot(mx - px, mz - z) || 1;
-    post(px, z, (mx - px) / l, (mz - z) / l, 10, 30);
+    post(px, z, (mx - px) / l, (mz - z) / l, 14, 48);
   }
   // the big park by the river (swans, meadow, the glass dome): 9 m posts on a 30 m grid over the lawn, off the roads, the lakes and the dome
   const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; };
   parkHeads = [];
-  for (let x = 125; x < 345; x += 30) for (let z = -62; z < 125; z += 30) {
-    const px = x + (Math.round(z / 30) % 2 ? 15 : 0);
+  for (let x = 125; x < 345; x += 60) for (let z = -62; z < 125; z += 60) {
+    const px = x + (Math.round(z / 60) % 2 ? 30 : 0);
     if (!inPoly(ZONE, px, z) || underBridge(px, z, 26) || distToLine(ROAD, px, z) < 12 || distToLine(WALK, px, z) < 4) continue;
     if (Math.hypot(px - GARDEN_PATCH.x, z - GARDEN_PATCH.z) < GARDEN_PATCH.r + 5 || Math.hypot(px - WILD.x, z - WILD.z) < WILD.r + 4) continue;
     const l = Math.hypot(270 - px, 30 - z) || 1;
-    post(px, z, (270 - px) / l, (30 - z) / l, 9, 28);
+    post(px, z, (270 - px) / l, (30 - z) / l, 13, 46);
   }
   // the stone sculpture garden (stage.js): eight 7 m posts on a ring round its lawn, lamps leaning in
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.2, x = 166 + Math.cos(a) * 41, z = 428 + Math.sin(a) * 29; post(x, z, (166 - x) / 41, (428 - z) / 29, 7, 24); }
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.2, x = 166 + Math.cos(a) * 41, z = 428 + Math.sin(a) * 29; post(x, z, (166 - x) / 41, (428 - z) / 29, 11, 38); }
   // the Thủ Thiêm waterbus station and its plaza (pier.js frame: -x to the river, z along the bank), the Phúc Long café and the lawn
   // beside it: a waterfront row leaning inland, and an inland row over the plaza and the lawn
   const lean = (dx, dz) => { const [x0, z0] = pierAt(0, 0), [x1, z1] = pierAt(dx, dz); const l = Math.hypot(x1 - x0, z1 - z0); return [(x1 - x0) / l, (z1 - z0) / l]; };
-  for (let lz = -42; lz <= 42; lz += 21) { const [x, z] = pierAt(-24, lz), [nx, nz] = lean(1, 0); post(x, z, nx, nz, 7, 20); }
-  for (let lz = -60; lz <= 96; lz += 26) for (const lx of [12, 36]) { const [x, z] = pierAt(lx + (lz / 26 % 2 ? 8 : 0), lz), [nx, nz] = lean(-1, 0); post(x, z, nx, nz, 9, 26); }
+  for (let lz = -42; lz <= 42; lz += 42) { const [x, z] = pierAt(-24, lz), [nx, nz] = lean(1, 0); post(x, z, nx, nz, 10, 34); }
+  for (let lz = -60; lz <= 96; lz += 52) for (const lx of [14, 40]) { const [x, z] = pierAt(lx + (lz / 52 % 2 ? 10 : 0), lz), [nx, nz] = lean(-1, 0); post(x, z, nx, nz, 13, 44); }
   // the lawn beside the temple's lotus ponds (kite flyers, picnic blankets) and the ponds' two long sides
-  for (let x = 72; x < 112; x += 26) for (let z = 494; z < 566; z += 26) post(x + ((z / 26) % 2 ? 10 : 0), z, 1, 0, 9, 28);
-  for (const x of [112.5, 170.5]) for (let z = 520; z < 556; z += 17) post(x, z, x < 140 ? 1 : -1, 0, 6, 16);
+  for (let x = 72; x < 112; x += 40) for (let z = 494; z < 566; z += 48) post(x + ((z / 48) % 2 ? 14 : 0), z, 1, 0, 13, 44);
+  for (const x of [112.5, 170.5]) for (let z = 520; z < 556; z += 36) post(x, z, x < 140 ? 1 : -1, 0, 9, 28);
   // festoon: strings of warm bulbs sagging between neighbouring park posts, with the odd pink one
   const bulbs = [], pinks = [];
   for (let i = 0; i < parkHeads.length; i++) for (let j = i + 1; j < parkHeads.length; j++) {
     const [ax, ay, az] = parkHeads[i], [bx, by, bz] = parkHeads[j], d = Math.hypot(bx - ax, bz - az);
-    if (d > 36 || d < 1) continue;
+    if (d > 70 || d < 1) continue;
     const n = Math.round(d / 1.6);
     for (let k = 1; k < n; k++) {
       const t = k / n, sag = Math.sin(t * Math.PI) * (d * 0.07 + 0.4);
@@ -155,9 +155,23 @@ export function tallPosts() {
     for (const [cx, cz] of p.courts) courtSpots.push({ x: p.x + cx * c + cz * sn, y: 0.4, z: p.z - cx * sn + cz * c, r: Math.max(p.w, 14) * 1.15, halo: 0 });
   }
   group.add(lightPools(courtSpots, { power: 0.8, color: 0xc4dcff }));
+  // big floodlight masts over the fair plaza (carousel, picnic umbrellas, canopies, court lane): 18 m poles each carrying a bank of
+  // six lamps, throwing a wide bright pool plus a bright halo, so the whole plaza reads as lit like a stadium apron
+  const masts = [[145, 186], [188, 222], [140, 240], [196, 180]];
+  const bank = [], bankPools = [];
+  for (const [x, z] of masts) {
+    if (inDjoy(x, z) || inCrescent(x, z)) continue;
+    dark.push(cyl(0.16, 0.3, 18, 0x2a2e33, x, 9, z, 10), cyl(0.5, 0.5, 0.6, 0x2a2e33, x, 0.3, z, 10), box(3.4, 0.2, 0.5, 0x2a2e33, x, 18.1, z), box(3.4, 0.2, 0.5, 0x2a2e33, x, 18.1, z, 1.2));
+    for (let i = -1; i <= 1; i++) for (const k of [0, 1]) bank.push(box(0.8, 0.5, 0.5, 0xffffff, x + i * 1.1, 18.5 + k * 0.6, z + 0.2, 0.3));
+    bankPools.push({ x, y: 0.4, z, r: 56, hy: 18.4, halo: 6 });
+  }
+  if (bank.length) {
+    group.add(new THREE.Mesh(merge(bank), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.4 }), 0xfff6e6, 4.2)));
+    group.add(lightPools(bankPools, { power: 0.5, color: 0xfff1dc }));
+  }
   if (!dark.length) return group;
   group.add(mesh(merge(dark)));
   group.add(new THREE.Mesh(merge(heads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 0.4 }), 0xfff2d8, 3.2)));
-  group.add(lightPools(spots, { power: 0.62, color: 0xfff0d8 }));
+  group.add(lightPools(spots, { power: 0.75, color: 0xfff0d8 }));
   return group;
 }

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { v3, box, cyl, rod, paint, merge, solid, canvasTexture, rng } from './kit.js';
 import { soft, orb, profile } from './shape3d.js';
-import { glowAtNight } from './paint.js';
+import { glowAtNight, MOOD } from './paint.js';
 import { lightPools } from './glow.js';
 
 const YELLOW = 0xffc800, WHITE = 0xe6e9ea, DARK = 0x1c1e22, STEEL = 0xdfe5ea, ORANGE = 0xf25a1c;
@@ -22,7 +22,20 @@ paintwork.onBeforeCompile = (shader) => {
 // at night the cabin windows glow warm from inside
 const glass = glowAtNight(new THREE.MeshStandardMaterial({ color: 0x7fb4cc, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false }), 0xffd9a0, 1.1);
 const lamp = (c, k) => glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: c, emissiveIntensity: 0.15 }), c, k);
-const NAV = { red: lamp(0xff2a2a, 3), green: lamp(0x2aff66, 3), white: lamp(0xfff4dc, 4), led: lamp(0xfff0cc, 2.6) };
+const NAV = { red: lamp(0xff2a2a, 2.4), green: lamp(0x2aff66, 2.4), white: lamp(0xfff4dc, 2.8), led: lamp(0xffe2a8, 1.7), cabin: lamp(0xffd9a0, 2.2), under: lamp(0x4fd8ff, 2.6), head: lamp(0xfff6e0, 3.2) };
+// a faint cone of headlight in the night air, brightest at the lamp and fading out along its length
+const beamMat = new THREE.ShaderMaterial({
+  uniforms: { uNight: MOOD.uNight }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  vertexShader: 'attribute float along; varying float vA; varying vec3 vN; varying vec3 vV; void main(){ vA = along; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform float uNight; varying float vA; varying vec3 vN; varying vec3 vV; void main(){ float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); float a = pow(1.0 - vA, 1.7) * edge * 0.34 * uNight; gl_FragColor = vec4(vec3(1.0, 0.93, 0.78) * a, 1.0); }',
+});
+function beam(length, radius) {
+  const g = new THREE.ConeGeometry(radius, length, 28, 1, true).translate(0, -length / 2, 0);
+  const p = g.attributes.position, along = new Float32Array(p.count);
+  for (let i = 0; i < p.count; i++) along[i] = -p.getY(i) / length;
+  g.setAttribute('along', new THREE.BufferAttribute(along, 1));
+  return g.rotateX(-Math.PI / 2);
+}
 
 const flat = (g) => (g.index ? g.toNonIndexed() : g);
 const all = (parts) => merge(parts.map((g) => { const f = flat(g); f.deleteAttribute('uv'); return f; }));
@@ -194,7 +207,34 @@ function build() {
   trim.push(orb(0.24, 0.16, 0.24, WHITE, 0.9, 4.24, 3.4, 20), soft(0.5, 0.1, 0.16, 0.04, DARK, -0.6, 4.25, 4.2));
   steel.push(rod(v3(0, 3.7, 1.4), v3(0, 5.9, 1.4), 0.04, 0.025, STEEL, 10), orb(0.05, 0.05, 0.05, 0xffd640, 0, 5.92, 1.4, 10));
 
+  // more hardware: outboard engines with propeller guards at the stern, bow bollards and cleats, an anchor roller, deck hatches,
+  // a radar scanner on a mast, antennas, a searchlight on the wheelhouse roof, roof handrails and a cabin-door handle
+  for (const x of [-1.8, 1.8]) {
+    trim.push(soft(0.5, 0.95, 0.42, 0.1, 0x3b4148, x, 0.7, -10.05), cyl(0.2, 0.2, 0.2, 0x2a2e33, x, 0.18, -10.18, 14, Math.PI / 2, 0), paint(new THREE.TorusGeometry(0.28, 0.025, 8, 20).translate(x, 0.18, -10.34), 0x9aa3ab));
+    steel.push(rod(v3(x, 1.2, -9.8), v3(x, 0.55, -10.05), 0.035, 0.035, STEEL, 8));
+  }
+  for (const s of [-1, 1]) {
+    trim.push(cyl(0.11, 0.14, 0.34, 0x30363c, s * 1.0, 1.55, 9.0, 12), cyl(0.17, 0.17, 0.05, STEEL, s * 1.0, 1.74, 9.0, 12));
+    for (const z of [-7.5, 0.6, 5.4]) steel.push(rod(v3(s * 2.42, 1.44, z - 0.18), v3(s * 2.42, 1.44, z + 0.18), 0.035, 0.035, STEEL, 8), box(0.08, 0.09, 0.08, STEEL, s * 2.42, 1.4, z - 0.17), box(0.08, 0.09, 0.08, STEEL, s * 2.42, 1.4, z + 0.17));
+    // grab rail along the roof edge
+    for (const z of [-8, -5, -2, 1]) steel.push(rod(v3(s * 2.1, 4.1, z), v3(s * 2.1, 4.38, z), 0.025, 0.025, STEEL, 6));
+    steel.push(rod(v3(s * 2.1, 4.38, -8), v3(s * 2.1, 4.38, 1), 0.025, 0.025, STEEL, 6));
+  }
+  trim.push(soft(0.7, 0.07, 0.7, 0.03, 0x8f979f, 0, 1.43, 8.6), soft(0.9, 0.07, 0.6, 0.03, 0x8f979f, -1.2, 1.43, 6.9), cyl(0.07, 0.07, 0.5, DARK, 0, 1.62, 9.62, 10, 0, Math.PI / 2));
+  steel.push(rod(v3(0, 5.9, 1.4), v3(0, 6.45, 1.4), 0.015, 0.012, STEEL, 6), rod(v3(0.25, 4.3, -7.2), v3(0.9, 5.5, -7.6), 0.012, 0.012, STEEL, 6), rod(v3(-0.25, 4.3, -7.2), v3(-0.9, 5.3, -7.7), 0.012, 0.012, STEEL, 6));
+  trim.push(box(1.0, 0.06, 0.1, 0xdde3e8, 0, 5.2, 1.4), box(0.1, 0.1, 0.35, 0xdde3e8, 0, 5.2, 1.4), cyl(0.14, 0.16, 0.2, 0x4d555c, 0, 5.05, 1.4, 12));
+  trim.push(cyl(0.12, 0.12, 0.2, 0x39424a, -0.5, 4.3, 4.6, 12, Math.PI / 2, 0), cyl(0.09, 0.09, 0.05, 0xffffff, -0.5, 4.3, 4.72, 12, Math.PI / 2, 0));
+  // the lights (merged once, switched on only after dark)
+  const bead = (r, x, y, z) => new THREE.SphereGeometry(r, 10, 8).translate(x, y, z);
+  const lights = {
+    red: bead(0.09, -2.3, 2.72, 8.2), green: bead(0.09, 2.3, 2.72, 8.2), white: bead(0.1, 0, 6.5, 1.4),
+    head: merge([bead(0.11, -1.0, 3.98, 5.3), bead(0.11, 1.0, 3.98, 5.3), bead(0.1, -0.5, 4.3, 4.74)].map(flat)),
+    led: merge([new THREE.BoxGeometry(0.05, 0.05, 10.8).translate(-2.68, 3.53, -3.2), new THREE.BoxGeometry(0.05, 0.05, 10.8).translate(2.68, 3.53, -3.2), new THREE.BoxGeometry(5.3, 0.05, 0.05).translate(0, 3.53, 2.3)].map(flat)),
+    cabin: merge([new THREE.BoxGeometry(0.34, 0.03, 9.6).translate(-1.15, 3.5, -3.2), new THREE.BoxGeometry(0.34, 0.03, 9.6).translate(1.15, 3.5, -3.2)].map(flat)),
+    under: merge([-1.8, 1.8].flatMap((x) => [-1, 1].map((k) => new THREE.BoxGeometry(0.05, 0.05, 11).translate(x + k * 0.82, 0.05, -0.8))).map(flat)),
+  };
   return {
+    lights,
     parts: [[all(shell), paintwork], [all(trim), solid], [all(steel), solid]],
     panes: merge(panes.map(flat)),
     stripe: [-1, 1].map((s) => band(0.9, 1.28, 0.012, s)),
@@ -230,17 +270,14 @@ export function riverTaxi({ docked = false } = {}) {
     boat.add(mark);
   }
 
-  // night lights: red port and green starboard lights and a white masthead light, two bow headlights, a warm LED line along each
-  // side of the roof, and a pool of light on the water under and ahead of the boat
-  const bead = (r, x, y, z) => new THREE.SphereGeometry(r, 10, 8).translate(x, y, z);
-  boat.add(new THREE.Mesh(bead(0.14, -1.9, 2.4, 9.3), NAV.red), new THREE.Mesh(bead(0.14, 1.9, 2.4, 9.3), NAV.green), new THREE.Mesh(bead(0.16, 0, 5.9, 0.78), NAV.white));
-  boat.add(new THREE.Mesh(merge([bead(0.2, -0.8, 3.3, 10.1), bead(0.2, 0.8, 3.3, 10.1)]), NAV.white));
-  boat.add(new THREE.Mesh(merge([new THREE.BoxGeometry(0.07, 0.07, 10.5).translate(-2.55, 3.55, -3), new THREE.BoxGeometry(0.07, 0.07, 10.5).translate(2.55, 3.55, -3)]), NAV.led));
+  // night lights: red and green side lights, a white masthead light, two searchlight-style headlights with soft beams, warm cabin
+  // strips and roof-edge LEDs, and a cool underglow beneath the hulls that tints the water
+  for (const [key, geo] of Object.entries(built.lights)) boat.add(new THREE.Mesh(geo, NAV[key]));
+  for (const x of [-1.0, 1.0]) { const b = new THREE.Mesh(beam(24, 4.2), beamMat); b.position.set(x, 3.98, 5.3); b.rotation.x = 0.1; b.renderOrder = 5; boat.add(b); }
   boat.add(lightPools([
-    { x: 0, y: 0.1, z: -2, r: 11, hy: 3.4, halo: 1.6 },
-    { x: 0, y: 0.1, z: 13, r: 9, hy: 3.3, halo: 2.6 },
-    { x: -1.9, y: 0.1, z: 9.3, r: 3.2, hy: 2.4, halo: 0.8 },
-  ], { power: 0.38, color: 0xffd9a0 }));
+    { x: 0, y: 0.1, z: -1, r: 10, hy: 3.4, halo: 0 },
+    { x: 0, y: 0.1, z: 13, r: 8, hy: 3.3, halo: 0 },
+  ], { power: 0.28, color: 0xffd9a0 }), lightPools([{ x: 0, y: 0.1, z: -0.5, r: 8.5, halo: 0 }], { power: 0.3, color: 0x4fd8ff }));
   if (docked) return boat;
   // water thrown up along the hulls and left churning behind
   if (!wash) {
