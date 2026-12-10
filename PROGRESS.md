@@ -706,3 +706,4 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Far land trimmed (2026-12-10, far.js)
 - User asked to drop the far area beyond the boards ("far land only"). Map buildings more than 650 m from the river bend (FAR_CUT, centre 120,420) are no longer built, and the six distant skyline tower clusters are removed. Landmark 81 and everything near the river, boards and parks are kept. The flat ground plain itself is unchanged (no void at the horizon).
 - Checked at night from two river views, console clean. Not checked: day view, Landmark 81 line of sight. Revert = git checkout ee3f2cc -- src/city/far.js
+- Far ground trimmed (far.js): land slab 2200 -> 1150 half-size; far roads and green patches beyond FAR_CUT no longer built. Beyond the edge the dark water plane shows, so the horizon reads as open water. Runtime geometry only: the downloadable size is dominated by public/models/people (177 MB of 223 MB), bason.json is 0.45 MB.

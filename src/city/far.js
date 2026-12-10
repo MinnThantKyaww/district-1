@@ -15,7 +15,7 @@ import { galleria } from './galleria.js';
 import { streets, STREET_WAYS } from './streets.js';
 import { exhibition, EXHIBITION } from './exhibition.js';
 
-const LAND = 2200;
+const LAND = 1150;
 const FAR_CUT = 650;   // beyond this from the river bend the far plain, distant blocks and skyline are left out
 const farAway = (x, z) => Math.hypot(x - 120, z - 420) > FAR_CUT;
 const ROAD_WIDTH = {
@@ -45,13 +45,13 @@ export function buildFar(map) {
   slabMesh.receiveShadow = true;
   g.add(slabMesh);
 
-  g.add(flatPolygons(map.green.filter((r) => !r.every(detailed)), 0.03, flat(0x52a62a)));
+  g.add(flatPolygons(map.green.filter((r) => !r.every(detailed) && !farAway(...r[0])), 0.03, flat(0x52a62a)));
   g.add(flatPolygons(map.water.filter((r) => clear(r) && !inCentral(r[0][0], r[0][1])), 0.25, new THREE.MeshStandardMaterial({ color: 0x2f8f94, roughness: 0.3 })));
   const roads = [], paths = [];
   for (const [ri, r] of map.roads.entries()) {
     for (let i = 1; i < r.pts.length; i++) {
       const seg = [r.pts[i - 1], r.pts[i]];
-      if (detailed([(seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2]) || ri in STREET_WAYS) continue; // the main streets are drawn in streets.js
+      if (detailed([(seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2]) || ri in STREET_WAYS || farAway(...seg[0])) continue; // the main streets are drawn in streets.js
       (SOFT.has(r.kind) ? paths : roads).push({ pts: seg, width: ROAD_WIDTH[r.kind] ?? 5 });
     }
   }
