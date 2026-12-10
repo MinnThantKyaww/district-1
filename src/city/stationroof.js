@@ -110,7 +110,7 @@ export function canopy(g, parts, ground) {
   // lights hung under the hall roof: four long warm-white tube rows, a pair of cool pools over the blue waiting seats, and a soft
   // wash down the length of the hall, so the benches, queue rails and boards read lit instead of dark
   g.add(new THREE.Mesh(merge([-6.4, -2.4, 1.6, 5.4].map((x) => new THREE.BoxGeometry(0.14, 0.08, 52).translate(x, LIP - 0.45, 0))),
-    glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0d8, emissiveIntensity: 0.3 }), 0xfff0d8, 2.4)));
+    glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0d8, emissiveIntensity: 0.3 }), 0xfff0d8, 1.2)));
   const hall = [];
   for (let z = -24; z <= 24; z += 8) for (const x of [-4.4, 3.4]) hall.push({ x, y: ground + 0.06, z, r: 9, halo: 0 });
   g.add(lightPools(hall, { power: 0.4, color: 0xe6edff }));

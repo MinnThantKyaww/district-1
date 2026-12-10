@@ -158,7 +158,7 @@ export function phucLong(outer) {
 
   // plinth and interior floor (grey stone, as in the photos)
   slab(G, 0.2, 0.3, 0x9aa09d);
-  boostAtNight(slab(F, 0.03, 0, 0xcbb89c, { roughness: 0.35, emissive: 0xffb870, emissiveIntensity: 0.18 }).material, 0.45, 0.6); // warm terrazzo-toned floor, catches the interior light
+  boostAtNight(slab(F, 0.03, 0, 0xcbb89c, { roughness: 0.35, emissive: 0xffb870, emissiveIntensity: 0.18 }).material, 0.3, 0.3); // warm terrazzo-toned floor, catches the interior light
   // steel columns round the edge and a shallow dark-green kerb under the glass
   for (const x of [X0, X1]) for (let k = 0; k <= 4; k++) if (!(x === X0 && Z0 + (W * k) / 4 < zf + 0.1)) parts.push(box(0.16, H, 0.16, STEEL, x, F + H / 2, Z0 + (W * k) / 4));
   for (const z of [Z0, Z1]) for (let k = 1; k < 3; k++) if (!(z === Z0 && X0 + (D * k) / 3 < xf + 0.1)) parts.push(box(0.16, H, 0.16, STEEL, X0 + (D * k) / 3, F + H / 2, z));
@@ -182,8 +182,8 @@ export function phucLong(outer) {
   parts.push(cyl(0.55, 0.55, 1.8, 0xc9d0d2, cx + 1.0, top + 0.75, Z1 - 1.8, 16, 0, Math.PI / 2), box(1.5, 0.1, 1.2, 0x8a9996, cx + 1.0, top + 0.37, Z1 - 1.8));
 
   // warm glowing ceiling (seen through the glass at dusk, as in the videos) and lit back-bar shelves
-  boostAtNight(slab(top - 0.06, 0.04, -0.12, 0xfff1d6, { emissive: 0xffd49a, emissiveIntensity: 0.55, roughness: 0.9 }).material, 0.8, 1.0); // after dark the ceiling is a bright warm panel
-  g.add(lightPools([{ x: cx - 0.4, y: F + 0.07, z: cz - 2.6, r: 8, hy: F + 3, halo: 0 }, { x: cx - 0.4, y: F + 0.07, z: cz + 2.6, r: 8, hy: F + 3, halo: 0 }, { x: cx - 0.4, y: F + 0.07, z: cz, r: 10, hy: F + 3, halo: 2.2 }], { power: 1.1, color: 0xffd9a0 }));
+  boostAtNight(slab(top - 0.06, 0.04, -0.12, 0xfff1d6, { emissive: 0xffd49a, emissiveIntensity: 0.55, roughness: 0.9 }).material, 0.6, 0.6); // after dark the ceiling is a bright warm panel
+  g.add(lightPools([{ x: cx - 0.4, y: F + 0.07, z: cz - 2.6, r: 8, hy: F + 3, halo: 0 }, { x: cx - 0.4, y: F + 0.07, z: cz + 2.6, r: 8, hy: F + 3, halo: 0 }, { x: cx - 0.4, y: F + 0.07, z: cz, r: 10, hy: F + 3, halo: 0.6 }], { power: 0.45, color: 0xffd9a0 }));
   for (const dz of [-2.4, 0, 2.4]) parts.push(box(0.06, 0.05, 2.0, 0xfff0c8, X1 - 1.0, F + 1.7, cz + dz), box(0.06, 0.05, 2.0, 0xfff0c8, X1 - 1.0, F + 2.25, cz + dz));
   g.add(new THREE.Mesh(new THREE.PlaneGeometry(W - 0.4, H - 0.3).rotateY(-Math.PI / 2).translate(X1 - 0.12, F + (H - 0.3) / 2 + 0.1, cz),
     boostAtNight(new THREE.MeshStandardMaterial({ color: 0xf3e6cc, emissive: 0xffcf8f, emissiveIntensity: 0.4, roughness: 0.8 }), 0.85, 1.2))); // the lit back wall behind the bar
@@ -245,7 +245,7 @@ export function phucLong(outer) {
   const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: THREE.DoubleSide });
   const tropicalLeaves = new THREE.Mesh(merge(leafs), leafMat); tropicalLeaves.castShadow = true; g.add(tropicalLeaves);
 
-  const glassMat = glowAtNight(new THREE.MeshStandardMaterial({ color: 0xa8d4dc, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide }), 0xffd9a0, 0.7); // the glass and the curved corner glow warm from the lit café
+  const glassMat = glowAtNight(new THREE.MeshStandardMaterial({ color: 0xa8d4dc, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide }), 0xffd9a0, 0.2); // the glass and the curved corner glow warm from the lit café
   const gh = H - 0.3, gy = F + 0.2 + gh / 2;
   const glassZ = Z1 - WW - zf;
   const panes = [
@@ -271,7 +271,7 @@ export function phucLong(outer) {
     corner.push(logo);
     for (const d of [-0.45, 0.45]) parts.push(rod(v3(ox + d * k, top + 0.8, oz - d * k), v3(ox + d * k, top + 1.0, oz - d * k), 0.02, 0.02, STEEL, 6));
   }
-  const warm = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffd98a, emissiveIntensity: 0.7 }), 1.0, 1.0);
+  const warm = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffd98a, emissiveIntensity: 0.7 }), 0.8, 0.6);
   const bright = new THREE.MeshStandardMaterial({ color: 0xcfd9d6, roughness: 0.15, metalness: 0.9 });
 
   // wave-pattern green panel on the road face (east), single-sided, outward

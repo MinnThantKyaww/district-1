@@ -933,3 +933,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Hall roof lights, blue seats, calmer Phúc Long tables (2026-12-10)
 - User screenshot: the blue seats near the ticket counter and the hall under the roof were dark, and the Phúc Long outside table lamps were too bright. stationroof.js: four warm-white tube rows hung under the hall roof (LIP - 0.45, glow 2.4), a grid of cool pools down the hall (r 9, power 0.4), cool pools over the blue seats (power 0.7), seats a lighter blue (0x2f78bb). phuclong.js: table lamps 3.0 -> 1.3, per-table pools r 3.6 -> 3.0 with halo 0.45 -> 0.1, terrace pools 0.8 -> 0.4. First try put the tubes through the roof surface (a bright streak on top); lowered.
 - Checked: Phúc Long terrace and the hall at night, console clean. The blue seat rows themselves sit just out of frame in the checked view; not clearly seen. Not deployed.
+
+### Phúc Long interior and hall tubes calmed (2026-12-10)
+- User sent a screenshot with no text: the café interior was blown out to white and the hall tube lights were harsh streaks. Read as "too bright". phuclong.js: glass glow 0.7 -> 0.2, interior pools power 1.1 -> 0.45 (halo 2.2 -> 0.6), ceiling 0.8+1.0 -> 0.6+0.6, floor 0.45+0.6 -> 0.3+0.3, lamps 1.0+1.0 -> 0.8+0.6. stationroof.js: hall tubes 2.4 -> 1.2.
+- Checked: night view from the road side, the interior now shows counter and plants instead of white, console clean. Not deployed.
