@@ -1169,3 +1169,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Checked: top-down and oblique day views. Not checked: night/sunset for these changes; the pavement in front of Lotte is still missing (the street pavement only runs north of Lotte).
 
 - Fixed the flickering pavement artefact on Ton Duc Thang: the footway tiles were coplanar with the road surface (both at y 0.30) and overlapped each other, so they z-fought. The footway is now a raised kerb-height slab (0.44 m) with alternate tiles 1 cm apart, and its trees sit on top. Checked in day oblique view: clean.
+
+- Lotte Hotel (tower, podium, porte-cochere, lawn, fence, palms) now lives in its own group in `nexus.js`: set back 9 m from the road and turned 3.6 degrees to the carriageway's bearing, so the whole block runs parallel to Ton Duc Thang. `inNexusBlock` widened to keep generic buildings out. Checked: day oblique; not checked: night/sunset after the move, and the grass strip between the road and Lotte's fence has no footway yet.

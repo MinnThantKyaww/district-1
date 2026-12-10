@@ -27,7 +27,7 @@ function merFront(x, z) {                                                       
 export function inNexusBlock(x, z) {
   const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return (Math.abs(lx) < 26 && Math.abs(lz) < 26) || merBlock(x, z) || (Math.abs(lx - 8) < 32 && Math.abs(lz - 68) < 42) || (Math.abs(lx - 2) < 16 && Math.abs(lz + 98) < 16);
+  return (Math.abs(lx) < 26 && Math.abs(lz) < 26) || merBlock(x, z) || (Math.abs(lx - 4) < 36 && Math.abs(lz - 68) < 44) || (Math.abs(lx - 2) < 16 && Math.abs(lz + 98) < 16);
 }
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 
@@ -135,14 +135,22 @@ export function nexus() {
     parent.add(mesh(merge(gl), glassMaterial()), mesh(merge(so), std({ roughness: 0.8 })));
     return so;
   };
-  hotel(-2, 70, 34, 56, 62, 0xffe6dc);                                                   // Lotte Hotel Saigon: cream slab, about 19 floors
+  // Lotte Hotel lives in its own group: set back 9 m from the road and turned to the carriageway's bearing, tower and podium as one block
+  const lotte = new THREE.Group();
+  {
+    const dr = 0.0633, c = Math.cos(dr), sn = Math.sin(dr), PX = 29, PZ = 70, TX = 29 - 9, TZ = 70;
+    lotte.rotation.y = dr;
+    lotte.position.set(TX - (PX * c + PZ * sn), 0, TZ - (-PX * sn + PZ * c));
+    g.add(lotte);
+  }
+  hotel(-2, 70, 34, 56, 62, 0xffe6dc, false, lotte);                                                   // Lotte Hotel Saigon: cream slab, about 19 floors
   {
     const wing = [box(22, 9, 46, 0xe8c9bd, 18, 4.5, 70), box(22.6, 0.6, 46.6, 0xd7b0a2, 18, 9.3, 70)];     // its low wing with the green roof
-    g.add(mesh(merge(wing), std({ roughness: 0.85 })));
+    lotte.add(mesh(merge(wing), std({ roughness: 0.85 })));
     const lt = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.6), lettering2('LOTTE HOTEL', 14, 2.6, 62));
     lt.material.color = new THREE.Color(0x3a3a3a);
     lt.rotation.y = Math.PI / 2; lt.position.set(15.2, 62, 70);
-    g.add(lt);
+    lotte.add(lt);
   }
   // Lotte Hotel Saigon's front (Street View Jun 2024): rose-stone podium with pilasters, a porte-cochere over the drive-in, a lawn
   // with palms behind a pink stone fence with pyramid-capped posts, hedges, a round island, and ledge lines up the cream tower.
@@ -168,10 +176,10 @@ export function nexus() {
     for (let k = 0; k < 10; k++) gr.push(ball(0.55, k % 2 ? 0x3a7a30 : 0x4a8f38, 36.0, 0.9, 49 + k * 4.4, 1, 1.2, 0.8, 1.1));
     const lampsL = [], headsL = [], pools = [];
     for (const z of [58, 82]) { lampsL.push(cyl(0.1, 0.13, 6.4, 0x59636b, 38.9, 3.3, z, 8), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z + 0.9), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z - 0.9)); headsL.push(box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z + 1.8), box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z - 1.8)); pools.push({ x: 37.5, y: 0.3, z, r: 9, halo: 0.5, hy: 6.3 }); }
-    g.add(mesh(merge(st), std({ roughness: 0.75 })), mesh(merge(gl), glassMaterial()), mesh(merge(fn), std({ roughness: 0.9 })), mesh(merge(gr), std({ roughness: 0.95 })),
+    lotte.add(mesh(merge(st), std({ roughness: 0.75 })), mesh(merge(gl), glassMaterial()), mesh(merge(fn), std({ roughness: 0.9 })), mesh(merge(gr), std({ roughness: 0.95 })),
       mesh(merge(tw), std({ roughness: 0.7 })), mesh(merge(lampsL), std({ roughness: 0.5, metalness: 0.5 })),
       mesh(merge(lt), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffd9a0, 2.2)), mesh(merge(headsL), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xfff1d0, 3)));
-    g.add(lightPools(pools.concat([{ x: 34, y: 0.3, z: 70, r: 10, halo: 0.5, hy: 5 }]), { power: 0.5, color: 0xffd9a0 }));
+    lotte.add(lightPools(pools.concat([{ x: 34, y: 0.3, z: 70, r: 10, halo: 0.5, hy: 5 }]), { power: 0.5, color: 0xffd9a0 }));
   }
   // Le Meridien lives in its own group so it can sit square to the road, not to the Nexus frame
   const mer = new THREE.Group();
@@ -218,7 +226,7 @@ export function nexus() {
   }
 
   // palms along Lotte's front, and the big shade tree in front of the tall tower (photo)
-  g.add(plant(palm(7), [20, 25, 30, 35, 40, 45, 50, 55, 60, 65].map((z, i) => ({ x: i % 2 ? 37 : 32, y: 0.2, z: 50 + z - 20 + i * 0.5, ry: i, s: 0.75 })).filter((p) => p.z < 62 || p.z > 78)));
+  lotte.add(plant(palm(7), [20, 25, 30, 35, 40, 45, 50, 55, 60, 65].map((z, i) => ({ x: i % 2 ? 37 : 32, y: 0.2, z: 50 + z - 20 + i * 0.5, ry: i, s: 0.75 })).filter((p) => p.z < 62 || p.z > 78)));
   g.add(plant(shadeTree(71, [0x3f8f2a, 0x4a9a30]), [{ x: 15, y: 0.3, z: 22, ry: 1, s: 1.15 }]));
 
   // ---- Nexus Square: kept to the building's own forecourt, clear of the roads ----
