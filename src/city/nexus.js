@@ -13,7 +13,7 @@ export const NEXUS = { x: -263, z: 74, ry: -0.2511 };
 export function inNexusBlock(x, z) {
   const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return (Math.abs(lx) < 26 && Math.abs(lz) < 26) || (Math.abs(lx - 6) < 28 && Math.abs(lz + 54) < 30) || (Math.abs(lx - 8) < 32 && Math.abs(lz - 68) < 42) || (Math.abs(lx - 2) < 16 && Math.abs(lz + 98) < 16);
+  return (Math.abs(lx) < 26 && Math.abs(lz) < 26) || (Math.abs(lx + 6) < 18 && Math.abs(lz + 54) < 22) || (Math.abs(lx - 8) < 32 && Math.abs(lz - 68) < 42) || (Math.abs(lx - 2) < 16 && Math.abs(lz + 98) < 16);
 }
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 
@@ -88,10 +88,10 @@ export function nexus() {
     lt.rotation.y = Math.PI / 2; lt.position.set(15.2, 62, 70);
     g.add(lt);
   }
-  hotel(6, -54, 36, 42, 80, 0x2f9d8b);                                                   // Le Meridien: wide teal-green glass block, about 24 floors
+  hotel(-6, -54, 30, 40, 80, 0x2f9d8b);                                                   // Le Meridien: wide teal-green glass block, about 24 floors
   {
     const mt = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.4), lettering2('LE MÉRIDIEN', 14, 2.4, 60));
-    mt.rotation.y = Math.PI / 2; mt.position.set(23.2, 80, -54);
+    mt.rotation.y = Math.PI / 2; mt.position.set(9.4, 80, -54);
     g.add(mt);
   }
 
@@ -125,5 +125,34 @@ export function nexus() {
   for (let k = 0; k < 4; k++) trees.push({ x: 23 + k * 3.4, y: 0.9, z: k % 2 ? -15.6 : 15.6, ry: k * 1.9, s: 0.8 });
   g.add(plant(youngTree(61), trees));
   g.add(lightPools([{ x: ringC, y: 0.3, z: 0, r: 12, halo: 0.6, hy: 4.2 }], { power: 0.45, color: 0xffe6c0 }));
+  return g;
+}
+
+// Ton Duc Thang's west pavement between the Waterfront corner and the Nexus (satellite: paved footway, a row of big shade trees, lamps, a bus stop).
+// It follows the map's road line, so it stays beside the carriageway.
+export function roadside() {
+  const g = new THREE.Group();
+  const line = [[-228, 129], [-212, 73], [-202, 38], [-193, 3], [-188, -12]];       // south to north, walking along the street
+  const paving = [], posts = [], trees = [];
+  let run = 0;
+  for (let i = 0; i < line.length - 1; i++) {
+    const [ax, az] = line[i], [bx, bz] = line[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+    const nx = dz / len, nz = -dx / len, ang = Math.atan2(dx, dz);                           // normal points west
+    if (az > 62 || bz > 62) continue;                                                        // the Nexus forecourt takes over further south
+    for (let t = 0; t < len; t += 3) {
+      const mx = ax + dx * (t / len), mz = az + dz * (t / len);
+      paving.push(box(6.4, 0.3, 3.1, 0xcfc9bb, mx + nx * 11.8, 0.15, mz + nz * 11.8, ang));
+      if (Math.round((run + t) / 3) % 3 === 0) trees.push({ x: mx + nx * 11.6, y: 0.3, z: mz + nz * 11.6, ry: run + t, s: 0.95 + ((Math.round(run + t) % 5) * 0.04) });
+    }
+    for (let t = 6; t < len; t += 22) {
+      const mx = ax + dx * (t / len), mz = az + dz * (t / len);
+      posts.push(cyl(0.13, 0.17, 7.5, 0x8d939a, mx + nx * 9.2, 3.75, mz + nz * 9.2, 8), box(2.4, 0.18, 0.18, 0x8d939a, mx + nx * 8.1, 7.4, mz + nz * 8.1, ang + Math.PI / 2));
+    }
+    run += len;
+  }
+  // a bus stop with a glass shelter, half way along
+  const sx = -197.5 - 9.3, sz = 14;
+  posts.push(box(4.2, 0.2, 1.6, 0x4d6f86, sx, 2.6, sz, -0.1), box(0.1, 2.5, 1.5, 0x9db6c4, sx - 0.9, 1.35, sz, -0.1), box(0.1, 2.5, 1.5, 0x9db6c4, sx + 0.9, 1.35, sz, -0.1), box(2.2, 0.12, 0.4, 0x8c6a46, sx, 0.65, sz, -0.1));
+  g.add(mesh(merge(paving), std({ roughness: 0.9 })), mesh(merge(posts), std({ roughness: 0.5, metalness: 0.4 })), plant(shadeTree(81, [0x4a9a20, 0x5aa824]), trees));
   return g;
 }

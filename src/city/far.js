@@ -15,7 +15,7 @@ import { galleria } from './galleria.js';
 import { streets, STREET_WAYS } from './streets.js';
 import { exhibition, EXHIBITION } from './exhibition.js';
 import { marina } from './marina.js';
-import { nexus, inNexusBlock } from './nexus.js';
+import { nexus, inNexusBlock, roadside } from './nexus.js';
 
 const LAND = 2200;
 const ROAD_WIDTH = {
@@ -112,7 +112,7 @@ export async function buildFar(map) {
   const harbour = marina();
   g.add(harbour);
   g.userData.marina = harbour.userData.update;
-  g.add(nexus());
+  g.add(nexus(), roadside());
   await breathe();
   skyline(g, random, map);
   return g;
@@ -169,7 +169,7 @@ function buildings(g, map, random, clear) {
     if (inNexusBlock(cx, cz)) continue; // The Nexus, Lotte Hotel and Le Méridien, built by hand
     { // the Saigon Marina IFC tower stands alone on the riverfront: nothing beside it or in front, only blocks behind
       const dx = cx + 150, dz = cz + 225;
-      if (Math.hypot(dx, dz) < 240 && dx * 0.971 + dz * 0.238 > -45) continue;
+      if (Math.hypot(dx, dz) < 165 && dx * 0.971 + dz * 0.238 > -45) continue;
     }
     const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
     let height = random.range(7, 17);

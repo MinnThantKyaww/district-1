@@ -1086,3 +1086,9 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Starbucks moved off the road (2026-12-10, marina.js)
 - User's Street View shots (Jun 2024) show the shop on the ground floor of The Waterfront Saigon behind a raised terrace and the pavement, with the road beyond. My top view showed the shop standing on asphalt. SB moved from (-209,-8) to (-219,-9), onto the lawn at the tower's foot, 10 m from the road edge.
 - Checked: day top and oblique, shop on grass against the blue tower, road clear. Night not rechecked; the terrace steps and "THE WATERFRONT SAIGON" plinth sign from the Street View are still not built. Not deployed.
+
+## Waterfront corner filled in (Ton Duc Thang, north of Starbucks)
+- Reference: Google Maps satellite at 10.77985,106.70765 — the corner between Ngo Van Nam and the river road is built up (Vero / Waterfront block, Le Meridien, Riverfront Financial Centre), not lawn.
+- Cause: the Marina "keep clear" rule in `far.js` dropped every OSM building within 240 m of the lead tower; narrowed to 165 m, so the real blocks stand on that corner again.
+- Le Meridien in `nexus.js` pulled back to x -6, 30x40 m so it no longer swallows the neighbouring OSM building; added `roadside()` (pale pavement, big shade trees, lamps, bus shelter along the west side of Ton Duc Thang).
+- Checked: day oblique. Not checked: sunset/night for the new blocks.
