@@ -6,7 +6,7 @@ import { box, cyl, merge, mesh } from './kit.js';
 import { glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
 import { distToLine } from './kit.js';
-import { ROAD, WALK, ZONE, GARDEN_PATCH, WILD, PARK_PATH, LOT, TENTS, CASTLE, SUNDAY, PADS, PLAY, underBridge, inStage, inLot, inDjoy, inCrescent } from './layout.js';
+import { PIER, pierAt, ROAD, WALK, ZONE, GARDEN_PATCH, WILD, PARK_PATH, LOT, TENTS, CASTLE, SUNDAY, PADS, PLAY, underBridge, inStage, inLot, inDjoy, inCrescent } from './layout.js';
 
 const EXPO = [[225, 426], [216, 465], [293, 482], [301, 442]];
 const TEMPLE = [[80, 449], [184, 455], [178, 512], [76, 512]];
@@ -88,6 +88,11 @@ export function tallPosts() {
   }
   // the stone sculpture garden (stage.js): eight 7 m posts on a ring round its lawn, lamps leaning in
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.2, x = 166 + Math.cos(a) * 41, z = 428 + Math.sin(a) * 29; post(x, z, (166 - x) / 41, (428 - z) / 29, 7, 24); }
+  // the Thủ Thiêm waterbus station and its plaza (pier.js frame: -x to the river, z along the bank), the Phúc Long café and the lawn
+  // beside it: a waterfront row leaning inland, and an inland row over the plaza and the lawn
+  const lean = (dx, dz) => { const [x0, z0] = pierAt(0, 0), [x1, z1] = pierAt(dx, dz); const l = Math.hypot(x1 - x0, z1 - z0); return [(x1 - x0) / l, (z1 - z0) / l]; };
+  for (let lz = -42; lz <= 42; lz += 21) { const [x, z] = pierAt(-24, lz), [nx, nz] = lean(1, 0); post(x, z, nx, nz, 7, 20); }
+  for (let lz = -60; lz <= 96; lz += 26) for (const lx of [12, 36]) { const [x, z] = pierAt(lx + (lz / 26 % 2 ? 8 : 0), lz), [nx, nz] = lean(-1, 0); post(x, z, nx, nz, 9, 26); }
   // the lawn beside the temple's lotus ponds (kite flyers, picnic blankets) and the ponds' two long sides
   for (let x = 72; x < 112; x += 26) for (let z = 494; z < 566; z += 26) post(x + ((z / 26) % 2 ? 10 : 0), z, 1, 0, 9, 28);
   for (const x of [112.5, 170.5]) for (let z = 520; z < 556; z += 17) post(x, z, x < 140 ? 1 : -1, 0, 6, 16);

@@ -3,6 +3,7 @@
 // in separate letters along the top, and a round ticket kiosk underneath.
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, canvasTexture, rng } from './kit.js';
+import { boostAtNight } from './paint.js';
 
 const X0 = -9.6, X1 = 7.4, Z = 28.4, LIP = 6.6, PEAK = 1.9, XR = (X0 + X1) / 2, HALF = (X1 - X0) / 2;
 // the roof is a shallow gable (user photos: from the end its rim rises to a point over the middle);
@@ -71,7 +72,9 @@ function lettering(g, x, turn) {
   const out = Math.sign(turn);
   for (let i = 0; i < 5; i++) {
     const face = i === 4;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(19, 1.48), new THREE.MeshStandardMaterial({ map, color: face ? 0x46525d : 0xaab4bc, alphaTest: 0.45, roughness: 0.3, metalness: 0.6, side: THREE.DoubleSide, emissive: face ? 0x10161c : 0x000000 }));
+    const signMat = new THREE.MeshStandardMaterial({ map, color: face ? 0x46525d : 0xaab4bc, alphaTest: 0.45, roughness: 0.3, metalness: 0.6, side: THREE.DoubleSide, emissive: face ? 0xffffff : 0x000000, emissiveMap: face ? map : null });
+    if (face) boostAtNight(signMat, 0.06, 1.1); // the station name is lit after dark
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(19, 1.48), signMat);
     m.position.set(x + out * i * 0.035, LIP + 1.0, 0);
     m.rotation.y = turn;
     m.castShadow = face;
@@ -95,7 +98,7 @@ export function canopy(g, parts, ground) {
     for (let z = -21; z <= 21; z += 7) parts.push(box(3.4, 0.1, 2.4, SILVER, mx, my + 0.12, z, 0, 0, -side * tilt), box(3.1, 0.04, 2.1, 0x3a5a76, mx, my + 0.19, z, 0, 0, -side * tilt));
   }
   // warm LED line just inside the canopy's rim, all round (dusk photo)
-  const led = new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffc870, emissiveIntensity: 1.4 });
+  const led = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffc870, emissiveIntensity: 1.4 }), 1.4, 1.4);
   g.add(new THREE.Mesh(merge([
     ...[X0 + 0.2, X1 - 0.2].map((x) => rod(v3(x, LIP - 0.08, -Z), v3(x, LIP - 0.08, Z), 0.025, 0.025, 0xffffff, 5)),
     ...[-Z + 0.2, Z - 0.2].flatMap((z) => [rod(v3(X0, LIP - 0.08, z), v3(XR, LIP + PEAK - 0.08, z), 0.025, 0.025, 0xffffff, 5), rod(v3(XR, LIP + PEAK - 0.08, z), v3(X1, LIP - 0.08, z), 0.025, 0.025, 0xffffff, 5)]),
@@ -148,6 +151,7 @@ export function kiosk(g, parts, x, ground, z, r = 3.1) {
     c.fillText('PHÒNG VÉ · TICKETS', 512, 52);
   }, { repeat: false });
   const face = new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.2 });
+  boostAtNight(face, 0.2, 0.9);
   for (const mid of [Math.PI * 1.5, Math.PI * 0.5]) {
     const sign = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.06, r + 0.06, 0.5, 40, 1, true, mid - 0.95, 1.9), face);
     sign.position.set(x, ground + 3.12, z);
@@ -180,7 +184,7 @@ export function fittings(g, parts, ground) {
       c.fillRect(420, 90 + i * 44, 60, 20);
     });
   }, { repeat: false });
-  const screen = new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.45 });
+  const screen = boostAtNight(new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.45 }), 0.45, 0.6);
   for (const z of [-4.6, 9.4]) {
     parts.push(box(0.14, 1.5, 2.3, DARK, -7.2, ground + 1.9, z));
     for (const dz of [-0.9, 0.9]) parts.push(cyl(0.05, 0.05, 1.2, DARK, -7.2, ground + 0.6, z + dz, 8));

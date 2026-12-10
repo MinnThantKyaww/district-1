@@ -885,3 +885,9 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 
 ### Lotus pond pink border removed (2026-12-10)
 - User asked to remove the violet/pink LED line round the two lotus pond rims (temple.js). Removed; the cyan water wash, floating lanterns and glowing lotus blooms stay. Not deployed.
+
+### Waterbus station, Phúc Long and harbour plaza (2026-12-10)
+- User screenshot: the Thủ Thiêm station plaza, the Phúc Long café and the lawn beside it were dim.
+- stationroof.js: the "Ga tàu thủy THỦ THIÊM" board now glows at night (0.06 day, +1.1 night), the ticket-office sign and the screens glow more, roof LED strip 1.4 +1.4. phuclong.js: shop sign 0.35 +0.9, interior warm ceiling lights 0.7 +0.9, LED strip 1.6 +1.2. All only add at night.
+- tallposts.js: a waterfront row of 7 m posts (every 21 m, leaning inland) and two inland rows of 9 m posts every 26 m over the plaza and the lawn, in the pier frame.
+- Checked: pier view at night, console clean. Not checked: Phúc Long up close, eye level. Not deployed.
