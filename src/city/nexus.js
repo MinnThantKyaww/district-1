@@ -95,12 +95,6 @@ export function nexus() {
     g.add(mt);
   }
 
-  // the slender dark-blue tower with the white crown beyond Le Méridien (right of it in the river-side photo)
-  {
-    const sg = [box(20, 112, 20, 0x4f7fae, 2, 0.5 + 56, -98)], sw = [box(21, 3, 21, 0xf0f2f2, 2, 114, -98), box(11, 4, 11, 0xf6f7f7, 2, 117.5, -98)];
-    for (let u = -7; u <= 7; u += 3.5) sw.push(box(0.25, 112, 0.25, 0xcfe0ea, 2 + u, 56.5, -88), box(0.25, 112, 0.25, 0xcfe0ea, 2 + u, 56.5, -108), box(0.25, 112, 0.25, 0xcfe0ea, 12, 56.5, -98 + u), box(0.25, 112, 0.25, 0xcfe0ea, -8, 56.5, -98 + u));
-    g.add(mesh(merge(sg), glassMaterial()), mesh(merge(sw), std({ roughness: 0.6 })));
-  }
   // palms along Lotte's front, and the big shade tree in front of the tall tower (photo)
   g.add(plant(palm(7), [20, 25, 30, 35, 40, 45].map((z, i) => ({ x: 33, y: 0.2, z: 50 + z - 20 + i * 0.5, ry: i, s: 0.7 }))));
   g.add(plant(shadeTree(71, [0x3f8f2a, 0x4a9a30]), [{ x: 15, y: 0.3, z: 22, ry: 1, s: 1.15 }]));

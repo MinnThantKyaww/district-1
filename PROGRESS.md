@@ -1140,3 +1140,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ## Starbucks off the carriageway (user report + Street View: shop sits in the tower's base behind a paved frontage)
 - `SB` moved to (-203,-64) so the shop front is flush with the tower face instead of out on the OSM road; a broad stone pavement (19x62 m in the group frame) now lies in front of it. Roadside trees keep clear of the new spot.
 - Checked: day top view — shop sits at the foot of the tower on pavement. Not checked: eye level, night.
+
+- Removed the slender dark-blue tower beside Le Meridien (`nexus.js`) at the user's request; its footprint stays empty (still excluded from the generic map buildings). Checked: day aerial.
