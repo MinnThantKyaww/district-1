@@ -219,8 +219,12 @@ export function southRow() {
           P.trim.push(box(0.45, H - GF, 0.7, 0xf4ead0, OX + 0.22, GF + (H - GF) / 2, z0w + k * pitch)); }
         P.trim.push(box(0.45, H - GF, 0.7, 0xf4ead0, OX + 0.22, GF + (H - GF) / 2, z1w), box(0.9, 0.5, z1w - z0w + 0.5, 0xf4ead0, OX + 0.3, H + 0.2, zc), box(0.6, 0.25, z1w - z0w, 0xf4ead0, OX + 0.2, GF, zc));
         P.dark.push(box(0.14, 3.4, z1w - z0w - 1.6, 0x2d2622, OX + 0.06, 2.1, zc));
-        for (let z = z0w + 1; z < z1w - 0.5; z += 0.9) P.sill.push(ball(0.34, 0xd8281f, OX + 1.0, 3.4 + (z % 1.8 > 0.9 ? 0.0 : 0.5), z, 1));
-        for (let z = z0w + 1.3; z < z1w - 1; z += 1.5) P.trim.push(ball(0.45, [0xe86aa6, 0xf08ac0, 0xd957a0][Math.round(z) % 3], OX + 1.2, 1.0 + (z % 3) * 0.2, z, 1));
+        // festive paper lanterns on a cord under the first-floor line: red drums with gold caps, bases and short tassels
+        P.sill.push(box(0.04, 0.04, z1w - z0w - 1, 0x4a3426, OX + 1.0, 3.95, zc));
+        for (let z = z0w + 0.9; z < z1w - 0.5; z += 1.1) { P.sill.push(cyl(0.3, 0.3, 0.6, 0xc9251c, OX + 1.0, 3.55, z, 12), cyl(0.12, 0.12, 0.1, 0xd9b345, OX + 1.0, 3.9, z, 8), cyl(0.12, 0.12, 0.08, 0xd9b345, OX + 1.0, 3.22, z, 8), cyl(0.025, 0.025, 0.4, 0xd9b345, OX + 1.0, 2.95, z, 4)); }
+        // a long stone planter along the shopfront: a clipped green hedge dotted with small pink and white blossoms
+        P.wall.push(box(1.0, 0.6, z1w - z0w - 3, 0xcfc4ae, OX + 1.7, 0.3, zc), box(0.8, 0.7, z1w - z0w - 3.4, 0x3f7a35, OX + 1.7, 0.95, zc));
+        for (let k = 0; k < 46; k++) { const z = z0w + 2 + (k * 0.37) % (z1w - z0w - 4), o = ((k * 7) % 5 - 2) * 0.13; P.trim.push(ball(0.11, k % 3 ? 0xe86aa6 : 0xf7e6ee, OX + 1.7 + o, 1.38 + (k % 4) * 0.03, z, 0)); }
         for (const z of [z0w + 4, zc, z1w - 4]) { P.sill.push(cyl(0.04, 0.04, 2.4, 0xcfcfcf, OX + 3.6, 1.2, z, 6)); P.trim.push(cyl(0.06, 1.3, 0.55, [0xe9d3b0, 0xd4887f, 0xe9d3b0][Math.round(z) % 3], OX + 3.6, 2.5, z, 10)); }
         P.wall.push(box(d - 3, 0.8, z1w - z0w - 1, 0x4a3426, OX - d / 2 - 1.2, H + 0.6, zc));
         for (let z = z0w + 1; z < z1w; z += 1.2) P.wall.push(box(d - 2, 0.12, 0.2, 0x3a281c, OX - d / 2 - 1.2, H + 1.15, z));
