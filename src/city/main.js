@@ -9,7 +9,7 @@ import { buildBank } from './bank.js';
 import { buildBridge } from './bridge.js';
 import { buildLife } from './life.js';
 import { buildPostcard } from './postcard.js';
-import { eye } from './people.js';
+import { eye, hold } from './people.js';
 import { buildDetails } from './details.js';
 import { buildGarden, GARDEN } from './garden.js';
 import { buildNature } from './nature.js';
@@ -363,6 +363,7 @@ renderer.setAnimationLoop(() => {
 // prepared them (shaders, textures, shadows) and the first visit to each does not stutter
 {
   const start = current;
+  hold.on = true;
   const frames = (n) => new Promise((r) => { let i = 0; const tick = () => (++i >= n ? r() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
   for (const v of ['bird', 'street', 'postcard', 'garden', 'lar', 'opera', 'top']) {
     if (!VIEWS[v]) continue;
@@ -371,6 +372,7 @@ renderer.setAnimationLoop(() => {
   }
   setView(start, true);
   await frames(2);
+  hold.on = false;
 }
 // show the loading screen for at least a few seconds, so the bar visibly fills instead of flashing past
 await new Promise((r) => setTimeout(r, Math.max(0, 5000 - performance.now())));

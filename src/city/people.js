@@ -13,8 +13,10 @@ const MEN = ['m09', 'm10', 'm02'];
 // everyday outfits for people on foot: summer dresses and new tops (made by scripts/make-people.py)
 const DRESSED = ['fd1', 'fd2', 'fd3', 'fd4', 'fd5', 'fd6', 'ft1', 'ft2', 'ft3', 'ft4'];
 const SHIRTED = ['md1', 'md2', 'md3', 'md4', 'md5'];
+const WAKE = 150; // metres: a model is fetched once the camera is this close to one of its people
 const NEAR = 30; // metres: full detail inside this
 
+export const hold = { on: false }; // set while the loading screen's warm-up is flying the camera about, so it does not wake every model
 export const eye = new THREE.Vector3(); // where the camera is, set every frame
 
 // ---- things worn on top (made in code) ----
@@ -225,7 +227,8 @@ export class Crowd {
     this.shadows = this.instanced(patch, dark, this.people.length);
     this.shadows.castShadow = this.shadows.receiveShadow = false;
 
-    // the people stream in after the city is shown; a small pill tells the visitor
+    // each model downloads only when the camera comes within WAKE metres of someone who wears it, so a first visit
+    // fetches the people near the start and the rest arrive as you fly toward them
     const pill = document.getElementById('peoplepill');
     const manager = new THREE.LoadingManager();
     manager.onStart = () => { if (pill) pill.style.opacity = '1'; };
@@ -233,22 +236,34 @@ export class Crowd {
     manager.onLoad = () => { if (pill) pill.style.opacity = '0'; };
     const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
     const dir = 'people_small';   // meshopt copies; the uncompressed originals are kept in assets-src/people-originals
-    // download them all at once, but unpack them one at a time with a pause between, so decoding 43 models
-    // never freezes the page (and the loading animation) for seconds in one go
-    const models = [...new Set(this.people.map((p) => p.look.model))];
-    const files = models.map((model) => {
-      const url = `/models/${dir}/${model}.glb`;
-      manager.itemStart(url);
-      return fetch(url).then((r) => r.arrayBuffer()).then((buffer) => ({ model, url, buffer }));
-    });
-    (async () => {
-      for (const file of files) {
-        const { model, url, buffer } = await file;
-        await new Promise((done) => loader.parse(buffer, '', (gltf) => { this.ready(model, gltf.scene); done(); }, done));
+    this.wanted = new Set();      // models someone is close to
+    this.started = new Set();
+    this.queue = [];
+    this.pump = async () => {
+      if (this.pumping) return;
+      this.pumping = true;
+      while (this.queue.length) {
+        const model = this.queue.shift(), url = `/models/${dir}/${model}.glb`;
+        try {
+          const buffer = await fetch(url).then((r) => r.arrayBuffer());
+          // unpack one at a time with a pause between, so decoding never freezes the page
+          await new Promise((done) => loader.parse(buffer, '', (gltf) => { this.ready(model, gltf.scene); done(); }, done));
+        } catch (e) { console.warn('people model failed', model); }
         manager.itemEnd(url);
         await new Promise((r) => setTimeout(r, 16));
       }
-    })();
+      this.pumping = false;
+    };
+    this.wake = () => {
+      for (const model of this.wanted) {
+        if (this.started.has(model)) continue;
+        this.started.add(model);
+        manager.itemStart(`/models/${dir}/${model}.glb`);
+        this.queue.push(model);
+      }
+      this.wanted.clear();
+      this.pump();
+    };
     return this.group;
   }
 
@@ -304,7 +319,9 @@ export class Crowd {
       const { matrix, phase = 0 } = person.place(t);
       const look = person.look;
       body.copy(matrix).scale(size.setScalar(look.scale));
-      const detail = at.setFromMatrixPosition(body).distanceTo(eye) < NEAR ? 'hi' : 'lo';
+      const away = at.setFromMatrixPosition(body).distanceTo(eye);
+      const detail = away < NEAR ? 'hi' : 'lo';
+      if (away < WAKE && !this.started.has(look.model)) this.wanted.add(look.model);
       const shape = this.shapes.get(`${look.model}/${poseName(look.pose ?? 'stand', phase)}/${detail}`);
       if (shape) {
         if (look.shirt !== undefined) shape.mesh.setColorAt(shape.mesh.count, tint.set(look.shirt));
@@ -318,6 +335,7 @@ export class Crowd {
         mesh.setMatrixAt(mesh.count++, part);
       }
     }
+    if (this.wanted.size && !hold.on) this.wake();
     for (const { mesh } of this.shapes.values()) {
       mesh.visible = mesh.count > 0;
       mesh.instanceMatrix.needsUpdate = true;
