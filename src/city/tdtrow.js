@@ -198,10 +198,6 @@ export function southRow() {
     rail.push(box(0.1, 0.1, Z1 - Z0, 0x7c8084, X1 - 0.3, TOP + 1.05, (Z0 + Z1) / 2), box(0.1, 0.1, Z1 - Z0, 0x7c8084, X0 + 0.3, TOP + 1.05, (Z0 + Z1) / 2));
     for (let x = X0 + 4; x < X1; x += 8) for (let z = Z0 + 4; z < Z1; z += 12) piles.push(cyl(0.4, 0.4, 3.4, 0x8f8c85, x, -2.0, z, 8));
     G.add(mesh(merge(deck), std({ roughness: 0.95 })), mesh(merge(pave), std({ roughness: 0.9 })), mesh(merge(dark), std({ roughness: 0.6 })), mesh(merge(rail), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(piles), std({ roughness: 0.95 })));
-    // a dense band of trees on the bank strip, and a few on the deck
-    const bank = [];
-    for (let z = Z0 - 6; z < Z1 + 24; z += 5.5) bank.push({ x: 19.5 + ((z * 5) % 3) * 0.4, y: 0.1, z, ry: z * 1.7, s: 0.9 + ((z * 7) % 5) * 0.08 });
-    G.add(plant(youngTree(33), bank));
     const dk = [];
     for (let z = Z0 + 8; z < Z1 - 6; z += 18) dk.push({ x: X0 + 4, y: TOP, z, ry: z, s: 0.8 });
     G.add(plant(youngTree(35), dk));

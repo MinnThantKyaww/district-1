@@ -17,6 +17,7 @@ import { exhibition, EXHIBITION } from './exhibition.js';
 import { marina } from './marina.js';
 import { nexus, inNexusBlock, roadside, waterfront, inWaterfront, merRoadClear, lotteRoadClear } from './nexus.js';
 import { southRow, inSouthRow } from './tdtrow.js';
+import { riverWalk, inRiverWalk } from './riverwalk.js';
 
 const LAND = 2200;
 const ROAD_WIDTH = {
@@ -113,7 +114,7 @@ export async function buildFar(map) {
   const harbour = marina();
   g.add(harbour);
   g.userData.marina = harbour.userData.update;
-  g.add(nexus(), roadside(), waterfront(), southRow());
+  g.add(nexus(), roadside(), waterfront(), southRow(), riverWalk());
   await breathe();
   skyline(g, random, map);
   return g;
@@ -243,7 +244,7 @@ function trees(g, map, random) {
   const add = (x, z, a = 0.6, b = 1.1) => {
     if (onRoad(x, z)) return;
     if (outside(x, z)) return;
-    if (inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z)) return; // those places plant their own
+    if (inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z) || inRiverWalk(x, z)) return; // those places plant their own
     spots[random() < 0.5 ? 0 : 1].push({ x, z, ry: random() * 6, s: random.range(a, b) });
   };
   const nearCentre = (x, z) => Math.hypot(x - 60, z - 60) < 1100;
