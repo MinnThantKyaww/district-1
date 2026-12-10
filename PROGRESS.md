@@ -764,3 +764,4 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - noodle-preview.html (project root, dev server only): the loading screen on its own with the bar looping every 9 s, to judge the noodle animation without loading the city. Not part of the build, so it is not deployed.
 - Noodles inside the bowl are now still (no strand sway); only the steam and the chopsticks with their hanging noodles move. Preview page regenerated.
 - Loading sub text uses the site's sub font (system sans, as the story paragraphs), 13-17 px, no italic; preview page regenerated.
+- Bowl animation slowed again: steam 10 s per cycle, chopsticks 9.5 s per swing.

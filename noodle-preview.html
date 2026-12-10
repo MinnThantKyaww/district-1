@@ -34,11 +34,11 @@
     @keyframes bob{50%{transform:translateY(-6px)}}
     #loading .noodle{width:clamp(150px,12vw,220px);margin:0 auto clamp(18px,3vh,34px);display:block;overflow:visible}
     #loading .strand{fill:none;stroke:#f8ecd6;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:7 5}   /* the noodles in the bowl stay still */
-    #loading .steam{fill:none;stroke:#f8ecd6;stroke-width:2.2;stroke-linecap:round;opacity:0;will-change:transform,opacity;animation:steam 6.4s cubic-bezier(.3,.1,.4,1) infinite}
-    #loading .st2{animation-delay:-2.1s}
-    #loading .st3{animation-delay:-4.2s}
+    #loading .steam{fill:none;stroke:#f8ecd6;stroke-width:2.2;stroke-linecap:round;opacity:0;will-change:transform,opacity;animation:steam 10s cubic-bezier(.3,.1,.4,1) infinite}
+    #loading .st2{animation-delay:-3.3s}
+    #loading .st3{animation-delay:-6.6s}
     @keyframes steam{0%{opacity:0;transform:translate3d(0,5px,0)}30%{opacity:.6}70%{opacity:.25}100%{opacity:0;transform:translate3d(1px,-9px,0)}}
-    #loading .sticks{transform-origin:100px 40px;will-change:transform;animation:lift 6s cubic-bezier(.45,0,.55,1) infinite}
+    #loading .sticks{transform-origin:100px 40px;will-change:transform;animation:lift 9.5s cubic-bezier(.45,0,.55,1) infinite}
     @keyframes lift{0%,100%{transform:translate3d(0,1.5px,0) rotate(-.8deg)}50%{transform:translate3d(0,-3px,0) rotate(1.2deg)}}
     #loading .pull{fill:none;stroke:#f8ecd6;stroke-width:2.4;stroke-linecap:round}
     @media (prefers-reduced-motion:reduce){#loading .steam,#loading .sticks{animation:none}}
