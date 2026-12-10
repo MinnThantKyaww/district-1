@@ -1082,3 +1082,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Nexus neighbours and look matched to the river-side photo (2026-12-10, nexus.js, far.js)
 - Photo: from the Thu Thiem bank the skyline reads, south to north: cream-pink Lotte Hotel with pink podium and palms, the tall Nexus tower with a mint cage crown and a lower tower in front, wide teal-green Le Meridien with its name on top, then a slender dark-blue tower with a white crown. Built all of those by hand (hotel(), slender tower) and left out the generic OSM blocks there (inNexusBlock in far.js). Nexus glass lightened to sky-blue with pale mullions; big shade tree in front of the tall tower.
 - Guessed: Lotte/Meridien footprints and heights (from Maps pins plus the photo), the slender tower's position (north of Meridien). Lotte's cream still reads greyish from the shared window shader. Checked: day view from the river side. Night, sunset not rechecked. Not deployed.
+
+### Starbucks moved off the road (2026-12-10, marina.js)
+- User's Street View shots (Jun 2024) show the shop on the ground floor of The Waterfront Saigon behind a raised terrace and the pavement, with the road beyond. My top view showed the shop standing on asphalt. SB moved from (-209,-8) to (-219,-9), onto the lawn at the tower's foot, 10 m from the road edge.
+- Checked: day top and oblique, shop on grass against the blue tower, road clear. Night not rechecked; the terrace steps and "THE WATERFRONT SAIGON" plinth sign from the Street View are still not built. Not deployed.
