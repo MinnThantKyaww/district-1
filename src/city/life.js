@@ -91,6 +91,13 @@ function rampPlan(road, speed) {
   [-0.95, 0.95].forEach((lane, li) => { const n = Math.floor(L / 16); for (let i = 0; i < n; i++) plan[kinds[(i * 3 + li * 2) % kinds.length]].push({ dir: 1, lane, start: i * (L / n) + li * 7, speed }); });
   return plan;
 }
+// lanes for a road with the bridge ramp alongside on its east (right-hand, northbound) side: the east lanes stay close to the centre line, the west lanes may spread
+function lanesSplit(road, count, east, west, speed) {
+  return Array.from({ length: count }, (_, i) => {
+    const dir = i % 2 ? 1 : -1, list = dir > 0 ? east : west;
+    return { dir, lane: dir * (list[(i >> 1) % list.length] + random.range(-0.3, 0.3)), start: ((i + random.range(0, 0.5)) / count) * road.length, speed };
+  });
+}
 function lanes(road, count, offsets, speed) {
   return Array.from({ length: count }, (_, i) => {
     const dir = i % 2 ? 1 : -1;
@@ -426,7 +433,7 @@ export function buildLife(bridge, seats) {
   const tdtBikes = traffic(bike, tdt, lanes(tdt, 46, [1.8, 3.3, 4.8], 6.8), bikeColors);
   if (rampBikes) riders(crowd, rampBikes);
   riders(crowd, tdtBikes);
-  const tdtSBikes = traffic(bike, tdtS, lanes(tdtS, 70, [2.6, 5.6, 8.6, 11.4], 7), bikeColors);
+  const tdtSBikes = traffic(bike, tdtS, lanesSplit(tdtS, 70, [2.4, 4.5], [2.6, 5.6, 8.6, 11.4], 7), bikeColors);
   riders(crowd, tdtSBikes);
   const joy = djoy(crowd, seats); // first, so its chairs get people too
   people(crowd, seats);
@@ -489,7 +496,7 @@ export function buildLife(bridge, seats) {
     traffic(bus(), deck, lanes(deck, 4, [5.8], 7.5), [0x2f9a5c, 0x2f7ec0]),
     traffic(truck(), deck, lanes(deck, 4, [5.8], 8), [0x2f6fb8, 0xd8453a]),
     ...(ramp ? [rampBikes, ...[['sedan', sedan(), carColors], ['suv', suv(), carColors], ['taxi', taxi(), [0x17b3a6, 0xf2c230]], ['bus', bus(), [0x2f9a5c]]].filter(([k]) => rampP[k].length).map(([k, m, c]) => traffic(m, ramp, rampP[k], c))] : []),
-    ...(tdt ? [tdtSBikes, traffic(sedan(), tdtS, lanes(tdtS, 16, [3, 6, 9, 12], 8.5), carColors), traffic(suv(), tdtS, lanes(tdtS, 8, [3.2, 6.2, 9.2], 8), carColors), traffic(taxi(), tdtS, lanes(tdtS, 8, [3, 6, 9], 7.5), [0x17b3a6, 0xf2c230]), traffic(bus(), tdtS, lanes(tdtS, 4, [3.4, 6.4], 6.5), [0x2f9a5c, 0x2f7ec0]), tdtBikes, traffic(sedan(), tdt, lanes(tdt, 10, [2.6, 4.6], 8), carColors), traffic(suv(), tdt, lanes(tdt, 6, [2.8, 4.8], 7.6), carColors),
+    ...(tdt ? [tdtSBikes, traffic(sedan(), tdtS, lanesSplit(tdtS, 16, [2.8, 4.6], [3, 6, 9, 12], 8.5), carColors), traffic(suv(), tdtS, lanesSplit(tdtS, 8, [3, 4.6], [3.2, 6.2, 9.2], 8), carColors), traffic(taxi(), tdtS, lanesSplit(tdtS, 8, [2.8, 4.6], [3, 6, 9], 7.5), [0x17b3a6, 0xf2c230]), traffic(bus(), tdtS, lanesSplit(tdtS, 4, [3.2], [3.4, 6.4], 6.5), [0x2f9a5c, 0x2f7ec0]), tdtBikes, traffic(sedan(), tdt, lanes(tdt, 10, [2.6, 4.6], 8), carColors), traffic(suv(), tdt, lanes(tdt, 6, [2.8, 4.8], 7.6), carColors),
       traffic(taxi(), tdt, lanes(tdt, 6, [2.6, 4.6], 7), [0x17b3a6, 0xf2c230]), traffic(bus(), tdt, lanes(tdt, 3, [3.0], 6), [0x2f9a5c, 0x2f7ec0])] : []),   // Ton Duc Thang in front of Lotte, Nexus, Le Meridien and the Waterfront
     traffic(sedan(), street, lanes(street, 2, [2.6], 7), carColors),
     traffic(taxi(), street, lanes(street, 2, [2.6], 6.4), [0x17b3a6]),

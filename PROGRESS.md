@@ -1276,3 +1276,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Ramp flow reversed: all ramp traffic now climbs from Ton Duc Thang up onto the bridge (life.js `rampPlan` dir +1). Checked: day view from the south, vehicles show their rear ends heading toward the bridge.
 
 - Ramp lane paint (bridge.js, ramp loop): solid white edge lines at ±3.55 m and dashed lines at 0 and ±1.95 m, skipped where the ramp lies on the main deck; ramp lanes tightened (bikes ±2.75, cars ±0.95) so each vehicle sits between lines, well clear of the fence. Checked: day view from the south, lines visible and vehicles inside them. Night not checked.
+
+- Ground-road cars no longer ride on the ramp's west fence: the southern Ton Duc Thang lanes (life.js `lanesSplit`) keep the east (northbound) lanes at 2.4–4.6 m from the centre line (the ramp rail is ~7.1 m away), while the west lanes still spread to 12 m. Edge/dash markings on that stretch (nexus.js) moved to match: solid east edge at 6.2 m, a dash at 3.4 m. Checked: day view from the south, a clear gap between the traffic and the fence.
