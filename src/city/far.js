@@ -68,7 +68,7 @@ export async function buildFar(map) {
   for (const r of map.buildings) { cxs.push(r.reduce((a, p) => a + p[0], 0) / r.length); czs.push(r.reduce((a, p) => a + p[1], 0) / r.length); }
   const pct = (a, q) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(q * b.length))]; };
   // the north-east side (Landmark 81) keeps the full extent of the data; the west and south sides are cropped tight
-  crop = { x0: Math.min(pct(cxs, 0.32) + 130, -100), x1: bx1 + M, z0: bz0 - M, z1: Math.max(pct(czs, 0.72) - 130, 800) };
+  crop = { x0: Math.min(pct(cxs, 0.32) + 130, -100), x1: bx1 + M, z0: bz0 - M, z1: Math.max(pct(czs, 0.72) - 130, 1180) };
   ground = { x0: crop.x0 - 600, x1: crop.x1, z0: crop.z0, z1: crop.z1 + 800 };
   g.userData.bounds = ground;
   riverRing = map.river[0];
