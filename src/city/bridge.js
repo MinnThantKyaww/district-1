@@ -142,6 +142,16 @@ export function buildBridge(map) {
     ramps.push(line);
     const insideMain = (p) => centre.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.w / 2 - 0.3);
     group.add(deck(line, { sidewalks: false, lamps: false, inside: insideMain }));
+    // painted lanes so nothing drives on the fence: solid white edge lines, dashed lines between the bike lanes and the car lanes
+    {
+      const paint = new THREE.MeshStandardMaterial({ color: 0xf2f0e8, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const stripe = (o, i) => strip([line[i], line[i + 1]], (c) => at(c, o - 0.07, 0.03), (c) => at(c, o + 0.07, 0.03), paint, () => [0, 1, 0]);
+      for (let i = 0; i < line.length - 1; i++) {
+        if (insideMain(line[i]) || insideMain(line[i + 1])) continue;
+        for (const o of [-3.55, 3.55]) group.add(stripe(o, i));
+        if (i % 2 === 0) for (const o of [-1.95, 0, 1.95]) group.add(stripe(o, i));
+      }
+    }
   }
 
   group.add(tower(centre, base));

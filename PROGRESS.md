@@ -1274,3 +1274,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Ramp vehicles no longer clip the bridge fence: the ramp deck is 9 m wide with its rails and kerbs at ±4.3 m, and my bike lanes (±4.3) sat right on them. Lanes moved inside: bikes ±3.1, cars/buses ±1.15. Checked: day close-up, all vehicles inside the rails. The main bridge deck lanes (8.4–10.4) were not changed or re-checked.
 
 - Ramp flow reversed: all ramp traffic now climbs from Ton Duc Thang up onto the bridge (life.js `rampPlan` dir +1). Checked: day view from the south, vehicles show their rear ends heading toward the bridge.
+
+- Ramp lane paint (bridge.js, ramp loop): solid white edge lines at ±3.55 m and dashed lines at 0 and ±1.95 m, skipped where the ramp lies on the main deck; ramp lanes tightened (bikes ±2.75, cars ±0.95) so each vehicle sits between lines, well clear of the fence. Checked: day view from the south, lines visible and vehicles inside them. Night not checked.
