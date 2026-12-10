@@ -244,5 +244,20 @@ export function lotteHotel() {
     for (let z = 39; z <= 137; z += 3.7) tufts.push({ x: 39.6 + ((z * 5) % 3) * 0.1, y: 0.1, z, ry: z * 2, s: 0.55 });
     L.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees), instances(flowerClump(47, 0xf1b8c8), leafMaterial, beds, false), instances(shrub(61, [0x4f8c3a, 0x5f9f45, 0x6aab4e]), leafMaterial, tufts, false));
   }
+
+  // ---------- the garden north of the court: a curved paved walk, clipped hedges, flower beds, shade trees and benches ----------
+  {
+    const pv = [], hd = [], bn = [];
+    for (let i = 0; i < 26; i++) { const t = i / 25, x = 10 + t * 34, z = 33 + Math.sin(t * Math.PI * 1.4) * 3.2; pv.push(box(2.2, 0.1, 1.6, i % 2 ? 0xd8cdbb : 0xcfc3b0, x, 0.17, z, -Math.cos(t * Math.PI * 1.4) * 0.35)); }
+    hd.push(box(14, 0.6, 0.8, 0x2f6a2a, 22, 0.4, 27.5), box(12, 0.6, 0.8, 0x2f6a2a, 36, 0.4, 39.5));
+    for (const [x, z] of [[18, 36.4], [32, 29.8]]) bn.push(box(1.8, 0.1, 0.5, 0x8a6a48, x, 0.55, z), box(1.8, 0.4, 0.06, 0x8a6a48, x, 0.8, z + 0.25), box(0.08, 0.4, 0.4, 0x4a4a4a, x - 0.8, 0.3, z), box(0.08, 0.4, 0.4, 0x4a4a4a, x + 0.8, 0.3, z));
+    L.add(mesh(merge(pv), std({ roughness: 0.85 })), mesh(merge(hd), std({ roughness: 0.95 })), mesh(merge(bn), std({ roughness: 0.8 })));
+    const trees = [], beds = [], tufts = [], palms = [];
+    for (const [x, z] of [[14, 29], [26, 38.5], [40, 33], [20, 41], [34, 26]]) trees.push({ x, y: 0.1, z, ry: x * z, s: 0.95 + ((x * 3) % 4) * 0.05 });
+    for (let x = 11; x < 46; x += 2.3) beds.push({ x, y: 0.1, z: 31.6 + Math.sin(((x - 10) / 34) * Math.PI * 1.4) * 3.2 + ((x * 7) % 2 ? 1.6 : -1.6), ry: x, s: 0.8 });
+    for (let x = 10; x < 46; x += 3.1) tufts.push({ x, y: 0.1, z: 26 + ((x * 5) % 3), ry: x * 2, s: 0.6 }, { x: x + 1, y: 0.1, z: 40.6 + ((x * 3) % 2), ry: x, s: 0.55 });
+    for (let x = 12; x < 44; x += 7) palms.push({ x, y: 0.1, z: 24.4, ry: x, s: 0.85 });
+    L.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees), instances(flowerClump(52, 0xf1b8c8), leafMaterial, beds, false), instances(shrub(61, [0x4f8c3a, 0x5f9f45, 0x6aab4e]), leafMaterial, tufts, false), plant(palm(11, [0x2c7428, 0x37832e, 0x2a6b26]), palms));
+  }
   return L;
 }
