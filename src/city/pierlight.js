@@ -103,5 +103,11 @@ export function pierNightLights() {
     lit.add(m);
   };
   [-22, -14.7, -7.4, 0, 7.4, 14.7, 22].forEach((z, i) => streak(i % 3 === 0 ? 0xffc070 : i % 3 === 1 ? 0x7fe0ff : 0xff8fc8, INNER - 9.5, SHIFT + z, 22 + (i % 2) * 7, 3.6, i * 2.7));
+  // the ticket kiosk and Phúc Long get their own strong warm light (pier frame): wide pools on the paving in front of both, plus
+  // halos, so the two fronts and the people queuing at them read brightly
+  lit.add(lightPools([
+    { x: 0.4, y: GROUND + 0.05, z: 0, r: 15, hy: 4, halo: 2.4 }, { x: -6, y: GROUND + 0.05, z: 0, r: 13, hy: 4, halo: 0 }, { x: 0.4, y: GROUND + 0.05, z: -9, r: 11, hy: 4, halo: 0 },
+    { x: -1, y: GROUND + 0.05, z: 24, r: 17, hy: 4.2, halo: 3 }, { x: -7, y: GROUND + 0.05, z: 24, r: 13, hy: 4, halo: 0 }, { x: -1, y: GROUND + 0.05, z: 16, r: 11, hy: 4, halo: 0 },
+  ], { power: 0.85, color: 0xffd9a0 }));
   return world;
 }

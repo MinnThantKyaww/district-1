@@ -27,7 +27,7 @@ function signMat(w, h) {
     c.fillText('PHÚC LONG', 512, px * 0.52, 900);
   }, { repeat: false });
   map.wrapS = THREE.RepeatWrapping; map.repeat.x = -1; // the café is built mirrored (see phucLong), so the lettering is flipped back here
-  return boostAtNight(new THREE.MeshStandardMaterial({ map, roughness: 0.4, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.35, transparent: true, depthWrite: false }), 0.35, 0.9);
+  return boostAtNight(new THREE.MeshStandardMaterial({ map, roughness: 0.4, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.35, transparent: true, depthWrite: false }), 0.35, 1.6);
 }
 
 // the engraved wave pattern: a few long silver arcs on dark green
@@ -263,7 +263,7 @@ export function phucLong(outer) {
     corner.push(logo);
     for (const d of [-0.45, 0.45]) parts.push(rod(v3(ox + d * k, top + 0.8, oz - d * k), v3(ox + d * k, top + 1.0, oz - d * k), 0.02, 0.02, STEEL, 6));
   }
-  const warm = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffd98a, emissiveIntensity: 0.7 }), 0.7, 0.9);
+  const warm = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffd98a, emissiveIntensity: 0.7 }), 0.7, 1.7);
   const bright = new THREE.MeshStandardMaterial({ color: 0xcfd9d6, roughness: 0.15, metalness: 0.9 });
 
   // wave-pattern green panel on the road face (east), single-sided, outward
@@ -275,7 +275,7 @@ export function phucLong(outer) {
   const west = new THREE.Mesh(new THREE.PlaneGeometry(Z1 + 0.3 - zf, 0.7).rotateY(-Math.PI / 2).translate(X0 - 0.34, top + 0.4, (zf + Z1 + 0.3) / 2), signMat(Z1 + 0.3 - zf, 0.7));
   const eastSign = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.5, 0.7).rotateY(Math.PI / 2).translate(X1 + 0.34, top + 0.4, cz), signMat(W + 0.5, 0.7));
   // warm LED strip under the green fascia, round the curved corner and along both glass faces (video, dusk)
-  const led = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffc870, emissiveIntensity: 1.6 }), 1.6, 1.2);
+  const led = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffc870, emissiveIntensity: 1.6 }), 1.6, 1.8);
   const ledArc = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.07, 32, 1, true, Math.PI, Math.PI / 2), led);
   ledArc.position.set(xf, top - 0.08, zf);
   g.add(ledArc, new THREE.Mesh(merge([

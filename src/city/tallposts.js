@@ -100,8 +100,8 @@ export function tallPosts() {
   const bulbs = [], pinks = [];
   for (let i = 0; i < parkHeads.length; i++) for (let j = i + 1; j < parkHeads.length; j++) {
     const [ax, ay, az] = parkHeads[i], [bx, by, bz] = parkHeads[j], d = Math.hypot(bx - ax, bz - az);
-    if (d > 70 || d < 1) continue;
-    const n = Math.round(d / 1.6);
+    if (d > 70 || d < 1 || (i * 7 + j * 13) % 5 !== 0) continue; // only a fifth of the neighbouring pairs get a string, so they stay a few accents
+    const n = Math.round(d / 3);
     for (let k = 1; k < n; k++) {
       const t = k / n, sag = Math.sin(t * Math.PI) * (d * 0.07 + 0.4);
       (k % 5 === 0 ? pinks : bulbs).push(new THREE.SphereGeometry(0.13, 6, 4).translate(ax + (bx - ax) * t, ay + (by - ay) * t - sag, az + (bz - az) * t));

@@ -151,7 +151,7 @@ export function kiosk(g, parts, x, ground, z, r = 3.1) {
     c.fillText('PHÒNG VÉ · TICKETS', 512, 52);
   }, { repeat: false });
   const face = new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.2 });
-  boostAtNight(face, 0.2, 0.9);
+  boostAtNight(face, 0.2, 1.8);
   for (const mid of [Math.PI * 1.5, Math.PI * 0.5]) {
     const sign = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.06, r + 0.06, 0.5, 40, 1, true, mid - 0.95, 1.9), face);
     sign.position.set(x, ground + 3.12, z);

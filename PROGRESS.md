@@ -909,3 +909,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Fountain basin floor painted like the real one (2026-12-10, centralpark.js)
 - User photo of the real basin: pale blue rim ring with teal scrolls, teal field, twelve yellow lotus petals each with a red flame, green leaves between, pale centre with an orange ring. Replaced the blue-green tile mosaic with a 1024 px painted canvas of exactly that, and made the pool water clearer (opacity 0.66 -> 0.3, lighter tint, caustics 0.22 -> 0.12) so the floor shows. The night underwater glow still uses the same texture.
 - Checked: day view from above, console clean. Not checked: sunset and night look. The real basin's raised orange centre disc is not copied: the working fountain tower stands there. Not deployed.
+
+### Fewer string lights, brighter Phúc Long and ticket kiosk (2026-12-10)
+- User: string lights too many, Phúc Long and the ticket counter need more light. tallposts.js: festoons now only join about a fifth of neighbouring post pairs and the bulbs are spaced 3 m instead of 1.6 m. pierlight.js: six wide warm pools (r 11-17, power 0.85) plus halos in front of the kiosk and Phúc Long. stationroof.js ticket sign boost 0.9 -> 1.8. phuclong.js sign 0.9 -> 1.6, ceiling lights 0.9 -> 1.7, LED strip 1.2 -> 1.8.
+- Checked: pier view and the land-side view at night, console clean. Not checked: the plaza from above again after the string-light cut. Not deployed.
