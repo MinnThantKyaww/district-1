@@ -78,7 +78,7 @@ const shader = {
       float u = fract(along / 11.0) - 0.5;
       float core = exp(-u * u * 70.0);
       float shimmer = pow(0.5 + 0.5 * sin(across * 1.1 + g.x * 40.0 + g.y * 25.0 + uTime * 2.2 + band * 3.0), 2.0) * (0.45 + 0.9 * noise2(vec2(along * 0.35, across * 0.12 + uTime * 0.3)));
-      float lowView = pow(1.0 - clamp(view.y, 0.0, 1.0), 1.4);
+      float lowView = pow(1.0 - clamp(view.y * 1.5, 0.0, 1.0), 2.2);
       c += hue * step(0.4, h2) * core * reach * shimmer * lowView * uNight * 1.7;
       gl_FragColor = vec4(hazeOnly(c, vW), 1.0);
     }`,

@@ -121,7 +121,7 @@ export function buildBridge(map) {
     m.position.set(x, -2.2, z); m.rotation.y = ry; m.renderOrder = 5;
     group.add(m);
   };
-  wash(base.x, base.z, 120, 120, 0, 0.5);
+  wash(base.x, base.z, 90, 90, 0, 0.2);
   wash(base.x, base.z, 330, 60, Math.atan2(-base.tz, base.tx), 0.22);
 
   // ---- side ramps to the District 1 riverside ----

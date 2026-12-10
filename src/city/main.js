@@ -7,6 +7,7 @@ import { decor } from './decor.js';
 import { ROAD } from './layout.js';
 import { buildBank } from './bank.js';
 import { buildBridge, tintBridge } from './bridge.js';
+import { tallPosts } from './tallposts.js';
 import { buildLife } from './life.js';
 import { buildPostcard } from './postcard.js';
 import { eye, hold } from './people.js';
@@ -99,6 +100,7 @@ const far = await buildFar(map);
   water.mesh.position.z = (b.z0 + b.z1) / 2;
 }
 scene.add(water.mesh, far, bank.group, bridge.group, life.group, postcard.group, details.group, garden.group, wild.group);
+scene.add(tallPosts());
 
 // a spot measured inside the garden, turned into world metres
 const inGarden = (x, y, z) => [GARDEN.x + x * Math.cos(GARDEN.ry) + z * Math.sin(GARDEN.ry), y, GARDEN.z - x * Math.sin(GARDEN.ry) + z * Math.cos(GARDEN.ry)];

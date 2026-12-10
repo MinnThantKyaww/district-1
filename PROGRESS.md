@@ -842,3 +842,9 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - From the user's aerial night photo: tall street lamps with bright white heads light the whole plaza and riverside walk.
 - stage.js: up to 15 posts 11 m tall (10 round the plaza oval, 5 further out toward the river), dark steel pole with base collar, an arm bending over the plaza and a bright LED head (night glow 3.2), each with a 30 m wide pool and a halo (power 0.7, warm white). Only posts inside the stage zone are built.
 - Checked: stage view at night from above, console clean. Not checked: eye-level, day look (posts are plain dark poles by day). Not deployed.
+
+### Dark places: tall posts along the road, softer bridge wash (2026-12-10)
+- Survey at night (pier, garden, park, exhibition, meadow, top, street): roads were dark with sparse small lamps, the Exhibition Center area was dark, a round pink blob from the bridge's water glow showed from above, and the water streaks became rows of dashes from high cameras.
+- New tallposts.js (added in main.js): 9 m poles with a bending arm and bright LED head every 38 m along the main road, alternating sides 8.5 m from the centre, skipping the bridge and the Riverstage zone; each with a 26 m warm-white pool and halo (power 0.62).
+- bridge.js: the round water wash under the pylon 120 m / 0.5 -> 90 m / 0.2. water.js: the skyline streaks fade out faster at steep viewing angles (1.4 -> view*1.5, 2.2).
+- Checked: street and top views at night, console clean. Still weak: Exhibition Center, garden park paths, temple area still dark and have no posts; far riverbank to the north is plain; lag unresolved. Not deployed.
