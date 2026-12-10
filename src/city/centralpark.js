@@ -215,18 +215,48 @@ function fountain(g) {
     c.putImageData(img, 0, 0);
   }, { srgb: false });
   ripple.repeat.set(3, 3);
-  const poolMat = new THREE.MeshPhysicalMaterial({ color: 0x3fbfc8, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.66, clearcoat: 1, clearcoatRoughness: 0.05, normalMap: ripple, normalScale: new THREE.Vector2(0.35, 0.35), depthWrite: false });
+  const poolMat = new THREE.MeshPhysicalMaterial({ color: 0x6fd2da, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.3, clearcoat: 1, clearcoatRoughness: 0.05, normalMap: ripple, normalScale: new THREE.Vector2(0.35, 0.35), depthWrite: false });
   const water = new THREE.Mesh(new THREE.RingGeometry(0.0, 4.8, 64, 1).rotateX(-Math.PI / 2), poolMat);
   water.position.set(x, waterY, z);
-  // mosaic floor: small blue-green tiles with a darker ring band
-  const mosaic = canvasTexture(512, 512, (c, w, h) => {
-    const n = 40, t = w / n;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const r = Math.hypot(i - n / 2, j - n / 2), band = Math.abs(r - 15) < 1.2 || Math.abs(r - 9) < 0.7;
-      const l = 0.85 + random() * 0.3;
-      c.fillStyle = band ? `rgb(${30 * l | 0},${92 * l | 0},${120 * l | 0})` : `rgb(${88 * l | 0},${178 * l | 0},${190 * l | 0})`;
-      c.fillRect(i * t + 0.8, j * t + 0.8, t - 1.6, t - 1.6);
+  // the basin floor is painted like the real one (Công viên bờ sông Sài Gòn): a pale blue rim ring with teal scrolls, a teal field
+  // with twelve yellow lotus petals each holding a red flame, green leaves between them, and a pale centre with an orange ring
+  const mosaic = canvasTexture(1024, 1024, (c, w, h) => {
+    const R = w / 2, TAU = Math.PI * 2;
+    c.translate(R, R);
+    const disc = (r, fill) => { c.beginPath(); c.arc(0, 0, r * R, 0, TAU); c.fillStyle = fill; c.fill(); };
+    disc(1, '#d6eef8');                 // pale rim ring
+    disc(0.87, '#f4fbff');              // white line
+    disc(0.855, '#1fa9bd');             // teal field
+    const g = c.createRadialGradient(0, 0, R * 0.2, 0, 0, R * 0.86);
+    g.addColorStop(0, '#6fd0d6'); g.addColorStop(1, '#17a0b4');
+    c.beginPath(); c.arc(0, 0, R * 0.85, 0, TAU); c.fillStyle = g; c.fill();
+    // scrolls round the rim: a wave with a curl at every crest
+    c.strokeStyle = '#17a2cc'; c.lineWidth = 9; c.lineCap = 'round';
+    c.beginPath();
+    for (let k = 0; k <= 720; k++) { const t = (k / 720) * TAU, r = (0.935 + 0.03 * Math.sin(t * 24)) * R; c[k ? 'lineTo' : 'moveTo'](Math.cos(t) * r, Math.sin(t) * r); }
+    c.stroke();
+    for (let i = 0; i < 24; i++) {
+      const t = ((i + 0.25) / 24) * TAU, r = 0.965 * R;
+      c.beginPath(); c.arc(Math.cos(t) * r, Math.sin(t) * r, R * 0.026, 0, TAU); c.lineWidth = 7; c.stroke();
     }
+    // leaves between the petals, then the petals with their flames
+    for (let i = 0; i < 12; i++) {
+      c.save(); c.rotate((i / 12) * TAU + Math.PI / 12);
+      c.beginPath(); c.moveTo(0, -R * 0.3); c.quadraticCurveTo(R * 0.12, -R * 0.6, 0, -R * 0.84); c.quadraticCurveTo(-R * 0.12, -R * 0.6, 0, -R * 0.3);
+      c.fillStyle = '#4fae3e'; c.fill(); c.strokeStyle = '#1d7f4a'; c.lineWidth = 5; c.stroke();
+      c.restore();
+    }
+    for (let i = 0; i < 12; i++) {
+      c.save(); c.rotate((i / 12) * TAU);
+      c.beginPath(); c.moveTo(0, -R * 0.24); c.quadraticCurveTo(R * 0.21, -R * 0.52, 0, -R * 0.8); c.quadraticCurveTo(-R * 0.21, -R * 0.52, 0, -R * 0.24);
+      c.fillStyle = '#f6d63c'; c.fill(); c.strokeStyle = '#1b7f8c'; c.lineWidth = 6; c.stroke();
+      c.beginPath(); c.moveTo(0, -R * 0.31); c.quadraticCurveTo(R * 0.085, -R * 0.5, 0, -R * 0.68); c.quadraticCurveTo(-R * 0.085, -R * 0.5, 0, -R * 0.31);
+      c.fillStyle = '#e2443a'; c.fill();
+      c.beginPath(); c.moveTo(0, -R * 0.36); c.quadraticCurveTo(R * 0.03, -R * 0.5, 0, -R * 0.6); c.quadraticCurveTo(-R * 0.03, -R * 0.5, 0, -R * 0.36);
+      c.fillStyle = '#f48a7e'; c.fill();
+      c.restore();
+    }
+    disc(0.3, '#9fe0ea'); disc(0.255, '#f3813c'); disc(0.2, '#fbe0b8');
   }, { repeat: false });
   const floorMat = glowAtNight(new THREE.MeshStandardMaterial({ map: mosaic, emissiveMap: mosaic, roughness: 0.35 }), 0x9fe8ff, 1.1); // underwater lights at night
   const floor = new THREE.Mesh(new THREE.CircleGeometry(4.84, 56).rotateX(-Math.PI / 2), floorMat);
@@ -244,7 +274,7 @@ function fountain(g) {
     }
   }, { srgb: false });
   caustic.repeat.set(2.4, 2.4);
-  const causticMat = new THREE.MeshBasicMaterial({ color: 0x9ff4ff, map: caustic, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
+  const causticMat = new THREE.MeshBasicMaterial({ color: 0x9ff4ff, map: caustic, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false });
   const caustics = new THREE.Mesh(new THREE.CircleGeometry(4.8, 56).rotateX(-Math.PI / 2), causticMat);
   caustics.position.set(x, TOP + 0.345, z);
   // the bowls hold water too
