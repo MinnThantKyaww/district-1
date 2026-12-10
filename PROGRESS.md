@@ -744,3 +744,4 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Loading screen: animated paper-cut noodle bowl under the bridge (steam curls rise, noodle strands flow, chopsticks lift), size clamp(190px,17vw,320px). Checked in an injected copy; the bowl looked small before the size bump, not re-shot after.
 - Loading screen: removed the bridge, waves and boat at the user's request; the noodle bowl is now the hero (260-460 px) with floating lanterns.
 - Loading screen: removed the yellow lantern dots.
+- Loading screen: noodle bowl made smaller, clamp(130px,11vw,190px).
