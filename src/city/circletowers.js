@@ -5,7 +5,7 @@
 //   The Trần Hưng Đạo statue in the oval park: a tall terracotta pedestal over a granite base inside a round pool, the figure facing the river.
 // None of the brand lettering is built.  Heights are judged from the photos (the tower from its published 206 m).
 import * as THREE from 'three';
-import { box, cyl, ball, rod, v3, merge, mesh, instances, rng } from './kit.js';
+import { box, cyl, ball, rod, v3, merge, mesh, instances, rng, paint, canvasTexture } from './kit.js';
 import { shrub, shadeTree, plant, leafMaterial } from './plants.js';
 import { glassMaterial } from './marina.js';
 import { glowAtNight } from './paint.js';
@@ -13,6 +13,7 @@ import { glowAtNight } from './paint.js';
 export const VCB = { x: -438, z: 474, ry: 0.78 };
 export const HILTON = { x: -415, z: 546, ry: 0.35 };
 export const STATUE = { x: -349, z: 521 };
+export const BITEXCO = { x: -551, z: 900 };      // Bitexco Financial Tower, 2 Hải Triều: OSM footprint x -589..-513, z 861..939
 // the other buildings round the square, from OSM names and positions (Overpass) and the mapped footprints' orientation
 const OTHERS = {
   renaissance: { x: -356, z: 626, ry: 1.11 },     // Khách sạn Renaissance Riverside Sài Gòn, 21 floors
@@ -22,7 +23,7 @@ const OTHERS = {
   times: { x: -515, z: 670, ry: -2.33 },          // Times Square, about 165 m
 };
 // mapped footprints those buildings replace (skip rule used by far.js)
-export const inCircleTowers = (x, z) => Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || Math.hypot(x - STATUE.x, z - STATUE.z) < 20;
+export const inCircleTowers = (x, z) => Math.hypot(x - BITEXCO.x, z - BITEXCO.z) < 52 || Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || Math.hypot(x - STATUE.x, z - STATUE.z) < 20;
 export const inMeLinh = (x, z) => Math.hypot(x - STATUE.x, z - STATUE.z) < 15;
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
@@ -178,9 +179,51 @@ function colonial({ x, z, ry }, { w, d, floors, wall = 0xe9d8a8, roof = 0xb5522e
   return g;
 }
 
+// Bitexco Financial Tower: 262 m, 68 floors, a glass lotus bud that swells then narrows to a slim lantern, with the helipad disc cantilevered
+// from the 50th floor on three braces, a stone-and-glass podium with a sloped glass entrance, and pale ribs curving up the glass
+function bitexco() {
+  const g = new THREE.Group();
+  const glass = [], stone = [], steel = [], lights = [];
+  const GL = 0x4d7f9a, PALE = 0xdfe6ea;
+  const prof = [[19.5, 9], [21.2, 28], [22.4, 58], [21.9, 98], [20, 138], [17.2, 172], [14.6, 204], [11.8, 232], [8.6, 250], [4.6, 262]];
+  const lathe = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 56);
+  glass.push(paint(lathe, GL));
+  // podium: a three-floor stone base with a long dark glass band, and a sloped glass entrance leaning out on the river side
+  stone.push(box(52, 9, 40, 0xcfc8b8, 0, 4.5, 0), box(53, 0.8, 41, 0xefe9da, 0, 9.2, 0));
+  glass.push(box(52.4, 4.6, 40.4, 0x2f4452, 0, 3.4, 0));
+  for (let k = -5; k <= 5; k++) stone.push(box(1.0, 9, 1.0, 0xe6dfcf, k * 4.8, 4.5, 20.4), box(1.0, 9, 1.0, 0xe6dfcf, k * 4.8, 4.5, -20.4));
+  const wedge = box(14, 0.5, 18, 0x9fc4d4, 0, 0, 0); wedge.rotateZ(0.5).translate(30, 5.4, 0);
+  glass.push(wedge);
+  for (const z of [-8, 0, 8]) steel.push(rod(v3(24, 0, z), v3(35, 8, z), 0.3, 0.25, PALE, 6));
+  // curved pale ribs: twelve of them climb the bud, following its profile a little outside it
+  for (let k = 0; k < 12; k++) {
+    const a = k / 12 * Math.PI * 2;
+    for (let i = 0; i < prof.length - 1; i++) {
+      const [r0, y0] = prof[i], [r1, y1] = prof[i + 1], tw = 0.18 * (i + 1) / prof.length;
+      steel.push(rod(v3(Math.cos(a + tw * i) * (r0 + 0.25), y0, Math.sin(a + tw * i) * (r0 + 0.25)), v3(Math.cos(a + tw * (i + 1)) * (r1 + 0.25), y1, Math.sin(a + tw * (i + 1)) * (r1 + 0.25)), 0.22, 0.2, PALE, 5));
+    }
+  }
+  // floor bands
+  for (let y = 18; y < 250; y += 18) { const r = (() => { for (let i = 0; i < prof.length - 1; i++) if (y <= prof[i + 1][1]) return prof[i][0] + (prof[i + 1][0] - prof[i][0]) * (y - prof[i][1]) / (prof[i + 1][1] - prof[i][1]); return 5; })(); stone.push(cyl(r + 0.3, r + 0.3, 0.4, PALE, 0, y, 0, 40)); }
+  // the helipad: a round white deck with a yellow ring and an H, cantilevered on three inclined braces and a glass skirt under it
+  const HY = 176, HX = 25;
+  stone.push(cyl(9.6, 9.6, 0.5, 0xf2f2ee, HX, HY, 0, 36), cyl(9.9, 9.9, 0.3, 0xd8352b, HX, HY - 0.2, 0, 36), cyl(8.2, 8.2, 0.06, 0xf2c230, HX, HY + 0.28, 0, 36), cyl(7.7, 7.7, 0.08, 0xf2f2ee, HX, HY + 0.3, 0, 36), cyl(1.1, 5.6, 4.4, 0xcfd6da, HX, HY - 2.3, 0, 24));
+  stone.push(box(0.7, 0.05, 5.2, 0xf2f2ee, HX, HY + 0.36, 0, 0), box(0.7, 0.05, 5.2, 0xf2f2ee, HX + 2.2, HY + 0.36, 0, 0), box(0.5, 0.05, 2.2, 0xf2f2ee, HX + 1.1, HY + 0.37, 0, Math.PI / 2));
+  for (const z of [-6, 0, 6]) steel.push(rod(v3(13, HY - 10, z * 0.6), v3(HX - 2, HY - 1, z), 0.4, 0.3, PALE, 6), rod(v3(17, HY + 1.6, z * 0.6), v3(HX + 4, HY + 0.2, z * 0.9), 0.12, 0.1, 0xcfd3d6, 5));
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; lights.push(box(0.4, 0.2, 0.4, 0xfff0d0, HX + Math.cos(a) * 9.5, HY + 0.4, Math.sin(a) * 9.5)); }
+  // crown lantern and mast
+  steel.push(cyl(2.3, 3.4, 6, 0xdfe6ea, 0, 264, 0, 16), cyl(0.16, 0.55, 14, 0xcfd3d6, 0, 274, 0, 8));
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff3b30 }), 0xff2a20, 2.6));
+  beacon.position.set(0, 281.5, 0);
+  g.add(mesh(merge(glass.map(clean)), glassMaterial()), mesh(merge(stone.map(clean)), std({ roughness: 0.6 })), mesh(merge(steel.map(clean)), std({ roughness: 0.4, metalness: 0.2 })), new THREE.Mesh(merge(lights.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)), beacon);
+  g.position.set(BITEXCO.x, 0, BITEXCO.z);
+  g.rotation.y = 0.2;
+  return g;
+}
+
 export function circleTowers() {
   const g = new THREE.Group();
-  g.add(vietcombank(), hilton(), statue());
+  g.add(vietcombank(), hilton(), statue(), bitexco());
   g.add(tower(OTHERS.renaissance, { w: 33, d: 26, h: 80, wall: 0xd9b9a0, glass: 0x4a6676, band: 0xe8d8c4, podium: 12 }));
   g.add(tower(OTHERS.melinh, { w: 34, d: 34, h: 104, wall: 0x8a3b2f, glass: 0x4f8a8c, band: 0xc9b9a4, podium: 14, crown: 10, post: 0x6e2c22 }));
   g.add(tower(OTHERS.times, { w: 38, d: 30, h: 165, wall: 0x6a7f92, glass: 0x34526a, band: 0xd8dde0, podium: 16, crown: 12 }));
