@@ -142,7 +142,7 @@ function buildings(g, map, random, clear) {
     if (ring.length < 3 || !clear(ring)) continue;
     const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
-    if (outside(cx, cz) || ring.some(([x, z]) => outside(x, z)) || inRiver(cx, cz) || ring.some(([x, z]) => inRiver(x, z))) continue;   // nothing stands in the water
+    if ((cz < -550 && cx < 900) || outside(cx, cz) || ring.some(([x, z]) => outside(x, z)) || inRiver(cx, cz) || ring.some(([x, z]) => inRiver(x, z))) continue;   // nothing stands in the water
     if (inGalleria(cx, cz) || inOpera(cx, cz) || inPier(cx, cz) || inStageArea(cx, cz) || inCentral(cx, cz) || inSkyled(cx, cz, 4)) continue;
     if (Math.hypot(cx - EXHIBITION.x, cz - EXHIBITION.z) < 12) continue; // built by hand
     const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
@@ -323,9 +323,7 @@ function skyline(g, random, map) {
   cluster(1180, -1450, 300, 38, 90, 170);
   cluster(900, -300, 320, 30, 30, 110);
   cluster(-850, 500, 330, 55, 40, 190);
-  cluster(-800, -500, 420, 45, 20, 90);
   cluster(500, 800, 420, 40, 20, 80);
-  cluster(0, -1500, 600, 45, 25, 80);
   // Landmark 81: a bundle of square tubes stepping up to a spire
   const [lx, lz] = [1345, -1660];
   // a small patch of grass under Landmark 81, which stands beyond the cropped ground
