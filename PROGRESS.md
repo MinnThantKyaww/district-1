@@ -1049,3 +1049,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Bigger, shinier tower fireworks (2026-12-10, marina.js)
 - User: more big shiny fireworks from the tower at night. Tower bursts now 48-72 m wide (were 24-34), rings 62 m; 230 sparks per shell (was 150), sparks 2.6 units (was 1.7), glitter flicker, tower shells 2.3x brighter and live 4.4 s (was 3.2). A soft additive halo layer (10 units) round every spark so bursts bloom.
 - Checked: night view from the south-east; bursts clearly bigger and brighter, tower still readable. Rings and the barge bursts not checked at close range. Not deployed.
+
+### Bridge road lighter, branch trimmed at the deck edge (2026-12-10, bridge.js)
+- User: road error where a branch lies across the main deck, and the bridge road too dark. Asphalt base lifted from #4a4b50 to #6b6d73 (speckle too). Link-ramp points inside the main deck footprint (+1.5 m) are dropped, so branches stop at the deck edge instead of lying across the lanes.
+- Checked: day, two views of the junction. Night and sunset road brightness not rechecked. Not deployed.

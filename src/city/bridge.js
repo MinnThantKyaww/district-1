@@ -15,9 +15,9 @@ const M = {};
 function materials() {
   const random = rng(7);
   const asphalt = canvasTexture(512, 256, (g, w, h) => {
-    g.fillStyle = '#4a4b50';
+    g.fillStyle = '#6b6d73';
     g.fillRect(0, 0, w, h);
-    speckle(g, 0, 0, w, h, 5000, ['#55565b', '#404146', '#5e5f63'], 3, random);
+    speckle(g, 0, 0, w, h, 5000, ['#77787e', '#5e6066', '#82838a'], 3, random);
     g.fillStyle = '#e9e7df';
     // u runs across the road (24.8 m), v along it (12 m)
     const m = w / 24.8;
@@ -128,7 +128,8 @@ export function buildBridge(map) {
   const ramps = [];
   // the north branch N2 (OSM 945317490) is left out: on the Maps satellite the park by Cửa 2 sits right against the main carriageways
   for (const b of map.bridge.filter((b) => b.link && b.id !== 945317490)) {
-    const pts = resample(b.pts, 4);
+    // the end that meets the main deck stops at its edge (half width plus the barrier), so the branch no longer lies across the lanes
+    const pts = resample(b.pts, 4).filter(([x, z]) => centre.reduce((m, c) => Math.min(m, Math.hypot(c.x - x, c.z - z) - c.w / 2), 1e9) > 1.5);
     const near = ([x, z]) => centre.reduce((m, c) => (Math.hypot(c.x - x, c.z - z) < m.d ? { d: Math.hypot(c.x - x, c.z - z), y: c.y } : m), { d: 1e9, y: 0 });
     const first = near(pts[0]), last = near(pts.at(-1));
     const atStart = first.d < last.d;
