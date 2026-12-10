@@ -13,6 +13,7 @@ import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, rng } 
 import { soft, orb } from './shape3d.js';
 import { shrub, leafMaterial } from './plants.js';
 import { boostAtNight } from './paint.js';
+import { lightPools } from './glow.js';
 
 const GREEN = 0x1f4d3b, DEEP = 0x143a2b, SAGE = 0xaecbb7, STEEL = 0xc4cdd0, DARK = 0x2a2e34, CUSHION = 0x2f6a4f;
 const X0 = -3.8, X1 = 2.2, Z0 = 19.4, Z1 = 28.6, H = 3.6, G = 0.34, F = G + 0.2; // F = floor level
@@ -157,7 +158,7 @@ export function phucLong(outer) {
 
   // plinth and interior floor (grey stone, as in the photos)
   slab(G, 0.2, 0.3, 0x9aa09d);
-  slab(F, 0.03, 0, 0xcbb89c, { roughness: 0.35, emissive: 0xffb870, emissiveIntensity: 0.18 }); // warm terrazzo-toned floor, catches the interior light
+  boostAtNight(slab(F, 0.03, 0, 0xcbb89c, { roughness: 0.35, emissive: 0xffb870, emissiveIntensity: 0.18 }).material, 0.18, 0.55); // warm terrazzo-toned floor, catches the interior light
   // steel columns round the edge and a shallow dark-green kerb under the glass
   for (const x of [X0, X1]) for (let k = 0; k <= 4; k++) if (!(x === X0 && Z0 + (W * k) / 4 < zf + 0.1)) parts.push(box(0.16, H, 0.16, STEEL, x, F + H / 2, Z0 + (W * k) / 4));
   for (const z of [Z0, Z1]) for (let k = 1; k < 3; k++) if (!(z === Z0 && X0 + (D * k) / 3 < xf + 0.1)) parts.push(box(0.16, H, 0.16, STEEL, X0 + (D * k) / 3, F + H / 2, z));
@@ -181,10 +182,11 @@ export function phucLong(outer) {
   parts.push(cyl(0.55, 0.55, 1.8, 0xc9d0d2, cx + 1.0, top + 0.75, Z1 - 1.8, 16, 0, Math.PI / 2), box(1.5, 0.1, 1.2, 0x8a9996, cx + 1.0, top + 0.37, Z1 - 1.8));
 
   // warm glowing ceiling (seen through the glass at dusk, as in the videos) and lit back-bar shelves
-  slab(top - 0.06, 0.04, -0.12, 0xfff1d6, { emissive: 0xffd49a, emissiveIntensity: 0.55, roughness: 0.9 });
+  boostAtNight(slab(top - 0.06, 0.04, -0.12, 0xfff1d6, { emissive: 0xffd49a, emissiveIntensity: 0.55, roughness: 0.9 }).material, 0.55, 1.8); // after dark the ceiling is a bright warm panel
+  g.add(lightPools([{ x: cx - 0.4, y: F + 0.07, z: cz - 2.6, r: 8, hy: F + 3, halo: 0 }, { x: cx - 0.4, y: F + 0.07, z: cz + 2.6, r: 8, hy: F + 3, halo: 0 }, { x: cx - 0.4, y: F + 0.07, z: cz, r: 10, hy: F + 3, halo: 2.2 }], { power: 1.1, color: 0xffd9a0 }));
   for (const dz of [-2.4, 0, 2.4]) parts.push(box(0.06, 0.05, 2.0, 0xfff0c8, X1 - 1.0, F + 1.7, cz + dz), box(0.06, 0.05, 2.0, 0xfff0c8, X1 - 1.0, F + 2.25, cz + dz));
   g.add(new THREE.Mesh(new THREE.PlaneGeometry(W - 0.4, H - 0.3).rotateY(-Math.PI / 2).translate(X1 - 0.12, F + (H - 0.3) / 2 + 0.1, cz),
-    new THREE.MeshStandardMaterial({ color: 0xf3e6cc, emissive: 0xffcf8f, emissiveIntensity: 0.4, roughness: 0.8 }))); // the lit back wall behind the bar
+    boostAtNight(new THREE.MeshStandardMaterial({ color: 0xf3e6cc, emissive: 0xffcf8f, emissiveIntensity: 0.4, roughness: 0.8 }), 0.4, 1.2))); // the lit back wall behind the bar
   // counter, back bar and pendant lights inside (lit warm)
   parts.push(box(1.0, 1.0, 5.6, 0xe4ece4, cx - 0.8, F + 0.52, cz), box(0.04, 0.9, 5.6, 0x2b7350, cx - 1.31, F + 0.5, cz), box(1.15, 0.07, 5.8, 0xb8946a, cx - 0.8, F + 1.05, cz));
   parts.push(box(0.6, 1.8, 7.6, 0x8a6a4a, X1 - 0.7, F + 0.92, cz), box(0.08, 0.8, 2.2, 0xdfe6df, X1 - 1.02, F + 2.2, cz - 2.4), box(0.08, 0.8, 2.2, 0xdfe6df, X1 - 1.02, F + 2.2, cz + 2.4));

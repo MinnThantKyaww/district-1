@@ -3,7 +3,8 @@
 // in separate letters along the top, and a round ticket kiosk underneath.
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, canvasTexture, rng } from './kit.js';
-import { boostAtNight } from './paint.js';
+import { boostAtNight, glowAtNight } from './paint.js';
+import { lightPools } from './glow.js';
 
 const X0 = -9.6, X1 = 7.4, Z = 28.4, LIP = 6.6, PEAK = 1.9, XR = (X0 + X1) / 2, HALF = (X1 - X0) / 2;
 // the roof is a shallow gable (user photos: from the end its rim rises to a point over the middle);
@@ -134,9 +135,12 @@ export function kiosk(g, parts, x, ground, z, r = 3.1) {
     const a = (i / 16) * Math.PI * 2;
     parts.push(box(0.07, 2.2, 0.1, SILVER, x + Math.sin(a) * (r - 0.06), ground + 2.3, z + Math.cos(a) * (r - 0.06), a));
   }
-  const glass = new THREE.Mesh(new THREE.CylinderGeometry(r - 0.1, r - 0.1, 2.2, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0x1c3540, roughness: 0.04, metalness: 0.7, transparent: true, opacity: 0.74, side: THREE.DoubleSide, depthWrite: false }));
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(r - 0.1, r - 0.1, 2.2, 40, 1, true), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x1c3540, roughness: 0.04, metalness: 0.7, transparent: true, opacity: 0.74, side: THREE.DoubleSide, depthWrite: false }), 0xffcf8a, 1.4)); // the booth glows warm from inside after dark
   glass.position.set(x, ground + 2.3, z);
   g.add(glass);
+  // inside the booth at night: a warm ring light under the roof and floor pools, so the counter and shelves read bright
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(r - 0.5, 0.06, 8, 48).rotateX(Math.PI / 2).translate(x, ground + 3.35, z), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe0a8, emissiveIntensity: 0.3 }), 0xffe0a8, 3.6)));
+  g.add(lightPools([{ x, y: ground + 0.2, z, r: 7.5, hy: ground + 3.2, halo: 0 }, { x: x - 2.2, y: ground + 0.2, z, r: 5, halo: 0 }, { x: x + 2.2, y: ground + 0.2, z, r: 5, halo: 0 }], { power: 0.9, color: 0xffd9a0 }));
   // counter and lit shelves inside
   parts.push(cyl(r - 0.9, r - 0.9, 0.95, 0xd9a86a, x, ground + 0.5, z, 32), cyl(0.7, 0.7, 2.9, 0xf0dcb4, x, ground + 1.9, z, 20));
   parts.push(cyl(r + 0.5, r + 0.4, 0.14, SILVER, x, ground + 3.46, z, 48), cyl(r + 0.1, r + 0.45, 0.2, WHITE, x, ground + 3.62, z, 48), cyl(0.6, r + 0.1, 0.22, 0xd3d8da, x, ground + 3.82, z, 48));

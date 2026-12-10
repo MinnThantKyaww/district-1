@@ -913,3 +913,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Fewer string lights, brighter Phúc Long and ticket kiosk (2026-12-10)
 - User: string lights too many, Phúc Long and the ticket counter need more light. tallposts.js: festoons now only join about a fifth of neighbouring post pairs and the bulbs are spaced 3 m instead of 1.6 m. pierlight.js: six wide warm pools (r 11-17, power 0.85) plus halos in front of the kiosk and Phúc Long. stationroof.js ticket sign boost 0.9 -> 1.8. phuclong.js sign 0.9 -> 1.6, ceiling lights 0.9 -> 1.7, LED strip 1.2 -> 1.8.
 - Checked: pier view and the land-side view at night, console clean. Not checked: the plaza from above again after the string-light cut. Not deployed.
+
+### Interior light for Phúc Long and the ticket booth (2026-12-10)
+- phuclong.js: floor glow 0.18 + 0.55 at night, ceiling panel 0.55 + 1.8, lit back wall 0.4 + 1.2, three warm floor pools inside (r 8-10, power 1.1). stationroof.js: booth glass glows warm from inside (1.4), a warm ring light under the booth roof (3.6) and three warm floor pools. All night-only.
+- Checked: pier from the river side and from the road side at night, console clean; the booth reads warm. Phúc Long's interior is only visible through the curved glass corner and I did not get a clear view of it, so its interior brightness is unconfirmed. Not deployed.
