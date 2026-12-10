@@ -1045,3 +1045,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Marina tower day colour (2026-12-10, marina.js)
 - User: the tower colour too. The river face was solid black by day: the "bronze edge column" box was d*1.02 deep, so it covered the whole river face, not an edge (and the day photos show no column). Removed it, and lifted the lead glass from 0x3d5873 to 0x5a8fc6 so it reads blue like the slabs. Night is unchanged (the LED skin covers the shaft).
 - Checked: day from the south-east. Night/sunset of the tower not rechecked. Not deployed.
+
+### Bigger, shinier tower fireworks (2026-12-10, marina.js)
+- User: more big shiny fireworks from the tower at night. Tower bursts now 48-72 m wide (were 24-34), rings 62 m; 230 sparks per shell (was 150), sparks 2.6 units (was 1.7), glitter flicker, tower shells 2.3x brighter and live 4.4 s (was 3.2). A soft additive halo layer (10 units) round every spark so bursts bloom.
+- Checked: night view from the south-east; bursts clearly bigger and brighter, tower still readable. Rings and the barge bursts not checked at close range. Not deployed.
