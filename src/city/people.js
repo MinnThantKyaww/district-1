@@ -226,7 +226,7 @@ export class Crowd {
     this.shadows.castShadow = this.shadows.receiveShadow = false;
 
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const dir = new URLSearchParams(location.search).has('small') ? 'people_small' : 'people';   // originals by default; the meshopt copies cut the legs off some poses, so ?small is for testing only
+    const dir = new URLSearchParams(location.search).has('full') ? 'people' : 'people_small';   // compressed copies by default; ?full loads the originals
     for (const model of new Set(this.people.map((p) => p.look.model))) {
       loader.load(`/models/${dir}/${model}.glb`, (gltf) => this.ready(model, gltf.scene));
     }
@@ -249,6 +249,16 @@ export class Crowd {
       const [pose, detail] = node.name.split('_');
       const capacity = mine.filter((p) => (p.look.pose ?? 'stand') === pose.replace(/(walk|aero|play)\d+/, '$1')).length;
       if (!capacity) continue;
+      // compressed files keep the pose's scale and offset on the node: bake them into float positions
+      const geo = node.geometry, pos = geo.attributes.position;
+      if (!(pos.array instanceof Float32Array) || !node.matrix.equals(new THREE.Matrix4())) {
+        const f = new Float32Array(pos.count * 3);
+        for (let i = 0; i < pos.count; i++) { f[i * 3] = pos.getX(i); f[i * 3 + 1] = pos.getY(i); f[i * 3 + 2] = pos.getZ(i); }
+        geo.setAttribute('position', new THREE.BufferAttribute(f, 3));
+        node.updateMatrix();
+        geo.applyMatrix4(node.matrix);
+        node.position.set(0, 0, 0); node.scale.set(1, 1, 1); node.quaternion.identity(); node.updateMatrix();
+      }
       const material = node.material;
       material.transparent = false;
       material.depthWrite = true;
