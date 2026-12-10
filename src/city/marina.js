@@ -173,7 +173,7 @@ export function marina() {
   ledSkin.rotation.y = MARINA.ry;
   ledSkin.visible = false;
   g.add(ledSkin);
-  g.add(mesh(merge(goldMoved), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffe2a0 }), 0xffc860, 2.4), false));
+  g.add(mesh(merge(goldMoved), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffe2a0 }), 0xffc860, 1.3), false));
   g.add(new THREE.Mesh(merge(leds.beacon), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff4040 }), 0xff2a2a, 3.6)));
 
   // ---------- the riverfront site ----------

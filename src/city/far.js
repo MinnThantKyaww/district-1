@@ -166,7 +166,7 @@ function buildings(g, map, random, clear) {
     if (Math.hypot(cx - EXHIBITION.x, cz - EXHIBITION.z) < 12) continue; // built by hand
     { // the Saigon Marina IFC tower stands alone on the riverfront: nothing beside it or in front, only blocks behind
       const dx = cx + 150, dz = cz + 225;
-      if (Math.hypot(dx, dz) < 150 && dx * 0.971 + dz * 0.238 > -45) continue;
+      if (Math.hypot(dx, dz) < 240 && dx * 0.971 + dz * 0.238 > -45) continue;
     }
     const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
     let height = random.range(7, 17);
