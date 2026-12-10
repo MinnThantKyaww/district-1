@@ -80,6 +80,17 @@ function tower(parts, leds, { x, z, w, d, floors, glass, crown }) {
   return { x, z, top, h };
 }
 
+// the residential slabs of Grand Marina (aerial photo): near-black glass, thin pale floor bands, a low plinth and a notched roof
+function slab(parts, { x, z, w, d, floors, glass }) {
+  const h = floors * 3.4, base = 8, out = [];
+  out.push(box(w * 1.12, base, d * 1.1, 0x4a4d52, 0, base / 2, 0));
+  out.push(box(w, h, d, glass, 0, base + h / 2, 0));
+  for (let f = 6; f < floors; f += 6) out.push(box(w + 0.5, 0.35, d + 0.5, 0x7d848c, 0, base + f * 3.4, 0));
+  for (let i = -1; i <= 1; i++) out.push(box(0.6, h, d + 0.4, 0x1b242e, i * w * 0.32, base + h / 2, 0));        // dark mullion strips up the long faces
+  out.push(box(w * 1.02, 1.0, d * 1.02, 0x6b7279, 0, base + h + 0.5, 0), box(w * 0.7, 4, d * 0.7, 0x3b4148, 0, base + h + 3, 0));
+  for (const g of out) parts.push(g.applyMatrix4(new THREE.Matrix4().makeRotationY(MARINA.ry).setPosition(x, 0, z)));
+}
+
 // the real tower (photos): a plain square shaft with a bronze edge column, a band of nine projecting gold ledges,
 // a slightly narrower upper block and a helipad roof. About 240 m, 55 floors, screens on all four faces.
 const ICON = { lower: 140, ledges: 26, upper: 62 };
@@ -100,7 +111,7 @@ function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
   out.push(box(2, 5.4, d * 0.9, 0x6fb3b8, w / 2 + 0.6, 3.4, 0));                                  // teal glass entrance at the foot
   out.push(box(10, 0.3, d * 0.9 + 1, 0x4d7a82, w / 2 + 5, 6.2, 0));
   out.push(box(w, ICON.lower, d, glass, 0, base + ICON.lower / 2, 0));
-  out.push(box(w * 0.14, ICON.lower, d * 1.02, 0x6b4a3a, w * 0.45, base + ICON.lower / 2, 0));          // the bronze column up one edge
+  out.push(box(w * 0.14, ICON.lower, d * 1.02, 0x1b242e, w * 0.45, base + ICON.lower / 2, 0));          // the bronze column up one edge
   out.push(box(w * 0.94, ICON.ledges, d * 0.94, 0x2c3138, 0, y1 + ICON.ledges / 2, 0));               // dark core behind the ledges
   for (let i = 0; i < 9; i++) {
     const y = y1 + 1.2 + i * (ICON.ledges - 2.4) / 8, k = 1.1 + (i % 2) * 0.09 - Math.abs(i - 4) * 0.012;
@@ -192,10 +203,10 @@ export function marina() {
   ];
   const goldLines = [];
   iconTower(gl, leds, goldLines, sites[0]);
-  for (const s of sites.slice(1)) tower(gl, leds, s);
+  for (const s of sites.slice(1)) slab(gl, { ...s, glass: 0x26323f });
   const goldMoved = goldLines.map((m) => m.applyMatrix4(new THREE.Matrix4().makeRotationY(MARINA.ry).setPosition(sites[0].x, 0, sites[0].z)));
   g.add(mesh(merge(gl), glass, false));
-  g.add(new THREE.Mesh(merge(leds.band), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xdfeaff, roughness: 0.4 }), 0x7fa4e0, 0.9)));
+  if (leds.band.length) g.add(new THREE.Mesh(merge(leds.band), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xdfeaff, roughness: 0.4 }), 0x7fa4e0, 0.9)));
   // the lead tower wears an LED matrix on every face: a red field, and the yellow stars of National Day on the upper block
   const pix = (c, w, h) => { c.fillStyle = 'rgba(0,0,0,0.72)'; for (let y = 0; y < h; y += 4) c.fillRect(0, y + 3, w, 1); for (let x = 0; x < w; x += 4) c.fillRect(x + 3, 0, 1, h); };
   const star = (c, cx, cy, R) => { c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? R * 0.4 : R, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } c.closePath(); c.fill(); };
@@ -381,6 +392,23 @@ export function marina() {
   site.add(new THREE.Mesh(merge(work), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff }), 0xfff0d0, 3.2)));
   site.add(new THREE.Mesh(merge(red), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff3a2a }), 0xff2a1a, 3)), new THREE.Mesh(merge(green), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x40ff80 }), 0x30ff70, 3)));
   site.add(lightPools([-36, 0, 36].map((z) => ({ x: BANK + 52, y: -0.5, z, r: 16, halo: 0 })), { power: 0.35, color: 0xffd9a0 }));
+
+  // the wall of slender dark towers that runs north along the bank beyond the lead tower (aerial photo), with low
+  // white townhouses with red-tile roofs between them and the water
+  const U = [0.238, -0.971], R = [0.971, 0.238], lead0 = sites[0];
+  const tall = [], rowGl = [];
+  [[58, 0x2b3a4a], [52, 0x34475c], [60, 0x2e3e50], [50, 0x3a4e63], [56, 0x2b3a4a], [48, 0x34475c], [54, 0x2e3e50]].forEach(([floors, glass], k) => {
+    const sd = 62 + k * 24;
+    slab(rowGl, { x: lead0.x + U[0] * sd + R[0] * (k % 2 ? -6 : 0), z: lead0.z + U[1] * sd + R[1] * (k % 2 ? -6 : 0), w: 22, d: 32, floors, glass });
+  });
+  g.add(mesh(merge(rowGl), glass, false));
+  const homes = [], tiles = [];
+  for (let sd = 50; sd <= 215; sd += 11) {
+    const hx = lead0.x + U[0] * sd + R[0] * 33, hz = lead0.z + U[1] * sd + R[1] * 33, wob = (Math.sin(sd) * 0.5);
+    homes.push(box(9, 7.5, 8.4, 0xefece4, hx, 3.75, hz, MARINA.ry + wob * 0.1), box(9.6, 0.4, 9, 0xd9d3c2, hx, 7.7, hz, MARINA.ry + wob * 0.1));
+    tiles.push(cyl(0, 6.6, 2.6, 0xb5543a, hx, 9, hz, 4, 0, 0, MARINA.ry + Math.PI / 4 + wob * 0.1));
+  }
+  g.add(mesh(merge(homes), std({ roughness: 0.85 })), mesh(merge(tiles), std({ roughness: 0.8 })));
 
   front(g, sites[0]);
 
