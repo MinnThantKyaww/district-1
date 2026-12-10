@@ -282,11 +282,13 @@ function keepClear(map) {
 function skyline(g, random, map) {
   const { roadNear, builtNear } = keepClear(map);
   const glass = [0x8fb0c4, 0x9fbccb, 0xb9c6cc, 0x7d9db4, 0xd8d3c4];
-  const parts = [];
+  const parts = [], bd = g.userData.bounds;
+  const onGround = (x, z, w) => x - w > bd.x0 && x + w < bd.x1 && z - w > bd.z0 && z + w < bd.z1;   // towers hanging past the cropped ground are not built
   const cluster = (cx, cz, spread, count, lo, hi) => {
     for (let i = 0; i < count; i++) {
       const h = random.range(lo, hi), w = random.range(18, 34);
       const color = random.pick(glass), x = cx + random.range(-spread, spread), z = cz + random.range(-spread, spread), turn = random() * 1.5;
+      if (!onGround(x, z, w)) continue;
       if ((x > -60 && x < 340 && z > 280 && z < 660) || inSkyled(x, z, 30)) continue; // not on the places built by hand
       if (roadNear(x, z, w * 0.95 + 8) || builtNear(x, z, w * 0.9)) continue; // nor on real streets and blocks
       parts.push(...tower(random, w, h, color, x, z, turn));
