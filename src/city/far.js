@@ -59,7 +59,7 @@ export function buildFar(map) {
   for (const r of map.buildings) { cxs.push(r.reduce((a, p) => a + p[0], 0) / r.length); czs.push(r.reduce((a, p) => a + p[1], 0) / r.length); }
   const pct = (a, q) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(q * b.length))]; };
   // the north-east side (Landmark 81) keeps the full extent of the data; the west and south sides are cropped tight
-  crop = { x0: Math.min(pct(cxs, 0.2) - 40, -100), x1: bx1 + M, z0: bz0 - M, z1: Math.max(pct(czs, 0.8) + 40, 950) };
+  crop = { x0: Math.min(pct(cxs, 0.32) - 20, -100), x1: bx1 + M, z0: bz0 - M, z1: Math.max(pct(czs, 0.72) + 20, 950) };
   g.userData.bounds = crop;
   riverRing = map.river[0];
   const inSlab = (x, z) => !outside(x, z);
@@ -142,7 +142,7 @@ function buildings(g, map, random, clear) {
     if (ring.length < 3 || !clear(ring)) continue;
     const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
-    if (outside(cx, cz) || inRiver(cx, cz) || ring.some(([x, z]) => inRiver(x, z))) continue;   // nothing stands in the water
+    if (outside(cx, cz) || ring.some(([x, z]) => outside(x, z)) || inRiver(cx, cz) || ring.some(([x, z]) => inRiver(x, z))) continue;   // nothing stands in the water
     if (inGalleria(cx, cz) || inOpera(cx, cz) || inPier(cx, cz) || inStageArea(cx, cz) || inCentral(cx, cz) || inSkyled(cx, cz, 4)) continue;
     if (Math.hypot(cx - EXHIBITION.x, cz - EXHIBITION.z) < 12) continue; // built by hand
     const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
