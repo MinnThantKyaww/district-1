@@ -1123,3 +1123,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Showed: dark podium with a bank sign and steps, black marble planter, a white curved cantilever corner, yellow barrier rail, and a row of tall shade trees on a stone pavement along the kerb.
 - `nexus.js waterfront()`: added the stone pavement strip and a row of big shade trees along the tower's road face (kept clear of the Starbucks group).
 - Not built: the white curved corner canopy, bank signage (brand left out), the yellow barrier rail; day view only.
+
+- Waterfront south corner: white curved cantilever canopy round the rounded corner and a yellow barrier rail along the kerb (`nexus.js waterfront()`, within 17 m of (-205,-36)). Checked: day oblique only; the rail also runs along the side street.

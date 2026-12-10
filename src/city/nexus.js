@@ -190,6 +190,10 @@ export function waterfront() {
     const nx = -dz / L, nz = dx / L;                                                  // outward normal (ring runs the other way, test below)
     const mx = (ax + bx) / 2, mz = (az + bz) / 2, out = ((mx - cx) * nx + (mz - cz) * nz) > 0 ? 1 : -1;
     const ang = Math.atan2(dx, dz), ox = nx * out, oz = nz * out;
+    if (Math.hypot(mx + 205, mz + 36) < 17) {                                         // the south corner: white curved cantilever canopy and a yellow barrier rail (Street View)
+      steel.push(box(3.8, 0.55, L + 0.35, 0xeceeef, mx + ox * 1.9, BASE - 0.9, mz + oz * 1.9, ang), box(0.5, 0.9, L + 0.35, 0xdfe2e4, mx + ox * 3.7, BASE - 0.7, mz + oz * 3.7, ang));
+      pave.push(box(0.14, 0.12, L + 0.1, 0xe6b800, mx + ox * 9.0, 1.05, mz + oz * 9.0, ang), box(0.14, 0.12, L + 0.1, 0xe6b800, mx + ox * 9.0, 0.6, mz + oz * 9.0, ang), box(0.14, 1.0, 0.14, 0xe6b800, mx + ox * 9.0, 0.55, mz + oz * 9.0, ang));
+    }
     if (ox > 0.2) {                                                                   // road side: canopy bands and slim mullions
       steel.push(box(1.4, 0.5, L + 0.1, 0xd4d8db, mx + ox * 1.0, BASE + 0.2, mz + oz * 1.0, ang), box(0.7, 0.3, L + 0.1, 0xd4d8db, mx + ox * 0.6, BASE - 1.4, mz + oz * 0.6, ang));
       // pavement and a row of big shade trees along the kerb (Street View Feb 2021)
