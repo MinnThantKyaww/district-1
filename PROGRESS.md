@@ -697,3 +697,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - AI model attempt: Magnific text-to-3D (Tripo) for a carved monolith, a balanced-stone cairn and the rabbit was refused: last subscription payment failed, nothing generated, no credits charged. Not retried. To redo with AI later: fix billing, then regenerate (faceLimit 20000), check topology/licence, import GLB.
 - Procedural fallback: rock() = noise-displaced flat-bottomed sphere. 9 sculptures now rock monoliths with finial or 5-stone cairns; 7 boulders use rock(). Rabbit rebuilt with body, head, muzzle, nose, tall ears with pink inner, round glasses, straw hat with band, apron, arms, feet, bottle.
 - Checked in day (park from above, rabbit from the plaza), console clean. Not checked: night, Katinat interior dimness (still open).
+
+### Riverstage hall night lighting (2026-12-10, stage.js hall())
+- Weak point: hall was almost black at night. Added warm edge lines above/below both polished bands and along the roof edge, warm window panes on the upper floors (about 1 in 5 brighter), 8 downlights under the entrance canopy, 10 uplights in the front beds, warm light pools at the entrance and round the base, roof lettering emissive 0.45 -> 0.9. No change to shape or materials by day.
+- Also: LAR rabbit mascot removed (user request).
+- Checked at night from the plaza, console clean (the 500 line is from an earlier mid-edit load). Not checked: day view of the new panes, hall from the river side.

@@ -115,7 +115,7 @@ function lettering(ring, y, h, text) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
-  return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.45 }));
+  return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.9 }));
 }
 
 function hall(g, ring) {
@@ -136,6 +136,15 @@ function hall(g, ring) {
   });
   band(polish, grow(fine, 1.0), 8.0, 0.85, 0.8, 0xffffff);
   band(polish, grow(fine, 1.0), 10.4, 0.85, 0.8, 0xffffff);
+  // night: warm edge lines above and below each polished band, a roof-edge line, and lit panes
+  for (const y of [7.55, 8.45, 9.95, 10.85]) band(lit, grow(fine, 1.42), y, 0.07, 0.07, 0xffe0a8);
+  band(lit, grow(fine, 1.1), 12.5, 0.1, 0.1, 0xffe9c4);
+  const panes = [], paneHot = [];
+  split(ring, 1.15).forEach(([x, z], i) => {
+    const d = Math.hypot(x - cx, z - cz), nx = (x - cx) / d, nz = (z - cz) / d;
+    for (const y of [5.9, 6.9, 9.2, 11.4]) (((i * 7 + Math.round(y * 3)) % 5) ? panes : paneHot).push(box(0.35, 0.8, 0.05, 0xffd9a0, x + nx * 0.28, y, z + nz * 0.28, Math.atan2(-nz, nx) + Math.PI / 2));
+  });
+  g.add(new THREE.Mesh(merge(panes), new THREE.MeshStandardMaterial({ color: 0xffe2b0, emissive: 0xffa84a, emissiveIntensity: 0.35 })), new THREE.Mesh(merge(paneHot), new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffc070, emissiveIntensity: 0.9 })));
   g.add(mesh(merge(fins), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.3 })), mesh(merge(polish), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.85, roughness: 0.12 })));
   band(parts, outer, 12.75, 0.7, 1.2, 0x59616a);
   // roof: a raised inner oval with ribs
@@ -149,6 +158,11 @@ function hall(g, ring) {
   parts.push(box(2.6, 0.38, 10.8, DARK, ex - 1.1, 5.2, cz), box(0.34, 5.0, 0.4, DARK, ex - 0.3, 2.85, cz - 5.2), box(0.34, 5.0, 0.4, DARK, ex - 0.3, 2.85, cz + 5.2));
   parts.push(box(3.0, 0.2, 11.2, 0x8a8f93, ex - 1.6, 0.42, cz), box(1.8, 0.4, 11.6, 0x777d82, ex - 2.9, 0.5, cz));
   lit.push(box(0.12, 0.12, 10.4, 0xffd9a0, ex - 2.35, 5.0, cz));
+  for (let k = 0; k < 8; k++) lit.push(box(0.3, 0.05, 0.3, 0xfff0c8, ex - 1.8, 5.0, cz - 4.5 + k * 1.29));
+  const uplights = [], lightSpots = [{ x: ex - 4, y: 0.45, z: cz, r: 9 }];
+  for (const side of [-1, 1]) { lightSpots.push({ x: ex - 4, y: 0.45, z: cz + side * 11.2, r: 8 }); for (let k = -2; k <= 2; k++) uplights.push(new THREE.SphereGeometry(0.1, 8, 6).translate(ex - 5.2, 1.0, cz + side * 11.2 + k * 1.6)); }
+  g.add(new THREE.Mesh(merge(uplights), warm), lightPools(lightSpots, { power: 0.55, color: 0xffd9a0 }));
+  g.add(lightPools(split(ring, 6).map(([x, z]) => ({ x: x + ((x - cx) / Math.hypot(x - cx, z - cz)) * 2.5, y: 0.35, z: z + ((z - cz) / Math.hypot(x - cx, z - cz)) * 2.5, r: 5.5 })), { power: 0.32, color: 0xffd9a0 }));
   const bushes = [], blooms = [[], []], tall = [], rb = rng(808);
   for (const side of [-1, 1]) {
     const bz = cz + side * 11.2;
