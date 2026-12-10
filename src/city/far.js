@@ -22,19 +22,7 @@ const ROAD_WIDTH = {
   pedestrian: 5, footway: 2.2, path: 2, cycleway: 2, steps: 2, construction: 8,
 };
 const SOFT = new Set(['pedestrian', 'footway', 'path', 'cycleway', 'steps']);
-// the ground only exists inside this box; beyond it the plain is cut away in the shader, so the river rings and slab stay intact
-const KEEP = { x0: -3000, x1: 520, z0: -3000, z1: 1100 };
-function keepInside(m) {
-  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-  m.onBeforeCompile = (sh, r) => {
-    if (prev) prev.call(m, sh, r);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKeep;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKeep = (modelMatrix * vec4(position, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKeep;').replace('void main() {', `void main() {\n if (vKeep.x > ${KEEP.x1.toFixed(1)} || vKeep.x < ${KEEP.x0.toFixed(1)} || vKeep.z > ${KEEP.z1.toFixed(1)} || vKeep.z < ${KEEP.z0.toFixed(1)}) discard;`);
-  };
-  m.customProgramCacheKey = () => prevKey + 'keep';
-  return m;
-}
-const flat = (color) => keepInside(grainGround(new THREE.MeshStandardMaterial({ color, roughness: 0.95 })));
+const flat = (color) => grainGround(new THREE.MeshStandardMaterial({ color, roughness: 0.95 }));
 
 export function buildFar(map) {
   const g = new THREE.Group();
@@ -49,8 +37,8 @@ export function buildFar(map) {
   const slab = new THREE.ExtrudeGeometry(land, { depth: 6, bevelEnabled: false });
   slab.rotateX(Math.PI / 2);
   const slabMesh = new THREE.Mesh(slab, [
-    keepInside(meadow(new THREE.MeshStandardMaterial({ color: 0xc2c79a, roughness: 1, side: THREE.DoubleSide }))),
-    keepInside(new THREE.MeshStandardMaterial({ color: 0x8f8775, roughness: 1, side: THREE.DoubleSide })),
+    meadow(new THREE.MeshStandardMaterial({ color: 0xc2c79a, roughness: 1, side: THREE.DoubleSide })),
+    new THREE.MeshStandardMaterial({ color: 0x8f8775, roughness: 1, side: THREE.DoubleSide }),
   ]);
   slabMesh.receiveShadow = true;
   g.add(slabMesh);
