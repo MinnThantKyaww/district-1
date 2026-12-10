@@ -86,12 +86,19 @@ const ICON = { lower: 140, ledges: 26, upper: 62 };
 function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
   const base = 10, ry = MARINA.ry, out = [];
   const y1 = base + ICON.lower, y2 = y1 + ICON.ledges, y3 = y2 + ICON.upper;
-  // the terraced podium: four stepped tiers with planting and a gold light line on each edge (photo)
+  // the terraced podium (aerial photo): four cream slabs that step out toward the river, each a little less deep than the one below,
+  // with a planting strip on the edge, columns under them and a teal glass entrance at the foot
+  out.push(box(w * 1.5, 2.6, d * 1.5, 0x3a3d44, -w * 0.25, 1.3, 0));
   for (let t = 0; t < 4; t++) {
-    const k = 2.0 - t * 0.2, y = t * 2.5 + 1.25;
-    out.push(box(w * k, 2.5, d * k, t % 2 ? 0x2c2f35 : 0x3a3d44, 0, y, 0), box(w * k + 1.2, 0.5, d * k + 1.2, 0x3a7030, 0, y + 1.4, 0));
-    gold.push(box(w * k + 1.4, 0.07, d * k + 1.4, 0xffffff, 0, y + 1.7, 0));
+    const ext = 30 - t * 7, y = 2.6 + t * 1.85 + 0.45, x0 = -w * 0.75, x1 = w / 2 + ext, zw = d * 1.5 - t * 3;
+    out.push(box(x1 - x0, 0.9, zw, 0xe6dfcd, (x0 + x1) / 2, y, 0));
+    out.push(box(1.5, 0.8, zw, 0x3f7a35, x1 - 0.75, y + 0.8, 0));
+    out.push(box(x1 - x0 - 2, 0.7, 1.4, 0x3f7a35, (x0 + x1) / 2 - 1, y + 0.75, zw / 2 - 0.7), box(x1 - x0 - 2, 0.7, 1.4, 0x3f7a35, (x0 + x1) / 2 - 1, y + 0.75, -zw / 2 + 0.7));
+    gold.push(box(0.1, 0.07, zw + 0.2, 0xffffff, x1, y + 0.5, 0));
+    for (let z = -zw / 2 + 2; z <= zw / 2 - 1; z += 6) out.push(box(0.8, 1.85, 0.8, 0xd9d2c0, x1 - 1.5, y - 1.4, z));
   }
+  out.push(box(2, 5.4, d * 0.9, 0x6fb3b8, w / 2 + 0.6, 3.4, 0));                                  // teal glass entrance at the foot
+  out.push(box(10, 0.3, d * 0.9 + 1, 0x4d7a82, w / 2 + 5, 6.2, 0));
   out.push(box(w, ICON.lower, d, glass, 0, base + ICON.lower / 2, 0));
   out.push(box(w * 0.14, ICON.lower, d * 1.02, 0x6b4a3a, w * 0.45, base + ICON.lower / 2, 0));          // the bronze column up one edge
   out.push(box(w * 0.94, ICON.ledges, d * 0.94, 0x2c3138, 0, y1 + ICON.ledges / 2, 0));               // dark core behind the ledges
@@ -138,16 +145,19 @@ function front(g, lead) {
     for (const [x, y] of [[-190, -150], [190, -150], [-190, 150], [190, 150]]) { c.fillStyle = '#f2c230'; c.beginPath(); c.arc(x, y, 26, 0, 6.3); c.fill(); c.fillStyle = '#c8303a'; c.beginPath(); c.arc(x, y, 12, 0, 6.3); c.fill(); }
   }, { repeat: false });
   const bedMesh = new THREE.Mesh(new THREE.PlaneGeometry(30, 26).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: bed, roughness: 0.95 }));
-  bedMesh.position.set(56, 0.22, 0);
+  bedMesh.position.set(66, 0.22, 0);
   bedMesh.receiveShadow = true;
   f.add(bedMesh);
   // box hedge round the parterre
-  for (const sz of [-1, 1]) hedge.push(box(31, 0.8, 0.9, 0x2f6a2a, 56, 0.6, sz * 13.6), box(0.9, 0.8, 27.6, 0x2f6a2a, 56 + sz * 15.4, 0.6, 0));
+  for (const sz of [-1, 1]) hedge.push(box(31, 0.8, 0.9, 0x2f6a2a, 66, 0.6, sz * 13.6), box(0.9, 0.8, 27.6, 0x2f6a2a, 66 + sz * 15.4, 0.6, 0));
   // the old red-brick building at the corner, hipped roof and white trim
-  brick.push(box(11, 6.5, 9, 0xa4513a, 52, 3.4, -44), box(11.6, 0.5, 9.6, 0xf1ece0, 52, 6.7, -44), box(11.2, 0.4, 9.2, 0xf1ece0, 52, 0.4, -44));
-  for (let i = 0; i < 4; i++) { brick.push(box(1.1, 2.4, 0.2, 0xf4efe4, 48 + i * 2.7, 3.2, -39.45)); brick.push(box(0.9, 2.1, 0.12, 0x2a2f36, 48 + i * 2.7, 3.2, -39.38)); }
-  roof.push(cyl(0, 8.4, 3.2, 0x7a3326, 52, 8.5, -44, 4, 0, 0, Math.PI / 4));
-  f.add(mesh(merge(brick), std({ roughness: 0.85 })), mesh(merge(roof), std({ roughness: 0.8 })), mesh(merge(hedge), std({ roughness: 1 })));
+  brick.push(box(17, 6.5, 9, 0xb55c48, 54, 3.4, -44), box(17.6, 0.5, 9.6, 0xe9e3d4, 54, 6.8, -44), box(16.6, 0.4, 8.6, 0xcfc9ba, 54, 7.2, -44));
+  for (let i = 0; i < 9; i++) brick.push(box(0.5, 6.4, 0.4, 0xdfd0bb, 46.6 + i * 1.85, 3.4, -39.3));
+  brick.push(box(17, 0.4, 0.2, 0xe9e3d4, 54, 7.6, -39.6), box(17, 0.4, 0.2, 0xe9e3d4, 54, 7.6, -48.4));
+  // a second low pavilion with a blue roof, and wide granite steps up to the podium
+  brick.push(box(9, 3, 5, 0xf4efe4, 60, 1.6, 36), box(9.8, 0.5, 5.8, 0x4a78b8, 60, 3.4, 36));
+  for (let i = 0; i < 5; i++) brick.push(box(3.4, 0.3 + i * 0.3, 52, i % 2 ? 0xbfb8a8 : 0xcdc6b6, 49 + i * 1.7, (0.3 + i * 0.3) / 2, 0));
+  f.add(mesh(merge(brick), std({ roughness: 0.85 })), mesh(merge(hedge), std({ roughness: 1 })));
   // the lit pavilion on the quay: white tiered roof on posts, glowing from inside
   const px = 69, pz = 24;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) steel.push(box(0.3, 3.6, 0.3, 0xf4efe4, px + sx * 4.2, 1.9, pz + sz * 3));
@@ -163,7 +173,7 @@ function front(g, lead) {
   f.add(mesh(merge(bol.filter((_, i) => i % 2 === 0)), std({ roughness: 0.6 })));
   f.add(new THREE.Mesh(merge(bol.filter((_, i) => i % 2 === 1)), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d6 }), 0xffe0a8, 2.2)));
   f.add(lightPools(pools, { power: 0.5, color: 0xffd9a0 }));
-  f.add(lightPools([{ x: 56, y: 0.3, z: 0, r: 22, halo: 0 }, { x: px, y: 0.3, z: pz, r: 12, hy: 3.6, halo: 0.5 }, { x: 52, y: 0.3, z: -44, r: 10, halo: 0 }], { power: 0.5, color: 0xffe2b8 }));
+  f.add(lightPools([{ x: 66, y: 0.3, z: 0, r: 22, halo: 0 }, { x: px, y: 0.3, z: pz, r: 12, hy: 3.6, halo: 0.5 }, { x: 54, y: 0.3, z: -44, r: 12, halo: 0 }], { power: 0.5, color: 0xffe2b8 }));
 }
 
 export function marina() {

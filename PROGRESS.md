@@ -975,3 +975,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 
 ### Street-level check of the Marina tower (2026-12-10, marina.js)
 - TikTok @travelvnwithme (car-park entrance): the video froze on one frame in the pane. It shows the tower's dark façade with cantilevered ledges beside a paved street, and a staggered row of tall pale-blue glass residential towers behind. Changed my three apartment towers behind the tower to pale blue (0x6f9ccc, 0x82abd6) and added a fourth (-244,-292, 52 floors) to make the row. Not viewed on screen. Not deployed.
+
+### Podium and plaza from the aerial photo (2026-12-10, marina.js)
+- User's aerial photo of the tower base: cream cantilevered terraces stepping out toward the lawn with planting on the edges and columns under them, a teal glass entrance at the foot, wide granite steps, a long flat-roofed red-brick building with pilasters, a blue-roofed pavilion, a patterned yellow-red parterre. Rebuilt the podium as four slabs that step toward the river (30, 23, 16, 9 m beyond the shaft) with planting, columns, gold edge line and a teal glass entrance; granite steps; the brick building is now long and flat-roofed with pilasters; added the blue-roof pavilion; parterre moved clear of the podium.
+- Checked: day view from above the front (terraces, parterre, lawn). The @hothitsaigon TikTok link itself was not opened; the photo was used. Not checked: night, sunset, eye level. NaN geometry console warnings from earlier loads still not traced. Not deployed.
