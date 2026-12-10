@@ -7,6 +7,9 @@
 <style>
   /* Noto Serif Display, SIL Open Font License (Google Fonts) */
   @font-face{font-family:'Title';src:url('/fonts/NotoSerifDisplay.ttf');font-weight:100 900;font-stretch:62.5% 100%;font-display:swap}
+  /* Bodoni Moda (SIL Open Font License, Google Fonts) for headlines; Noto Serif Display covers the Vietnamese letters it lacks */
+  @font-face{font-family:'Bodoni Moda';src:url('/fonts/BodoniModa-latin.woff2') format('woff2');font-weight:400 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  @font-face{font-family:'Bodoni Moda';src:url('/fonts/BodoniModa-latin-ext.woff2') format('woff2');font-weight:400 900;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
   :root{--cream:#fdf6ec;--red:#e03120;--glass:#10182ab8;--serif:Optima,"Marcellus","Palatino Linotype",Palatino,serif}
   html,body{margin:0;height:100%;overflow:hidden;background:#1565d8;font:13px system-ui,sans-serif;color:var(--cream)}
   canvas{display:block}
@@ -28,7 +31,7 @@
   #light button.on{background:var(--cream);color:#18213a}
 
   #story{position:fixed;right:34px;bottom:84px;text-align:right;pointer-events:none;text-shadow:0 2px 20px #000a,0 1px 3px #0008;transition:opacity .6s}
-  #story h1{margin:0;font:400 clamp(30px,4.8vw,68px)/1.2 'Title',var(--serif);text-transform:uppercase;white-space:pre-line}
+  #story h1{margin:0;font:500 clamp(30px,4.8vw,68px)/1.2 'Bodoni Moda','Title',var(--serif);text-transform:uppercase;white-space:pre-line}
   #story p{margin:14px 0 0;font-size:clamp(12px,1.1vw,15px);line-height:1.65;opacity:.85;white-space:pre-line}
   #story.change{opacity:0;transition:none}
 
@@ -94,7 +97,7 @@
 <div id="credit">Map data © OpenStreetMap contributors</div>
 <div id="loading" style="--p:0">
   <style>
-    #loading{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:50;transition:opacity .6s;color:#f8ecd6;font-family:'Playfair Display',Georgia,serif;
+    #loading{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:50;transition:opacity .6s;color:#f8ecd6;font-family:'Bodoni Moda','Title',Georgia,serif;
       background:
         radial-gradient(120% 70% at 50% 0%,#4a0306 0%,rgba(74,3,6,0) 62%),
         radial-gradient(90% 60% at 50% 62%,#f2434c 0%,#e2262f 55%,#c5151f 100%);}
