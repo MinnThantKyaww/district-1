@@ -6,7 +6,7 @@
 import { parasol } from './parasol.js';
 import { houseOfPaint } from './houseofpaint.js';
 import * as THREE from 'three';
-import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, rng } from './kit.js';
+import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, rng, paint } from './kit.js';
 import { soft, orb } from './shape3d.js';
 import { shrub, shadeTree, plant, flowerClump, grassTuft, leafMaterial, grassMaterial } from './plants.js';
 import { lookFor } from './people.js';
@@ -43,6 +43,19 @@ function wall(ring, y0, y1) {
   return g;
 }
 const flatShape = (ring, y) => new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, z)))).rotateX(Math.PI / 2).translate(0, y, 0);
+// a hand-carved stone: a sphere pushed in and out by smooth noise, flattened underneath, with chisel facets
+function rock(rx, ry, rz, seed, color, x, y, z, turn = 0) {
+  const g = new THREE.SphereGeometry(1, 30, 22), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let a = p.getX(i), b = p.getY(i), c = p.getZ(i);
+    const n = 1 + 0.15 * Math.sin(a * 3.1 + seed) * Math.cos(c * 2.7 + seed * 1.3) + 0.08 * Math.sin(b * 5 + seed * 2) + 0.035 * Math.sin((a + c) * 11 + seed);
+    a *= n; b *= n; c *= n;
+    if (b < -0.55) b = -0.55 + (b + 0.55) * 0.12;
+    p.setXYZ(i, a * rx, b * ry, c * rz);
+  }
+  g.computeVertexNormals();
+  return paint(g.rotateY(turn).translate(x, y + ry * 0.55, z), color);
+}
 function floor(ring, y, color) {
   const flat = new THREE.MeshStandardMaterial({ color, roughness: 0.82, side: THREE.DoubleSide });
   const grassy = new THREE.Color(color).g > new THREE.Color(color).r * 1.2;
@@ -288,11 +301,11 @@ function grounds(g) {
     if (i % 2 === 0) glowAt.push({ x, y: 0.42, z, r: 4 });
     plinthGlow.push(new THREE.BoxGeometry(1.7, 0.05, 1.7).rotateY(ry).translate(x, 0.43, z));
     parts.push(box(1.5, 0.4, 1.5, 0x9b9386, x, 0.6, z, ry), box(1.2, 0.12, 1.2, 0xb4ab9b, x, 0.86, z, ry));
-    if (kind === 0) parts.push(orb(0.6, h / 2, 0.45, STONE, x, 0.9 + h / 2, z, 14), orb(0.36, 0.4, 0.36, STONE, x, 0.95 + h, z, 12));
-    else if (kind === 1) for (let k = 0; k < 4; k++) parts.push(soft(1 - k * 0.2, 0.6, 0.85 - k * 0.15, 0.22, k % 2 ? 0xc3baa8 : STONE, x, 1.15 + k * 0.6, z, ry + k * 0.35, 0, 0));
+    if (kind === 0) parts.push(rock(0.62, h / 2, 0.46, i * 3.7, STONE, x, 0.86, z, ry), rock(0.36, 0.42, 0.34, i * 1.9, 0xc9c1b0, x + 0.05, 0.86 + h * 0.95, z, ry));
+    else if (kind === 1) { let yy = 0.86; for (let k = 0; k < 5; k++) { const r = 0.82 - k * 0.12; parts.push(rock(r, r * 0.62, r * 0.85, i + k * 2.3, k % 2 ? 0xc3baa8 : STONE, x + Math.sin(k * 2) * 0.06, yy, z, ry + k * 0.7)); yy += r * 0.95; } }
     else parts.push(rod(v3(x - 0.4, 0.92, z), v3(x + 0.5, 0.92 + h, z), 0.38, 0.2, STONE, 10), rod(v3(x + 0.5, 0.92, z), v3(x - 0.2, 0.92 + h * 0.7, z), 0.3, 0.16, 0xc3baa8, 10));
   });
-  for (let k = 0; k < 7; k++) { const [x, z] = loc(random.range(-18, 18), random.range(-10, 10)); parts.push(orb(random.range(0.5, 0.95), random.range(0.4, 0.7), random.range(0.5, 0.9), k % 2 ? 0xa9a396 : 0xbdb6a6, x, 0.55, z, 10)); }
+  for (let k = 0; k < 7; k++) { const [x, z] = loc(random.range(-18, 18), random.range(-10, 10)); parts.push(rock(random.range(0.6, 1.1), random.range(0.45, 0.75), random.range(0.55, 1.0), k * 5.1, k % 2 ? 0xa9a396 : 0xbdb6a6, x, 0.3, z, random() * 3)); }
   // benches and low lamps along the loop, a plaque at each entrance
   for (let k = 0; k < 8; k++) {
     const t = (k / 8) * Math.PI * 2 + 0.3, u = Math.cos(t) * 26.3, v = Math.sin(t) * 17.8, [x, z] = loc(u, v), face = Math.atan2(Math.sin(t) * 17.8 * 0 + Math.cos(t), -Math.sin(t)) + TH;

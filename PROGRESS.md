@@ -691,3 +691,9 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Sculpture park night check: park was dark; added warm light pools under the 8 lamps and half of the stones (stage.js glowAt + lightPools). Re-checked at night from the lawn, console clean. Still weak: lawn reads flat dark; no uplighting on the tallest pieces.
 - Sculpture park: glowing warm plinth pads under every carved stone (night). LAR day close-up checked: drum, neon lettering, LẢR sign, steps, lanterns and arcade all read; the LẢR sign sits in front of the Riverstage lettering from this angle.
 - Follow-ups: LAR roof sign made smaller (6.6 x 2.8) so it no longer swamps the Riverstage lettering; sculpture lawn gets two soft cool-blue night pools so it is no longer a flat dark green. Checked at night, console clean.
+
+### Weak-point pass: carved stones and rabbit mascot (2026-12-10, stage.js rock(), lar.js)
+- Weak points found: sculpture-park stones were smooth primitive blobs; LAR rabbit was a few spheres.
+- AI model attempt: Magnific text-to-3D (Tripo) for a carved monolith, a balanced-stone cairn and the rabbit was refused: last subscription payment failed, nothing generated, no credits charged. Not retried. To redo with AI later: fix billing, then regenerate (faceLimit 20000), check topology/licence, import GLB.
+- Procedural fallback: rock() = noise-displaced flat-bottomed sphere. 9 sculptures now rock monoliths with finial or 5-stone cairns; 7 boulders use rock(). Rabbit rebuilt with body, head, muzzle, nose, tall ears with pink inner, round glasses, straw hat with band, apron, arms, feet, bottle.
+- Checked in day (park from above, rabbit from the plaza), console clean. Not checked: night, Katinat interior dimness (still open).

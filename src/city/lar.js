@@ -256,18 +256,32 @@ function detail(g, parts) {
     parts.push(box(0.08, 1.7, 0.85, 0x2a2a2e, x, GROUND + 0.9, z, -sd), box(0.02, 1.5, 0.7, col, x - 0.05, GROUND + 0.92, z, -sd));
     if (col === 0x1a7a3e) parts.push(cyl(0.2, 0.2, 0.02, 0xd9232d, x - 0.07, GROUND + 1.2, z, 16, 0, Math.PI / 2));
   }
-  // the rabbit mascot in a straw hat and apron, left of the door
+  // the rabbit mascot in a straw hat, round glasses and a black apron, left of the door
   {
-    const [x, z] = at(Math.PI + 0.5, 2.7), f = 0xf2f1ee;
-    parts.push(cyl(0.45, 0.5, 0.15, 0x6d6a66, x, GROUND + 0.08, z, 18),
-      paint(new THREE.SphereGeometry(0.42, 16, 12).scale(1, 1.2, 0.9).translate(x, GROUND + 0.8, z), f),
-      box(0.62, 0.7, 0.05, 0x2a2a2e, x - 0.37, GROUND + 0.85, z, 0),
-      paint(new THREE.SphereGeometry(0.4, 16, 12).translate(x, GROUND + 1.55, z), f),
-      cyl(0.5, 0.5, 0.06, 0xa8713f, x, GROUND + 1.8, z, 18), cyl(0.3, 0.32, 0.22, 0xa8713f, x, GROUND + 1.92, z, 16),
-      box(0.12, 0.5, 0.1, f, x, GROUND + 2.1, z - 0.2, 0, 0, 0.3), box(0.12, 0.5, 0.1, f, x, GROUND + 2.1, z + 0.2, 0, 0, -0.3),
-      box(0.05, 0.14, 0.5, 0x222226, x - 0.37, GROUND + 1.58, z));
-  }
-}
+    const [x, z] = at(Math.PI + 0.5, 2.7), f = 0xf4f3f0, y0 = GROUND + 0.15, face = Math.PI / 2;
+    const P = (geo, col) => parts.push(paint(geo.rotateY(face - Math.PI / 2 + Math.PI).translate(x, y0, z), col));
+    parts.push(cyl(0.6, 0.66, 0.2, 0x6d6a66, x, GROUND + 0.1, z, 24));
+    P(new THREE.SphereGeometry(1, 20, 16).scale(0.42, 0.62, 0.38).translate(0, 0.85, 0), f);          // body
+    P(new THREE.SphereGeometry(1, 22, 18).scale(0.46, 0.4, 0.42).translate(0, 1.72, 0), f);           // head
+    P(new THREE.SphereGeometry(1, 14, 12).scale(0.17, 0.14, 0.12).translate(0.34, 1.6, 0), 0xf9e1e0); // muzzle (faces +x)
+    P(new THREE.SphereGeometry(1, 8, 6).scale(0.045, 0.04, 0.05).translate(0.45, 1.64, 0), 0xe58a96);   // nose
+    for (const sd of [-1, 1]) {
+      P(new THREE.SphereGeometry(1, 14, 12).scale(0.1, 0.48, 0.1).rotateX(sd * 0.12).translate(-0.05, 2.35, sd * 0.2), f);      // ears
+      P(new THREE.SphereGeometry(1, 10, 8).scale(0.05, 0.36, 0.05).rotateX(sd * 0.12).translate(0.0, 2.35, sd * 0.2), 0xf5b8c2);
+      P(new THREE.TorusGeometry(0.11, 0.02, 8, 18).rotateY(Math.PI / 2).translate(0.36, 1.78, sd * 0.17), 0x16161a);              // glasses
+      P(new THREE.SphereGeometry(1, 8, 6).scale(0.02, 0.025, 0.02).translate(0.4, 1.78, sd * 0.17), 0x16161a);
+      P(new THREE.CylinderGeometry(0.075, 0.07, 0.5, 10).rotateX(sd * 0.55).translate(0.14, 0.95, sd * 0.5), f);               // arms
+      P(new THREE.SphereGeometry(1, 10, 8).scale(0.12, 0.07, 0.15).translate(0.15, 0.1, sd * 0.2), f);                         // feet
+    }
+    P(new THREE.BoxGeometry(0.06, 0.04, 0.34).translate(0.38, 1.78, 0), 0x16161a);                                            // glasses bridge
+    P(new THREE.BoxGeometry(0.05, 0.62, 0.62).translate(0.36, 0.75, 0), 0x1c1c20);                                            // apron front
+    P(new THREE.BoxGeometry(0.06, 0.1, 0.5).translate(0.37, 1.1, 0), 0x1c1c20);
+    P(new THREE.CylinderGeometry(0.62, 0.66, 0.05, 28).translate(0, 2.08, 0), 0xc99a52);                                       // straw hat brim
+    P(new THREE.CylinderGeometry(0.34, 0.4, 0.3, 24).translate(0, 2.26, 0), 0xd4a65c);
+    P(new THREE.CylinderGeometry(0.405, 0.405, 0.07, 24).translate(0, 2.17, 0), 0x6b4a2a);                                     // hat band
+    P(new THREE.CylinderGeometry(0.04, 0.04, 0.3, 8).translate(0.5, 1.1, -0.45), 0x3f8f4a);                                    // bottle
+    P(new THREE.CylinderGeometry(0.014, 0.02, 0.1, 8).translate(0.5, 1.3, -0.45), 0x3f8f4a);
+  }}
 
 function guests(crowd) {
   const random = rng(163);
