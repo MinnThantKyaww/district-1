@@ -100,6 +100,7 @@ export async function buildFar(map) {
   g.userData.update = (camera) => {
     showNear(levels, camera);
     forest.userData.update(camera);
+    g.userData.marina?.();
   };
   g.add(residence(), galleria());
   await breathe();
@@ -107,7 +108,9 @@ export async function buildFar(map) {
   await breathe();
   g.add(exhibition(), skyled());
   await breathe();
-  g.add(marina());
+  const harbour = marina();
+  g.add(harbour);
+  g.userData.marina = harbour.userData.update;
   await breathe();
   skyline(g, random, map);
   return g;

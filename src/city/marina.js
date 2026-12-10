@@ -7,7 +7,7 @@
 // Local frame of the site: +x toward the river, +z along the bank toward the bridge, origin at the pin.
 import * as THREE from 'three';
 import { v3, box, cyl, ball, rod, merge, mesh, canvasTexture, rng } from './kit.js';
-import { glowAtNight, boostAtNight, lightWindows } from './paint.js';
+import { glowAtNight, boostAtNight, lightWindows, MOOD } from './paint.js';
 import { lightPools } from './glow.js';
 
 export const MARINA = { x: -132, z: -153, ry: -0.2403 }; // site origin and the turn that lines +x up with the river
@@ -97,6 +97,21 @@ export function marina() {
   for (const s of sites) tower(gl, leds, s);
   g.add(mesh(merge(gl), glass, false));
   g.add(new THREE.Mesh(merge(leds.band), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xdfeaff, roughness: 0.4 }), 0x7fa4e0, 0.9)));
+  // the commercial tower wears a full LED matrix on all four sides at night (TikTok: "lên led full cả 4 mặt")
+  const facade = canvasTexture(128, 512, (c) => {
+    for (let y = 0; y < 512; y += 4) { c.fillStyle = `hsl(${(y / 512) * 300 + 190}, 90%, ${46 + 14 * Math.sin(y / 40)}%)`; c.fillRect(0, y, 128, 4); }
+    c.fillStyle = 'rgba(0,0,0,0.78)';
+    for (let y = 0; y < 512; y += 4) c.fillRect(0, y + 3, 128, 1);
+    for (let x = 0; x < 128; x += 4) c.fillRect(x + 3, 0, 1, 512);
+    c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(0, 90, 128, 14); c.fillRect(0, 330, 128, 10);
+  });
+  facade.repeat.set(1, 2.4);
+  const lead = sites[0], leadH = lead.floors * 3.4;
+  const ledSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w + 2.6, leadH, lead.d + 2.6).translate(0, 12 + leadH / 2, 0), new THREE.MeshBasicMaterial({ map: facade, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  ledSkin.position.set(lead.x, 0, lead.z);
+  ledSkin.rotation.y = MARINA.ry;
+  ledSkin.visible = false;
+  g.add(ledSkin);
   g.add(new THREE.Mesh(merge(leds.beacon), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff4040 }), 0xff2a2a, 3.6)));
 
   // ---------- the riverfront site ----------
@@ -182,6 +197,25 @@ export function marina() {
     crowns.push(ball(2.2, 0x58a03f, BANK - 11, 4.3, z, 1, 1, 0.9, 1));
   }
 
+  // ---------- night decoration: fairy lights in the trees, LED edges, light arches ----------
+  const fairy = [], strips = [], arches = [];
+  const wrap = (x, y, z, r) => { for (let k = 0; k < 16; k++) { const a = k * 2.4, e = (k % 5) / 5; fairy.push(new THREE.SphereGeometry(0.13, 5, 4).translate(x + Math.cos(a) * r * (0.55 + 0.4 * e), y + (e - 0.3) * r, z + Math.sin(a) * r * (0.55 + 0.4 * e))); } };
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i += 2) wrap(i * 5.2, 5.6, s * 33, 3.2);
+  for (let z = -48; z <= 48; z += 24) wrap(BANK - 11, 4.3, z, 2.4);
+  for (let i = 0; i < 4; i++) strips.push(box(5.5, 0.06, 0.16, 0xffffff, 21 + i * 2.2, 0.18 + i * 0.34 + 0.38, -(56 - i * 6) / 2), box(5.5, 0.06, 0.16, 0xffffff, 21 + i * 2.2, 0.18 + i * 0.34 + 0.38, (56 - i * 6) / 2));
+  strips.push(box(0.2, 0.08, 118, 0xffffff, BANK + 0.9, 0.26, 0), box(0.14, 0.08, SD + 0.6, 0xffffff, SX + SW / 2 + 0.4, SH + 0.36, 0));
+  for (const az of [-36, 0, 36]) {
+    const cx = BANK - 7.5, N = 14;
+    for (let k = 0; k < N; k++) {
+      const a0 = (k / N) * Math.PI, a1 = ((k + 1) / N) * Math.PI;
+      arches.push(rod(v3(cx + Math.cos(a0) * 4.6, Math.sin(a0) * 5.6 + 0.3, az), v3(cx + Math.cos(a1) * 4.6, Math.sin(a1) * 5.6 + 0.3, az), 0.09, 0.09, 0xffffff, 5));
+    }
+  }
+  site.add(new THREE.Mesh(merge(fairy), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffe9c0 }), 0xffd9a0, 2.6)));
+  site.add(new THREE.Mesh(merge(strips), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xcfe6ff }), 0x6fb8ff, 2.2)));
+  site.add(new THREE.Mesh(merge(arches), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffe8cc }), 0xffbe80, 2.6)));
+  site.add(lightPools([-36, 0, 36].map((z) => ({ x: BANK - 7.5, y: 0.25, z, r: 7, halo: 0 })), { power: 0.45, color: 0xffc890 }));
+
   for (const [list, mat] of [[ground, std({ roughness: 0.9 })], [steel, std({ roughness: 0.6, metalness: 0.2 })], [black, std({ roughness: 0.5 })], [trim, std({ roughness: 0.6 })], [crowns, std({ roughness: 0.95 })], [trunks, std({ roughness: 1 })]]) {
     if (list.length) site.add(mesh(merge(list), mat));
   }
@@ -219,6 +253,59 @@ export function marina() {
   site.add(new THREE.Mesh(merge(red), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff3a2a }), 0xff2a1a, 3)), new THREE.Mesh(merge(green), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x40ff80 }), 0x30ff70, 3)));
   site.add(lightPools([-36, 0, 36].map((z) => ({ x: BANK + 52, y: -0.5, z, r: 16, halo: 0 })), { power: 0.35, color: 0xffd9a0 }));
 
+  // ---------- the fireworks: rockets rise from the barges, burst, and fall away ----------
+  const BURSTS = 7, PER = 150, N = BURSTS * PER;
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const dot = canvasTexture(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,0.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); }, { repeat: false });
+  const sparks = new THREE.Points(geo, new THREE.PointsMaterial({ map: dot, size: 3.2, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  sparks.frustumCulled = false;
+  site.add(sparks);
+  const palette = [[1, 0.78, 0.35], [1, 0.35, 0.5], [0.4, 0.8, 1], [0.7, 0.55, 1], [0.5, 1, 0.6], [1, 1, 1]];
+  const dirs = [];
+  for (let i = 0; i < PER; i++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u), k = 0.55 + Math.random() * 0.45; dirs.push([r * Math.cos(a) * k, u * k, r * Math.sin(a) * k]); }
+  const shells = Array.from({ length: BURSTS }, (_, i) => ({ t0: -i * 1.1, from: [0, 0, 0], at: [0, 0, 0], c: palette[0], up: 1.3 }));
+  const arm = (b, now) => {
+    const bz = [-36, 0, 36][Math.floor(Math.random() * 3)];
+    b.t0 = now + Math.random() * 0.8; b.up = 1.2 + Math.random() * 0.5;
+    b.from = [BANK + 52 + (Math.random() - 0.5) * 16, 2, bz + (Math.random() - 0.5) * 5];
+    b.at = [b.from[0] + (Math.random() - 0.5) * 50, 48 + Math.random() * 38, b.from[2] + (Math.random() - 0.5) * 60];
+    b.c = palette[Math.floor(Math.random() * palette.length)];
+    b.r = 18 + Math.random() * 14;
+  };
+  let clock = 0, last = performance.now();
+  g.userData.update = () => {
+    const nowMs = performance.now(), dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; clock += dt;
+    facade.offset.y -= dt * 0.07;
+    ledSkin.material.opacity = Math.max(0, MOOD.uNight.value - 0.2) * 0.62;
+    ledSkin.visible = ledSkin.material.opacity > 0.01;
+    const on = MOOD.uNight.value > 0.5;
+    sparks.visible = on;
+    if (!on) return;
+    shells.forEach((b, bi) => {
+      let age = clock - b.t0;
+      if (age > b.up + 3.2) { arm(b, clock); age = clock - b.t0; }
+      for (let i = 0; i < PER; i++) {
+        const o = (bi * PER + i) * 3;
+        let x = 0, y = 0, z = 0, f = 0;
+        if (age < 0) f = 0;
+        else if (age < b.up) { // the rocket: only the first few sparks draw it, with a short tail
+          const p = age / b.up, q = i < 8 ? Math.max(0, p - i * 0.02) : -1;
+          if (q >= 0) { x = b.from[0] + (b.at[0] - b.from[0]) * q; y = b.from[1] + (b.at[1] - b.from[1]) * q; z = b.from[2] + (b.at[2] - b.from[2]) * q; f = 0.9 - i * 0.1; }
+        } else {
+          const e = age - b.up, d = dirs[i], sp = b.r * (1 - Math.exp(-e * 2.2)) / 1.0;
+          x = b.at[0] + d[0] * sp; y = b.at[1] + d[1] * sp - 5.5 * e * e; z = b.at[2] + d[2] * sp;
+          f = Math.max(0, 1 - e / 3.2) * (e < 0.12 ? 1.6 : 1);
+        }
+        if (f > 0) { pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; } else { pos[o] = pos[o + 1] = pos[o + 2] = 0; pos[o + 1] = -500; }
+        col[o] = b.c[0] * f; col[o + 1] = b.c[1] * f; col[o + 2] = b.c[2] * f;
+      }
+    });
+    geo.attributes.position.needsUpdate = true;
+    geo.attributes.color.needsUpdate = true;
+  };
   return g;
 }
 
