@@ -276,6 +276,20 @@ function grounds(g) {
     lampBulbs.push(orb(0.2, 0.26, 0.2, 0xfff0c8, x, 4.3, z, 10));
   }
   g.add(mesh(merge(lampDark)), new THREE.Mesh(merge(lampBulbs), warm));
+  // tall light posts, like the big white street lamps of the real plaza: 11 m poles with a curved arm and a bright LED head,
+  // standing round the oval and along the riverside walk, each throwing a wide pool of light
+  const tallDark = [], tallHeads = [], tallSpots = [];
+  const tallAt = [...Array.from({ length: 10 }, (_, i) => ell(0.35 + i * 0.63, 1.22)), ...Array.from({ length: 5 }, (_, i) => ell(-0.9 + i * 0.5, 1.6))]
+    .filter(([x, z]) => inStage(x, z));
+  for (const [x, z] of tallAt) {
+    const toC = Math.atan2(C[1] - z, C[0] - x), ax = Math.cos(toC) * 1.3, az = Math.sin(toC) * 1.3;
+    tallDark.push(cyl(0.12, 0.2, 11, 0x2a2e33, x, 5.5, z, 10), cyl(0.3, 0.3, 0.5, 0x2a2e33, x, 0.25, z, 10), box(0.16, 0.16, 1.5, 0x2a2e33, x + ax / 2, 11.05, z + az / 2, -toC + Math.PI / 2));
+    tallHeads.push(box(1.0, 0.16, 0.5, 0xffffff, x + ax, 10.92, z + az, -toC + Math.PI / 2));
+    tallSpots.push({ x: x + ax * 1.6, y: 0.42, z: z + az * 1.6, r: 30, hy: 10.8, halo: 3.2, dx: -ax, dz: -az });
+  }
+  g.add(mesh(merge(tallDark)));
+  g.add(new THREE.Mesh(merge(tallHeads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 0.4 }), 0xfff2d8, 3.2)));
+  g.add(lightPools(tallSpots, { power: 0.7, color: 0xfff0d8 }));
   // at night the plaza is floodlit almost white, as in the real photos: a broad cool pool over the oval, a warm one at every lamp
   g.add(lightPools([{ x: C[0], y: 0.42, z: C[1], r: 78, halo: 0 }, ...[-0.55, 0.55].map((k) => { const [x, z] = ell(0.6 + k * 2.2, 0.55); return { x, y: 0.42, z, r: 38, halo: 0 }; })], { power: 0.62, color: 0xdfeaff }));
   g.add(lightPools(Array.from({ length: 12 }, (_, i) => ell(1.55 + i * 0.27, 0.9)).filter(([x, z]) => inStage(x, z)).map(([x, z]) => ({ x, y: 0.42, z, r: 14, hy: 4.3, halo: 1.3 })), { power: 0.45, color: 0xffd9a0 }));

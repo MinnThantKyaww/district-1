@@ -837,3 +837,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Opera (residence.js) facade glow 1.0 -> 1.7: lit rooms and the podium read clearly from far. Galleria (galleria.js) 1.0 -> 1.15 (1.7 blew windows out to white blobs), shop fronts 0.5 -> 0.9, other fronts 0.3 -> 0.65.
 - paint.js `lightWindows` (far skyline and all lit-window buildings): about 50% of rooms lit instead of 42%, brightness 1.1 -> 1.35, and about 15% of towers wear their own colour (red, blue, pink) like the real skyline photos.
 - Checked: Opera, Galleria and the view across the river at night, console clean. Still weak: SKY LED has no dedicated water streak (only the shared coloured bands), Exhibition Center has no real night reference, LĀR and Highlands interiors dim from high cameras, lag unresolved, sunset not re-checked. Not deployed.
+
+### Tall light posts on the Riverstage field (2026-12-10)
+- From the user's aerial night photo: tall street lamps with bright white heads light the whole plaza and riverside walk.
+- stage.js: up to 15 posts 11 m tall (10 round the plaza oval, 5 further out toward the river), dark steel pole with base collar, an arm bending over the plaza and a bright LED head (night glow 3.2), each with a 30 m wide pool and a halo (power 0.7, warm white). Only posts inside the stage zone are built.
+- Checked: stage view at night from above, console clean. Not checked: eye-level, day look (posts are plain dark poles by day). Not deployed.
