@@ -185,6 +185,34 @@ function front(g, lead) {
   f.add(new THREE.Mesh(merge(bol.filter((_, i) => i % 2 === 1)), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d6 }), 0xffe0a8, 2.2)));
   f.add(lightPools(pools, { power: 0.5, color: 0xffd9a0 }));
   f.add(lightPools([{ x: 66, y: 0.3, z: 0, r: 22, halo: 0 }, { x: px, y: 0.3, z: pz, r: 12, hy: 3.6, halo: 0.5 }, { x: 54, y: 0.3, z: -44, r: 12, halo: 0 }], { power: 0.5, color: 0xffe2b8 }));
+
+  // ---- the south side, between the tower and the bridge (the user's two ground photos): a glass skirt sloping out from
+  // the base, striped granite paving, lawn beds edged in pale stone, young trees held by timber stakes, a gravel bed, event umbrellas
+  const sg = [], sStone = [], sTrees = [], sStakes = [], sCanopy = [], sPole = [];
+  sg.push(box(58, 0.14, 74, 0x8f9195, -11, 0.09, 61));                                                // grey paving
+  for (let z = 30; z < 96; z += 6) sg.push(box(58, 0.16, 2.4, 0xe3dcc6, -11, 0.1, z));                // cream bands across it
+  const lawnBed = (x0, x1, z0, z1) => {
+    sg.push(box(x1 - x0, 0.22, z1 - z0, 0x62a042, (x0 + x1) / 2, 0.12, (z0 + z1) / 2));
+    sStone.push(box(x1 - x0 + 1.2, 0.28, 0.6, 0xdad7cf, (x0 + x1) / 2, 0.14, z0 - 0.3), box(x1 - x0 + 1.2, 0.28, 0.6, 0xdad7cf, (x0 + x1) / 2, 0.14, z1 + 0.3),
+      box(0.6, 0.28, z1 - z0, 0xdad7cf, x0 - 0.3, 0.14, (z0 + z1) / 2), box(0.6, 0.28, z1 - z0, 0xdad7cf, x1 + 0.3, 0.14, (z0 + z1) / 2));
+    for (let i = 0; i < 5; i++) { const tx = x0 + 3 + ((i * 7.3) % (x1 - x0 - 6)), tz = z0 + 3 + ((i * 11.1) % (z1 - z0 - 6)); sTrees.push(cyl(0.09, 0.12, 3.2, 0x6b5a48, tx, 1.7, tz, 5), ball(1.3, 0x6aa84a, tx, 3.7, tz, 1, 1, 0.9, 1)); for (const k of [0, 2.1, 4.2]) sStakes.push(cyl(0.035, 0.035, 2.6, 0x9a7a52, tx + Math.cos(k) * 0.7, 1.2, tz + Math.sin(k) * 0.7, 4, Math.sin(k) * 0.3, -Math.cos(k) * 0.3)); }
+  };
+  lawnBed(-38, -14, 34, 62); lawnBed(-8, 12, 52, 90); lawnBed(-38, -14, 70, 92);
+  sg.push(box(10, 0.16, 28, 0x9d9d9a, 12, 0.12, 40));                                                 // gravel bed
+  sStone.push(box(10.8, 0.3, 0.5, 0xcfcac0, 12, 0.15, 25.7), box(10.8, 0.3, 0.5, 0xcfcac0, 12, 0.15, 54.3), box(0.5, 0.3, 28.6, 0xcfcac0, 6.6, 0.15, 40), box(0.5, 0.3, 28.6, 0xcfcac0, 17.4, 0.15, 40));
+  for (const [ux, uz] of [[-4, 36], [-4, 44], [2, 40], [-10, 40]]) { sPole.push(cyl(0.06, 0.06, 2.6, 0x8a8f95, ux, 1.4, uz, 5)); sCanopy.push(cyl(0.05, 2.3, 0.9, 0xfbf8ef, ux, 2.9, uz, 10)); }
+  f.add(mesh(merge(sg), std({ roughness: 0.9 })), mesh(merge(sStone), std({ roughness: 0.8 })), mesh(merge(sTrees), std({ roughness: 0.95 })), mesh(merge(sStakes), std({ roughness: 1 })), mesh(merge(sPole), std({ roughness: 0.6 })), mesh(merge(sCanopy), std({ roughness: 0.8 })));
+  // the glass skirt: a canted wall of teal glass that slopes out from the shaft to the paving
+  const skirt = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.92, 0.3, 25.6).rotateX(1.0).translate(0, 11, lead.d / 2 + 6.9), new THREE.MeshStandardMaterial({ color: 0x7ec7cb, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.8 }));
+  f.add(skirt);
+  // people strolling and gathering on the paving (simple figures: legs, torso, head)
+  const pb = [], pbc = [[0x2f3a4f,0xe8e4da],[0x7a2f2f,0x2b2b2b],[0xf2f2f2,0x3a4a6a],[0x3b6a8a,0xd8c9a8],[0xc9a23a,0x333a44]];
+  for (let i = 0; i < 26; i++) {
+    const [c1, c2] = pbc[i % pbc.length], px2 = -36 + ((i * 17.3) % 54), pz2 = 32 + ((i * 13.7) % 62), sc = 0.9 + (i % 3) * 0.08;
+    pb.push(cyl(0.11 * sc, 0.1 * sc, 0.85 * sc, c2, px2, 0.46 * sc, pz2, 6), cyl(0.2 * sc, 0.17 * sc, 0.65 * sc, c1, px2, 1.2 * sc, pz2, 6), ball(0.14 * sc, 0xe0b894, px2, 1.7 * sc, pz2));
+  }
+  f.add(mesh(merge(pb), std({ roughness: 0.9 })));
+  f.add(lightPools([{ x: -11, y: 0.3, z: 61, r: 34, halo: 0 }], { power: 0.4, color: 0xffe6c0 }));
 }
 
 export function marina() {

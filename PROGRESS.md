@@ -995,3 +995,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Slab row moved away and set back (2026-12-10, marina.js)
 - User's photo of Marina Central from the river: the dark slabs stand in a line along the harbour, set back behind the villas and beside, not against, the tower. Moved the row to start 100 m north of the tower (was 62), spaced 26 m, pushed 8-14 m inland, six slabs (was seven); townhouses run 78-240 m north at 30 m toward the water.
 - Checked: day view along the row. Not checked at night. Not deployed.
+
+### South side of the tower, between it and the bridge (2026-12-10, marina.js `front()`)
+- From the user's two ground photos and the Nov view: striped grey/cream paving, three lawn beds edged in pale stone with young staked trees, a gravel bed, four white event umbrellas, a sloping teal glass skirt at the tower foot, and 26 small people (legs, torso, head, five outfit palettes) on the paving.
+- Fixed a duplicate `bed` name that broke the load.
+- Checked: day overview from the river (loads, console clean). The paving, beds and people are hard to see from there and were NOT checked up close or at night; the glass skirt angle was adjusted once. Not deployed.
