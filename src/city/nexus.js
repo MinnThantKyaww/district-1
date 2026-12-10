@@ -393,12 +393,20 @@ export function waterfront() {
         steel.push(box(2.6, 0.3, L + 0.3, 0xd7dbde, mx + ox * 1.7, 6.0, mz + oz * 1.7, ang), box(0.3, 0.55, L + 0.3, 0xe6e9eb, mx + ox * 3.0, 6.0, mz + oz * 3.0, ang));
         if (i % 3 === 0) steel.push(rod(v3(mx + ox * 0.3, 8.2, mz + oz * 0.3), v3(mx + ox * 2.6, 6.1, mz + oz * 2.6), 0.09, 0.09, 0xb7bcc0, 5));
         if (i % 9 !== 4) dark.push(box(0.9, 0.75, L + 0.05, 0x15171a, mx + ox * 4.15, 1.23, mz + oz * 4.15, ang), box(1.1, 0.08, L + 0.05, 0x2a2d31, mx + ox * 4.15, 1.64, mz + oz * 4.15, ang));
-        if (i % 9 !== 4) leaf.push(ball(0.7, i % 2 ? 0x2f6a2a : 0x3f8a34, mx + ox * 4.15, 2.0, mz + oz * 4.15, 1, 1.3, 0.8, 1));
-        if (i % 6 === 2) palms.push({ x: mx + ox * 4.15, y: 0.85, z: mz + oz * 4.15, ry: i, s: 0.9 });
+        if (i % 9 !== 4) {                                                            // a clipped, layered hedge: lumpy clusters of leaf masses, a lighter new-growth crown and a few flowers
+          const tx = dx / L, tz = dz / L, px = mx + ox * 4.15, pz = mz + oz * 4.15;
+          const greens = [0x2c6428, 0x37782e, 0x2a5c26, 0x428a36];
+          for (let k = -1; k <= 1; k++) {
+            const q = ((i * 7 + k * 3) % 5) / 5;
+            leaf.push(ball(0.52 + q * 0.14, greens[(i + k + 4) % 4], px + tx * k * 0.85 + ox * (q - 0.4) * 0.3, 1.98 + q * 0.08, pz + tz * k * 0.85 + oz * (q - 0.4) * 0.3, 2),
+                      ball(0.34, 0x5fa845, px + tx * k * 0.85, 2.42 + q * 0.1, pz + tz * k * 0.85, 2));
+          }
+          if (i % 3 === 0) for (let k = 0; k < 5; k++) { const u = (k - 2) * 0.5 + ((i + k) % 3) * 0.1; leaf.push(ball(0.09, (i + k) % 2 ? 0xf06a98 : 0xffe9f0, px + tx * u + ox * (((k * 5) % 3) - 1) * 0.25, 2.5 + ((k * 3) % 4) * 0.07, pz + tz * u + oz * (((k * 5) % 3) - 1) * 0.25, 1)); }
+        }
+        if (i % 6 === 2) palms.push({ x: mx + ox * 4.15, y: 0.85, z: mz + oz * 4.15, ry: i, s: 0.6 });
       }
       // pavement and a row of big shade trees along the kerb (Street View Feb 2021)
       pave.push(box(5.5, 0.16, L + 0.2, 0x7e7d7b, mx + ox * 4.2, 0.08, mz + oz * 4.2, ang), box(5.5, 0.17, 0.06, 0x5f5e5b, mx + ox * 4.2, 0.085, mz + oz * 4.2, ang), box(0.4, 0.18, L + 0.1, 0x25262a, mx + ox * 6.9, 0.09, mz + oz * 6.9, ang));
-      if (i % 7 === 3) pave.push(cyl(0.1, 0.15, 9.5, 0x8d939a, mx + ox * 5.6, 4.75, mz + oz * 5.6, 8), box(0.14, 0.14, 2.6, 0x8d939a, mx + ox * 4.6, 9.3, mz + oz * 4.6, ang + Math.PI / 2), box(0.5, 0.15, 0.25, 0xfff3d0, mx + ox * 3.5, 9.2, mz + oz * 3.5, ang));
       if (i % 3 === 1 && Math.hypot(mx + 203, mz + 64) > 17 && Math.hypot(mx + 199, mz + 53) > 12) { trees.push({ x: mx + ox * 6.2, y: 0.16, z: mz + oz * 6.2, ry: i, s: 1.05 }); pave.push(cyl(0.85, 0.85, 0.05, 0x2a2b2d, mx + ox * 6.2, 0.19, mz + oz * 6.2, 12)); }
       if (i % 2 === 0) mull.push(box(0.2, H - BASE, 0.6, 0xe4ecf1, mx + ox * 0.15, (H + BASE) / 2, mz + oz * 0.15, ang));
     }
