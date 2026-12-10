@@ -15,6 +15,7 @@ import { galleria } from './galleria.js';
 import { streets, STREET_WAYS } from './streets.js';
 import { exhibition, EXHIBITION } from './exhibition.js';
 import { marina } from './marina.js';
+import { nexus, NEXUS } from './nexus.js';
 
 const LAND = 2200;
 const ROAD_WIDTH = {
@@ -111,6 +112,7 @@ export async function buildFar(map) {
   const harbour = marina();
   g.add(harbour);
   g.userData.marina = harbour.userData.update;
+  g.add(nexus());
   await breathe();
   skyline(g, random, map);
   return g;
@@ -164,6 +166,7 @@ function buildings(g, map, random, clear) {
     if ((cz < -550 && cx < 900) || outside(cx, cz) || ring.some(([x, z]) => outside(x, z)) || inRiver(cx, cz) || ring.some(([x, z]) => inRiver(x, z))) continue;   // nothing stands in the water
     if (inGalleria(cx, cz) || inOpera(cx, cz) || inPier(cx, cz) || inStageArea(cx, cz) || inCentral(cx, cz) || inSkyled(cx, cz, 4)) continue;
     if (Math.hypot(cx - EXHIBITION.x, cz - EXHIBITION.z) < 12) continue; // built by hand
+    if (Math.hypot(cx - NEXUS.x, cz - NEXUS.z) < 14) continue; // The Nexus, built by hand
     { // the Saigon Marina IFC tower stands alone on the riverfront: nothing beside it or in front, only blocks behind
       const dx = cx + 150, dz = cz + 225;
       if (Math.hypot(dx, dz) < 240 && dx * 0.971 + dz * 0.238 > -45) continue;

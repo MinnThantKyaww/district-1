@@ -27,7 +27,7 @@ const emissive = (color, glow, boost = 0) => {
 };
 
 // the same window-grid glass the far skyline uses, so the new towers sit in it
-function glassMaterial() {
+export function glassMaterial() {
   const glazed = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1 });
   glazed.onBeforeCompile = (shader) => {
     shader.vertexShader = 'varying vec3 vTall;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vTall = (modelMatrix * vec4(transformed, 1.0)).xyz;');
