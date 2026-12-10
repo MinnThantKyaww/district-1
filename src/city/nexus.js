@@ -157,3 +157,49 @@ export function roadside() {
   g.add(mesh(merge(paving), std({ roughness: 0.9 })), mesh(merge(posts), std({ roughness: 0.5, metalness: 0.4 })), plant(shadeTree(81, [0x4a9a20, 0x5aa824]), trees));
   return g;
 }
+
+// ---------- The Waterfront Saigon (OSM footprint beside Ton Duc Thang, north of Ngo Van Nam) ----------
+// Satellite: a long wedge along the road with a rounded river-side corner, a roof courtyard with a pool and a glass strip.
+// Street View: smooth pale glass with slim mullions, a plain stone-and-glass base with stainless canopy bands, no shop awnings.
+const WF = [[-232, -45], [-204, -30], [-200, -40], [-198, -49], [-196, -56], [-196, -61], [-199, -66], [-223, -89], [-233, -78], [-223, -73], [-220, -70]];
+export const inWaterfront = (x, z) => Math.hypot(x + 212, z + 60) < 30;
+const chaikin = (pts, n) => { for (let k = 0; k < n; k++) { const out = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } pts = out; } return pts; };
+function prism(ring, y0, y1, color) {
+  const shape = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: y1 - y0, bevelEnabled: false });
+  geo.rotateX(-Math.PI / 2); geo.translate(0, y0, 0);
+  const c = new THREE.Color(color), n = geo.attributes.position.count, arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return geo;
+}
+export function waterfront() {
+  const g = new THREE.Group();
+  const H = 96, BASE = 9;
+  const smooth = chaikin(WF, 2);
+  const cx = WF.reduce((a, p) => a + p[0], 0) / WF.length, cz = WF.reduce((a, p) => a + p[1], 0) / WF.length;
+  const shrink = (pts, k) => pts.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]);
+  const shaft = prism(shrink(smooth, 0.97), BASE, H, 0x8fb8d6);
+  const base = prism(chaikin(WF, 1), 0, BASE, 0x3a464e);
+  const roof = prism(shrink(smooth, 0.97), H, H + 1.2, 0xb9bcc0);
+  const steel = [], mull = [], pale = [];
+  const n = smooth.length;
+  for (let i = 0; i < n; i++) {
+    const [ax, az] = smooth[i], [bx, bz] = smooth[(i + 1) % n], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+    if (L < 0.1) continue;
+    const nx = -dz / L, nz = dx / L;                                                  // outward normal (ring runs the other way, test below)
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2, out = ((mx - cx) * nx + (mz - cz) * nz) > 0 ? 1 : -1;
+    const ang = Math.atan2(dx, dz), ox = nx * out, oz = nz * out;
+    if (ox > 0.2) {                                                                   // road side: canopy bands and slim mullions
+      steel.push(box(1.4, 0.5, L + 0.1, 0xd4d8db, mx + ox * 1.0, BASE + 0.2, mz + oz * 1.0, ang), box(0.7, 0.3, L + 0.1, 0xd4d8db, mx + ox * 0.6, BASE - 1.4, mz + oz * 0.6, ang));
+      if (i % 2 === 0) mull.push(box(0.14, H - BASE, 0.5, 0xe4ecf1, mx + ox * 0.15, (H + BASE) / 2, mz + oz * 0.15, ang));
+    }
+  }
+  // roof: parapet, courtyard pool and a long glass strip (satellite)
+  pale.push(box(16, 0.25, 9, 0x3f9fa8, cx - 6, H + 1.35, cz - 14, -0.3), box(24, 0.2, 3, 0x7fb4cf, cx + 6, H + 1.3, cz + 12, -0.3));
+  g.add(mesh(shaft, glassMaterial()), mesh(base, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 })), mesh(roof, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })));
+  if (steel.length) g.add(mesh(merge(steel), std({ roughness: 0.25, metalness: 0.8 })));
+  if (mull.length) g.add(mesh(merge(mull), std({ roughness: 0.4 })));
+  g.add(mesh(merge(pale), std({ roughness: 0.2, metalness: 0.2 })));
+  return g;
+}

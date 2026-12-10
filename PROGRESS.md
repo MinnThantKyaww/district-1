@@ -1109,3 +1109,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ## The Waterfront street front (Street View Jun 2024, 4 photos)
 - `marina.js` (Starbucks group): grey stone pavement, black marble planter walls with shrubs and palms, wide stone steps to a bronze-framed dark-glass entrance under a stainless canopy slab, granite wall with steel rails, dark car-park mouth with yellow-black kerbs, black leasing hoarding (no phone number) above it. `far.js` drops the low OSM shop-front at (-223,12) that sat on that spot.
 - Checked: day oblique only. Weak: curved canopy bands still thin; no night/sunset check; the median trees and white ornamental rail at the shop end are not built.
+
+## The Waterfront tower rebuilt by hand
+- Reference: satellite (wedge along Ton Duc Thang, rounded corner, roof courtyard with pool) and Street View (smooth pale glass, slim mullions, stainless canopy bands, plain dark base, no awnings).
+- `nexus.js` `waterfront()`: OSM footprint smoothed (Chaikin) into a rounded glass shaft 96 m on a dark 9 m base, pale mullions and stainless bands on the road face, roof slab with pool and glass strip. `far.js` skips the generic OSM buildings there (`inWaterfront`).
+- Checked: day oblique only. Weak: canopy bands barely visible from afar, roof detail small, Starbucks group still stands at (-219,-9) rather than at this tower's foot; night/sunset unchecked.
