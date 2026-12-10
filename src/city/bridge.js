@@ -138,6 +138,14 @@ export function buildBridge(map) {
       const t = atStart ? 1 - i / (pts.length - 1) : i / (pts.length - 1);
       return { x: p[0], z: p[1], w: 9, y: 0.7 + (top - 0.75) * smooth(t, 0, 1), s: i * 4 };
     });
+    // run the low end 28 m further out along its own direction, easing down to the ground road, so the ramp mouth is a long approach lane
+    {
+      const lowFirst = line[0].y < line.at(-1).y, K = 7, e = lowFirst ? line[0] : line.at(-1), q = lowFirst ? line[1] : line.at(-2);
+      const L = Math.hypot(e.x - q.x, e.z - q.z) || 1, ux = (e.x - q.x) / L, uz = (e.z - q.z) / L, extra = [];
+      for (let k = 1; k <= K; k++) extra.push({ x: e.x + ux * 4 * k, z: e.z + uz * 4 * k, w: 9, y: 0.7 - 0.36 * (k / K), s: 0 });
+      if (lowFirst) line.unshift(...extra.reverse()); else line.push(...extra);
+      line.forEach((c, i) => { c.s = i * 4; });
+    }
     frames(line);
     ramps.push(line);
     const insideMain = (p) => centre.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.w / 2 - 0.3);
