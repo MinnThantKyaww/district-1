@@ -132,6 +132,19 @@ export function tallPosts() {
   }
   group.add(new THREE.Mesh(merge(up), domeMat(0xff9ad8, 3)));
   group.add(lightPools(upSpots, { power: 0.45, color: 0xff9ad8 }));
+  // the two side court blocks (kids' and practice courts beside the main D-Joy courts): a floodlight at each corner
+  // leaning in, plus a cool white pool over every court
+  const courtSpots = [];
+  for (const p of PADS) {
+    const c = Math.cos(p.ry), sn = Math.sin(p.ry);
+    for (const [lx, lz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const ox = (p.w / 2 + 1.6) * lx, oz = (p.d / 2 + 1.6) * lz;
+      const x = p.x + ox * c + oz * sn, z = p.z - ox * sn + oz * c, l = Math.hypot(p.x - x, p.z - z);
+      post(x, z, (p.x - x) / l, (p.z - z) / l, 8, 22);
+    }
+    for (const [cx, cz] of p.courts) courtSpots.push({ x: p.x + cx * c + cz * sn, y: 0.4, z: p.z - cx * sn + cz * c, r: Math.max(p.w, 14) * 1.15, halo: 0 });
+  }
+  group.add(lightPools(courtSpots, { power: 0.8, color: 0xc4dcff }));
   if (!dark.length) return group;
   group.add(mesh(merge(dark)));
   group.add(new THREE.Mesh(merge(heads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 0.4 }), 0xfff2d8, 3.2)));

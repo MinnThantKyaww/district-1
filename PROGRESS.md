@@ -866,3 +866,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Glass dome and west lawn lit (2026-12-10)
 - tallposts.js: the dome (garden.js centre 222,-4, r 24) gets a violet rim ring (y 4.5), a smaller pink ring at 13.3 m, a bright finial at 19.2 m, and 28 pink floor uplights with pools round its base. The park post grid now starts at x 125 so the west lawn gets posts and string lights too.
 - Checked: close and high night views of the dome and lawn, console clean. Not checked: day look (rings are a dim emissive tint by day), eye level inside the dome. Not deployed after this change.
+
+### Side court blocks lit, night survey (2026-12-10)
+- tallposts.js: the two side court blocks (PADS) get four 8 m floodlight posts at their corners leaning in, plus a cool white pool (power 0.8) over every court. The lot grid had skipped them, which is why they looked dark in the user's screenshot.
+- Survey at night (cafe, pavilion, tulips, aerobics, bird, taxi): cafe, bell pavilion and waterbus read well; still dark: the long strip of lawn along the river north of the bell garden (tulips view), the far District 1 bank ground (bird view: dark flat land beside the lit towers), and the bridge approach roads outside the post grid. Console clean. Not deployed after this change.
