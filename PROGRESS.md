@@ -1294,3 +1294,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Barracks row shortened to match the Street View proportions (tdtrow.js): loggia block 30 m, yellow window block 28 m × 4 floors, cream block 20 m × 24 m high, red cafe 10 m, wall and footway trimmed to z 312/330. Checked: one day oblique, proportions now read like the photo. Weak: night/sunset not checked.
 
 - Yellow window block cut from 28 m to 12 m (three window bays per floor instead of seven); the cream block, café, wall and footway shifted north to close the gap (tdtrow.js). Checked: day oblique.
+
+- Barracks detail pass (tdtrow.js): warmer golden yellow with cream trim, full-height cream pilasters and dentil courses on the loggia block, lighter terracotta loggia interiors with a lit rim on each arch, green shutters and keystones on every window of the window block, and two large shade trees in front of the gate as in the Street View photo. Checked: day eye-level and oblique, sunset. Weak: night not checked; the big bare-branched trees in the photo are approximated with the generic shade tree.

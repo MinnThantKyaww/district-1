@@ -152,12 +152,12 @@ export function southRow() {
     // the old Ba Son barracks, one long street front (Street View, Mar 2026), north to south: the arched end wing with the pale hip roof, the
     // four-floor loggia block with the gate in its middle, the five-floor yellow window block, a tall cream block with dark vertical glazing,
     // and a low red cafe. All yellow ochre with cream bands, white balustrades, green shutters and anchor emblems.
-    { const OX = FX - 9, YEL = 0xe8bc5a, YEL2 = 0xedc46e, CRM = 0xf7eed6, GRN = 0x2f5a44, SHD = 0x7a6a50, GZ = 247;
+    { const OX = FX - 9, YEL = 0xe9bd62, YEL2 = 0xedc673, CRM = 0xf4e8c8, GRN = 0x2f5a44, SHD = 0x7a6a50, GZ = 247;
       const arch = (x, y, z, w, h, c) => { P.dark.push(box(0.12, h, w, c, x, y, z)); P.dark.push(cyl(w / 2, w / 2, 0.12, c, x, y + h / 2, z, 14, 0, Math.PI / 2)); };
       // a window with real depth: cream frame, dark glass, a mullion, a sill and a lintel
       const win = (x, y, z, w, h) => {
         P.trim.push(box(0.2, h + 0.3, w + 0.3, CRM, x + 0.05, y, z), box(0.3, 0.14, w + 0.6, CRM, x + 0.1, y - h / 2 - 0.2, z), box(0.3, 0.14, w + 0.5, CRM, x + 0.1, y + h / 2 + 0.22, z));
-        P.dark.push(box(0.12, h, w, 0x3d4f56, x + 0.16, y, z)); P.trim.push(box(0.08, h, 0.07, CRM, x + 0.2, y, z), box(0.08, 0.07, w, CRM, x + 0.2, y + h * 0.1, z));
+        P.dark.push(box(0.12, h, w, 0x3d4f56, x + 0.16, y, z), box(0.1, h, 0.38, 0x3f6e52, x + 0.22, y, z - w / 2 - 0.24), box(0.1, h, 0.38, 0x3f6e52, x + 0.22, y, z + w / 2 + 0.24)); P.trim.push(box(0.08, h, 0.07, CRM, x + 0.2, y, z), box(0.08, 0.07, w, CRM, x + 0.2, y + h * 0.1, z), box(0.14, 0.3, 0.3, CRM, x + 0.14, y + h / 2 + 0.38, z));
       };
       const anchor = (x, y, z) => { P.dark.push(box(0.1, 0.9, 0.12, 0x3a3a3a, x + 0.1, y, z), box(0.1, 0.12, 0.6, 0x3a3a3a, x + 0.1, y + 0.2, z), box(0.1, 0.12, 0.8, 0x3a3a3a, x + 0.1, y - 0.3, z)); };
       const plinth = (d, z0w, z1w) => P.wall.push(box(0.9, 0.7, z1w - z0w, 0xd9caa0, OX + 0.2, 0.35, (z0w + z1w) / 2));
@@ -177,10 +177,12 @@ export function southRow() {
         P.wall.push(box(d, H, z1w - z0w, YEL2, OX - d / 2, H / 2, zc));
         for (const y of [3.9, 7.8, 11.7, 15.5]) P.trim.push(box(0.5, 0.3, z1w - z0w + 0.4, CRM, OX + 0.2, y, zc));
         P.trim.push(box(0.7, 0.5, z1w - z0w + 0.6, CRM, OX + 0.3, 15.9, zc));
+        for (const y of [3.7, 7.6, 11.5, 15.2]) for (let z = z0w + 0.3; z < z1w; z += 0.55) P.trim.push(box(0.4, 0.14, 0.26, CRM, OX + 0.2, y, z));   // dentils under each cornice
+        for (let z = z0w; z <= z1w + 0.01; z += 3.4) P.trim.push(box(0.5, H, 0.5, CRM, OX + 0.3, H / 2, z), box(0.7, 0.4, 0.7, CRM, OX + 0.34, 0.5, z), box(0.7, 0.4, 0.7, CRM, OX + 0.34, H - 0.2, z));   // full-height pilasters
         for (let z = z0w + 1.7; z < z1w - 1; z += 3.4) {
           arch(OX + 0.08, 2.1, z, 1.4, 2.4, GRN);
           for (const [y0, y1] of [[3.9, 7.8], [7.8, 11.7], [11.7, 15.4]]) {
-            P.dark.push(box(0.5, y1 - y0 - 0.9, 3.0, 0xb97a48, OX - 0.05, (y0 + y1) / 2 + 0.2, z), cyl(1.5, 1.5, 0.5, SHD, OX - 0.05, y1 - 0.7, z, 14, 0, Math.PI / 2));
+            P.dark.push(box(0.5, y1 - y0 - 0.9, 3.0, 0xd7924f, OX - 0.05, (y0 + y1) / 2 + 0.2, z), cyl(1.5, 1.5, 0.5, 0xb97440, OX - 0.05, y1 - 0.7, z, 14, 0, Math.PI / 2), cyl(1.5, 1.5, 0.08, 0xe9a867, OX + 0.12, y1 - 0.7, z, 14, 0, Math.PI / 2));
             P.trim.push(box(0.5, y1 - y0 - 0.4, 0.4, CRM, OX + 0.3, (y0 + y1) / 2, z - 1.7), box(0.6, 0.9, 3.4, CRM, OX + 0.3, y0 + 0.45, z));
             for (let k = -1.3; k <= 1.3; k += 0.43) P.trim.push(box(0.08, 0.7, 0.07, CRM, OX + 0.55, y0 + 0.95, z + k));                      // balusters
           }
@@ -219,6 +221,7 @@ export function southRow() {
         P.wall.push(box(d, H, z1w - z0w, 0xc9382c, OX - d / 2, H / 2, zc), box(d + 0.6, 0.4, z1w - z0w + 0.6, 0xe8e0d0, OX - d / 2, H + 0.2, zc));
         P.dark.push(box(0.14, 2.4, z1w - z0w - 2, 0x2a3a44, OX + 0.05, 1.8, zc), box(0.14, 1.6, z1w - z0w - 2, 0x3d4f56, OX + 0.05, 4.7, zc));
       }
+      G.add(plant(shadeTree(63, [0x3f8f2a, 0x4fa23a]), [{ x: FX + 2.4, y: 0.3, z: GZ - 12, ry: 1, s: 1.9 }, { x: FX + 2.6, y: 0.3, z: GZ + 13, ry: 2, s: 1.6 }]));
       { const tz = 287, tx = FX - 4.6;
         P.trim.push(cyl(0.18, 0.28, 3.2, 0x5a4636, tx, 1.7, tz, 6));
         for (const [dx, dy, dz, r] of [[0, 4.2, 0, 1.8], [1.1, 3.6, 1.2, 1.5], [-1.0, 3.7, -1.1, 1.5], [0.4, 5.0, -0.5, 1.3]]) P.trim.push(ball(r, 0xd83a8c, tx + dx, dy, tz + dz, 1));
