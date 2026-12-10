@@ -248,6 +248,8 @@ export function bachDang(crowd) {
     return b;
   });
   group.add(...boats, pier3(), flagpole());
+  // night light for pier 3 and the flagpole: pools on the pontoon and plaza, a glow along the cruise boat's glass, a lit plinth
+  group.add(lightPools([...[-12, 0, 12].map((z) => ({ x: PIER3.x + 16, y: 0.2, z: PIER3.z + z, r: 7, halo: 0.5, hy: 3.2 })), { x: PIER3.x - 6, y: 0.3, z: PIER3.z, r: 12, halo: 0.45, hy: 4 }, { x: PIER3.x + 22.7, y: 1.4, z: PIER3.z + 4, r: 10, halo: 0.5, hy: 4.6 }, { x: -311, y: 0.6, z: 952, r: 9, halo: 0.5, hy: 5 }], { power: 1, color: 0xffe0a8 }));
   group.add(lightPools([...[-24, -8, 8, 24].map((z) => ({ x: BD.x + 9.6, y: 0.2, z: BD.z + z, r: 7, halo: 0.5, hy: 4.6 })), { x: BD.x - 14, y: 0.3, z: BD.z + 5, r: 13, halo: 0.5, hy: 4.2 }, { x: BD.x - 14, y: 0.3, z: BD.z + 21, r: 8, halo: 0.5, hy: 6 }], { power: 0.55, color: 0xffd9a0 }));
   let seed = 7700;
   const stand = (lx, y, lz, face, extra) => {
