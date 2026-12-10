@@ -149,19 +149,19 @@ export function southRow() {
     P.wall.push(box(2.6, 2.7, 3.2, 0xeeeae2, BX + 3, 1.35, z0 - 3.6), box(2.9, 0.3, 3.5, 0x9a9fa3, BX + 3, 2.8, z0 - 3.6));
     P.dark.push(box(0.12, 1.2, 2.2, 0x2d3d48, BX + 3 + 1.33, 1.7, z0 - 3.6));
     P.wall.push(box(0.5, 1.9, 4.4, 0x7a5a45, FX - 3.2, 0.95, z0 + 1.2));
-    // the old ochre Ba Son building to the north, behind the hoarding, with arched upper windows and a grey hip roof
-    { const oz0 = 146, oz1 = 170, ox = FX - 9, od = 22, oh = 7.4;
+    // the old ochre Ba Son building to the south, behind the hoarding, with arched upper windows and a grey hip roof
+    { const oz0 = 209, oz1 = 233, ox = FX - 9, od = 22, oh = 7.4;
       P.wall.push(box(od, oh, oz1 - oz0, 0xe2b872, ox - od / 2, oh / 2, (oz0 + oz1) / 2), box(od + 0.6, 0.35, oz1 - oz0 + 0.6, 0xf0d6a4, ox - od / 2, oh + 0.1, (oz0 + oz1) / 2));
       P.trim.push(box(od, 0.9, oz1 - oz0, 0x6d7278, ox - od / 2, oh + 0.7, (oz0 + oz1) / 2));
       for (let z = oz0 + 1.6; z < oz1 - 1; z += 2.6) P.dark.push(box(0.12, 1.5, 1.1, 0x4b5a63, ox + 0.04, 5.2, z), box(0.12, 1.3, 1.0, 0x4b5a63, ox + 0.04, 2.2, z));
       // white building to the south of the museum: pale concrete bands with grey balcony rails
-      const sz0 = 206, sz1 = 232, sx = FX - 8.5, sd = 18, sh = 22;
+      const sz0 = 144, sz1 = 168, sx = FX - 8.5, sd = 18, sh = 22;
       P.wall.push(box(sd, sh, sz1 - sz0, 0xf1efe8, sx - sd / 2, sh / 2, (sz0 + sz1) / 2));
       for (let y = 3.2; y < sh; y += 3.2) { P.trim.push(box(0.9, 0.25, sz1 - sz0, 0xd9d6cc, sx + 0.3, y, (sz0 + sz1) / 2)); P.dark.push(box(0.12, 2.0, sz1 - sz0 - 3, 0x5f7f90, sx + 0.04, y + 1.4, (sz0 + sz1) / 2)); P.sill.push(box(0.1, 0.6, sz1 - sz0, 0x6b7075, sx + 0.9, y + 0.3, (sz0 + sz1) / 2)); }
       // the hoarding continues in front of the ochre building
       const nx = FX - 1.2;
-      P.wall.push(box(0.18, 3.1, 20, 0xf3c24c, nx, 1.55, 157), box(0.2, 0.5, 20, 0xd23a2c, nx, 0.5, 157), box(0.22, 0.2, 20, 0x2f78c0, nx, 0.12, 157));
-      [0xe8dcec, 0x86b650, 0xd9809f, 0xf1c232].forEach((c, k) => P.trim.push(box(0.06, 1.8, 3.6, c, nx + 0.12, 1.9, 149.4 + k * 4.4)));
+      P.wall.push(box(0.18, 3.1, 28, 0xf3c24c, nx, 1.55, 220), box(0.2, 0.5, 28, 0xd23a2c, nx, 0.5, 220), box(0.22, 0.2, 28, 0x2f78c0, nx, 0.12, 220));
+      [0xe8dcec, 0x86b650, 0xd9809f, 0xf1c232].forEach((c, k) => P.trim.push(box(0.06, 1.8, 3.6, c, nx + 0.12, 1.9, 208.4 + k * 4.4)));
       // vendors' umbrellas, a pink flower sculpture on a turf plinth, red patterned pavers at the corner
       [[0xd9899a, 181], [0xd8402e, 184], [0xcdb59a, 187]].forEach(([c, z]) => { P.sill.push(cyl(0.03, 0.03, 1.9, 0x8a8a8a, FX + 0.9, 1.0, z, 6)); P.trim.push(cyl(0.08, 1.15, 0.5, c, FX + 0.9, 2.1, z, 12)); });
       P.wall.push(box(1.3, 0.5, 1.3, 0x5a9a3c, FX + 1.2, 0.45, 160), box(0.5, 4.6, 0.25, 0xe7ebee, FX + 1.2, 2.8, 160), box(0.2, 4.4, 0.18, 0x3a62a8, FX + 1.22, 2.7, 160.2));
