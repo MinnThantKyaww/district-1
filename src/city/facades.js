@@ -191,5 +191,8 @@ export function facades(group, list) {
 
 // swap by distance; the detail of far tiles is smaller than a pixel anyway
 export function showNear(levels, camera) {
-  for (const { detail, centre } of levels) detail.visible = Math.hypot(centre.x - camera.position.x, centre.z - camera.position.z) < NEAR + camera.position.y * 1.5;
+  // window frames, balconies and shop fronts only matter close up: the radius grows with height up to 250 m,
+  // and from above 450 m only the glass is drawn (the frames are under a pixel there)
+  const y = camera.position.y, reach = y > 450 ? 0 : NEAR + Math.min(y, 250) * 1.2;
+  for (const { detail, centre } of levels) detail.visible = Math.hypot(centre.x - camera.position.x, centre.z - camera.position.z) < reach;
 }
