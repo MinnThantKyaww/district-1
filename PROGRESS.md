@@ -1118,3 +1118,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ## Starbucks and entrance moved to the Waterfront tower's foot
 - `marina.js`: `SB = {x:-194.5, z:-66, ry:-0.347, k:0.62}` — the whole street-front group (shop, steps, planters, car-park mouth, hoarding) now stands on the tower's road face, turned to the road and scaled to fit the ~9 m of pavement; terrace customers follow. `far.js`: removed the old exclusion of the low shop-front at (-223,12).
 - Checked: day oblique. Not checked: sunset/night, eye-level, whether the scaled group clips the road edge.
+
+## Waterfront base re-checked in Street View (Feb 2021 pano at 10.78048,106.70780)
+- Showed: dark podium with a bank sign and steps, black marble planter, a white curved cantilever corner, yellow barrier rail, and a row of tall shade trees on a stone pavement along the kerb.
+- `nexus.js waterfront()`: added the stone pavement strip and a row of big shade trees along the tower's road face (kept clear of the Starbucks group).
+- Not built: the white curved corner canopy, bank signage (brand left out), the yellow barrier rail; day view only.
