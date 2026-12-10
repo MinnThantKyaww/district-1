@@ -1065,3 +1065,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Ramp joint: continuous rail and filled corner (2026-12-10, bridge.js)
 - User marked (red) a railing gap and (green) a missing deck/barrier wedge at the ramp join. Ramp now runs 6 m under the main deck (surface 5 cm below it, hidden), filling the corner wedge; ramp rails are dropped only on spans fully inside the main deck, so they run unbroken up to the main deck's own barrier.
 - Checked: day view over the junction, rail and deck continuous. Night not rechecked. Not deployed.
+
+### Ramp aligned to the carriageway like the Maps satellite (2026-12-10, bridge.js)
+- References: Maps satellite and drone photos of the Ba Son bridge end, where the branch swings round, runs beside the carriageway and slides into its outer lane. Ramp is now built from its OSM path to 9 m from the deck, then 34 steps (136 m) along the deck: 12 steps swing tangent, 10 run against the edge, 12 slide over the outer lane at deck height. The main deck's barrier opens only over the sliding stretch (6 m radius gaps).
+- Checked: day, top view and two oblique views, ramp curves in tangent. Night/sunset not checked; the merge stretch not inspected at eye level; no traffic on the ramp. Not deployed.

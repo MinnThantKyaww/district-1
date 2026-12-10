@@ -106,7 +106,6 @@ export function buildBridge(map) {
     c.w += 15 * Math.exp(-(((c.s - base.s) / 13) ** 2)); // the deck swells around the tower legs
   }
   frames(centre);
-  group.add(deck(centre, { sidewalks: true, lamps: true, towerS: base.s }));
   // the water glows in the bridge colour: a big pool round the pylon and a soft strip under the deck
   const glowMap = canvasTexture(128, 128, (c) => {
     const grad = c.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -125,24 +124,42 @@ export function buildBridge(map) {
   wash(base.x, base.z, 330, 60, Math.atan2(-base.tz, base.tx), 0.22);
 
   // ---- side ramps to the District 1 riverside ----
-  const ramps = [];
-  // the north branch N2 (OSM 945317490) is left out: on the Maps satellite the park by Cửa 2 sits right against the main carriageways
+  // as on the Maps satellite, a ramp swings round until it runs beside the carriageway, then slides over into its outer lane
+  const ramps = [], gaps = [];
+  const sideOf = (x, z) => { let best = 0, bd = 1e18; centre.forEach((c, i) => { const d = (c.x - x) ** 2 + (c.z - z) ** 2; if (d < bd) { bd = d; best = i; } }); return best; };
   for (const b of map.bridge.filter((b) => b.link && b.id !== 945317490)) {
-    // the end that meets the main deck stops at its edge (half width plus the barrier), so the branch no longer lies across the lanes
-    const pts = resample(b.pts, 4).filter(([x, z]) => centre.reduce((m, c) => Math.min(m, Math.hypot(c.x - x, c.z - z) - c.w / 2), 1e9) > -6);
-    const near = ([x, z]) => centre.reduce((m, c) => (Math.hypot(c.x - x, c.z - z) < m.d ? { d: Math.hypot(c.x - x, c.z - z), y: c.y } : m), { d: 1e9, y: 0 });
-    const first = near(pts[0]), last = near(pts.at(-1));
-    const atStart = first.d < last.d;
-    const top = atStart ? first.y : last.y;
-    const line = pts.map((p, i) => {
-      const t = atStart ? 1 - i / (pts.length - 1) : i / (pts.length - 1);
-      return { x: p[0], z: p[1], w: 9, y: 0.7 + (top - 0.75) * smooth(t, 0, 1), s: i * 4 };
+    let pts = resample(b.pts, 4);
+    const dEdge = ([x, z]) => { const c = centre[sideOf(x, z)]; return Math.hypot(c.x - x, c.z - z) - c.w / 2; };
+    if (dEdge(pts[0]) < dEdge(pts.at(-1))) pts = pts.reverse();               // the deck end last
+    let k = pts.findIndex((p) => dEdge(p) < 9);
+    if (k < 1) k = pts.length - 1;
+    const body = pts.slice(0, k + 1);
+    const [qx, qz] = body.at(-1), j0 = sideOf(qx, qz), c0 = centre[j0];
+    const tan = [body.at(-1)[0] - body.at(-2)[0], body.at(-1)[1] - body.at(-2)[1]];
+    const dir = tan[0] * c0.tx + tan[1] * c0.tz >= 0 ? 1 : -1;               // which way along the carriageway the ramp heads
+    const across = (x, z, c) => (x - c.x) * -c.tz + (z - c.z) * c.tx;
+    const off0 = across(qx, qz, c0), sg = Math.sign(off0) || 1;
+    const tail = [];
+    for (let n = 1; n <= 34; n++) {
+      const c = centre[Math.min(centre.length - 1, Math.max(0, j0 + dir * n))];
+      const park = sg * (c.w / 2 + 4.3);                                       // lying against the deck edge
+      const slide = sg * (c.w / 2 - 3.8);                                      // lying over the outer lane
+      const e = n <= 12 ? off0 + (park - off0) * smooth(n, 0, 12) : n <= 22 ? park : park + (slide - park) * smooth(n, 22, 34);
+      tail.push([c.x - c.tz * e, c.z + c.tx * e]);
+      if (n >= 22) gaps.push({ x: c.x - c.tz * sg * (c.w / 2), z: c.z + c.tx * sg * (c.w / 2) });
+    }
+    const all = body.concat(tail);
+    const top = centre[Math.min(centre.length - 1, Math.max(0, j0 + dir * 34))].y;
+    const line = all.map((p, i) => {
+      const t = i / (all.length - 1);
+      return { x: p[0], z: p[1], w: 9, y: 0.7 + (top - 0.75) * smooth(t, 0, 0.8), s: i * 4 };
     });
     frames(line);
     ramps.push(line);
-    const insideMain = (p) => centre.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.w / 2 - 0.3);
-    group.add(deck(line, { sidewalks: false, lamps: false, inside: insideMain }));
   }
+  const insideMain = (p) => centre.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.w / 2 - 0.3);
+  group.add(deck(centre, { sidewalks: true, lamps: true, towerS: base.s, gaps }));
+  for (const line of ramps) group.add(deck(line, { sidewalks: false, lamps: false, inside: insideMain }));
 
   group.add(tower(centre, base));
   return { group, centre, ramps, length: total, towerS: base.s };
@@ -176,7 +193,8 @@ function strip(line, a, b, material, uv = (c) => [0, 1, c.s / 12]) {
   return mesh(g, material);
 }
 
-function deck(line, { sidewalks, lamps, towerS, inside }) {
+function deck(line, { sidewalks, lamps, towerS, inside, gaps = [] }) {
+  const open = (p) => gaps.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 6);
   const g = new THREE.Group();
   const half = (c) => c.w / 2;
   const road = (c) => (sidewalks ? Math.min(12.4, half(c) - 1.2) : half(c) - 0.4);
@@ -204,6 +222,7 @@ function deck(line, { sidewalks, lamps, towerS, inside }) {
     const c = line[i];
     for (const s of [-1, 1]) {
       const edge = (p) => s * (half(p) - 0.2);
+      if (open(at(c, edge(c)))) continue;
       // a ramp edge lying on the main carriageway has no rails of its own; they stop exactly where the main deck's own barrier starts
       if (inside && inside(at(c, edge(c))) && inside(at(line[i + 1], edge(line[i + 1])))) continue;
       span(rails, i, edge, 1.36, 0.17, 0.09);
