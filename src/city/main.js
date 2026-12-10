@@ -57,7 +57,7 @@ const stage = (p, text) => {
       const now = getComputedStyle(bar).transform;
       bar.style.transform = now; bar.style.animation = 'none';
       void bar.offsetWidth;
-      bar.style.transition = 'transform .35s ease-out'; bar.style.transform = 'scaleX(1)';
+      bar.style.transition = 'transform .6s ease-out'; bar.style.transform = 'scaleX(1)';
     }
   }
   return new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 80); });
@@ -348,6 +348,9 @@ renderer.setAnimationLoop(() => {
   renderer.shadowMap.needsUpdate = frame++ % 2 === 0;
   effects.composer.render(dt);
 });
+// show the loading screen for at least a few seconds, so the bar visibly fills instead of flashing past
+await new Promise((r) => setTimeout(r, Math.max(0, 5000 - performance.now())));
 await stage(1, 'Ready');
+await new Promise((r) => setTimeout(r, 600));
 const overlay = document.getElementById('loading');
 if (overlay) { overlay.style.opacity = '0'; setTimeout(() => overlay.remove(), 700); }
