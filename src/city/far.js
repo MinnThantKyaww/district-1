@@ -17,6 +17,7 @@ import { exhibition, EXHIBITION } from './exhibition.js';
 import { marina } from './marina.js';
 import { nexus, inNexusBlock, roadside, waterfront, inWaterfront, merRoadClear, lotteRoadClear } from './nexus.js';
 import { southRow, inSouthRow } from './tdtrow.js';
+import { inBachDang } from './bachdang.js';
 import { riverWalk, inRiverWalk, inBankSouth } from './riverwalk.js';
 
 const LAND = 2200;
@@ -169,7 +170,7 @@ function buildings(g, map, random, clear) {
     if (inGalleria(cx, cz) || inOpera(cx, cz) || inPier(cx, cz) || inStageArea(cx, cz) || inCentral(cx, cz) || inSkyled(cx, cz, 4)) continue;
     if (Math.hypot(cx - EXHIBITION.x, cz - EXHIBITION.z) < 12) continue; // built by hand
     if (inWaterfront(cx, cz)) continue; // The Waterfront Saigon, built by hand
-    if (inSouthRow(cx, cz) || inBankSouth(cx, cz)) continue; // the frontage south of Lotte, built by hand; the open bank with the floating restaurant
+    if (inSouthRow(cx, cz) || inBankSouth(cx, cz) || inBachDang(cx, cz)) continue; // the frontage south of Lotte, built by hand; the open bank with the floating restaurant
     if (inNexusBlock(cx, cz)) continue; // The Nexus, Lotte Hotel and Le Méridien, built by hand
     { // the Saigon Marina IFC tower stands alone on the riverfront: nothing beside it or in front, only blocks behind
       const dx = cx + 150, dz = cz + 225;
@@ -244,7 +245,7 @@ function trees(g, map, random) {
   const add = (x, z, a = 0.6, b = 1.1) => {
     if (onRoad(x, z)) return;
     if (outside(x, z)) return;
-    if (inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z) || inRiverWalk(x, z)) return; // those places plant their own
+    if (inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z) || inRiverWalk(x, z) || inBachDang(x, z)) return; // those places plant their own
     spots[random() < 0.5 ? 0 : 1].push({ x, z, ry: random() * 6, s: random.range(a, b) });
   };
   const nearCentre = (x, z) => Math.hypot(x - 60, z - 60) < 1100;

@@ -11,6 +11,7 @@ import { grabBike } from './grabbike.js';
 import { dog } from './dog.js';
 import { djoy, TUNNEL } from './djoy.js';
 import { poolGuests } from './residence.js';
+import { bachDang } from './bachdang.js';
 import { riverTaxi, flowWake, TAXI_SEATS, CAPTAIN, CABIN_FLOOR } from './waterbus.js';
 import { pier } from './pier.js';
 import { parkedBikes } from './parking.js';
@@ -470,6 +471,7 @@ export function buildLife(bridge, seats) {
   const river = boats();
   taxiPeople(crowd, river.taxis);
   group.add(pier(crowd));
+  group.add(bachDang(crowd));
   visitors(crowd);
   marinaPeople(crowd);
   group.add(highlands(crowd));
