@@ -165,6 +165,77 @@ function inside(g, parts) {
 const TABLES = [[3.4, 0.3], [3.5, 0.52], [6, 0.36], [6.1, 0.62], [3.4, -0.22], [3.6, -0.42], [6, -0.27], [6.2, -0.5]]
   .map(([out, a]) => { const [x, z] = at(Math.PI + a, out); return { x, z }; });
 
+// a Japanese-style crane game, built from the Google reference photos: lacquered cabinet, slanted control deck with a
+// joystick and buttons, prize chute, a glass cage with a gantry and a three-prong claw, a pile of plush toys and a lit sign
+const clear = new THREE.MeshStandardMaterial({ color: 0xdff1ff, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false });
+const cyan = lit(0x8eefff, 0x18b9e8, 1);
+const bulb = lit(0xfff3d6, 0xffe6b0, 1.5);
+const PLUSH = [0xff9ec8, 0xffd966, 0x8fd9ff, 0xb8f0a0, 0xf6f2ee, 0xc9a8ff];
+
+function plush(list, color, x, y, z, ry, k = 1) {
+  const at3 = (geo) => geo.rotateY(ry).translate(x, y, z);
+  const ball = (r, sx, sy, sz, px, py, pz, c) => list.push(paint(at3(new THREE.SphereGeometry(r * k, 10, 8).scale(sx, sy, sz).translate(px * k, py * k, pz * k)), c));
+  ball(0.09, 1, 0.92, 0.95, 0, 0.085, 0, color);           // body
+  ball(0.07, 1, 1, 1, 0, 0.19, 0, color);                  // head
+  ball(0.027, 1, 1, 0.8, -0.05, 0.255, 0, color);          // ears
+  ball(0.027, 1, 1, 0.8, 0.05, 0.255, 0, color);
+  ball(0.03, 1, 0.8, 0.9, 0, 0.18, 0.062, 0xfff2e6);       // snout
+  ball(0.011, 1, 1, 1, -0.028, 0.205, 0.06, 0x1b1620);     // eyes
+  ball(0.011, 1, 1, 1, 0.028, 0.205, 0.06, 0x1b1620);
+}
+
+function marqueeMaterial(text, fg, bg) {
+  const map = canvasTexture(512, 128, (c) => {
+    c.fillStyle = bg; c.fillRect(0, 0, 512, 128);
+    c.fillStyle = fg; c.font = '900 76px "Avenir Next", "Arial Black", Arial, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(text, 256, 68, 470);
+    c.font = '700 26px Arial, sans-serif'; c.fillText('★', 36, 64); c.fillText('★', 476, 64);
+  }, { repeat: false });
+  return boostAtNight(new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff }), 0.35, 0.7);
+}
+
+function clawMachine(g, x, z, turn, body, neon, label, glowColor) {
+  const m = new THREE.Group();
+  m.position.set(x, GROUND, z);
+  m.rotation.y = turn;                       // the front looks toward local -x, out to the plaza
+  const WHITE = 0xf2eee6, DARK = 0x1a1820, CHROME = 0xb9c0c8;
+  const p = [];
+  // plinth, lacquered lower cabinet, trim band, prize chute with its lip
+  p.push(box(0.86, 0.1, 0.96, BLACK, 0, 0.05, 0), box(0.9, 0.78, 1.0, body, 0, 0.49, 0), box(0.02, 0.1, 0.92, WHITE, -0.455, 0.6, 0));
+  p.push(box(0.04, 0.3, 0.42, DARK, -0.45, 0.3, -0.2), box(0.1, 0.03, 0.46, WHITE, -0.49, 0.15, -0.2));
+  // slanted control deck sticking out in front, joystick with a ball top, two buttons and a coin slot
+  p.push(box(0.4, 0.06, 0.98, DARK, -0.38, 0.93, 0, 0, 0, 0.32));
+  p.push(cyl(0.04, 0.045, 0.025, CHROME, -0.4, 0.97, 0.24, 14), cyl(0.011, 0.011, 0.13, CHROME, -0.4, 1.04, 0.24, 8), paint(new THREE.SphereGeometry(0.038, 12, 10).translate(-0.4, 1.11, 0.24), 0xe0262e));
+  p.push(cyl(0.032, 0.032, 0.025, 0xff4fb0, -0.38, 0.985, -0.1, 14), cyl(0.032, 0.032, 0.025, 0x18b9e8, -0.38, 0.985, 0.0, 14), box(0.09, 0.012, 0.16, 0xd9b44a, -0.36, 0.995, -0.32, 0, 0, 0.32));
+  // cage floor, four posts, top cap, marquee box, back panel
+  p.push(box(0.84, 0.04, 0.94, 0xf5c6dc, 0, 0.92, 0));
+  for (const dx of [-0.43, 0.43]) for (const dz of [-0.48, 0.48]) p.push(box(0.04, 0.95, 0.04, WHITE, dx, 1.395, dz));
+  p.push(box(0.92, 0.04, 1.02, WHITE, 0, 1.89, 0), box(0.92, 0.3, 1.02, body, 0, 2.06, 0), box(0.94, 0.04, 1.04, DARK, 0, 2.23, 0), box(0.02, 0.95, 0.92, DARK, 0.43, 1.395, 0));
+  // the gantry rail and carriage, the cable and the claw hanging over the pile
+  p.push(box(0.04, 0.04, 0.86, CHROME, 0, 1.8, 0), box(0.14, 0.06, 0.14, 0x8d969e, 0, 1.76, 0.12));
+  p.push(rod(new THREE.Vector3(0, 1.73, 0.12), new THREE.Vector3(0, 1.655, 0.12), 0.007, 0.007, 0x333333), cyl(0.035, 0.05, 0.07, CHROME, 0, 1.62, 0.12, 12));
+  for (let k = 0; k < 3; k++) {
+    const c = Math.cos(k * 2.094), s = Math.sin(k * 2.094), P = (r, y) => new THREE.Vector3(c * r, y, 0.12 + s * r);
+    p.push(rod(P(0.04, 1.6), P(0.085, 1.51), 0.011, 0.011, CHROME), rod(P(0.085, 1.51), P(0.055, 1.42), 0.009, 0.006, CHROME));
+  }
+  // the pile of plush toys, two layers
+  [[-0.22, -0.28], [-0.2, 0.0], [-0.22, 0.27], [0.0, -0.3], [0.02, 0.02], [0.0, 0.3], [0.22, -0.26], [0.24, 0.02], [0.22, 0.28]].forEach(([px, pz], i) => plush(p, PLUSH[i % PLUSH.length], px, 0.94, pz, i * 1.7, 1));
+  [[-0.1, -0.14], [-0.1, 0.14], [0.12, -0.12], [0.12, 0.14]].forEach(([px, pz], i) => plush(p, PLUSH[(i * 2 + 1) % PLUSH.length], px, 1.06, pz, i * 2.3 + 0.5, 0.95));
+  m.add(mesh(merge(p)));
+  // glass on three sides, glowing neon on the front corners, light strips inside, the lit sign
+  m.add(new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.95, 0.92).translate(-0.43, 1.395, 0), clear));
+  for (const dz of [-0.47, 0.47]) m.add(new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.95, 0.012).translate(0, 1.395, dz), clear));
+  const edges = [box(0.025, 0.78, 0.025, WHITE, -0.46, 0.49, -0.51), box(0.025, 0.78, 0.025, WHITE, -0.46, 0.49, 0.51), box(0.025, 0.95, 0.025, WHITE, -0.46, 1.395, -0.5), box(0.025, 0.95, 0.025, WHITE, -0.46, 1.395, 0.5), box(0.025, 0.025, 0.96, WHITE, -0.47, 1.87, 0)];
+  m.add(new THREE.Mesh(merge(edges), neon));
+  m.add(new THREE.Mesh(merge([box(0.03, 0.03, 0.8, WHITE, -0.36, 1.84, 0), box(0.03, 0.03, 0.8, WHITE, 0.36, 1.84, 0)]), bulb));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.26), marqueeMaterial(label, '#fff', glowColor));
+  face.position.set(-0.462, 2.06, 0);
+  face.rotation.y = -Math.PI / 2;
+  m.add(face);
+  g.add(m);
+}
+
 function terrace(g, parts) {
   const table = merge([box(0.8, 0.05, 0.8, BLACK, 0, 0.74, 0), cyl(0.05, 0.05, 0.72, BLACK, 0, 0.37, 0, 8), cyl(0.28, 0.3, 0.04, BLACK, 0, 0.025, 0, 16)]);
   // facing +x
@@ -175,18 +246,10 @@ function terrace(g, parts) {
   g.add(instances(table, solid, TABLES.map((t) => ({ x: t.x, y: GROUND, z: t.z }))));
   g.add(instances(chair, solid, TABLES.flatMap((t) => [{ x: t.x - 0.7, y: GROUND, z: t.z, ry: 0 }, { x: t.x + 0.7, y: GROUND, z: t.z, ry: Math.PI }])));
   // arcade: two claw machines and a dartboard, facing the plaza
-  const screens = [];
-  for (const [i, a] of [-0.64, -0.76].entries()) {
-    const [x, z] = at(Math.PI + a, 2.2), turn = -a;
-    const put = (w, h, d, color, dx, y, dz) => parts.push(box(w, h, d, color, x + dx * Math.cos(turn) + dz * Math.sin(turn), y, z - dx * Math.sin(turn) + dz * Math.cos(turn), turn));
-    put(0.9, 0.9, 1, i ? 0x2357b5 : 0xd62f3c, 0, GROUND + 0.45, 0);
-    put(0.9, 0.35, 1, 0xf2eee6, 0, GROUND + 2.15, 0);
-    for (const dx of [-0.42, 0.42]) for (const dz of [-0.47, 0.47]) put(0.06, 1.08, 0.06, 0xf2eee6, dx, GROUND + 1.44, dz);
-    put(0.6, 0.08, 0.7, 0xf5a5c8, 0, GROUND + 0.98, 0);
-    for (let k = 0; k < 7; k++) parts.push(paint(new THREE.SphereGeometry(0.13, 10, 8).translate(x + ((k % 3) - 1) * 0.2, GROUND + 1.12 + (k % 2) * 0.08, z + ((k % 4) - 1.5) * 0.17), [0xffd24a, 0x6fd0ff, 0xff7ab8, 0x8ee07a][k % 4]));
-    screens.push(box(0.06, 0.24, 0.86, 0xffffff, x - Math.cos(turn) * 0.47, GROUND + 2.15, z + Math.sin(turn) * 0.47, turn));
-  }
-  g.add(new THREE.Mesh(merge(screens), pink));
+  [[-0.64, 0xd62f3c, pink, 'GẮP THÚ', '#ff4fb0'], [-0.76, 0x2357b5, cyan, 'GẮP GẤU', '#18b9e8']].forEach(([a, body, neon, label, glowColor]) => {
+    const [x, z] = at(Math.PI + a, 2.2);
+    clawMachine(g, x, z, -a, body, neon, label, glowColor);
+  });
   const [dx, dz] = at(Math.PI - 0.9, 2.3);
   parts.push(box(0.35, 2.1, 0.8, BLACK, dx, GROUND + 1.05, dz, 0.9));
   [[0.34, 0xf2eee6], [0.27, RED], [0.19, 0x1f7a45], [0.11, 0xf2eee6], [0.05, RED]].forEach(([r, color], i) => {
