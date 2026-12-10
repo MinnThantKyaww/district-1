@@ -15,7 +15,7 @@ export const ROW = { x: -230, z: 139, ry: -0.253 };
 export function inSouthRow(x, z) {
   const c = Math.cos(ROW.ry), s = Math.sin(ROW.ry), dx = x - ROW.x, dz = z - ROW.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return lx > -62 && lx < -17 && lz > 36 && lz < 319;
+  return lx > -62 && lx < -17 && lz > 36 && lz < 329;
 }
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, ...o });
@@ -155,8 +155,8 @@ export function southRow() {
     { const OX = FX - 9, YEL = 0xe9bd62, YEL2 = 0xedc673, CRM = 0xf4e8c8, GRN = 0x2f5a44, SHD = 0x7a6a50, GZ = 247;
       const arch = (x, y, z, w, h, c) => { P.dark.push(box(0.12, h, w, c, x, y, z)); P.dark.push(cyl(w / 2, w / 2, 0.12, c, x, y + h / 2, z, 14, 0, Math.PI / 2)); };
       // a window with real depth: cream frame, dark glass, a mullion, a sill and a lintel
-      const win = (x, y, z, w, h) => {
-        P.trim.push(box(0.2, h + 0.3, w + 0.3, CRM, x + 0.05, y, z), box(0.3, 0.14, w + 0.6, CRM, x + 0.1, y - h / 2 - 0.2, z), box(0.3, 0.14, w + 0.5, CRM, x + 0.1, y + h / 2 + 0.22, z));
+      const win = (x, y, z, w, h, fc = CRM) => {
+        P.trim.push(box(0.2, h + 0.3, w + 0.3, fc, x + 0.05, y, z), box(0.3, 0.14, w + 0.6, CRM, x + 0.1, y - h / 2 - 0.2, z), box(0.3, 0.14, w + 0.5, CRM, x + 0.1, y + h / 2 + 0.22, z));
         P.dark.push(box(0.12, h, w, 0x3d4f56, x + 0.16, y, z), box(0.1, h, 0.38, 0x3f6e52, x + 0.22, y, z - w / 2 - 0.24), box(0.1, h, 0.38, 0x3f6e52, x + 0.22, y, z + w / 2 + 0.24)); P.trim.push(box(0.08, h, 0.07, CRM, x + 0.2, y, z), box(0.08, 0.07, w, CRM, x + 0.2, y + h * 0.1, z), box(0.14, 0.3, 0.3, CRM, x + 0.14, y + h / 2 + 0.38, z));
       };
       const anchor = (x, y, z) => { P.dark.push(box(0.1, 0.9, 0.12, 0x3a3a3a, x + 0.1, y, z), box(0.1, 0.12, 0.6, 0x3a3a3a, x + 0.1, y + 0.2, z), box(0.1, 0.12, 0.8, 0x3a3a3a, x + 0.1, y - 0.3, z)); };
@@ -201,33 +201,47 @@ export function southRow() {
         for (let k = 1; k <= NF; k++) P.trim.push(box(0.6, 0.28, z1w - z0w + 0.3, CRM, OX + 0.22, k * FL, zc));
         P.trim.push(box(0.9, 0.5, z1w - z0w + 0.5, CRM, OX + 0.3, H + 0.15, zc), box(0.3, 0.9, z1w - z0w, YEL2, OX + 0.1, H - 0.7, zc));
         for (let k = 0; k < NF; k++) for (let z = z0w + 2.2; z < z1w - 1; z += 3.6) {
-          win(OX + 0.04, k * FL + 1.95, z, 1.1, 1.7); win(OX + 0.04, k * FL + 1.95, z + 1.4, 1.1, 1.7);
+          win(OX + 0.04, k * FL + 1.95, z, 1.1, 1.7, 0x2f5a44); win(OX + 0.04, k * FL + 1.95, z + 1.4, 1.1, 1.7, 0x2f5a44);
           if ((k === 1 || k === 3) && z < z0w + 14) P.trim.push(box(0.7, 0.14, 2.6, CRM, OX + 0.5, k * FL + 0.9, z + 0.7), box(0.06, 0.8, 2.6, 0xdad0b6, OX + 0.82, k * FL + 1.4, z + 0.7));
         }
         for (const z of [z0w + 0.4, z1w - 0.4]) P.trim.push(box(0.5, H, 0.7, CRM, OX + 0.25, H / 2, z));
         plinth(d, z0w, z1w);
         P.wall.push(box(6, 2.4, 8, 0xc9c2b2, OX - 8, H + 1.2, zc));                                                                       // roof plant room
       }
-      // --- tall cream block z 312..338: pale piers with long dark vertical glazing, a roof edge and a rooftop mast
-      { const z0w = 274, z1w = 294, d = 14, zc = (z0w + z1w) / 2, H = 24;
-        P.wall.push(box(d, H, z1w - z0w, 0xe9dcc0, OX - d / 2, H / 2, zc));
-        for (let z = z0w + 1.6; z < z1w - 1; z += 2.5) { P.dark.push(box(0.14, H - 9, 1.0, 0x2b3c4a, OX + 0.05, 4.5 + (H - 9) / 2, z)); P.trim.push(box(0.4, H - 8, 0.45, 0xf2e8d0, OX + 0.25, 4.5 + (H - 8) / 2, z + 1.25)); }
-        P.trim.push(box(0.9, 0.6, z1w - z0w + 0.5, 0xf2e8d0, OX + 0.3, H + 0.2, zc), box(0.6, 0.3, z1w - z0w, 0xf2e8d0, OX + 0.2, 4.4, zc));
-        P.wall.push(box(0.5, 4.4, z1w - z0w - 1, 0x5a4a3a, OX + 0.05, 2.2, zc));
-        P.sill.push(cyl(0.08, 0.1, 9, 0xc9ced2, OX - 7, H + 4.5, zc, 6));
+      // --- tall cream block z 274..294 (Street View): eight floors, five tall arched dark-glass strips between wide cream piers, a ground floor of
+      // open shops with festive red lanterns, pink flowers and umbrellas, a dark timber pergola on the roof and a blank red-and-white billboard
+      { const z0w = 274, z1w = 294, d = 14, zc = (z0w + z1w) / 2, H = 27, GF = 4.6;
+        P.wall.push(box(d, H, z1w - z0w, 0xeadfc2, OX - d / 2, H / 2, zc));
+        const n = 5, pitch = (z1w - z0w) / n;
+        for (let k = 0; k < n; k++) { const z = z0w + (k + 0.5) * pitch;
+          P.dark.push(box(0.14, H - GF - 3.2, 2.3, 0x27384a, OX + 0.06, GF + (H - GF - 3.2) / 2, z), cyl(1.15, 1.15, 0.14, 0x27384a, OX + 0.06, H - 3.2, z, 16, 0, Math.PI / 2));
+          for (let y = GF + 3.2; y < H - 3.2; y += 3.2) P.trim.push(box(0.1, 0.12, 2.3, 0xcfc6ac, OX + 0.12, y, z));
+          P.trim.push(box(0.45, H - GF, 0.7, 0xf4ead0, OX + 0.22, GF + (H - GF) / 2, z0w + k * pitch)); }
+        P.trim.push(box(0.45, H - GF, 0.7, 0xf4ead0, OX + 0.22, GF + (H - GF) / 2, z1w), box(0.9, 0.5, z1w - z0w + 0.5, 0xf4ead0, OX + 0.3, H + 0.2, zc), box(0.6, 0.25, z1w - z0w, 0xf4ead0, OX + 0.2, GF, zc));
+        P.dark.push(box(0.14, 3.4, z1w - z0w - 1.6, 0x2d2622, OX + 0.06, 2.1, zc));
+        for (let z = z0w + 1; z < z1w - 0.5; z += 0.9) P.sill.push(ball(0.34, 0xd8281f, OX + 1.0, 3.4 + (z % 1.8 > 0.9 ? 0.0 : 0.5), z, 1));
+        for (let z = z0w + 1.3; z < z1w - 1; z += 1.5) P.trim.push(ball(0.45, [0xe86aa6, 0xf08ac0, 0xd957a0][Math.round(z) % 3], OX + 1.2, 1.0 + (z % 3) * 0.2, z, 1));
+        for (const z of [z0w + 4, zc, z1w - 4]) { P.sill.push(cyl(0.04, 0.04, 2.4, 0xcfcfcf, OX + 3.6, 1.2, z, 6)); P.trim.push(cyl(0.06, 1.3, 0.55, [0xe9d3b0, 0xd4887f, 0xe9d3b0][Math.round(z) % 3], OX + 3.6, 2.5, z, 10)); }
+        P.wall.push(box(d - 3, 0.8, z1w - z0w - 1, 0x4a3426, OX - d / 2 - 1.2, H + 0.6, zc));
+        for (let z = z0w + 1; z < z1w; z += 1.2) P.wall.push(box(d - 2, 0.12, 0.2, 0x3a281c, OX - d / 2 - 1.2, H + 1.15, z));
+        P.wall.push(box(0.3, 1.2, z1w - z0w - 6, 0x2c2c2c, OX - 1.4, H + 1.4, zc), box(0.25, 3.0, z1w - z0w - 5.5, 0xc9372c, OX - 1.2, H + 3.1, zc), box(0.28, 0.5, z1w - z0w - 5.5, 0xf6f0e4, OX - 1.2, H + 2.0, zc));
       }
-      // --- low red cafe z 338..352 with a flat roof and a pink flowering tree at the corner
-      { const z0w = 294, z1w = 304, d = 12, zc = (z0w + z1w) / 2, H = 6;
-        P.wall.push(box(d, H, z1w - z0w, 0xc9382c, OX - d / 2, H / 2, zc), box(d + 0.6, 0.4, z1w - z0w + 0.6, 0xe8e0d0, OX - d / 2, H + 0.2, zc));
-        P.dark.push(box(0.14, 2.4, z1w - z0w - 2, 0x2a3a44, OX + 0.05, 1.8, zc), box(0.14, 1.6, z1w - z0w - 2, 0x3d4f56, OX + 0.05, 4.7, zc));
+      // --- red cafe z 294..306: two floors in red, a big red ribbon bow on the roof, a dark gold-framed board, wide dark-wood windows, planters
+      { const z0w = 294, z1w = 306, d = 12, zc = (z0w + z1w) / 2, H = 7.2;
+        P.wall.push(box(d, H, z1w - z0w, 0xc9302a, OX - d / 2, H / 2, zc), box(d + 0.5, 0.35, z1w - z0w + 0.5, 0xe8e0d0, OX - d / 2, H + 0.18, zc));
+        P.dark.push(box(0.14, 2.6, z1w - z0w - 2, 0x2a1d17, OX + 0.06, 1.9, zc), box(0.14, 1.8, z1w - z0w - 2, 0x2a3a44, OX + 0.06, 5.4, zc));
+        for (let z = z0w + 1; z <= z1w - 0.9; z += 2.5) P.trim.push(box(0.2, 5.8, 0.3, 0x7a1a16, OX + 0.15, 3.3, z));
+        P.wall.push(box(0.3, 0.9, 6.4, 0x2a1d17, OX + 0.35, 3.8, zc), box(0.32, 0.12, 6.7, 0xd9b345, OX + 0.37, 4.3, zc), box(0.32, 0.12, 6.7, 0xd9b345, OX + 0.37, 3.3, zc));
+        for (const sg of [-1, 1]) { P.wall.push(box(3.4, 1.4, 1.0, 0xd02a22, OX - 4.5, H + 1.0, zc + sg * 2.0, 0, 0, sg * 0.35)); P.trim.push(box(3.0, 1.0, 0.6, 0xe6453c, OX - 4.5, H + 1.15, zc + sg * 2.0, 0, 0, sg * 0.35)); }
+        P.wall.push(box(1.4, 1.4, 1.4, 0xb52620, OX - 4.5, H + 0.9, zc));
+        for (const z of [z0w + 1.5, z1w - 1.5]) P.wall.push(box(1.0, 0.7, 1.0, 0x6a5a48, OX + 1.4, 0.4, z), ball(0.55, 0x3f8a3a, OX + 1.4, 1.2, z, 1));
       }
-      G.add(plant(shadeTree(63, [0x3f8f2a, 0x4fa23a]), [{ x: FX + 2.4, y: 0.3, z: GZ - 12, ry: 1, s: 1.9 }, { x: FX + 2.6, y: 0.3, z: GZ + 13, ry: 2, s: 1.6 }]));
-      { const tz = 287, tx = FX - 4.6;
-        P.trim.push(cyl(0.18, 0.28, 3.2, 0x5a4636, tx, 1.7, tz, 6));
-        for (const [dx, dy, dz, r] of [[0, 4.2, 0, 1.8], [1.1, 3.6, 1.2, 1.5], [-1.0, 3.7, -1.1, 1.5], [0.4, 5.0, -0.5, 1.3]]) P.trim.push(ball(r, 0xd83a8c, tx + dx, dy, tz + dz, 1));
+      { const tz = 298, tx = FX - 4.2;
+        P.trim.push(cyl(0.2, 0.3, 3.4, 0x5a4636, tx, 1.8, tz, 6));
+        for (const [dx, dy, dz, r] of [[0, 4.4, 0, 2.2], [1.6, 3.7, 1.6, 1.8], [-1.5, 3.9, -1.5, 1.8], [0.4, 5.6, -0.5, 1.6], [1.8, 4.6, -1.4, 1.5]]) P.trim.push(ball(r, 0xd83a8c, tx + dx, dy, tz + dz, 1));
       }
       // --- the low yellow perimeter wall along the footway: dark brick plinth, white piers, framed panels with lotus and anchor roundels; gate gap in the middle
-      { const wx = FX - 2.4, segs = [[216, GZ - 5], [GZ + 5, 296]];
+      { const wx = FX - 2.4, segs = [[216, GZ - 5], [GZ + 5, 276]];
         for (const [w0, w1] of segs) {
           const wl = w1 - w0, wc = (w0 + w1) / 2;
           P.wall.push(box(0.5, 2.5, wl, YEL, wx, 1.25, wc), box(0.62, 0.5, wl, 0x4a3f36, wx, 0.25, wc));
@@ -270,7 +284,7 @@ export function southRow() {
   }
 
   // the footway in front of the whole row, with a bus stop on the plaza between The Landmark and the museum
-  P.wall.push(box(4.2, 0.36, 160, 0xcfc9bb, FX + 2, 0.19, 124), box(4.2, 0.36, 110, 0xcfc9bb, FX + 2, 0.19, 259));
+  P.wall.push(box(4.2, 0.36, 160, 0xcfc9bb, FX + 2, 0.19, 124), box(4.2, 0.36, 120, 0xcfc9bb, FX + 2, 0.19, 264));
   P.trim.push(box(4.2, 0.12, 1.6, 0x4d6f86, FX + 2.4, 2.7, 160), box(0.1, 2.6, 1.5, 0x9db6c4, FX + 1.7, 1.5, 160), box(0.1, 2.6, 1.5, 0x9db6c4, FX + 3.1, 1.5, 160));
 
   G.add(mesh(merge(P.wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.12)), mesh(merge(P.trim), std({ roughness: 0.8 })),
@@ -278,7 +292,7 @@ export function southRow() {
 
   // shade trees and palms on the footway, king palms by the museum lawn
   const trees = [];
-  for (let z = 56; z < 314; z += 13) trees.push({ x: FX + 3.3, y: 0.3, z: z + ((z * 7) % 5), ry: z, s: 0.95 + ((z * 3) % 4) * 0.06 });
+  for (let z = 56; z < 324; z += 13) trees.push({ x: FX + 3.3, y: 0.3, z: z + ((z * 7) % 5), ry: z, s: 0.95 + ((z * 3) % 4) * 0.06 });
   G.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees));
   G.add(plant(palm(5), [182, 191, 199].map((z, i) => ({ x: FX - 4.4, y: 0.12, z, ry: i * 2, s: 0.8 }))));
 
