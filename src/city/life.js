@@ -400,7 +400,7 @@ export function buildLife(bridge, seats) {
 
   const deck = path(bridge.centre.map((c) => ({ x: c.x, y: c.y + 0.02, z: c.z })));
   const ramp = bridge.ramps && bridge.ramps[0] ? path(bridge.ramps[0].map((c) => ({ x: c.x, y: c.y + 0.02, z: c.z }))) : null;   // the river-side ramp road along Tôn Đức Thắng
-  const tdt = path([[-232, 142], [-228, 129], [-212, 73], [-202, 38], [-193, 3], [-192, -14], [-181, -44], [-171, -73]].map(([x, z]) => ({ x, y: 0.1, z })));
+  const tdt = path([[-232, 142], [-228, 129], [-212, 73], [-202, 38], [-193, 3], [-192, -14], [-181, -44], [-171, -73]].map(([x, z]) => ({ x, y: 0.31, z })));
   const street = path(walkLine(ROAD, 3).map((p) => ({ x: p.x, y: 0.08, z: p.z })));
   const deckBikes = traffic(bike, deck, lanes(deck, 110, [8.4, 10.4], 8.5), bikeColors);
   const streetBikes = traffic(bike, street, lanes(street, 14, [2.0, 3.8], 6), bikeColors);

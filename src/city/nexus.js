@@ -12,7 +12,7 @@ import { glowAtNight } from './paint.js';
 export const NEXUS = { x: -250, z: 45, ry: -0.3416 };   // square to Ton Duc Thang, like the Waterfront and Le Meridien beside it
 // Le Meridien, lined up with the river road (photo: Nexus, Le Meridien, Waterfront stand in one row, a short gap between each).
 // Its lobby forecourt runs parallel to Ton Duc Thang and ends a few metres off the carriageway; the north face stands 12 m south of the Waterfront.
-export const MER = { x: -237.6, z: -7.9, ry: -0.3416 };
+export const MER = { x: -243.3, z: -9.9, ry: -0.3416 };
 // is a world point inside the Nexus block or one of its two neighbours? (the map's generic buildings are left out there)
 function merBlock(x, z) {
   const c = Math.cos(MER.ry), s = Math.sin(MER.ry), dx = x - MER.x, dz = z - MER.z;
@@ -160,14 +160,14 @@ export function nexus() {
     lt.push(box(0.14, 3.4, 8.4, 0xffd9a0, 29.0, 2.6, 70), box(8.8, 0.1, 0.1, 0xffe3b5, 33.6, 5.3, 64), box(8.8, 0.1, 0.1, 0xffe3b5, 33.6, 5.3, 76));
     for (let k = 0; k < 4; k++) st.push(box(0.6, 0.14 + k * 0.14, 9, 0xd5b9a8, 29.8 + k * 0.55, 0.1 + k * 0.07, 70));      // steps
     // lawn, drive and island
-    gr.push(box(11, 0.16, 46, 0x58a63c, 35.5, 0.08, 70), cyl(3.8, 3.8, 0.24, 0x4a9a34, 34.5, 0.12, 70, 24));
+    gr.push(box(9, 0.16, 46, 0x58a63c, 34.5, 0.08, 70), cyl(3.8, 3.8, 0.24, 0x4a9a34, 34.5, 0.12, 70, 24));
     fn.push(box(7.5, 0.2, 14.5, 0xcdbaa9, 33.4, 0.1, 70), cyl(3.9, 3.9, 0.14, 0xc3b09f, 34.5, 0.1, 70, 24));
     // pink stone fence with pyramid-capped posts, hedges and park palms
-    for (const [z0, z1] of [[47, 65.5], [74.5, 93]]) { fn.push(box(0.5, 0.7, z1 - z0, 0xd2a592, 41.4, 0.38, (z0 + z1) / 2)); gr.push(box(1.0, 0.95, z1 - z0 - 1, 0x2e6a28, 40.4, 0.7, (z0 + z1) / 2)); }
-    for (let z = 47.5; z <= 93; z += 6.5) if (z < 65.5 || z > 74.5) fn.push(box(1.0, 1.6, 1.0, 0xd2a592, 41.4, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 41.4, 1.95, z, 4));
-    for (let k = 0; k < 10; k++) gr.push(ball(0.55, k % 2 ? 0x3a7a30 : 0x4a8f38, 39.0, 0.9, 49 + k * 4.4, 1, 1.2, 0.8, 1.1));
+    for (const [z0, z1] of [[47, 62.5], [77.5, 93]]) { fn.push(box(0.5, 0.7, z1 - z0, 0xd2a592, 38, 0.38, (z0 + z1) / 2)); gr.push(box(1.0, 0.95, z1 - z0 - 1, 0x2e6a28, 37, 0.7, (z0 + z1) / 2)); }
+    for (let z = 47.5; z <= 93; z += 6.5) if (z < 62.5 || z > 77.5) fn.push(box(1.0, 1.6, 1.0, 0xd2a592, 38, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 38, 1.95, z, 4));
+    for (let k = 0; k < 10; k++) gr.push(ball(0.55, k % 2 ? 0x3a7a30 : 0x4a8f38, 36.0, 0.9, 49 + k * 4.4, 1, 1.2, 0.8, 1.1));
     const lampsL = [], headsL = [], pools = [];
-    for (const z of [58, 82]) { lampsL.push(cyl(0.1, 0.13, 6.4, 0x59636b, 42.4, 3.3, z, 8), box(0.1, 0.1, 1.8, 0x59636b, 42.4, 6.6, z + 0.9), box(0.1, 0.1, 1.8, 0x59636b, 42.4, 6.6, z - 0.9)); headsL.push(box(0.4, 0.14, 0.5, 0xfff1d0, 42.4, 6.5, z + 1.8), box(0.4, 0.14, 0.5, 0xfff1d0, 42.4, 6.5, z - 1.8)); pools.push({ x: 41, y: 0.3, z, r: 9, halo: 0.5, hy: 6.3 }); }
+    for (const z of [58, 82]) { lampsL.push(cyl(0.1, 0.13, 6.4, 0x59636b, 38.9, 3.3, z, 8), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z + 0.9), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z - 0.9)); headsL.push(box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z + 1.8), box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z - 1.8)); pools.push({ x: 37.5, y: 0.3, z, r: 9, halo: 0.5, hy: 6.3 }); }
     g.add(mesh(merge(st), std({ roughness: 0.75 })), mesh(merge(gl), glassMaterial()), mesh(merge(fn), std({ roughness: 0.9 })), mesh(merge(gr), std({ roughness: 0.95 })),
       mesh(merge(tw), std({ roughness: 0.7 })), mesh(merge(lampsL), std({ roughness: 0.5, metalness: 0.5 })),
       mesh(merge(lt), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffd9a0, 2.2)), mesh(merge(headsL), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xfff1d0, 3)));
@@ -268,8 +268,21 @@ export function roadside() {
     }
     run += len;
   }
+  // lane markings on the carriageway: yellow double centre line, white dashes between lanes, solid white edge lines (Street View)
+  {
+    const road = [[-232, 142], [-228, 129], [-212, 73], [-202, 38], [-193, 3], [-192, -14], [-181, -44], [-171, -73]];
+    const white = [], yellow = [];
+    for (let i = 0; i < road.length - 1; i++) {
+      const [ax, az] = road[i], [bx, bz] = road[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len, nx = uz, nz = -ux, ang = Math.atan2(dx, dz);
+      const at = (t, o) => [ax + ux * t + nx * o, az + uz * t + nz * o];
+      for (const o of [-0.18, 0.18]) { const [x, z] = at(len / 2, o); yellow.push(box(0.12, 0.04, len, 0xe6b422, x, 0.33, z, ang)); }
+      for (const o of [-7.4, 7.4]) { const [x, z] = at(len / 2, o); white.push(box(0.16, 0.04, len, 0xeeeeea, x, 0.33, z, ang)); }
+      for (let t = 2; t < len - 3; t += 6) for (const o of [-3.2, 3.2]) { const [x, z] = at(t + 1.4, o); white.push(box(0.14, 0.04, 2.8, 0xeeeeea, x, 0.33, z, ang)); }
+    }
+    g.add(mesh(merge(white), std({ roughness: 0.85 })), mesh(merge(yellow), std({ roughness: 0.85 })));
+  }
   // a bus stop with a glass shelter, half way along
-  const sx = -212.5, sz = 44;
+  const sx = -211.7, sz = 30;
   posts.push(box(4.2, 0.2, 1.6, 0x4d6f86, sx, 2.6, sz, -0.1), box(0.1, 2.5, 1.5, 0x9db6c4, sx - 0.9, 1.35, sz, -0.1), box(0.1, 2.5, 1.5, 0x9db6c4, sx + 0.9, 1.35, sz, -0.1), box(2.2, 0.12, 0.4, 0x8c6a46, sx, 0.65, sz, -0.1));
   if (paving.length) g.add(mesh(merge(paving), std({ roughness: 0.9 })));
   g.add(mesh(merge(posts), std({ roughness: 0.5, metalness: 0.4 })));

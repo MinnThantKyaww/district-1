@@ -1162,3 +1162,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Le Meridien's kerbside trees cut to four small ones clear of the canopy; roadside pavement/trees/lamps now yield to its forecourt (`merFront`); the bus shelter moved south beside Lotte. Guarded empty merges in `roadside()` (an empty pavement array had broken loading).
 - `life.js`: ground traffic path `tdt` along Ton Duc Thang (46 bikes, cars, SUVs, taxis, buses) and a denser river-side ramp (44 bikes, 12 cars, 8 SUVs, 6 taxis, 3 buses).
 - Checked: day views of Lotte front, Nexus front and the traffic. Not checked: night/sunset for Lotte, the ground road is mostly hidden under the ramp from the drone angle.
+
+## Fixes: things standing on the carriageway (user report)
+- Measured the real carriageway by raycasting (road surface y 0.30, about 16 m wide between the pavement and the ramp rail). Le Meridien moved 6 m back from the road (`MER`), so its kerbside trees stand on the pavement; Lotte's fence, hedge, lawn and lamps pulled 3.4 m back and the gate widened; the bus shelter moved off the road to the pavement north of the Nexus.
+- Added lane markings (yellow double centre line, white dashes, solid edge lines) and lifted the ground traffic to the road surface (`life.js` `tdt` y 0.31), so cars no longer sink into the asphalt.
+- Checked: top-down and oblique day views. Not checked: night/sunset for these changes; the pavement in front of Lotte is still missing (the street pavement only runs north of Lotte).
