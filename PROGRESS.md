@@ -1013,3 +1013,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Real trees and parasols; townhouses closer to the slabs (2026-12-10, marina.js)
 - Replaced the ball-on-stick trees (south beds, lawn strips, quay) with the project's `youngTree` (timber tripod stakes, as in the user's photo) and `shadeTree`; the five event umbrellas now use `parasol()`. Townhouse row moved from 30 m to 19 m toward the river so it hugs the slab bases (user's night aerial).
 - Checked: night view of the row, day close-up of the trees (render, leafy). Parasols and fairy lights on the new trees not checked up close. The speaker towers and paving still look basic. Not deployed.
+
+### Speaker hangs on the stage (2026-12-10, marina.js)
+- Beside each LED column: a rigged line array of 12 fanned cabinets with grille faces, plus a row of nine subwoofers at the deck front (were plain black slabs).
+- Checked: night view of the stage (hangs read as real speaker stacks, console loads). Day not rechecked. Not deployed.

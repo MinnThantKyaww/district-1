@@ -322,6 +322,18 @@ export function marina() {
     black.push(box(2.6, 15, 1.4, BLACK, SX + SW / 2 + 2, 7.5 + SH, s * (SD / 2 + 8)));
     columns.push(box(2.0, 13.6, 0.2, 0xffffff, SX + SW / 2 + 2 + 0.75, 7.6 + SH, s * (SD / 2 + 8)));
   }
+  // line-array speaker hangs beside each LED column: twelve cabinets that fan downward, each with a grille, rigged from a bar,
+  // and a row of subwoofers on the deck below
+  for (const s of [-1, 1]) {
+    const hx = SX + SW / 2 + 3.9, hz = s * (SD / 2 + 8);
+    black.push(box(0.5, 0.5, 3.2, 0x2c2f35, hx, 19.2, hz));
+    for (let k = 0; k < 12; k++) {
+      const y = 18 - k * 1.05, tilt = -0.02 * k;
+      black.push(box(1.4, 1.0, 3.0, 0x1b1d22, hx, y, hz, 0, 0, tilt));
+      steel.push(box(0.06, 0.78, 2.6, 0x4a4f58, hx + 0.72, y, hz, 0, 0, tilt));
+    }
+  }
+  for (let i = -4; i <= 4; i++) black.push(box(1.6, 1.2, 1.6, 0x1b1d22, SX + SW / 2 + 1.6, SH + 0.6, i * 3.4));
   // front of house tower
   steel.push(box(6, 3.2, 5, 0x3a3d46, 20, 1.6, 0), box(7, 0.5, 6, 0x24272d, 20, 3.45, 0));
   for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) steel.push(box(0.35, 3.5, 0.35, STEEL, 20 + sx * 3.2, 5.2, sz * 2.6));
