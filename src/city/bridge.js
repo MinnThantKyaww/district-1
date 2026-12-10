@@ -67,11 +67,11 @@ function materials() {
 
 // at night the bridge runs a slow colour show like the real one in the Google and TikTok photos:
 // white for most of the time, then magenta, purple, blue and orange, each fading into the next
-const SHOW = [0x19d4ff, 0xff3fb4, 0x9a5cff, 0x2f6bff, 0xff8a3a, 0xd6e6ff].map((c) => new THREE.Color(c));
+const SHOW = [0x19d4ff, 0xff3fb4, 0x9a5cff, 0x2f6bff, 0xff8a3a, 0x7fa4e0].map((c) => new THREE.Color(c));
 const HOLD = 10, FADE = 8;   // each colour dissolves into the next, like the TikTok video
 const washes = [];          // soft coloured light on the water under the bridge
 const lit = [];   // [material, how much of the colour it takes (the rest stays white-blue)]
-const tint = new THREE.Color(), white = new THREE.Color(0xd6e6ff);
+const tint = new THREE.Color(), white = new THREE.Color(0x7fa4e0);
 export function tintBridge(t) {
   const slot = HOLD + FADE, i = Math.floor(t / slot) % SHOW.length, k = Math.min(1, Math.max(0, ((t % slot) - HOLD) / FADE));
   const ease = k * k * (3 - 2 * k);
@@ -391,7 +391,7 @@ function tower(centre, base) {
   const p = (along, y, across) => v3(base.x, y, base.z).addScaledVector(axis, along).addScaledVector(side, across);
   const concrete = M.concrete.clone();
   concrete.side = THREE.DoubleSide;
-  glowAtNight(concrete, 0xd2e2ff, 1.0); // the tower is washed with white light at night, like the photos
+  glowAtNight(concrete, 0xd2e2ff, 0.6); // the tower is washed with white light at night, like the photos
   lit.push([concrete, 1]);
 
   const legs = [1, -1].map((s) => new THREE.CatmullRomCurve3([

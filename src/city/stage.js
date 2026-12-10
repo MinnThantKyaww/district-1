@@ -331,7 +331,7 @@ function grounds(g) {
   const spots = [[-12, -5], [-6, 4], [0, -6], [5, 5], [11, -3], [-14, 5], [14, 6], [2, 0], [-3, -2]];
   spots.forEach(([u, v], i) => {
     const [x, z] = loc(u + random.range(-1, 1), v + random.range(-1, 1)), kind = i % 3, h = random.range(1.8, 3.4), ry = random() * 3;
-    if (i % 2 === 0) glowAt.push({ x, y: 0.42, z, r: 4 });
+    glowAt.push({ x, y: 0.42, z, r: 6.5 });
     plinthGlow.push(new THREE.BoxGeometry(1.7, 0.05, 1.7).rotateY(ry).translate(x, 0.43, z));
     parts.push(box(1.5, 0.4, 1.5, 0x9b9386, x, 0.6, z, ry), box(1.2, 0.12, 1.2, 0xb4ab9b, x, 0.86, z, ry));
     if (kind === 0) parts.push(rock(0.62, h / 2, 0.46, i * 3.7, STONE, x, 0.86, z, ry), rock(0.36, 0.42, 0.34, i * 1.9, 0xc9c1b0, x + 0.05, 0.86 + h * 0.95, z, ry));
@@ -349,9 +349,10 @@ function grounds(g) {
     void face;
   }
   // an understorey of shrubs and flowers hugging the outer edge of the loop, thin where the cross paths leave
-  g.add(lightPools(glowAt, { power: 0.5, color: 0xffd9a0 }));
+  g.add(lightPools(glowAt, { power: 0.8, color: 0xffd9a0 }));
+  g.add(lightPools([{ x: GC[0], y: 0.4, z: GC[1], r: 44, halo: 0 }], { power: 0.38, color: 0xb8d0ff })); // a cool wash over the whole stone lawn
   g.add(lightPools([{ x: GC[0] - 6, y: 0.4, z: GC[1], r: 17 }, { x: GC[0] + 9, y: 0.4, z: GC[1] + 2, r: 13 }], { power: 0.28, color: 0xa8c8ff }));
-  g.add(new THREE.Mesh(merge(plinthGlow), new THREE.MeshStandardMaterial({ color: 0xffe8c0, emissive: 0xffc070, emissiveIntensity: 1.1 })));
+  g.add(new THREE.Mesh(merge(plinthGlow), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffe8c0, emissive: 0xffc070, emissiveIntensity: 1.1 }), 0xffc070, 2.2)));
   for (let i = 0; i < 120; i++) {
     const t = (i / 120) * Math.PI * 2 + random() * 0.03, [x, z] = loc(Math.cos(t) * random.range(27, 30.5), Math.sin(t) * random.range(18.2, 20.6));
     if (!inStage(x, z) || Math.abs(Math.sin(t)) < 0.1) continue;

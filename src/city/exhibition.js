@@ -39,7 +39,7 @@ const panels = canvasTexture(512, 512, (c) => {
     c.fillRect(0, row * 64 + 58, 512, 6);
   }
 });
-const skin = new THREE.MeshStandardMaterial({ color: 0xe6e4e0, map: panels, bumpMap: panels, bumpScale: 3, roughness: 0.26, metalness: 0.45, side: THREE.DoubleSide, emissive: 0x11161b });
+const skin = new THREE.MeshStandardMaterial({ color: 0xe6e4e0, map: panels, bumpMap: panels, bumpScale: 3, roughness: 0.26, metalness: 0.45, side: THREE.DoubleSide, emissive: 0x11161b, emissiveMap: panels });
 // the lobby glass shows a warm lit interior after dark (its photos only show daytime, so this is kept modest)
 const glass = glowAtNight(new THREE.MeshStandardMaterial({ color: 0x23384a, roughness: 0.08, metalness: 0.75, side: THREE.DoubleSide }), 0xffc880, 0.22);
 
@@ -222,6 +222,16 @@ export function exhibition() {
   g.add(plant(shadeTree(71, [0x4a9a20, 0x62ad24]), trees));
   // after dark: warm light spilling from the lobby onto the forecourt
   g.add(lightPools([-12, -4, 4, 12].map((side) => { const p = put(side, 6, 0.35); return { x: p.x, y: p.y, z: p.z, r: 9 }; }), { power: 0.6, color: 0xffd9a0 }));
+  // night: the panel skin is lit cold blue-white from below, the roof edges carry an LED line, and a row of uplights along
+  // each base edge throws light up the slanted walls
+  boostAtNight(skin, 0.08, 1.0); // by day it keeps its old faint tint
+  skin.emissive.set(0x7fa0d8);
+  const edge = glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xbfe0ff, emissiveIntensity: 0.3 }), 0xbfe0ff, 3.4);
+  const tops = [NWt, NEt, SEt, SWt];
+  g.add(new THREE.Mesh(merge(tops.map((p, i) => rod(p, tops[(i + 1) % 4], 0.12, 0.12, 0xffffff, 6))), edge));
+  const base = [nw, ne, se, sw], baseSpots = [];
+  base.forEach((p, i) => { const q = base[(i + 1) % 4], n = Math.max(2, Math.round(p.distanceTo(q) / 11)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; baseSpots.push({ x: p.x + (q.x - p.x) * t, y: 0.5, z: p.z + (q.z - p.z) * t, r: 13, halo: 0 }); } });
+  g.add(lightPools(baseSpots, { power: 0.7, color: 0xa8c8ff }));
   g.add(mesh(merge(parts)));
   return g;
 }

@@ -875,3 +875,10 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Analysis of what lit the temple at night: only a faint 0.14 board glow and 0.6 lantern glow, everything else dark.
 - Added: name and couplet boards glow (0.14 + 0.95 at night) so the gold letters read; gilded ridge and dragons glow slightly (1 + 1.1); under-eave lanterns glow stronger (0.6 + 2.2) with red halos and pools; warm halos below the gate board and the hall board; broad warm pools over the court; four warm uplight fixtures at the foot of the boards.
 - Checked: temple view at night, console clean. Not lit yet: the lotus pond, the stele and censer, side houses. Not deployed after this change.
+
+### Bridge white phase, lotus ponds, lawn, Exhibition Center, stone garden (2026-12-10)
+- Bridge white phase was blooming into a white blob (user screenshot): white in the show 0xd6e6ff -> 0x7fa4e0 (dimmer, bluer), pylon glow 1.0 -> 0.6. Not re-checked in the white phase itself (it comes at 90-108 s of page time; the check timed out).
+- Temple ponds (temple.js, tallposts.js): violet LED line round both pond rims, cyan wash on the water, 32 floating lotus lanterns (pink, amber) with halos, glowing lotus blooms; 9 m posts on a grid over the kite lawn, 6 m posts along the ponds' long sides, string lights between lawn posts.
+- Exhibition Center (exhibition.js): panel skin lit cold blue-white at night through its own panel texture (0.08 day, +1.0 night), white LED line along the four roof edges, blue-white uplight pools along every base edge. By day only the faint tint changes.
+- Stone sculpture garden (stage.js, tallposts.js): pools under every stone (r 6.5, power 0.8), glowing plinths, a cool wash over the lawn, eight 7 m posts on a ring round it.
+- Checked: ponds and lawn, Exhibition view, wide night overview, console clean. Not checked: the stone garden close up, the white bridge phase. Not deployed after these changes.

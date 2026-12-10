@@ -86,6 +86,11 @@ export function tallPosts() {
     const l = Math.hypot(270 - px, 30 - z) || 1;
     post(px, z, (270 - px) / l, (30 - z) / l, 9, 28);
   }
+  // the stone sculpture garden (stage.js): eight 7 m posts on a ring round its lawn, lamps leaning in
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.2, x = 166 + Math.cos(a) * 41, z = 428 + Math.sin(a) * 29; post(x, z, (166 - x) / 41, (428 - z) / 29, 7, 24); }
+  // the lawn beside the temple's lotus ponds (kite flyers, picnic blankets) and the ponds' two long sides
+  for (let x = 72; x < 112; x += 26) for (let z = 494; z < 566; z += 26) post(x + ((z / 26) % 2 ? 10 : 0), z, 1, 0, 9, 28);
+  for (const x of [112.5, 170.5]) for (let z = 520; z < 556; z += 17) post(x, z, x < 140 ? 1 : -1, 0, 6, 16);
   // festoon: strings of warm bulbs sagging between neighbouring park posts, with the odd pink one
   const bulbs = [], pinks = [];
   for (let i = 0; i < parkHeads.length; i++) for (let j = i + 1; j < parkHeads.length; j++) {
