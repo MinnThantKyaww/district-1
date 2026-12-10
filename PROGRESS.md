@@ -857,3 +857,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - User screenshot: the big open lot in front of the Opera (D-Joy courts, rides, stalls, OM tents) was a dim grey slab with only small lamps.
 - tallposts.js: 10 m posts with 30 m pools on a 28 m staggered grid across LOT, skipping the D-Joy courts, tents, castle, Sunday Game hall, kids' pads, play area, crescent and bridge, lamps leaning toward the middle.
 - Checked: night view from above, console clean. Not checked: eye level, post count per area, whether a few posts stand close to stalls. Not deployed.
+
+### Dark park: posts, festoon lights, path bollards (2026-12-10)
+- User screenshot: the big riverside park (lawn, trees, glass dome) was dark at night with only tiny lamp pools.
+- tallposts.js: 9 m posts on a 30 m staggered grid over the park (off the roads, walk, garden patch, wildlife pond, bridge), 28 m pools; festoon strings of warm bulbs (every 5th pink) sagging between neighbouring posts up to 36 m apart; glowing amber bollards every 7 m on both sides of the park path, each with a small pool and halo.
+- Checked: night view from above, console clean. Weak: the string web looks a little regular from above; the far west lawn beyond the grid is still dark; no decoration on the dome itself yet. Not deployed after this change.

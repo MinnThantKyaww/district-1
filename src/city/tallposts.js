@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { box, cyl, merge, mesh } from './kit.js';
 import { glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
-import { ROAD, PARK_PATH, LOT, TENTS, CASTLE, SUNDAY, PADS, PLAY, underBridge, inStage, inLot, inDjoy, inCrescent } from './layout.js';
+import { distToLine } from './kit.js';
+import { ROAD, WALK, ZONE, GARDEN_PATCH, WILD, PARK_PATH, LOT, TENTS, CASTLE, SUNDAY, PADS, PLAY, underBridge, inStage, inLot, inDjoy, inCrescent } from './layout.js';
 
 const EXPO = [[225, 426], [216, 465], [293, 482], [301, 442]];
 const TEMPLE = [[80, 449], [184, 455], [178, 512], [76, 512]];
@@ -14,10 +15,12 @@ export function tallPosts() {
   const group = new THREE.Group();
   const dark = [], heads = [], spots = [];
   // a post at (x, z) whose arm leans toward the unit vector (nx, nz), h metres tall
+  let parkHeads = null;
   const post = (x, z, nx, nz, h = 9, reach = 26) => {
     const arm = h * 0.155, r = h / 9;
     dark.push(cyl(0.1 * r, 0.17 * r, h, 0x2a2e33, x, h / 2, z, 8), cyl(0.26, 0.26, 0.4, 0x2a2e33, x, 0.2, z, 8), box(0.14, 0.14, arm, 0x2a2e33, x + nx * arm / 2, h + 0.05, z + nz * arm / 2, Math.atan2(nx, nz)));
     heads.push(box(0.9 * r, 0.14, 0.45 * r, 0xffffff, x + nx * arm, h - 0.08, z + nz * arm, Math.atan2(nx, nz)));
+    if (parkHeads) parkHeads.push([x + nx * arm, h - 0.2, z + nz * arm]);
     spots.push({ x: x + nx * h * 0.55, y: 0.35, z: z + nz * h * 0.55, r: reach, hy: h - 0.2, halo: 0.27 * h, dx: -nx * arm, dz: -nz * arm });
   };
   // main road: both sides in turn, every 38 m
@@ -72,6 +75,47 @@ export function tallPosts() {
     if (!clear(px, z)) continue;
     const l = Math.hypot(mx - px, mz - z) || 1;
     post(px, z, (mx - px) / l, (mz - z) / l, 10, 30);
+  }
+  // the big park by the river (swans, meadow, the glass dome): 9 m posts on a 30 m grid over the lawn, off the roads, the lakes and the dome
+  const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; };
+  parkHeads = [];
+  for (let x = 205; x < 345; x += 30) for (let z = -62; z < 125; z += 30) {
+    const px = x + (Math.round(z / 30) % 2 ? 15 : 0);
+    if (!inPoly(ZONE, px, z) || underBridge(px, z, 26) || distToLine(ROAD, px, z) < 12 || distToLine(WALK, px, z) < 4) continue;
+    if (Math.hypot(px - GARDEN_PATCH.x, z - GARDEN_PATCH.z) < GARDEN_PATCH.r + 5 || Math.hypot(px - WILD.x, z - WILD.z) < WILD.r + 4) continue;
+    const l = Math.hypot(270 - px, 30 - z) || 1;
+    post(px, z, (270 - px) / l, (30 - z) / l, 9, 28);
+  }
+  // festoon: strings of warm bulbs sagging between neighbouring park posts, with the odd pink one
+  const bulbs = [], pinks = [];
+  for (let i = 0; i < parkHeads.length; i++) for (let j = i + 1; j < parkHeads.length; j++) {
+    const [ax, ay, az] = parkHeads[i], [bx, by, bz] = parkHeads[j], d = Math.hypot(bx - ax, bz - az);
+    if (d > 36 || d < 1) continue;
+    const n = Math.round(d / 1.6);
+    for (let k = 1; k < n; k++) {
+      const t = k / n, sag = Math.sin(t * Math.PI) * (d * 0.07 + 0.4);
+      (k % 5 === 0 ? pinks : bulbs).push(new THREE.SphereGeometry(0.13, 6, 4).translate(ax + (bx - ax) * t, ay + (by - ay) * t - sag, az + (bz - az) * t));
+    }
+  }
+  const bulbMat = (color, k) => glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: color, emissiveIntensity: 0.3 }), color, k);
+  if (bulbs.length) group.add(new THREE.Mesh(merge(bulbs), bulbMat(0xffd48a, 3.2)));
+  if (pinks.length) group.add(new THREE.Mesh(merge(pinks), bulbMat(0xff7ac0, 3.2)));
+  // glowing bollards every 7 m along both sides of the park path, each with a small amber pool
+  const bol = [], bolSpots = [];
+  let rest = 0;
+  for (let i = 0; i < PARK_PATH.length - 1; i++) {
+    const [ax, az] = PARK_PATH[i], [bx, bz] = PARK_PATH[i + 1];
+    const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
+    for (let d = rest; d < len; d += 7) for (const s of [-1, 1]) {
+      const x = ax + dx * d - dz * 2.4 * s, z = az + dz * d + dx * 2.4 * s;
+      bol.push(new THREE.CylinderGeometry(0.11, 0.14, 0.6, 8).translate(x, 0.3, z));
+      bolSpots.push({ x, y: 0.3, z, r: 3.6, hy: 0.62, halo: 0.55 });
+    }
+    rest = (rest + Math.ceil((len - rest) / 7) * 7) - len;
+  }
+  if (bol.length) {
+    group.add(new THREE.Mesh(merge(bol), bulbMat(0xffc27a, 2.4)));
+    group.add(lightPools(bolSpots, { power: 0.32, color: 0xffb860 }));
   }
   if (!dark.length) return group;
   group.add(mesh(merge(dark)));
