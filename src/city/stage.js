@@ -276,6 +276,9 @@ function grounds(g) {
     lampBulbs.push(orb(0.2, 0.26, 0.2, 0xfff0c8, x, 4.3, z, 10));
   }
   g.add(mesh(merge(lampDark)), new THREE.Mesh(merge(lampBulbs), warm));
+  // at night the plaza is floodlit almost white, as in the real photos: a broad cool pool over the oval, a warm one at every lamp
+  g.add(lightPools([{ x: C[0], y: 0.42, z: C[1], r: 78, halo: 0 }, ...[-0.55, 0.55].map((k) => { const [x, z] = ell(0.6 + k * 2.2, 0.55); return { x, y: 0.42, z, r: 38, halo: 0 }; })], { power: 0.62, color: 0xdfeaff }));
+  g.add(lightPools(Array.from({ length: 12 }, (_, i) => ell(1.55 + i * 0.27, 0.9)).filter(([x, z]) => inStage(x, z)).map(([x, z]) => ({ x, y: 0.42, z, r: 14, hy: 4.3, halo: 1.3 })), { power: 0.45, color: 0xffd9a0 }));
 
   // planting beds in rows beside the road: granite-edged raised beds, each a layered planting of clipped shrubs,
   // flowers in drifts, ornamental grass and a mulched edge (not a flat green slab)

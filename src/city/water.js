@@ -20,7 +20,7 @@ const shader = {
       gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
     }`,
   fragmentShader: NOISE + HAZE_GLSL + `
-    uniform sampler2D tDiffuse; uniform float uTime; uniform vec3 uSun; uniform vec4 uTrail[24];
+    uniform sampler2D tDiffuse; uniform float uTime; uniform float uNight; uniform vec3 uSun; uniform vec4 uTrail[24];
     varying vec4 vUv; varying vec3 vW;
     void main(){
       vec2 p = vW.xz;
@@ -68,6 +68,18 @@ const shader = {
       float spec = pow(max(dot(reflect(-view, n), uSun), 0.0), 180.0);
       float glint = step(0.92, noise2(p * 1.9 + uTime * 1.6)) * step(0.55, noise2(p * 0.07 - uTime * 0.1));
       c += vec3(1.0, 0.95, 0.8) * uTint * (spec * 1.6 + glint * 0.5 * smoothstep(15.0, 60.0, dist) * (1.0 - smoothstep(300.0, 900.0, dist)));
+      // at night the lit city on the far bank paints long coloured streaks down the water, like the real photos
+      vec2 o = p - vec2(216.0, -52.0);
+      float along = dot(o, vec2(-0.40, 0.92)), across = dot(o, vec2(-0.92, -0.40));
+      float band = floor(along / 11.0);
+      float h1 = fract(sin(band * 12.9898) * 43758.5453), h2 = fract(sin(band * 7.13) * 913.7);
+      vec3 hue = h1 < 0.3 ? vec3(1.0, 0.55, 0.18) : h1 < 0.5 ? vec3(1.0, 0.2, 0.25) : h1 < 0.75 ? vec3(1.0, 0.82, 0.5) : h1 < 0.9 ? vec3(0.35, 0.6, 1.0) : vec3(1.0, 0.35, 0.7);
+      float reach = exp(-max(172.0 - across, 0.0) / 65.0) * (1.0 - smoothstep(172.0, 182.0, across));
+      float u = fract(along / 11.0) - 0.5;
+      float core = exp(-u * u * 70.0);
+      float shimmer = pow(0.5 + 0.5 * sin(across * 1.1 + g.x * 40.0 + g.y * 25.0 + uTime * 2.2 + band * 3.0), 2.0) * (0.45 + 0.9 * noise2(vec2(along * 0.35, across * 0.12 + uTime * 0.3)));
+      float lowView = pow(1.0 - clamp(view.y, 0.0, 1.0), 1.4);
+      c += hue * step(0.4, h2) * core * reach * shimmer * lowView * uNight * 1.7;
       gl_FragColor = vec4(hazeOnly(c, vW), 1.0);
     }`,
 };
