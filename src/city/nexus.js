@@ -35,7 +35,7 @@ export function merRoadClear(x, z) {
 export function lotteRoadClear(x, z) {
   const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return lx > -56 && lx < 33 && lz > 30 && lz < 136;
+  return lx > -56 && lx < 49 && lz > 12 && lz < 136;
 }
 export function inNexusBlock(x, z) {
   const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
