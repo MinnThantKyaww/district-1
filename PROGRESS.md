@@ -787,3 +787,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - SKY LED: pink light pools (r 32, power 0.5) on the ground in front of each screen at night. Not done: the long colour streaks on the water, because the river is far from the screens in our scene; the real photos show them clearly.
 - Exhibition Center: lobby glass glows warm at night (0.22; 0.5 looked like a flat orange slab), sign +0.9, four warm pools on the forecourt.
 - Checked: night and day views of all three, console clean. Not deployed. Still weak: SKY LED water reflection, Galleria and Opera night looks not compared, no real night photo for the Exhibition Center.
+
+### Ba Son bridge night lighting (2026-12-10)
+- References: Google Images ("cầu Ba Son đêm chiếu sáng") and TikTok search. The real bridge at night: the tall leaning pylon is washed bright white, the fan of cables glows white-lavender, a white LED line runs along both deck edges, and the lighting can change to magenta, purple, blue or orange for events and fireworks (TikTok shows vivid coloured cables). The white look is the default, so that is what was built; colour cycling was not added.
+- Changes in bridge.js: cables glow 0.75 -> 0.95 at night (1.15 bloomed too much from under the cables); new `led` light line along each deck edge (white-blue, 1.6 at night, thin beam under the handrail); the tower concrete material now glows soft white-blue at night (0.4, glowAtNight), which also gives the long pylon reflection on the river.
+- Checked: river view and the under-the-cables view at night, river view by day (unchanged), console clean. Not deployed. Not added: colour-changing cables.

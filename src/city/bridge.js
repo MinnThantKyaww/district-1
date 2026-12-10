@@ -58,7 +58,8 @@ function materials() {
     rail: std({ color: 0x7f8f9c, roughness: 0.42, metalness: 0.6 }),
     joint: std({ color: 0x2b2d31, roughness: 0.5, metalness: 0.6 }),
     reflect: std({ color: 0xffa21e, emissive: 0x7a4300, roughness: 0.3 }),
-    cable: glowAtNight(std({ color: 0xf2eee2, roughness: 0.45 }), 0x9fd8ff, 0.75),
+    cable: glowAtNight(std({ color: 0xf2eee2, roughness: 0.45 }), 0x9fd8ff, 0.95),
+    led: glowAtNight(std({ color: 0xeef4ff, roughness: 0.4 }), 0xd6e6ff, 1.6),
     sleeve: std({ color: 0x9aa0a6, roughness: 0.4, metalness: 0.6 }),
     lamp: std({ color: 0xfff2cf, emissive: 0xffd58a, emissiveIntensity: 1.6 }),
   });
@@ -161,7 +162,7 @@ function deck(line, { sidewalks, lamps, towerS }) {
     g.add(roadWorks(line, towerS));
   }
 
-  const rails = [], girders = [], posts = [], kerbs = [], pipes = [], fins = [];
+  const rails = [], girders = [], posts = [], kerbs = [], pipes = [], fins = [], leds = [];
   const span = (list, i, across, dy, w, h = w) => list.push({ a: at(line[i], across(line[i]), dy), b: at(line[i + 1], across(line[i + 1]), dy), w, h });
   for (let i = 0; i < line.length - 1; i++) {
     const c = line[i];
@@ -171,6 +172,7 @@ function deck(line, { sidewalks, lamps, towerS }) {
       span(rails, i, edge, 1.17, 0.05);
       span(rails, i, edge, 0.34, 0.06);
       span(kerbs, i, edge, 0.26, 0.3, 0.16);
+      span(leds, i, (p) => edge(p) - s * 0.02, 0.5, 0.07, 0.05); // the white light line along each deck edge, as in the night photos
       span(kerbs, i, (p) => s * (road(p) + 0.18), 0.28, 0.36, 0.5);
       const ry = Math.atan2(c.tx, c.tz);
       for (let k = 0; k < 20; k++) {
@@ -197,7 +199,7 @@ function deck(line, { sidewalks, lamps, towerS }) {
       }
     }
   }
-  g.add(beams(rails, M.rail), beams(kerbs, M.fascia), ...(fins.length ? [beams(fins, M.fascia)] : []), beams(girders, M.red), beams(pipes, M.sleeve, { round: true }));
+  g.add(beams(leds, M.led), beams(rails, M.rail), beams(kerbs, M.fascia), ...(fins.length ? [beams(fins, M.fascia)] : []), beams(girders, M.red), beams(pipes, M.sleeve, { round: true }));
   g.add(instances(new THREE.BoxGeometry(0.075, 1.15, 0.026), M.rail, posts, false));
 
   // piers
@@ -355,6 +357,7 @@ function tower(centre, base) {
   const p = (along, y, across) => v3(base.x, y, base.z).addScaledVector(axis, along).addScaledVector(side, across);
   const concrete = M.concrete.clone();
   concrete.side = THREE.DoubleSide;
+  glowAtNight(concrete, 0xd2e2ff, 0.4); // the tower is washed with white light at night, like the photos
 
   const legs = [1, -1].map((s) => new THREE.CatmullRomCurve3([
     p(-3, -4, s * 19.6), p(-0.5, 13, s * 18.8), p(7, 45, s * 14.2), p(17.5, 80, s * 7.4), p(27.6, 107, s * 3.5),
