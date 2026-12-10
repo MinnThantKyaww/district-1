@@ -169,13 +169,14 @@ function prism(ring, y0, y1, color) {
 }
 export function waterfront() {
   const g = new THREE.Group();
-  const H = 96, BASE = 9;
+  const H = 124, BASE = 9;
   const smooth = chaikin(WF, 2);
   const cx = WF.reduce((a, p) => a + p[0], 0) / WF.length, cz = WF.reduce((a, p) => a + p[1], 0) / WF.length;
   const shrink = (pts, k) => pts.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]);
-  const shaft = prism(shrink(smooth, 0.97), BASE, H, 0x8fb8d6);
+  const shaft = prism(shrink(smooth, 0.97), BASE, H, 0x6a9cc2);
   const base = prism(chaikin(WF, 1), 0, BASE, 0x3f5b6a);
   const roof = prism(shrink(smooth, 0.97), H, H + 1.2, 0xb9bcc0);
+  const crown = prism(shrink(smooth, 0.9), H + 1.2, H + 7, 0xf1f3f4);        // the white crown block (river-side photo)
   const steel = [], mull = [], pale = [], trees = [], pave = [], dark = [], leaf = [];
   const n = smooth.length;
   for (let i = 0; i < n; i++) {
@@ -201,12 +202,12 @@ export function waterfront() {
       pave.push(box(5.5, 0.16, L + 0.2, 0x7e7d7b, mx + ox * 4.2, 0.08, mz + oz * 4.2, ang), box(5.5, 0.17, 0.06, 0x5f5e5b, mx + ox * 4.2, 0.085, mz + oz * 4.2, ang), box(0.4, 0.18, L + 0.1, 0x25262a, mx + ox * 6.9, 0.09, mz + oz * 6.9, ang));
       if (i % 7 === 3) pave.push(cyl(0.1, 0.15, 9.5, 0x8d939a, mx + ox * 7.4, 4.75, mz + oz * 7.4, 8), box(0.14, 0.14, 2.6, 0x8d939a, mx + ox * 6.3, 9.3, mz + oz * 6.3, ang + Math.PI / 2), box(0.5, 0.15, 0.25, 0xfff3d0, mx + ox * 5.1, 9.2, mz + oz * 5.1, ang));
       if (i % 3 === 1 && Math.hypot(mx + 203, mz + 64) > 17 && Math.hypot(mx + 199, mz + 53) > 12) { trees.push({ x: mx + ox * 6.2, y: 0.16, z: mz + oz * 6.2, ry: i, s: 1.05 }); pave.push(cyl(0.85, 0.85, 0.05, 0x2a2b2d, mx + ox * 6.2, 0.19, mz + oz * 6.2, 12)); }
-      if (i % 2 === 0) mull.push(box(0.14, H - BASE, 0.5, 0xe4ecf1, mx + ox * 0.15, (H + BASE) / 2, mz + oz * 0.15, ang));
+      if (i % 2 === 0) mull.push(box(0.2, H - BASE, 0.6, 0xe4ecf1, mx + ox * 0.15, (H + BASE) / 2, mz + oz * 0.15, ang));
     }
   }
   // roof: parapet, courtyard pool and a long glass strip (satellite)
-  pale.push(box(16, 0.25, 9, 0x3f9fa8, cx - 6, H + 1.35, cz - 14, -0.3), box(24, 0.2, 3, 0x7fb4cf, cx + 6, H + 1.3, cz + 12, -0.3));
-  g.add(mesh(shaft, glassMaterial()), mesh(base, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 })), mesh(roof, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })));
+  pale.push(box(0.1, 0.1, 0.1, 0xffffff, cx, H + 7.2, cz));
+  g.add(mesh(shaft, glassMaterial()), mesh(base, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 })), mesh(roof, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })), mesh(crown, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })));
   if (steel.length) g.add(mesh(merge(steel), std({ roughness: 0.25, metalness: 0.8 })));
   if (mull.length) g.add(mesh(merge(mull), std({ roughness: 0.4 })));
   g.add(mesh(merge(pale), std({ roughness: 0.2, metalness: 0.2 })));

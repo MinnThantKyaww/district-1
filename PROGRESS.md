@@ -1142,3 +1142,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Checked: day top view — shop sits at the foot of the tower on pavement. Not checked: eye level, night.
 
 - Removed the slender dark-blue tower beside Le Meridien (`nexus.js`) at the user's request; its footprint stays empty (still excluded from the generic map buildings). Checked: day aerial.
+
+- Waterfront tower matched to the river-side photo (right of Le Meridien): 124 m, deeper blue glass, bolder white mullions, white crown block on a flat roof; roof pool boxes dropped. Checked: day river-side view — skyline order Nexus, Le Meridien, Waterfront matches the photo; our tower is wider than the real one.
