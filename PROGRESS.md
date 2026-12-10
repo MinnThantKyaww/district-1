@@ -925,3 +925,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Ticket sign and Phúc Long toned down (2026-12-10)
 - User: ticket counter text and Phúc Long too bright. stationroof.js: ticket sign night boost 1.8 -> 0.7, station name board 1.1 -> 0.5, roof LED 1.4 -> 0.7, screens 0.6 -> 0.35. phuclong.js: shop sign 1.6 -> 0.6, LED strip 1.2 base +0.6 (was 1.6 + 1.8), warm lamps 1.0 + 1.0, ceiling 0.8 + 1.0. Interior glow stays clearly lit.
 - Checked: Phúc Long front at night, console clean; the sign text is readable. Not deployed.
+
+### Phúc Long curved glass and terrace chairs lit (2026-12-10, phuclong.js)
+- User screenshot: the curved glass interior and the terrace chairs outside were dark. Glass material now glows warm at night (0.7), every terrace table has a small glowing lamp (3.0) with a 3.6 m pool and halo on the paving, and three wider warm pools (r 9-15) cover the terrace.
+- Checked: night view from the river side, the terrace reads lit with lamps over the chairs, console clean. The glass corner itself was not checked from the road side. Not deployed.

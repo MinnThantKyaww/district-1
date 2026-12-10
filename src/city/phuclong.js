@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, rng } from './kit.js';
 import { soft, orb } from './shape3d.js';
 import { shrub, leafMaterial } from './plants.js';
-import { boostAtNight } from './paint.js';
+import { boostAtNight, glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
 
 const GREEN = 0x1f4d3b, DEEP = 0x143a2b, SAGE = 0xaecbb7, STEEL = 0xc4cdd0, DARK = 0x2a2e34, CUSHION = 0x2f6a4f;
@@ -229,6 +229,12 @@ export function phucLong(outer) {
     parts.push(box(0.5, 0.12, 0.5, 0xd5d9d6, x, G + 0.2, z), cyl(0.03, 0.03, 2.9, 0x2a2e34, x, G + 1.6, z, 6), cyl(0.04, 0.24, 1.7, DEEP, x, G + 2.2, z, 8), cyl(0.0, 0.05, 0.25, DEEP, x, G + 3.15, z, 6));
   }
   g.add(instances(table, solid, tables), instances(chair, solid, chairs));
+  // the terrace after dark: a small warm lamp on every table, each with a pool of light on the paving round its chairs, and wider
+  // pools over the whole terrace so the chairs and the walkway beside them read lit
+  g.add(new THREE.Mesh(merge(tables.map((t) => new THREE.SphereGeometry(0.1, 10, 8).translate(t.x, t.y + 0.86, t.z))),
+    glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd08a, emissiveIntensity: 0.2 }), 0xffd08a, 3)));
+  g.add(lightPools([...tables.map((t) => ({ x: t.x, y: t.y + 0.02, z: t.z, r: 3.6, hy: t.y + 0.9, halo: 0.45 })),
+    { x: X0 - 2.7, y: G + 0.16, z: cz, r: 15, halo: 0 }, { x: X0 - 2.7, y: G + 0.16, z: cz - 6, r: 9, halo: 0 }, { x: X0 - 2.7, y: G + 0.16, z: cz + 6, r: 9, halo: 0 }], { power: 0.8, color: 0xffd9a0 }));
 
   // beige planters with bird-of-paradise by the glass, between the terrace tables (photos)
   const leafs = [];
@@ -239,7 +245,7 @@ export function phucLong(outer) {
   const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: THREE.DoubleSide });
   const tropicalLeaves = new THREE.Mesh(merge(leafs), leafMat); tropicalLeaves.castShadow = true; g.add(tropicalLeaves);
 
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0xa8d4dc, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide });
+  const glassMat = glowAtNight(new THREE.MeshStandardMaterial({ color: 0xa8d4dc, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide }), 0xffd9a0, 0.7); // the glass and the curved corner glow warm from the lit café
   const gh = H - 0.3, gy = F + 0.2 + gh / 2;
   const glassZ = Z1 - WW - zf;
   const panes = [
