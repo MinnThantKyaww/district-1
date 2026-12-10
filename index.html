@@ -118,18 +118,19 @@
     #loading .lan:nth-of-type(3n){animation-delay:-2.2s}
     @keyframes bob{50%{transform:translateY(-6px)}}
     #loading .noodle{width:clamp(150px,12vw,220px);margin:0 auto clamp(18px,3vh,34px);display:block;overflow:visible}
-    #loading .strand{fill:none;stroke:#f8ecd6;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:7 5;animation:slurp 2.4s ease-in-out infinite;will-change:transform;transform-box:fill-box}
-    #loading .strand:nth-of-type(2n){animation-duration:2.1s;animation-direction:reverse}
-    @keyframes slurp{0%,100%{transform:translate3d(-5px,0,0)}50%{transform:translate3d(5px,0,0)}}
-    #loading .steam{fill:none;stroke:#f8ecd6;stroke-width:2.2;stroke-linecap:round;opacity:0;animation:steam 3.4s ease-out infinite;will-change:transform,opacity;transform-box:fill-box}
-    #loading .steam:nth-of-type(2){animation-delay:-.9s}
-    #loading .steam:nth-of-type(3){animation-delay:-1.7s}
-    @keyframes steam{0%{opacity:0;transform:translate3d(0,8px,0)}30%{opacity:.85}100%{opacity:0;transform:translate3d(0,-16px,0)}}
-    #loading .sticks{transform-origin:100px 40px;animation:sticks 3.2s ease-in-out infinite;will-change:transform}
-    @keyframes sticks{0%,100%{transform:rotate(-3deg) translate3d(0,2px,0)}50%{transform:rotate(4deg) translate3d(0,-5px,0)}}
+    #loading .strand{fill:none;stroke:#f8ecd6;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:7 5;will-change:transform;animation:sway 5.2s cubic-bezier(.45,0,.55,1) infinite}
+    #loading .s2{animation-duration:6.4s;animation-delay:-1.6s}
+    #loading .s3{animation-duration:4.6s;animation-delay:-2.8s}
+    #loading .s4{animation-duration:7.2s;animation-delay:-.8s}
+    @keyframes sway{0%,100%{transform:translate3d(-5px,0,0)}50%{transform:translate3d(5px,-1.5px,0)}}
+    #loading .steam{fill:none;stroke:#f8ecd6;stroke-width:2.2;stroke-linecap:round;opacity:0;will-change:transform,opacity;animation:steam 4.8s cubic-bezier(.3,.1,.4,1) infinite}
+    #loading .st2{animation-delay:-1.6s}
+    #loading .st3{animation-delay:-3.2s}
+    @keyframes steam{0%{opacity:0;transform:translate3d(0,10px,0)}25%{opacity:.8}70%{opacity:.35}100%{opacity:0;transform:translate3d(3px,-20px,0)}}
+    #loading .sticks{transform-origin:100px 40px;will-change:transform;animation:lift 4.2s cubic-bezier(.45,0,.55,1) infinite}
+    @keyframes lift{0%,100%{transform:translate3d(0,4px,0) rotate(-2deg)}50%{transform:translate3d(0,-7px,0) rotate(3deg)}}
+    #loading .pull{fill:none;stroke:#f8ecd6;stroke-width:2.4;stroke-linecap:round}
     @media (prefers-reduced-motion:reduce){#loading .strand,#loading .steam,#loading .sticks{animation:none}}
-    #loading .lift{animation:lift 2.4s ease-in-out infinite}
-    @keyframes lift{0%,100%{transform:translateY(2px)}50%{transform:translateY(-6px)}}
     #loading h1{margin:0;font-size:clamp(30px,3.6vw,58px);font-weight:500;line-height:1.1;letter-spacing:.14em;text-transform:uppercase;text-indent:.14em}
     #loadmsg{margin-top:clamp(16px,2.6vh,28px);font:italic 400 clamp(17px,1.7vw,26px)/1.4 'Bodoni Moda','Title',Georgia,serif;opacity:.92;letter-spacing:.07em;word-spacing:.12em;min-height:1.4em}
     #loading .track{height:8px;border-radius:3px;background:rgba(248,236,214,.28);overflow:hidden;margin:clamp(26px,4.6vh,48px) auto 0;width:min(380px,66%)}
@@ -140,9 +141,9 @@
   <div class="wrap">
     
     <svg class="noodle" viewBox="0 0 200 150" aria-hidden="true">
-      <path class="steam" d="M72 42 q-9 -11 0 -22 t0 -20"/><path class="steam" d="M100 36 q-9 -11 0 -22 t0 -20"/><path class="steam" d="M128 42 q-9 -11 0 -22 t0 -20"/>
-      <path class="strand" d="M54 72 q11 -26 22 0 t22 0 t22 0 t22 0"/><path class="strand" d="M60 62 q10 -22 20 0 t20 0 t20 0 t18 0"/><path class="strand" d="M68 52 q9 -18 18 0 t18 0 t18 0"/><path class="strand" d="M58 80 q12 -14 24 0 t24 0 t24 0 t20 0"/>
-      <g class="sticks"><rect class="paper" x="80" y="0" width="4.5" height="76" rx="2.2" transform="rotate(16 82 38)"/><rect class="paper" x="99" y="0" width="4.5" height="76" rx="2.2" transform="rotate(25 101 38)"/></g>
+      <path class="steam st1" d="M72 42 q-9 -11 0 -22 t0 -20"/><path class="steam st2" d="M100 36 q-9 -11 0 -22 t0 -20"/><path class="steam st3" d="M128 42 q-9 -11 0 -22 t0 -20"/>
+      <path class="strand s1" d="M54 72 q11 -26 22 0 t22 0 t22 0 t22 0"/><path class="strand s2" d="M60 62 q10 -22 20 0 t20 0 t20 0 t18 0"/><path class="strand s3" d="M68 52 q9 -18 18 0 t18 0 t18 0"/><path class="strand s4" d="M58 80 q12 -14 24 0 t24 0 t24 0 t20 0"/>
+      <g class="sticks"><path class="pull" d="M88 62 q-3 14 3 24 q5 8 -1 16"/><path class="pull" d="M96 64 q4 12 -2 22 q-4 9 2 14"/><rect class="paper" x="80" y="0" width="4.5" height="76" rx="2.2" transform="rotate(16 82 38)"/><rect class="paper" x="99" y="0" width="4.5" height="76" rx="2.2" transform="rotate(25 101 38)"/></g>
       <ellipse cx="100" cy="82" rx="68" ry="9" fill="#e9d9bd"/>
       <path class="paper" d="M32 82 h136 q-1 14 -8 28 q-10 20 -34 26 h-52 q-24 -6 -34 -26 q-7 -14 -8 -28 z"/>
       <path d="M38 98 q62 9 124 0" stroke="#c5151f" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M45 109 q55 8 110 0" stroke="#c5151f" stroke-width="2" stroke-linecap="round" fill="none" opacity=".7"/>
