@@ -118,11 +118,7 @@
     #loading .lan:nth-of-type(3n){animation-delay:-2.2s}
     @keyframes bob{50%{transform:translateY(-6px)}}
     #loading .noodle{width:clamp(150px,12vw,220px);margin:0 auto clamp(18px,3vh,34px);display:block;overflow:visible}
-    #loading .strand{fill:none;stroke:#f8ecd6;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:7 5;will-change:transform;animation:sway 7s cubic-bezier(.45,0,.55,1) infinite}
-    #loading .s2{animation-duration:8.6s;animation-delay:-2.2s}
-    #loading .s3{animation-duration:6.4s;animation-delay:-3.6s}
-    #loading .s4{animation-duration:9.6s;animation-delay:-1.2s}
-    @keyframes sway{0%,100%{transform:translate3d(-1.8px,0,0)}50%{transform:translate3d(1.8px,-.5px,0)}}
+    #loading .strand{fill:none;stroke:#f8ecd6;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:7 5}   /* the noodles in the bowl stay still */
     #loading .steam{fill:none;stroke:#f8ecd6;stroke-width:2.2;stroke-linecap:round;opacity:0;will-change:transform,opacity;animation:steam 6.4s cubic-bezier(.3,.1,.4,1) infinite}
     #loading .st2{animation-delay:-2.1s}
     #loading .st3{animation-delay:-4.2s}
@@ -130,7 +126,7 @@
     #loading .sticks{transform-origin:100px 40px;will-change:transform;animation:lift 6s cubic-bezier(.45,0,.55,1) infinite}
     @keyframes lift{0%,100%{transform:translate3d(0,1.5px,0) rotate(-.8deg)}50%{transform:translate3d(0,-3px,0) rotate(1.2deg)}}
     #loading .pull{fill:none;stroke:#f8ecd6;stroke-width:2.4;stroke-linecap:round}
-    @media (prefers-reduced-motion:reduce){#loading .strand,#loading .steam,#loading .sticks{animation:none}}
+    @media (prefers-reduced-motion:reduce){#loading .steam,#loading .sticks{animation:none}}
     #loading h1{margin:0;font-size:clamp(30px,3.6vw,58px);font-weight:500;line-height:1.1;letter-spacing:.14em;text-transform:uppercase;text-indent:.14em}
     #loadmsg{margin-top:clamp(16px,2.6vh,28px);font:italic 400 clamp(17px,1.7vw,26px)/1.4 'Bodoni Moda','Title',Georgia,serif;opacity:.92;letter-spacing:.07em;word-spacing:.12em;min-height:1.4em}
     #loading .track{height:8px;border-radius:3px;background:rgba(248,236,214,.28);overflow:hidden;margin:clamp(26px,4.6vh,48px) auto 0;width:min(380px,66%)}
