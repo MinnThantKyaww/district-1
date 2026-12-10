@@ -814,3 +814,10 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - D-Joy (djoy.js): floodlight heads now glow stronger at night (boostAtNight 1.6 +1.2), a cool-white light pool plus halo under each of the floodlight poles (r 15) washes the courts, gate sign and entrance board glow brighter.
 - OM Nướng (omnuong.js): both canopy membranes glow warm from inside at night (0.16 +0.5), warm light pools under both tents (r about 2x canopy radius) and a soft pool plus halo at each lamp post.
 - Checked: night views of D-Joy courts and OM/Sunday Game from above, console clean. Not checked: Sunday Game hall interior, day look (only night values changed), eye-level views. Not deployed.
+
+### Brighter night everywhere + D-Joy courts (2026-12-10)
+- User: night looked a little dark in all places; add "night" to the reference searches (pickleball court night view).
+- TikTok "D-Joy pickleball night view": the courts read bright, saturated blue/green under strong floodlights.
+- look.js night mood: moon light 0.6 -> 1.0, sky dome 0x4a5e9c -> 0x5a70b4 and fill 0.9 -> 1.35, ground bounce lighter, environment 0.5 -> 0.8, surface tint (0.13,0.2,0.36) -> (0.2,0.3,0.5), haze slightly lighter. Day and sunset untouched.
+- djoy.js: court floodlight pools 0.38 -> 0.75.
+- Checked: D-Joy and drone night views (ground, trees, water now readable, lit windows and bridge still stand out), console clean. Not re-checked: every other venue interior at night, sunset. Not deployed.

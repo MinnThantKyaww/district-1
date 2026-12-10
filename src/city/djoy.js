@@ -150,7 +150,7 @@ function courts(group) {
   yard.add(mesh(merge(steel.map((g) => g.index ? g.toNonIndexed() : g))), mesh(merge(white.map((g) => g.index ? g.toNonIndexed() : g))));
   yard.add(new THREE.Mesh(merge(lamps), boostAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6dd, emissiveIntensity: 1.6 }), 1.6, 1.2)));
   // at night the floodlights wash the courts with cool white light, like the D-Joy TikToks
-  yard.add(lightPools(flood, { power: 0.38, color: 0xbcd6ff }));
+  yard.add(lightPools(flood, { power: 0.75, color: 0xbcd6ff }));
 
   // the name over the gate on the N12 side
   const sign = canvasTexture(768, 160, (c) => {
