@@ -48,6 +48,7 @@ const effects = setupEffects(renderer, scene, camera);
 // first-screen progress: each stage paints before the next heavy build blocks the page
 const bar = document.getElementById('loadbar'), pct = document.getElementById('loadpct'), msg = document.getElementById('loadmsg');
 const stage = (p, text) => {
+  document.getElementById('loading')?.style.setProperty('--p', p);
   if (bar) { bar.style.width = Math.round(p * 100) + '%'; pct.textContent = Math.round(p * 100) + '%'; msg.textContent = text; }
   return new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 80); });
 };
