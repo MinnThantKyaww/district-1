@@ -17,7 +17,7 @@ import { exhibition, EXHIBITION } from './exhibition.js';
 import { marina } from './marina.js';
 import { nexus, inNexusBlock, roadside, waterfront, inWaterfront, merRoadClear, lotteRoadClear } from './nexus.js';
 import { southRow, inSouthRow } from './tdtrow.js';
-import { riverWalk, inRiverWalk } from './riverwalk.js';
+import { riverWalk, inRiverWalk, inBankSouth } from './riverwalk.js';
 
 const LAND = 2200;
 const ROAD_WIDTH = {
@@ -169,7 +169,7 @@ function buildings(g, map, random, clear) {
     if (inGalleria(cx, cz) || inOpera(cx, cz) || inPier(cx, cz) || inStageArea(cx, cz) || inCentral(cx, cz) || inSkyled(cx, cz, 4)) continue;
     if (Math.hypot(cx - EXHIBITION.x, cz - EXHIBITION.z) < 12) continue; // built by hand
     if (inWaterfront(cx, cz)) continue; // The Waterfront Saigon, built by hand
-    if (inSouthRow(cx, cz)) continue; // the frontage south of Lotte, built by hand
+    if (inSouthRow(cx, cz) || inBankSouth(cx, cz)) continue; // the frontage south of Lotte, built by hand; the open bank with the floating restaurant
     if (inNexusBlock(cx, cz)) continue; // The Nexus, Lotte Hotel and Le Méridien, built by hand
     { // the Saigon Marina IFC tower stands alone on the riverfront: nothing beside it or in front, only blocks behind
       const dx = cx + 150, dz = cz + 225;
