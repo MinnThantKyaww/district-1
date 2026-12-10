@@ -289,6 +289,23 @@ export function roadside() {
     }
     g.add(mesh(merge(white), std({ roughness: 0.85 })), mesh(merge(yellow), std({ roughness: 0.85 })));
   }
+  // zebra crossing over Ton Duc Thang just north of the Ngo Van Nam junction (satellite)
+  {
+    const zb = [], dx = 11, dz = -30, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = uz, nz = -ux, ang = Math.atan2(ux, uz), cx0 = -190.3, cz0 = -21;
+    for (let o = -7.2; o <= 7.3; o += 1.25) zb.push(box(0.65, 0.04, 3.2, 0xf0f0ec, cx0 + nx * o, 0.33, cz0 + nz * o, ang + Math.PI / 2 * 0));
+    g.add(mesh(merge(zb), std({ roughness: 0.85 })));
+  }
+  // the T-shaped concrete jetty off the river bank opposite Lotte (satellite): a long narrow deck with a cross-head, bollards and planted strips
+  {
+    const jd = [], jg = [], jb = [], rx = -188, rz = 86, ux = 0.985, uz = 0.17, nx = -uz, nz = ux, ang = Math.atan2(ux, uz), len = 46, hx = rx + ux * len, hz = rz + uz * len;
+    jd.push(box(3.0, 0.7, len, 0xb7b4ac, rx + ux * len / 2, -0.15, rz + uz * len / 2, ang), box(3.3, 0.18, len, 0xcfccc4, rx + ux * len / 2, 0.28, rz + uz * len / 2, ang));
+    jd.push(box(20, 0.7, 5.2, 0xb7b4ac, hx, -0.15, hz, ang), box(20.3, 0.18, 5.5, 0xcfccc4, hx, 0.28, hz, ang));
+    for (const o of [-1.0, 1.0]) jg.push(box(0.6, 0.12, len - 6, 0x5a8a45, rx + ux * (len / 2 - 2) + nx * o, 0.4, rz + uz * (len / 2 - 2) + nz * o, ang));
+    for (let k = -3; k <= 3; k++) { const hxk = hx + nx * k * 2.8, hzk = hz + nz * k * 2.8; jb.push(cyl(0.2, 0.24, 0.5, 0x4a4d50, hxk, 0.55, hzk, 10)); }
+    for (let k = 0; k < 6; k++) { jb.push(cyl(0.2, 0.24, 0.5, 0x4a4d50, rx + ux * (7 + k * 7) + nx * 1.3, 0.55, rz + uz * (7 + k * 7) + nz * 1.3, 10)); }
+    for (let k = -2; k <= 2; k++) for (const side of [-1, 1]) jd.push(cyl(0.35, 0.35, 3.2, 0x8f8c85, hx + nx * k * 3.6 + ux * side * 2.0, -1.5, hz + nz * k * 3.6 + uz * side * 2.0, 8));   // piles under the head
+    g.add(mesh(merge(jd), std({ roughness: 0.95 })), mesh(merge(jg), std({ roughness: 0.9 })), mesh(merge(jb), std({ roughness: 0.6, metalness: 0.4 })));
+  }
   // a bus stop with a glass shelter, half way along
   const sx = -211.7, sz = 30;
   posts.push(box(4.2, 0.2, 1.6, 0x4d6f86, sx, 2.6, sz, -0.1), box(0.1, 2.5, 1.5, 0x9db6c4, sx - 0.9, 1.35, sz, -0.1), box(0.1, 2.5, 1.5, 0x9db6c4, sx + 0.9, 1.35, sz, -0.1), box(2.2, 0.12, 0.4, 0x8c6a46, sx, 0.65, sz, -0.1));

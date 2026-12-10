@@ -1171,3 +1171,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Fixed the flickering pavement artefact on Ton Duc Thang: the footway tiles were coplanar with the road surface (both at y 0.30) and overlapped each other, so they z-fought. The footway is now a raised kerb-height slab (0.44 m) with alternate tiles 1 cm apart, and its trees sit on top. Checked in day oblique view: clean.
 
 - Lotte Hotel (tower, podium, porte-cochere, lawn, fence, palms) now lives in its own group in `nexus.js`: set back 9 m from the road and turned 3.6 degrees to the carriageway's bearing, so the whole block runs parallel to Ton Duc Thang. `inNexusBlock` widened to keep generic buildings out. Checked: day oblique; not checked: night/sunset after the move, and the grass strip between the road and Lotte's fence has no footway yet.
+
+## Satellite check of Ton Duc Thang (Google satellite + map labels)
+- Compared the satellite with a top-down render: road, ramp, Meridien frontage, bus stops and junction agree. Missing and now built: the zebra crossing just north of the Ngo Van Nam junction, and the long T-shaped concrete jetty off the river bank opposite Lotte (46 m deck, 20 m cross-head, bollards, planted strips, piles) -- `nexus.js` `roadside()`.
+- Not built: Riverfront Financial Centre's solar-panel roof (it is a generic map building), the second bus stop beside Meridien. Not checked: night/sunset for the jetty and the crossing.
