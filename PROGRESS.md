@@ -1000,3 +1000,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - From the user's two ground photos and the Nov view: striped grey/cream paving, three lawn beds edged in pale stone with young staked trees, a gravel bed, four white event umbrellas, a sloping teal glass skirt at the tower foot, and 26 small people (legs, torso, head, five outfit palettes) on the paving.
 - Fixed a duplicate `bed` name that broke the load.
 - Checked: day overview from the river (loads, console clean). The paving, beds and people are hard to see from there and were NOT checked up close or at night; the glass skirt angle was adjusted once. Not deployed.
+
+### Real people and glass skirt moved (2026-12-10, marina.js, life.js)
+- User: use the project's own people models. Removed my box figures; `marinaPeople(crowd)` (exported from marina.js, called in life.js) adds 30 Rocketbox people on the south paving and 22 around the tower's river face and the gate-3 canopy, standing, phoning, arms crossed or walking.
+- User's Ba Son metro entrance photo shows the glass skirt on the face beside the terraces, not the south face: moved to the river face (14 m wide slope, ~11 m tall). 
+- Checked: day view, people and skirt show. Gate 3 canopy still stands about 25 m from the tower rather than tucked under the terraces; night not checked. Not deployed.

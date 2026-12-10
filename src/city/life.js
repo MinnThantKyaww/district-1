@@ -15,6 +15,7 @@ import { riverTaxi, flowWake, TAXI_SEATS, CAPTAIN, CABIN_FLOOR } from './waterbu
 import { pier } from './pier.js';
 import { parkedBikes } from './parking.js';
 import { visitors } from './stage.js';
+import { marinaPeople } from './marina.js';
 import { highlands } from './highlands.js';
 import { katinat } from './katinat.js';
 import { lar } from './lar.js';
@@ -440,6 +441,7 @@ export function buildLife(bridge, seats) {
   taxiPeople(crowd, river.taxis);
   group.add(pier(crowd));
   visitors(crowd);
+  marinaPeople(crowd);
   group.add(highlands(crowd));
   group.add(katinat(crowd));
   group.add(lar(crowd));

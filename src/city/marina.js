@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { v3, box, cyl, ball, rod, merge, mesh, canvasTexture, rng } from './kit.js';
 import { glowAtNight, boostAtNight, lightWindows, MOOD } from './paint.js';
 import { lightPools } from './glow.js';
+import { lookFor } from './people.js';
 
 export const MARINA = { x: -132, z: -153, ry: -0.2403 }; // site origin and the turn that lines +x up with the river
 const BANK = 40;       // the river's edge, in metres from the pin
@@ -203,15 +204,8 @@ function front(g, lead) {
   for (const [ux, uz] of [[-4, 36], [-4, 44], [2, 40], [-10, 40]]) { sPole.push(cyl(0.06, 0.06, 2.6, 0x8a8f95, ux, 1.4, uz, 5)); sCanopy.push(cyl(0.05, 2.3, 0.9, 0xfbf8ef, ux, 2.9, uz, 10)); }
   f.add(mesh(merge(sg), std({ roughness: 0.9 })), mesh(merge(sStone), std({ roughness: 0.8 })), mesh(merge(sTrees), std({ roughness: 0.95 })), mesh(merge(sStakes), std({ roughness: 1 })), mesh(merge(sPole), std({ roughness: 0.6 })), mesh(merge(sCanopy), std({ roughness: 0.8 })));
   // the glass skirt: a canted wall of teal glass that slopes out from the shaft to the paving
-  const skirt = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.92, 0.3, 25.6).rotateX(1.0).translate(0, 11, lead.d / 2 + 6.9), new THREE.MeshStandardMaterial({ color: 0x7ec7cb, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.8 }));
+  const skirt = new THREE.Mesh(new THREE.BoxGeometry(14, 0.3, lead.d * 0.8).rotateZ(-0.9).translate(lead.w / 2 + 4.3, 5.6, 4), new THREE.MeshStandardMaterial({ color: 0x7ec7cb, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.8 }));
   f.add(skirt);
-  // people strolling and gathering on the paving (simple figures: legs, torso, head)
-  const pb = [], pbc = [[0x2f3a4f,0xe8e4da],[0x7a2f2f,0x2b2b2b],[0xf2f2f2,0x3a4a6a],[0x3b6a8a,0xd8c9a8],[0xc9a23a,0x333a44]];
-  for (let i = 0; i < 26; i++) {
-    const [c1, c2] = pbc[i % pbc.length], px2 = -36 + ((i * 17.3) % 54), pz2 = 32 + ((i * 13.7) % 62), sc = 0.9 + (i % 3) * 0.08;
-    pb.push(cyl(0.11 * sc, 0.1 * sc, 0.85 * sc, c2, px2, 0.46 * sc, pz2, 6), cyl(0.2 * sc, 0.17 * sc, 0.65 * sc, c1, px2, 1.2 * sc, pz2, 6), ball(0.14 * sc, 0xe0b894, px2, 1.7 * sc, pz2));
-  }
-  f.add(mesh(merge(pb), std({ roughness: 0.9 })));
   f.add(lightPools([{ x: -11, y: 0.3, z: 61, r: 34, halo: 0 }], { power: 0.4, color: 0xffe6c0 }));
 }
 
@@ -565,4 +559,18 @@ function screenMaterial(kind) {
   }, { repeat: false });
   const m = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new THREE.Color(0xffffff), roughness: 0.4, side: THREE.DoubleSide });
   return boostAtNight(m, 0.25, 1.1);
+}
+
+// visitors from the shared Rocketbox crowd: on the striped paving south of the tower, on the lawn steps and along the quay.
+// Positions are given in the lead tower's frame (x toward the river, z toward the bridge) and turned to world.
+export function marinaPeople(crowd) {
+  const random = rng(4417), lead = { x: -150, z: -225 }, c = Math.cos(MARINA.ry), sn = Math.sin(MARINA.ry);
+  let seed = 11200;
+  const put = (lx, lz, pose) => {
+    const matrix = new THREE.Matrix4().makeRotationY(random() * 6.3).setPosition(lead.x + lx * c + lz * sn, 0.12, lead.z - lx * sn + lz * c);
+    crowd.add(lookFor(seed++, { pose }), () => ({ matrix, phase: seed }));
+  };
+  const poses = ['stand', 'stand', 'phone', 'crossed', 'walk'];
+  for (let i = 0; i < 30; i++) put(-36 + random() * 54, 32 + random() * 62, random.pick(poses));     // the paving and beds
+  for (let i = 0; i < 22; i++) put(22 + random() * 34, -24 + random() * 44, random.pick(poses));       // the lawn steps and the quay walk
 }
