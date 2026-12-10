@@ -763,3 +763,4 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Noodle animation calmed (user: not too much move): strands sway +-1.8 px (was 5) on 6.4-9.6 s cycles, chopsticks lift 3 px and tilt about 1 degree over 6 s, steam rises 9 px (was 20) over 6.4 s at lower opacity.
 - noodle-preview.html (project root, dev server only): the loading screen on its own with the bar looping every 9 s, to judge the noodle animation without loading the city. Not part of the build, so it is not deployed.
 - Noodles inside the bowl are now still (no strand sway); only the steam and the chopsticks with their hanging noodles move. Preview page regenerated.
+- Loading sub text uses the site's sub font (system sans, as the story paragraphs), 13-17 px, no italic; preview page regenerated.
