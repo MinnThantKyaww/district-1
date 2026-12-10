@@ -83,6 +83,14 @@ function traffic(model, road, list, colors) {
 function oneWay(road, count, offsets, speed) {
   return Array.from({ length: count }, (_, i) => ({ dir: -1, lane: offsets[i % offsets.length] + random.range(-0.3, 0.3), start: ((i + random.range(0, 0.5)) / count) * road.length, speed }));
 }
+// a tidy one-way stream: every vehicle at one speed in its own lane with even gaps, so none ever catches up with or passes through another
+function rampPlan(road, speed) {
+  const plan = { bike: [], sedan: [], suv: [], taxi: [], bus: [] }, kinds = ['sedan', 'suv', 'sedan', 'taxi', 'sedan', 'suv', 'bus'];
+  const L = road.length;
+  [-4.3, 4.3].forEach((lane, li) => { const n = Math.floor(L / 8); for (let i = 0; i < n; i++) plan.bike.push({ dir: -1, lane, start: i * (L / n) + li * 3, speed }); });
+  [-1.5, 1.5].forEach((lane, li) => { const n = Math.floor(L / 16); for (let i = 0; i < n; i++) plan[kinds[(i * 3 + li * 2) % kinds.length]].push({ dir: -1, lane, start: i * (L / n) + li * 7, speed }); });
+  return plan;
+}
 function lanes(road, count, offsets, speed) {
   return Array.from({ length: count }, (_, i) => {
     const dir = i % 2 ? 1 : -1;
@@ -413,7 +421,8 @@ export function buildLife(bridge, seats) {
   const crowd = new Crowd();
   riders(crowd, deckBikes);
   riders(crowd, streetBikes);
-  const rampBikes = ramp ? traffic(bike, ramp, oneWay(ramp, 44, [-4, -1.4, 1.4, 4], 6.5), bikeColors) : null;   // Ton Duc Thang ramp and the ground road in front of the towers: their bikes carry riders too
+  const rampP = ramp ? rampPlan(ramp, 7) : null;
+  const rampBikes = ramp ? traffic(bike, ramp, rampP.bike, bikeColors) : null;   // Ton Duc Thang ramp and the ground road in front of the towers: their bikes carry riders too
   const tdtBikes = traffic(bike, tdt, lanes(tdt, 46, [1.8, 3.3, 4.8], 6.8), bikeColors);
   if (rampBikes) riders(crowd, rampBikes);
   riders(crowd, tdtBikes);
@@ -479,7 +488,7 @@ export function buildLife(bridge, seats) {
     traffic(taxi(), deck, lanes(deck, 8, [2.6], 9.5), [0x17b3a6, 0xf2c230]),
     traffic(bus(), deck, lanes(deck, 4, [5.8], 7.5), [0x2f9a5c, 0x2f7ec0]),
     traffic(truck(), deck, lanes(deck, 4, [5.8], 8), [0x2f6fb8, 0xd8453a]),
-    ...(ramp ? [rampBikes, traffic(sedan(), ramp, oneWay(ramp, 12, [-2.8, 0, 2.8], 8), carColors), traffic(suv(), ramp, oneWay(ramp, 8, [-1.4, 1.4, 4], 7.5), carColors), traffic(taxi(), ramp, oneWay(ramp, 6, [-4, 0], 8), [0x17b3a6, 0xf2c230]), traffic(bus(), ramp, oneWay(ramp, 3, [1.4, -1.4], 6), [0x2f9a5c])] : []),
+    ...(ramp ? [rampBikes, ...[['sedan', sedan(), carColors], ['suv', suv(), carColors], ['taxi', taxi(), [0x17b3a6, 0xf2c230]], ['bus', bus(), [0x2f9a5c]]].filter(([k]) => rampP[k].length).map(([k, m, c]) => traffic(m, ramp, rampP[k], c))] : []),
     ...(tdt ? [tdtSBikes, traffic(sedan(), tdtS, lanes(tdtS, 16, [3, 6, 9, 12], 8.5), carColors), traffic(suv(), tdtS, lanes(tdtS, 8, [3.2, 6.2, 9.2], 8), carColors), traffic(taxi(), tdtS, lanes(tdtS, 8, [3, 6, 9], 7.5), [0x17b3a6, 0xf2c230]), traffic(bus(), tdtS, lanes(tdtS, 4, [3.4, 6.4], 6.5), [0x2f9a5c, 0x2f7ec0]), tdtBikes, traffic(sedan(), tdt, lanes(tdt, 10, [2.6, 4.6], 8), carColors), traffic(suv(), tdt, lanes(tdt, 6, [2.8, 4.8], 7.6), carColors),
       traffic(taxi(), tdt, lanes(tdt, 6, [2.6, 4.6], 7), [0x17b3a6, 0xf2c230]), traffic(bus(), tdt, lanes(tdt, 3, [3.0], 6), [0x2f9a5c, 0x2f7ec0])] : []),   // Ton Duc Thang in front of Lotte, Nexus, Le Meridien and the Waterfront
     traffic(sedan(), street, lanes(street, 2, [2.6], 7), carColors),
