@@ -97,16 +97,16 @@ const ICON = { lower: 140, ledges: 26, upper: 62 };
 function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
   const base = 10, ry = MARINA.ry, out = [];
   const y1 = base + ICON.lower, y2 = y1 + ICON.ledges, y3 = y2 + ICON.upper;
-  // the terraced podium (aerial photo): four cream slabs that step out toward the river, each a little less deep than the one below,
-  // with a planting strip on the edge, columns under them and a teal glass entrance at the foot
-  out.push(box(w * 1.5, 2.6, d * 1.5, 0x3a3d44, -w * 0.25, 1.3, 0));
+  // the terraced podium (photos): it runs out along the SIDE of the tower, away from the bridge, in four cream slabs that get shorter as
+  // they rise, each with a planting strip on its edge and columns under it. The river face has only the glass entrance.
+  out.push(box(w * 1.2, 2.6, d * 1.5, 0x3a3d44, 0, 1.3, -d * 0.2));
   for (let t = 0; t < 4; t++) {
-    const ext = 30 - t * 7, y = 2.6 + t * 1.85 + 0.45, x0 = -w * 0.75, x1 = w / 2 + ext, zw = d * 1.5 - t * 3;
-    out.push(box(x1 - x0, 0.9, zw, 0xe6dfcd, (x0 + x1) / 2, y, 0));
-    out.push(box(1.5, 0.8, zw, 0x3f7a35, x1 - 0.75, y + 0.8, 0));
-    out.push(box(x1 - x0 - 2, 0.7, 1.4, 0x3f7a35, (x0 + x1) / 2 - 1, y + 0.75, zw / 2 - 0.7), box(x1 - x0 - 2, 0.7, 1.4, 0x3f7a35, (x0 + x1) / 2 - 1, y + 0.75, -zw / 2 + 0.7));
-    gold.push(box(0.1, 0.07, zw + 0.2, 0xffffff, x1, y + 0.5, 0));
-    for (let z = -zw / 2 + 2; z <= zw / 2 - 1; z += 6) out.push(box(0.8, 1.85, 0.8, 0xd9d2c0, x1 - 1.5, y - 1.4, z));
+    const ext = 26 - t * 6, y = 2.6 + t * 1.85 + 0.45, z0 = -(d / 2 + ext), z1 = d * 0.6, xw = w * 1.25 - t * 1.5, zc = (z0 + z1) / 2, zl = z1 - z0;
+    out.push(box(xw, 0.9, zl, 0xe6dfcd, 0, y, zc));
+    out.push(box(xw, 0.8, 1.5, 0x3f7a35, 0, y + 0.8, z0 + 0.75));
+    out.push(box(1.4, 0.7, zl - 2, 0x3f7a35, xw / 2 - 0.7, y + 0.75, zc), box(1.4, 0.7, zl - 2, 0x3f7a35, -xw / 2 + 0.7, y + 0.75, zc));
+    gold.push(box(xw + 0.2, 0.07, 0.1, 0xffffff, 0, y + 0.5, z0));
+    for (let x = -xw / 2 + 2; x <= xw / 2 - 1; x += 6) out.push(box(0.8, 1.85, 0.8, 0xd9d2c0, x, y - 1.4, z0 + 1.5));
   }
   out.push(box(2, 5.4, d * 0.9, 0x6fb3b8, w / 2 + 0.6, 3.4, 0));                                  // teal glass entrance at the foot
   out.push(box(10, 0.3, d * 0.9 + 1, 0x4d7a82, w / 2 + 5, 6.2, 0));
@@ -242,9 +242,9 @@ export function marina() {
   };
   drawLower(0); drawUpper(0);
   let ledClock = 0;
-  const lead = sites[0], skinMat = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, fog: false });
-  const lowerSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w + 1.2, ICON.lower, lead.d + 1.2).translate(0, 10 + ICON.lower / 2, 0), skinMat(stripes));
-  const upperSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.98 + 0.8, ICON.upper, lead.d * 0.98 + 0.8).translate(0, 10 + ICON.lower + ICON.ledges + ICON.upper / 2, 0), skinMat(stars));
+  const lead = sites[0], skinMat = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const lowerSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w + 2.8, ICON.lower, lead.d + 2.8).translate(0, 10 + ICON.lower / 2, 0), skinMat(stripes));
+  const upperSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.98 + 2.4, ICON.upper, lead.d * 0.98 + 2.4).translate(0, 10 + ICON.lower + ICON.ledges + ICON.upper / 2, 0), skinMat(stars));
   const ledSkin = new THREE.Group();
   ledSkin.add(lowerSkin, upperSkin);
   ledSkin.position.set(lead.x, 0, lead.z);
@@ -446,7 +446,7 @@ export function marina() {
   gateG.add(lightPools([{ x: 0, y: 0.3, z: 0, r: 11, hy: 3.7, halo: 0.6 }], { power: 0.8, color: 0xffe6c0 }));
 
   // ---------- the fireworks: rockets rise from the barges, burst, and fall away ----------
-  const BURSTS = 8, PER = 150, N = BURSTS * PER;
+  const BURSTS = 14, PER = 150, N = BURSTS * PER;
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -466,8 +466,8 @@ export function marina() {
     b.at = [b.from[0] + (Math.random() - 0.5) * 50, 72 + Math.random() * 40, b.from[2] + (Math.random() - 0.5) * 60];
     b.c = palette[Math.floor(Math.random() * palette.length)];
     b.r = 12 + Math.random() * 10;
-    if (b.id >= 5) { // from the tower itself: sparks up from the roof, and flat rings of light out from the ledges
-      const ring = b.id === 6;
+    if (b.id >= 9) { // from the tower itself: sparks up from the roof, and flat rings of light out from the ledges
+      const ring = b.id % 2 === 0;
       b.from = [-35 + (Math.random() - 0.5) * 6, ring ? 168 : 243, -66 + (Math.random() - 0.5) * 6];
       b.at = ring ? [b.from[0], 172, b.from[2]] : [b.from[0] + (Math.random() - 0.5) * 24, 262 + Math.random() * 30, b.from[2] + (Math.random() - 0.5) * 24];
       b.r = ring ? 32 : 24 + Math.random() * 10; b.flat = ring ? 0.1 : 1; b.up = ring ? 0.3 : 1.0;

@@ -985,3 +985,9 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Added a new `slab()` builder (near-black glass 0x26323f, pale floor bands every 6 floors, dark mullion strips, plinth, notched roof) and seven slabs (48-60 floors, 22 x 32 m) in a row north along the bank from 62 m beyond the lead tower, plus 16 low white townhouses with red hipped roofs on the water side. The three slabs behind the tower use the same style now (the pale-blue ones were replaced). The lead tower's bronze edge column is now dark glass (the photo shows none).
 - Fix: `merge(leds.band)` crashed the load once no tower() was left using it; guarded.
 - Checked: day view along the row, console load error cleared. Not checked: night, sunset, eye level. Not deployed.
+
+### LED on every face, side terraces, more fireworks (2026-12-10, marina.js)
+- Bug: the red LED skin only showed on one face; on the others the glass windows drew over it (depth fight with the shaft). Skin boxes widened (+2.8 / +2.4 m) with a polygon offset: all four faces now show the red moving LED with the white words at night.
+- User correction with the Maison Office photo: the terraced "ladder" podium is on the SIDE of the tower, not the front. Rebuilt the four cream slabs to run out along the north side (away from the bridge: 26, 20, 14, 8 m beyond the shaft) with planting, columns and a gold edge line; the river face now has only the teal glass entrance.
+- Fireworks: 14 shells (was 8): 9 from the barges, 5 from the roof and ledges (ring bursts on every second one).
+- Checked: night view of all red faces and the plain river face from the south-east. Not checked: the new side terraces up close (day or night), the extra fireworks in motion. Not deployed.
