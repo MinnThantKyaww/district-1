@@ -121,16 +121,36 @@ export function southRow() {
     G.add(sign('Vesper', 5, 0.9, 54, 0xe36a8e)); const s2 = G.children.at(-1); s2.position.set(FX + 0.4, 3.9, z0 + 17);
   }
 
-  // ---------- the Ton Duc Thang museum: a low modern white block with vertical fins, over a lawn ----------
+  // ---------- the Ton Duc Thang museum (from Street View): a salmon-brick base under a boxy upper floor wrapped in white horizontal louvres,
+  // a flower-mural hoarding along the footway, a gate with a guard booth, and a brown name board ----------
   {
-    const z0 = 168, z1 = 202, d = 26, H = 13;
-    P.wall.push(box(d, H, z1 - z0, 0xeeeae1, FX - 6 - d / 2, H / 2, (z0 + z1) / 2));
-    P.trim.push(box(d + 1.2, 0.6, z1 - z0 + 1.2, 0xd8d2c4, FX - 6 - d / 2, H + 0.3, (z0 + z1) / 2));
-    P.dark.push(box(0.14, 4.2, z1 - z0 - 6, 0x2d4452, FX - 6 + 0.05, 2.7, (z0 + z1) / 2), box(0.14, 4.2, z1 - z0 - 6, 0x2d4452, FX - 6 + 0.05, 7.8, (z0 + z1) / 2));
-    for (let z = z0 + 1.5; z <= z1 - 1.4; z += 1.6) P.trim.push(box(0.5, 12.4, 0.22, 0xf6f3ea, FX - 6 + 0.35, 6.4, z));        // vertical fins
-    P.trim.push(box(3.6, 0.3, z1 - z0 - 4, 0xe2dccc, FX - 6 + 1.8, 5.2, (z0 + z1) / 2));
-    P.wall.push(box(5, 0.12, z1 - z0 + 4, 0x5aa83c, FX - 3.5, 0.06, (z0 + z1) / 2));                              // the front lawn
-    G.add(sign('BẢO TÀNG TÔN ĐỨC THẮNG', 14, 1.0, 38, 0x2b3a46)); const s = G.children.at(-1); s.position.set(FX - 5.5, 10.6, (z0 + z1) / 2);
+    const z0 = 172, z1 = 204, zc = (z0 + z1) / 2, BX = FX - 8, UX = FX - 6.5, DB = 18, DU = 17, HB = 4.6, HT = 13.2;
+    P.wall.push(box(DB, HB, z1 - z0 - 4, 0xc99a86, BX - DB / 2, HB / 2, zc));                                              // salmon brick base
+    for (let y = 0.5; y < HB; y += 0.5) P.sill.push(box(0.06, 0.05, z1 - z0 - 4.2, 0xa87a68, BX + 0.02, y, zc));             // brick courses
+    P.dark.push(box(0.14, 3.2, z1 - z0 - 8, 0x2d3d48, BX + 0.05, 2.4, zc));                                                  // dark glazed entrance wall
+    P.trim.push(box(0.5, 0.2, z1 - z0 - 7.6, 0xd9d4ca, BX + 0.15, 4.0, zc), box(0.3, 0.2, 5, 0x8c5e48, BX + 0.1, 3.5, zc + 6)); // lintel, entrance canopy
+    for (const z of [zc - 10, zc - 2, zc + 6, zc + 14]) P.trim.push(box(0.5, 3.3, 0.5, 0xe0d4c6, BX + 0.1, 1.8, z));          // slim columns
+    P.wall.push(box(DU, HT - HB, z1 - z0, 0x8d9498, UX - DU / 2, (HT + HB) / 2, zc));                                       // the upper block: a dim core ...
+    for (let y = HB + 0.3, k = 0; y < HT - 0.1; y += 0.62, k++) {                                                              // ... wrapped in horizontal louvres
+      const c = k % 5 === 0 ? 0xd5d9dc : 0xe9ecee;
+      P.trim.push(box(0.3, 0.36, z1 - z0 + 0.3, c, UX + 0.12, y, zc), box(DU + 0.3, 0.36, 0.3, c, UX - DU / 2, y, z0 - 0.12), box(DU + 0.3, 0.36, 0.3, c, UX - DU / 2, y, z1 + 0.12));
+    }
+    P.trim.push(box(DU + 0.6, 0.4, z1 - z0 + 0.6, 0xf1f3f4, UX - DU / 2, HT + 0.1, zc));                                      // roof edge
+    for (const z of [zc - 6, zc + 6]) { P.sill.push(cyl(0.05, 0.05, 5.5, 0xcfd3d6, UX - 2, HT + 2.9, z, 6)); P.trim.push(box(0.04, 1.0, 1.6, 0xc8281e, UX - 2, HT + 5.2, z + 0.85)); } // flagpoles and flags
+    P.wall.push(box(9, 0.1, 40, 0xc7b9aa, FX - 4.6, 0.07, zc - 4));                                                            // the paved forecourt behind the hoarding
+    for (let z = z0 - 8; z < z1 + 4; z += 1.2) P.sill.push(box(9, 0.02, 0.1, 0xb99f92, FX - 4.6, 0.13, z));                      // paving joints
+    // the hoarding: a yellow banner wall with flower panels, red wave and blue skirt, broken by the gate
+    const hx = FX - 1.2, h0 = z0 + 4;
+    P.wall.push(box(0.18, 3.1, z1 + 2 - h0, 0xf3c24c, hx, 1.55, (h0 + z1 + 2) / 2), box(0.2, 0.5, z1 + 2 - h0, 0xd23a2c, hx, 0.5, (h0 + z1 + 2) / 2), box(0.22, 0.2, z1 + 2 - h0, 0x2f78c0, hx, 0.12, (h0 + z1 + 2) / 2));
+    const pan = [0xe8dcec, 0xd9809f, 0x86b650, 0xf1c232, 0xb88bd0, 0xe5a3b8, 0xf1c232];
+    for (let z = h0 + 2.4, k = 0; z < z1 + 1; z += 4.4, k++) P.trim.push(box(0.06, 1.8, 3.6, pan[k % pan.length], hx + 0.12, 1.9, z));
+    P.wall.push(box(0.3, 3.0, 0.3, 0x6e6a60, hx, 1.5, h0 - 0.2));
+    // the gate: guard booth and the brown name board on the north side of the gate
+    P.wall.push(box(2.6, 2.7, 3.2, 0xeeeae2, BX + 3, 1.35, z0 - 3.6), box(2.9, 0.3, 3.5, 0x9a9fa3, BX + 3, 2.8, z0 - 3.6));
+    P.dark.push(box(0.12, 1.2, 2.2, 0x2d3d48, BX + 3 + 1.33, 1.7, z0 - 3.6));
+    P.wall.push(box(0.5, 1.9, 4.4, 0x7a5a45, FX - 3.2, 0.95, z0 + 1.2));
+    G.add(sign('TÔN ĐỨC THẮNG', 4.0, 0.6, 52, 0xf0e2c8)); const sb = G.children.at(-1); sb.position.set(FX - 2.93, 1.45, z0 + 1.2);
+    G.add(sign('MUSEUM', 4.0, 0.5, 46, 0xf0e2c8)); const sc = G.children.at(-1); sc.position.set(FX - 2.93, 0.85, z0 + 1.2);
   }
 
   // the footway in front of the whole row, with a bus stop on the plaza between The Landmark and the museum
@@ -144,7 +164,7 @@ export function southRow() {
   const trees = [];
   for (let z = 56; z < 210; z += 13) trees.push({ x: FX + 3.3, y: 0.3, z: z + ((z * 7) % 5), ry: z, s: 0.95 + ((z * 3) % 4) * 0.06 });
   G.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees));
-  G.add(plant(palm(5), [168, 175, 182, 189, 196].map((z, i) => ({ x: FX - 5, y: 0.1, z, ry: i * 2, s: 0.9 }))));
+  G.add(plant(palm(5), [182, 191, 199].map((z, i) => ({ x: FX - 4.4, y: 0.12, z, ry: i * 2, s: 0.8 }))));
 
   // ---------- the river side: the platform on piles, with a band of trees on the bank ----------
   {
