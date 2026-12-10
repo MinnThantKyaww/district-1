@@ -1177,3 +1177,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Not built: Riverfront Financial Centre's solar-panel roof (it is a generic map building), the second bus stop beside Meridien. Not checked: night/sunset for the jetty and the crossing.
 
 - Le Meridien forecourt: the mapped lanes that curved round its site were being drawn as street ribbons beside the porte-cochere. `merRoadClear()` in `nexus.js` now makes `far.js` skip any road segment inside the Meridien site (local x -22..34, |z| < 42), so the carriageway runs straight and only the real drive remains. Checked: day top-down and oblique. Not checked: night/sunset.
+
+- Lotte Hotel Saigon tower rebuilt after listings (17 floors, 283 rooms) and Street View: solid cream wall with small separate windows over white sills in tight columns on all four faces (night-lit warm), ledge bands, stepped peach crown, sign on the road face. Le Meridien block and its four trees moved a further 4 m back from the road (`MER` -247.1, -11.2). Checked: day views. Not checked: night/sunset of the new Lotte windows; the real crown shape is only approximated.

@@ -12,7 +12,7 @@ import { glowAtNight } from './paint.js';
 export const NEXUS = { x: -250, z: 45, ry: -0.3416 };   // square to Ton Duc Thang, like the Waterfront and Le Meridien beside it
 // Le Meridien, lined up with the river road (photo: Nexus, Le Meridien, Waterfront stand in one row, a short gap between each).
 // Its lobby forecourt runs parallel to Ton Duc Thang and ends a few metres off the carriageway; the north face stands 12 m south of the Waterfront.
-export const MER = { x: -243.3, z: -9.9, ry: -0.3416 };
+export const MER = { x: -247.1, z: -11.2, ry: -0.3416 };
 // is a world point inside the Nexus block or one of its two neighbours? (the map's generic buildings are left out there)
 function merBlock(x, z) {
   const c = Math.cos(MER.ry), s = Math.sin(MER.ry), dx = x - MER.x, dz = z - MER.z;
@@ -149,13 +149,34 @@ export function nexus() {
     lotte.position.set(TX - (PX * c + PZ * sn), 0, TZ - (-PX * sn + PZ * c));
     g.add(lotte);
   }
-  hotel(-2, 70, 34, 56, 62, 0xffe6dc, false, lotte);                                                   // Lotte Hotel Saigon: cream slab, about 19 floors
+  // Lotte Hotel Saigon (listings: 17 floors, 283 rooms; Street View): a pale cream slab with small separate windows in tight columns over
+  // white sills (not a glass curtain wall), ledge bands, and a stepped crown with a warmer top, "LOTTE HOTELS" along the roof edge.
+  {
+    const X0 = -19, X1 = 15, Z0 = 42, Z1 = 98, Y0 = 9.4, FL = 3.25, NF = 16, H = Y0 + FL * NF;
+    const wall = [box(34, H, 56, 0xf1e6d3, -2, H / 2, 70)], win = [], sill = [], band = [], crown = [];
+    for (let k = 0; k < NF; k++) {
+      const y = Y0 + FL * k + FL * 0.55;
+      for (let z = Z0 + 1.6; z < Z1 - 1; z += 2.35) {
+        win.push(box(0.12, 1.65, 1.15, 0x56708a, X1 + 0.02, y, z), box(0.12, 1.65, 1.15, 0x56708a, X0 - 0.02, y, z));
+        sill.push(box(0.35, 0.16, 1.5, 0xfffaf0, X1 + 0.1, y - 0.9, z), box(0.35, 0.16, 1.5, 0xfffaf0, X0 - 0.1, y - 0.9, z));
+      }
+      for (let x = X0 + 2.4; x < X1 - 1.5; x += 3.0) {
+        win.push(box(1.15, 1.65, 0.12, 0x56708a, x, y, Z0 - 0.02), box(1.15, 1.65, 0.12, 0x56708a, x, y, Z1 + 0.02));
+        sill.push(box(1.5, 0.16, 0.35, 0xfffaf0, x, y - 0.9, Z0 - 0.1), box(1.5, 0.16, 0.35, 0xfffaf0, x, y - 0.9, Z1 + 0.1));
+      }
+    }
+    for (const k of [4, 8, 12]) band.push(box(34.5, 0.35, 56.5, 0xe2d2b8, -2, Y0 + FL * k - 0.2, 70));
+    // stepped crown: the south end rises higher in two setbacks, a warm peach top, a lift motor room
+    crown.push(box(34.8, 1.0, 56.8, 0xe6dcc8, -2, H + 0.5, 70), box(30, 4.4, 30, 0xf0d9b8, -4, H + 3.2, 80), box(24, 3.6, 22, 0xf3dfc0, -4, H + 7.2, 84), box(12, 2.6, 12, 0xe9d6b6, -6, H + 10.3, 86), box(20, 2.4, 22, 0xf0d9b8, -3, H + 2.2, 56));
+    lotte.add(mesh(merge(wall), std({ roughness: 0.9 })), mesh(merge(sill.concat(band, crown)), std({ roughness: 0.8 })));
+    lotte.add(mesh(merge(win), glowAtNight(std({ roughness: 0.25, metalness: 0.2 }), 0xffd9a0, 0.55)));
+  }
   {
     const wing = [box(22, 9, 46, 0xe8c9bd, 18, 4.5, 70), box(22.6, 0.6, 46.6, 0xd7b0a2, 18, 9.3, 70)];     // its low wing with the green roof
     lotte.add(mesh(merge(wing), std({ roughness: 0.85 })));
     const lt = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.6), lettering2('LOTTE HOTEL', 14, 2.6, 62));
     lt.material.color = new THREE.Color(0x3a3a3a);
-    lt.rotation.y = Math.PI / 2; lt.position.set(15.2, 62, 70);
+    lt.rotation.y = Math.PI / 2; lt.position.set(15.35, 60.6, 70);
     lotte.add(lt);
   }
   // Lotte Hotel Saigon's front (Street View Jun 2024): rose-stone podium with pilasters, a porte-cochere over the drive-in, a lawn
