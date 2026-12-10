@@ -6,7 +6,7 @@ import { box, cyl, ball, paint, merge, mesh } from './kit.js';
 import { plant, youngTree, shrub, leafMaterial } from './plants.js';
 import { instances } from './kit.js';
 
-const BANK = [[-252, 530], [-244, 500], [-244, 470], [-247, 458], [-255, 451], [-266, 446], [-278, 441], [-276, 420], [-276, 398], [-260, 342], [-251, 309], [-243, 280], [-226, 218], [-222, 207], [-205, 146], [-202, 135], [-181, 59], [-175, 38]];
+const BANK = [[-244, 500], [-244, 470], [-247, 458], [-255, 451], [-266, 446], [-278, 441], [-276, 420], [-276, 398], [-260, 342], [-251, 309], [-243, 280], [-226, 218], [-222, 207], [-205, 146], [-202, 135], [-181, 59], [-175, 38]];
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, ...o });
 
 // the peninsula south of the old promenade end: the map's tan block stood here, but the street view shows an open grass bank with a floating restaurant

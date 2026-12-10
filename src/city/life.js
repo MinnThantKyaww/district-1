@@ -11,7 +11,7 @@ import { grabBike } from './grabbike.js';
 import { dog } from './dog.js';
 import { djoy, TUNNEL } from './djoy.js';
 import { poolGuests } from './residence.js';
-import { bachDang } from './bachdang.js';
+import { bachDang, BD_BIKES } from './bachdang.js';
 import { riverTaxi, flowWake, TAXI_SEATS, CAPTAIN, CABIN_FLOOR } from './waterbus.js';
 import { pier } from './pier.js';
 import { parkedBikes } from './parking.js';
@@ -531,6 +531,7 @@ export function buildLife(bridge, seats) {
     crowd.add(lookFor(7300 + k, { model: 'grab1', pose: 'nap', hat: null, backpack: false, mask: null, shades: false, scale: 1 }), () => ({ matrix: nap, phase: 0 }));
   });
   group.add(parkedBikes(bike, parked, bikeColors, random));
+  group.add(parkedBikes(bike, BD_BIKES, bikeColors, random));   // the Bạch Đằng station car park
 
   // a camera spot beside the waiting Grab bike
   const at = street.at(stop.start, stop.lane), turn = Math.atan2(at.dx, at.dz);
