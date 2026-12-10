@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { v3, box, cyl, rod, paint, merge, solid, canvasTexture, rng } from './kit.js';
 import { soft, orb, profile } from './shape3d.js';
+import { glowAtNight } from './paint.js';
+import { lightPools } from './glow.js';
 
 const YELLOW = 0xffc800, WHITE = 0xe6e9ea, DARK = 0x1c1e22, STEEL = 0xdfe5ea, ORANGE = 0xf25a1c;
 export const CABIN_FLOOR = 1.4;
@@ -17,7 +19,10 @@ const paintwork = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness
 paintwork.onBeforeCompile = (shader) => {
   shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance = diffuseColor.rgb * 0.36 * (diffuseColor.r - diffuseColor.b);');
 };
-const glass = new THREE.MeshStandardMaterial({ color: 0x7fb4cc, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false });
+// at night the cabin windows glow warm from inside
+const glass = glowAtNight(new THREE.MeshStandardMaterial({ color: 0x7fb4cc, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false }), 0xffd9a0, 1.1);
+const lamp = (c, k) => glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: c, emissiveIntensity: 0.15 }), c, k);
+const NAV = { red: lamp(0xff2a2a, 3), green: lamp(0x2aff66, 3), white: lamp(0xfff4dc, 4), led: lamp(0xfff0cc, 2.6) };
 
 const flat = (g) => (g.index ? g.toNonIndexed() : g);
 const all = (parts) => merge(parts.map((g) => { const f = flat(g); f.deleteAttribute('uv'); return f; }));
@@ -225,6 +230,17 @@ export function riverTaxi({ docked = false } = {}) {
     boat.add(mark);
   }
 
+  // night lights: red port and green starboard lights and a white masthead light, two bow headlights, a warm LED line along each
+  // side of the roof, and a pool of light on the water under and ahead of the boat
+  const bead = (r, x, y, z) => new THREE.SphereGeometry(r, 10, 8).translate(x, y, z);
+  boat.add(new THREE.Mesh(bead(0.14, -1.9, 2.4, 9.3), NAV.red), new THREE.Mesh(bead(0.14, 1.9, 2.4, 9.3), NAV.green), new THREE.Mesh(bead(0.16, 0, 5.9, 0.78), NAV.white));
+  boat.add(new THREE.Mesh(merge([bead(0.2, -0.8, 3.3, 10.1), bead(0.2, 0.8, 3.3, 10.1)]), NAV.white));
+  boat.add(new THREE.Mesh(merge([new THREE.BoxGeometry(0.07, 0.07, 10.5).translate(-2.55, 3.55, -3), new THREE.BoxGeometry(0.07, 0.07, 10.5).translate(2.55, 3.55, -3)]), NAV.led));
+  boat.add(lightPools([
+    { x: 0, y: 0.1, z: -2, r: 11, hy: 3.4, halo: 1.6 },
+    { x: 0, y: 0.1, z: 13, r: 9, hy: 3.3, halo: 2.6 },
+    { x: -1.9, y: 0.1, z: 9.3, r: 3.2, hy: 2.4, halo: 0.8 },
+  ], { power: 0.38, color: 0xffd9a0 }));
   if (docked) return boat;
   // water thrown up along the hulls and left churning behind
   if (!wash) {

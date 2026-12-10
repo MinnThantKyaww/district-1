@@ -891,3 +891,8 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - stationroof.js: the "Ga tàu thủy THỦ THIÊM" board now glows at night (0.06 day, +1.1 night), the ticket-office sign and the screens glow more, roof LED strip 1.4 +1.4. phuclong.js: shop sign 0.35 +0.9, interior warm ceiling lights 0.7 +0.9, LED strip 1.6 +1.2. All only add at night.
 - tallposts.js: a waterfront row of 7 m posts (every 21 m, leaning inland) and two inland rows of 9 m posts every 26 m over the plaza and the lawn, in the pier frame.
 - Checked: pier view at night, console clean. Not checked: Phúc Long up close, eye level. Not deployed.
+
+### Waterbus night lights (2026-12-10, waterbus.js)
+- User screenshot: the yellow river taxi had no lights on the water at night.
+- Added: cabin windows glow warm from inside (1.1 at night), red port and green starboard lights, white masthead light, two bow headlights, a warm LED line along each side of the roof, and soft pools on the water under and ahead of the boat. All night-only.
+- Checked: taxi view at night, console clean. Headlights read slightly strong (bloom) and could be dimmed. Not deployed.
