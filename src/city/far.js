@@ -37,6 +37,8 @@ export function buildFar(map) {
   let [bx0, bz0, bx1, bz1] = [1e9, 1e9, -1e9, -1e9];
   for (const rings of [map.river, map.buildings, map.green, map.roads.map((r) => r.pts)]) for (const r of rings) for (const [x, z] of r) { bx0 = Math.min(bx0, x); bz0 = Math.min(bz0, z); bx1 = Math.max(bx1, x); bz1 = Math.max(bz1, z); }
   const M = 120;
+  g.userData.bounds = { x0: bx0 - M, x1: bx1 + M, z0: bz0 - M, z1: bz1 + M };
+  const inSlab = (x, z) => x > bx0 - M && x < bx1 + M && z > bz0 - M && z < bz1 + M;
   const land = new THREE.Shape([[bx0 - M, bz0 - M], [bx1 + M, bz0 - M], [bx1 + M, bz1 + M], [bx0 - M, bz1 + M]].map(([x, z]) => new THREE.Vector2(x, z)));
   for (const ring of map.river) land.holes.push(new THREE.Path(ring.map(([x, z]) => new THREE.Vector2(x, z))));
   const slab = new THREE.ExtrudeGeometry(land, { depth: 6, bevelEnabled: false });
@@ -49,7 +51,7 @@ export function buildFar(map) {
   g.add(slabMesh);
 
   g.add(flatPolygons(map.green.filter((r) => !r.every(detailed)), 0.03, flat(0x52a62a)));
-  g.add(flatPolygons(map.water.filter((r) => clear(r) && !inCentral(r[0][0], r[0][1])), 0.25, new THREE.MeshStandardMaterial({ color: 0x2f8f94, roughness: 0.3 })));
+  g.add(flatPolygons(map.water.filter((r) => clear(r) && !inCentral(r[0][0], r[0][1]) && r.every(([x, z]) => inSlab(x, z))), 0.25, new THREE.MeshStandardMaterial({ color: 0x2f8f94, roughness: 0.3 })));
   const roads = [], paths = [];
   for (const [ri, r] of map.roads.entries()) {
     for (let i = 1; i < r.pts.length; i++) {

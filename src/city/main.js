@@ -59,6 +59,12 @@ const wild = buildNature();
 const zoo = buildWildlife(map); // egrets, swans, deer and a flower meadow
 scene.add(zoo.group);
 const far = buildFar(map);
+{ // the water only needs to cover the cropped ground, not a 4400 m square
+  const b = far.userData.bounds, w = b.x1 - b.x0, d = b.z1 - b.z0;
+  water.mesh.scale.set(w / 4400, d / 4400, 1);
+  water.mesh.position.x = (b.x0 + b.x1) / 2;
+  water.mesh.position.z = (b.z0 + b.z1) / 2;
+}
 scene.add(water.mesh, far, bank.group, bridge.group, life.group, postcard.group, details.group, garden.group, wild.group);
 
 // a spot measured inside the garden, turned into world metres
