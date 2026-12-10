@@ -226,7 +226,7 @@ export class Crowd {
     this.shadows.castShadow = this.shadows.receiveShadow = false;
 
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const dir = new URLSearchParams(location.search).has('full') ? 'people' : 'people_small';   // compressed copies by default; ?full loads the originals
+    const dir = 'people_small';   // meshopt copies; the uncompressed originals are kept in assets-src/people-originals
     for (const model of new Set(this.people.map((p) => p.look.model))) {
       loader.load(`/models/${dir}/${model}.glb`, (gltf) => this.ready(model, gltf.scene));
     }
