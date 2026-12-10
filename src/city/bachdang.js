@@ -221,6 +221,20 @@ function pier3() {
   return g;
 }
 
+// Thủ Ngữ flagpole (French signal mast of 1865) where the Bến Nghé channel meets the river, OSM (-328, 952): a slim white mast
+// with three yard-arms and a flag, on a round stone plinth with a paved ring and a low hedge
+function flagpole() {
+  const g = new THREE.Group(), st = [], wh = [], red = [];
+  st.push(cyl(7, 7.4, 0.35, 0xc9c3b4, 0, 0.17, 0, 28), cyl(5.2, 5.6, 0.5, 0x9fa39f, 0, 0.6, 0, 24), cyl(1.6, 2.0, 1.4, 0xd9d2c0, 0, 1.55, 0, 16));
+  wh.push(cyl(0.22, 0.42, 30, 0xf4f3ee, 0, 17, 0, 12), cyl(0.12, 0.2, 8, 0xf4f3ee, 0, 35, 0, 10));
+  for (const [y, w] of [[13, 7], [20, 5.4], [27, 4]]) wh.push(box(w, 0.2, 0.2, 0xf4f3ee, 0, y, 0), rod(v3(0, y - 3.2, 0), v3(w / 2, y, 0), 0.04, 0.04, 0xcfd3d6, 4), rod(v3(0, y - 3.2, 0), v3(-w / 2, y, 0), 0.04, 0.04, 0xcfd3d6, 4));
+  red.push(box(0.05, 1.4, 2.2, 0xd8352b, 0, 38.2, 1.2), box(0.06, 0.5, 0.5, 0xf2c230, 0, 38.2, 1.2));
+  for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; wh.push(cyl(0.12, 0.12, 0.9, 0xcfd3d6, Math.cos(a) * 5.6, 1.2, Math.sin(a) * 5.6, 6)); }
+  g.add(mesh(merge([...st, ...wh, ...red].map(clean))));
+  g.position.set(-311, 0, 952);
+  return g;
+}
+
 export function bachDang(crowd) {
   const group = new THREE.Group();
   const land = new THREE.Group();
@@ -233,7 +247,7 @@ export function bachDang(crowd) {
     b.updateMatrix();
     return b;
   });
-  group.add(...boats, pier3());
+  group.add(...boats, pier3(), flagpole());
   group.add(lightPools([...[-24, -8, 8, 24].map((z) => ({ x: BD.x + 9.6, y: 0.2, z: BD.z + z, r: 7, halo: 0.5, hy: 4.6 })), { x: BD.x - 14, y: 0.3, z: BD.z + 5, r: 13, halo: 0.5, hy: 4.2 }, { x: BD.x - 14, y: 0.3, z: BD.z + 21, r: 8, halo: 0.5, hy: 6 }], { power: 0.55, color: 0xffd9a0 }));
   let seed = 7700;
   const stand = (lx, y, lz, face, extra) => {
