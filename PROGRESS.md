@@ -1149,3 +1149,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - `nexus.js` `waterfront()` road face: teal curtain wall with transoms, round white columns with collars, deep white cantilever slab (warm soffit strip for night), raised granite plaza with two stepped risers, black marble planter wall with shrubs and palms, gaps in the wall for steps.
 - Le Meridien now has its own group (`MER`) square to Ton Duc Thang, its north face 12 m south of the Waterfront, forecourt ending short of the carriageway; podium and sign move with it; `inNexusBlock` follows it.
 - Checked: day aerial and two close views. Not checked: sunset, night (soffit light strip), eye level on the plaza steps.
+
+- Nexus group (Nexus towers, Lotte Hotel, Starbucks-side props) rotated and shifted to the road's bearing (`NEXUS = {x:-250,z:45,ry:-0.3416}`), so Lotte, Nexus, Le Meridien and the Waterfront stand in one row square to Ton Duc Thang as in the river-side photo. Checked: day aerial only; gaps between Nexus and Le Meridien are tight and the Lotte wing/roads near it not re-checked.

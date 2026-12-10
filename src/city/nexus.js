@@ -8,7 +8,7 @@ import { glassMaterial } from './marina.js';
 import { plant, youngTree, shadeTree, palm } from './plants.js';
 import { lightPools } from './glow.js';
 
-export const NEXUS = { x: -263, z: 74, ry: -0.2511 };
+export const NEXUS = { x: -250, z: 45, ry: -0.3416 };   // square to Ton Duc Thang, like the Waterfront and Le Meridien beside it
 // Le Meridien, lined up with the river road (photo: Nexus, Le Meridien, Waterfront stand in one row, a short gap between each).
 // Its lobby forecourt runs parallel to Ton Duc Thang and ends a few metres off the carriageway; the north face stands 12 m south of the Waterfront.
 export const MER = { x: -237.6, z: -7.9, ry: -0.3416 };
