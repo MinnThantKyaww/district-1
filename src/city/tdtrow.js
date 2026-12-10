@@ -232,14 +232,14 @@ export function southRow() {
         P.dark.push(box(0.14, 2.6, z1w - z0w - 2, 0x2a1d17, OX + 0.06, 1.9, zc), box(0.14, 1.8, z1w - z0w - 2, 0x2a3a44, OX + 0.06, 5.4, zc));
         for (let z = z0w + 1; z <= z1w - 0.9; z += 2.5) P.trim.push(box(0.2, 5.8, 0.3, 0x7a1a16, OX + 0.15, 3.3, z));
         P.wall.push(box(0.3, 0.9, 6.4, 0x2a1d17, OX + 0.35, 3.8, zc), box(0.32, 0.12, 6.7, 0xd9b345, OX + 0.37, 4.3, zc), box(0.32, 0.12, 6.7, 0xd9b345, OX + 0.37, 3.3, zc));
-        for (const sg of [-1, 1]) { P.wall.push(box(3.4, 1.4, 1.0, 0xd02a22, OX - 4.5, H + 1.0, zc + sg * 2.0, 0, 0, sg * 0.35)); P.trim.push(box(3.0, 1.0, 0.6, 0xe6453c, OX - 4.5, H + 1.15, zc + sg * 2.0, 0, 0, sg * 0.35)); }
-        P.wall.push(box(1.4, 1.4, 1.4, 0xb52620, OX - 4.5, H + 0.9, zc));
+        for (const sg of [-1, 1]) {                                                                                                           // the bow: two lens-shaped loops and two hanging tails
+          P.wall.push(ball(1.0, 0xd02a22, OX - 4.5, H + 1.1, zc + sg * 1.9, 2, 0.45, 0.85, 1.9));
+          P.trim.push(ball(0.7, 0xe6453c, OX - 4.5, H + 1.15, zc + sg * 1.9, 2, 0.3, 0.6, 1.5));
+          P.wall.push(box(0.14, 2.4, 0.7, 0xc9302a, OX + 0.4, H - 1.3, zc + sg * 0.9, 0, 0, 0)); }
+        P.wall.push(ball(0.85, 0xb52620, OX - 4.5, H + 1.0, zc, 2, 0.7, 0.8, 0.8));
         for (const z of [z0w + 1.5, z1w - 1.5]) P.wall.push(box(1.0, 0.7, 1.0, 0x6a5a48, OX + 1.4, 0.4, z), ball(0.55, 0x3f8a3a, OX + 1.4, 1.2, z, 1));
       }
-      { const tz = 298, tx = FX - 4.2;
-        P.trim.push(cyl(0.2, 0.3, 3.4, 0x5a4636, tx, 1.8, tz, 6));
-        for (const [dx, dy, dz, r] of [[0, 4.4, 0, 2.2], [1.6, 3.7, 1.6, 1.8], [-1.5, 3.9, -1.5, 1.8], [0.4, 5.6, -0.5, 1.6], [1.8, 4.6, -1.4, 1.5]]) P.trim.push(ball(r, 0xd83a8c, tx + dx, dy, tz + dz, 1));
-      }
+      G.add(plant(shadeTree(91, [0xd83a8c, 0xea62a8]), [{ x: FX - 3.2, y: 0.3, z: 299, ry: 1, s: 1.15 }]));      // the flowering bougainvillea tree in front of the cafe
       // --- the low yellow perimeter wall along the footway: dark brick plinth, white piers, framed panels with lotus and anchor roundels; gate gap in the middle
       { const wx = FX - 2.4, segs = [[216, GZ - 5], [GZ + 5, 276]];
         for (const [w0, w1] of segs) {
