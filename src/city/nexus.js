@@ -9,10 +9,10 @@ import { plant, youngTree, shadeTree, palm, shrub, flowerClump, leafMaterial } f
 import { lightPools } from './glow.js';
 import { glowAtNight } from './paint.js';
 
-export const NEXUS = { x: -250, z: 45, ry: -0.3416 };   // square to Ton Duc Thang, like the Waterfront and Le Meridien beside it
+export const NEXUS = { x: -253.8, z: 43.7, ry: -0.3416 };   // square to Ton Duc Thang, like the Waterfront and Le Meridien beside it
 // Le Meridien, lined up with the river road (photo: Nexus, Le Meridien, Waterfront stand in one row, a short gap between each).
 // Its lobby forecourt runs parallel to Ton Duc Thang and ends a few metres off the carriageway; the north face stands 12 m south of the Waterfront.
-export const MER = { x: -247.1, z: -11.2, ry: -0.3416 };
+export const MER = { x: -250.9, z: -12.5, ry: -0.3416 };
 // is a world point inside the Nexus block or one of its two neighbours? (the map's generic buildings are left out there)
 function merBlock(x, z) {
   const c = Math.cos(MER.ry), s = Math.sin(MER.ry), dx = x - MER.x, dz = z - MER.z;
@@ -333,7 +333,7 @@ export function nexus() {
 // It follows the map's road line, so it stays beside the carriageway.
 export function roadside() {
   const g = new THREE.Group();
-  const line = [[-226.6, 129], [-213, 73], [-204.5, 38], [-196, 3], [-191.9, -14]];       // south to north, walking along the street
+  const line = [[-232.1, 129], [-216.3, 73], [-206.5, 38], [-196.6, 3], [-191.8, -14]];       // south to north, walking along the street
   const paving = [], posts = [], trees = [];
   let run = 0;
   for (let i = 0; i < line.length - 1; i++) {
@@ -342,27 +342,27 @@ export function roadside() {
     if (az > 62 || bz > 62) continue;                                                        // the Nexus forecourt takes over further south
     for (let t = 0; t < len; t += 3) {
       const mx = ax + dx * (t / len), mz = az + dz * (t / len);
-      if (merFront(mx + nx * 12.4, mz + nz * 12.4)) continue;   // Le Meridien's own forecourt and trees take over here
-      { const hh = 0.44 + (Math.round((run + t) / 3) % 2) * 0.012; paving.push(box(6.4, hh, 3.1, 0xcfc9bb, mx + nx * 12.4, hh / 2, mz + nz * 12.4, ang)); }   // a raised footway; alternate tiles differ by a hair so overlaps never z-fight
-      if (Math.round((run + t) / 3) % 3 === 0) trees.push({ x: mx + nx * 12.2, y: 0.46, z: mz + nz * 12.2, ry: run + t, s: 0.95 + ((Math.round(run + t) % 5) * 0.04) });
+      if (merFront(mx + nx * 9.5, mz + nz * 9.5)) continue;   // Le Meridien's own forecourt and trees take over here
+      { const hh = 0.44 + (Math.round((run + t) / 3) % 2) * 0.012; paving.push(box(6.4, hh, 3.1, 0xcfc9bb, mx + nx * 9.5, hh / 2, mz + nz * 9.5, ang)); }   // a raised footway; alternate tiles differ by a hair so overlaps never z-fight
+      if (Math.round((run + t) / 3) % 3 === 0) trees.push({ x: mx + nx * 9.3, y: 0.46, z: mz + nz * 9.3, ry: run + t, s: 0.95 + ((Math.round(run + t) % 5) * 0.04) });
     }
     for (let t = 6; t < len; t += 22) {
       const mx = ax + dx * (t / len), mz = az + dz * (t / len);
-      if (merFront(mx + nx * 10.2, mz + nz * 10.2)) continue;
-      posts.push(cyl(0.13, 0.17, 7.5, 0x8d939a, mx + nx * 10.2, 3.75, mz + nz * 10.2, 8), box(2.4, 0.18, 0.18, 0x8d939a, mx + nx * 9.2, 7.4, mz + nz * 9.2, ang + Math.PI / 2));
+      if (merFront(mx + nx * 7.3, mz + nz * 7.3)) continue;
+      posts.push(cyl(0.13, 0.17, 7.5, 0x8d939a, mx + nx * 7.3, 3.75, mz + nz * 7.3, 8), box(2.4, 0.18, 0.18, 0x8d939a, mx + nx * 6.4, 7.4, mz + nz * 6.4, ang + Math.PI / 2));
     }
     run += len;
   }
   // lane markings on the carriageway: yellow double centre line, white dashes between lanes, solid white edge lines (Street View)
   {
-    const road = [[-229.8, 142], [-226.6, 129], [-213, 73], [-204.5, 38], [-196, 3], [-191.9, -14], [-184.5, -44], [-177.4, -73]];
+    const road = [[-235.7, 142], [-232.1, 129], [-216.3, 73], [-206.5, 38], [-196.6, 3], [-191.8, -14], [-183.4, -44], [-175.2, -73]];
     const white = [], yellow = [];
     for (let i = 0; i < road.length - 1; i++) {
       const [ax, az] = road[i], [bx, bz] = road[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len, nx = uz, nz = -ux, ang = Math.atan2(dx, dz);
       const at = (t, o) => [ax + ux * t + nx * o, az + uz * t + nz * o];
       for (const o of [-0.18, 0.18]) { const [x, z] = at(len / 2, o); yellow.push(box(0.12, 0.04, len, 0xe6b422, x, 0.33, z, ang)); }
-      for (const o of [-7.4, 7.4]) { const [x, z] = at(len / 2, o); white.push(box(0.16, 0.04, len, 0xeeeeea, x, 0.33, z, ang)); }
-      for (let t = 2; t < len - 3; t += 6) for (const o of [-3.2, 3.2]) { const [x, z] = at(t + 1.4, o); white.push(box(0.14, 0.04, 2.8, 0xeeeeea, x, 0.33, z, ang)); }
+      for (const o of [-6.2, 6.2]) { const [x, z] = at(len / 2, o); white.push(box(0.16, 0.04, len, 0xeeeeea, x, 0.33, z, ang)); }
+      for (let t = 2; t < len - 3; t += 6) for (const o of [-3.1, 3.1]) { const [x, z] = at(t + 1.4, o); white.push(box(0.14, 0.04, 2.8, 0xeeeeea, x, 0.33, z, ang)); }
     }
     g.add(mesh(merge(white), std({ roughness: 0.85 })), mesh(merge(yellow), std({ roughness: 0.85 })));
   }
@@ -395,7 +395,7 @@ export function roadside() {
 // ---------- The Waterfront Saigon (OSM footprint beside Ton Duc Thang, north of Ngo Van Nam) ----------
 // Satellite: a long wedge along the road with a rounded river-side corner, a roof courtyard with a pool and a glass strip.
 // Street View: smooth pale glass with slim mullions, a plain stone-and-glass base with stainless canopy bands, no shop awnings.
-const WF = [[-232, -45], [-204, -30], [-200, -40], [-198, -49], [-196, -56], [-196, -61], [-199, -66], [-223, -89], [-233, -78], [-223, -73], [-220, -70]];
+const WF = [[-235.8, -46.3], [-207.8, -31.3], [-203.8, -41.3], [-201.8, -50.3], [-199.8, -57.3], [-199.8, -62.3], [-202.8, -67.3], [-226.8, -90.3], [-236.8, -79.3], [-226.8, -74.3], [-223.8, -71.3]];
 export const inWaterfront = (x, z) => Math.hypot(x + 212, z + 60) < 30;
 const chaikin = (pts, n) => { for (let k = 0; k < n; k++) { const out = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } pts = out; } return pts; };
 function prism(ring, y0, y1, color) {
@@ -425,13 +425,13 @@ export function waterfront() {
     const nx = -dz / L, nz = dx / L;                                                  // outward normal (ring runs the other way, test below)
     const mx = (ax + bx) / 2, mz = (az + bz) / 2, out = ((mx - cx) * nx + (mz - cz) * nz) > 0 ? 1 : -1;
     const ang = Math.atan2(dx, dz), ox = nx * out, oz = nz * out;
-    if (Math.hypot(mx + 205, mz + 36) < 17) {                                         // the south corner: white curved cantilever canopy and a yellow barrier rail (Street View)
+    if (Math.hypot(mx + 208.8, mz + 37.3) < 17) {                                         // the south corner: white curved cantilever canopy and a yellow barrier rail (Street View)
       steel.push(box(3.8, 0.55, L + 0.35, 0xeceeef, mx + ox * 1.9, BASE - 0.9, mz + oz * 1.9, ang), box(0.5, 0.9, L + 0.35, 0xdfe2e4, mx + ox * 3.7, BASE - 0.7, mz + oz * 3.7, ang));
       pave.push(box(0.14, 0.12, L + 0.1, 0xe6b800, mx + ox * 6.5, 1.05, mz + oz * 6.5, ang), box(0.14, 0.12, L + 0.1, 0xe6b800, mx + ox * 6.5, 0.6, mz + oz * 6.5, ang), box(0.14, 1.0, 0.14, 0xe6b800, mx + ox * 6.5, 0.55, mz + oz * 6.5, ang));
     }
     if (ox > 0.2) {                                                                   // road side: canopy bands and slim mullions
       steel.push(box(1.4, 0.5, L + 0.1, 0xd4d8db, mx + ox * 1.0, BASE + 0.2, mz + oz * 1.0, ang), box(0.7, 0.3, L + 0.1, 0xd4d8db, mx + ox * 0.6, BASE - 1.4, mz + oz * 0.6, ang));
-      if (Math.hypot(mx + 203, mz + 64) > 14) {                                     // lobby front: teal curtain wall, round columns, big white cantilever slab, raised stone plaza (Street View Jun 2024)
+      if (Math.hypot(mx + 206.8, mz + 65.3) > 14) {                                     // lobby front: teal curtain wall, round columns, big white cantilever slab, raised stone plaza (Street View Jun 2024)
         gla.push(box(0.1, 7.6, L + 0.06, 0x4f97a6, mx + ox * 0.12, 4.6, mz + oz * 0.12, ang));
         if (i % 2 === 0) wfl.push(box(0.05, 3.8, L * 0.8, 0x4f97a6, mx + ox * 0.2, 3.0, mz + oz * 0.2, ang));   // lit lobby bays after dark
         for (const y of [2.3, 4.6]) steel.push(box(0.1, 0.1, L + 0.06, 0xcfd6d8, mx + ox * 0.2, y, mz + oz * 0.2, ang));
@@ -458,7 +458,7 @@ export function waterfront() {
       }
       // pavement and a row of big shade trees along the kerb (Street View Feb 2021)
       pave.push(box(5.5, 0.16, L + 0.2, 0x7e7d7b, mx + ox * 4.2, 0.08, mz + oz * 4.2, ang), box(5.5, 0.17, 0.06, 0x5f5e5b, mx + ox * 4.2, 0.085, mz + oz * 4.2, ang), box(0.4, 0.18, L + 0.1, 0x25262a, mx + ox * 6.9, 0.09, mz + oz * 6.9, ang));
-      if (i % 3 === 1 && Math.hypot(mx + 203, mz + 64) > 17 && Math.hypot(mx + 199, mz + 53) > 12) { trees.push({ x: mx + ox * 6.2, y: 0.16, z: mz + oz * 6.2, ry: i, s: 1.05 }); pave.push(cyl(0.85, 0.85, 0.05, 0x2a2b2d, mx + ox * 6.2, 0.19, mz + oz * 6.2, 12)); }
+      if (i % 3 === 1 && Math.hypot(mx + 206.8, mz + 65.3) > 17 && Math.hypot(mx + 202.8, mz + 54.3) > 12) { trees.push({ x: mx + ox * 6.2, y: 0.16, z: mz + oz * 6.2, ry: i, s: 1.05 }); pave.push(cyl(0.85, 0.85, 0.05, 0x2a2b2d, mx + ox * 6.2, 0.19, mz + oz * 6.2, 12)); }
       if (i % 2 === 0) mull.push(box(0.2, H - BASE, 0.6, 0xe4ecf1, mx + ox * 0.15, (H + BASE) / 2, mz + oz * 0.15, ang));
     }
   }

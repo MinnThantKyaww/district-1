@@ -14,7 +14,7 @@ import { plant, youngTree, shadeTree, shrub, palm } from './plants.js';
 import { parasol } from './parasol.js';
 
 export const MARINA = { x: -132, z: -153, ry: -0.2403 }; // site origin and the turn that lines +x up with the river
-const SB = { x: -203, z: -64, ry: -0.347, k: 0.62 }; // Starbucks - The Waterfront Saigon (Google Maps pin 10.78059, 106.70775); set at the foot of the OSM Waterfront block, which stands about 60 m south-west of the pin
+const SB = { x: -206.8, z: -65.3, ry: -0.347, k: 0.62 }; // Starbucks - The Waterfront Saigon (Google Maps pin 10.78059, 106.70775); set at the foot of the OSM Waterfront block, which stands about 60 m south-west of the pin
 const BANK = 40;       // the river's edge, in metres from the pin
 const QUAY_TOP = 0.1;
 
