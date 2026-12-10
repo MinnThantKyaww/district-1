@@ -321,13 +321,13 @@ export function marina() {
   gateG.add(lightPools([{ x: 0, y: 0.3, z: 0, r: 11, hy: 3.7, halo: 0.6 }], { power: 0.8, color: 0xffe6c0 }));
 
   // ---------- the fireworks: rockets rise from the barges, burst, and fall away ----------
-  const BURSTS = 10, PER = 150, N = BURSTS * PER;
+  const BURSTS = 8, PER = 150, N = BURSTS * PER;
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const dot = canvasTexture(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,0.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); }, { repeat: false });
-  const sparks = new THREE.Points(geo, new THREE.PointsMaterial({ map: dot, size: 3.2, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  const sparks = new THREE.Points(geo, new THREE.PointsMaterial({ map: dot, size: 1.7, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   sparks.frustumCulled = false;
   site.add(sparks);
   const palette = [[1, 0.78, 0.35], [1, 0.35, 0.5], [0.4, 0.8, 1], [0.7, 0.55, 1], [0.5, 1, 0.6], [1, 1, 1]];
@@ -338,14 +338,14 @@ export function marina() {
     const bz = [-36, 0, 36][Math.floor(Math.random() * 3)];
     b.t0 = now + Math.random() * 0.8; b.up = 1.2 + Math.random() * 0.5; b.flat = 1;
     b.from = [BANK + 52 + (Math.random() - 0.5) * 16, 2, bz + (Math.random() - 0.5) * 5];
-    b.at = [b.from[0] + (Math.random() - 0.5) * 50, 48 + Math.random() * 38, b.from[2] + (Math.random() - 0.5) * 60];
+    b.at = [b.from[0] + (Math.random() - 0.5) * 50, 72 + Math.random() * 40, b.from[2] + (Math.random() - 0.5) * 60];
     b.c = palette[Math.floor(Math.random() * palette.length)];
-    b.r = 18 + Math.random() * 14;
-    if (b.id >= 7) { // from the tower itself: sparks up from the roof, and flat rings of light out from the ledges
-      const ring = b.id === 8;
+    b.r = 12 + Math.random() * 10;
+    if (b.id >= 5) { // from the tower itself: sparks up from the roof, and flat rings of light out from the ledges
+      const ring = b.id === 6;
       b.from = [-70 + (Math.random() - 0.5) * 6, ring ? 168 : 243, -76 + (Math.random() - 0.5) * 6];
       b.at = ring ? [b.from[0], 172, b.from[2]] : [b.from[0] + (Math.random() - 0.5) * 24, 262 + Math.random() * 30, b.from[2] + (Math.random() - 0.5) * 24];
-      b.r = ring ? 46 : 34 + Math.random() * 14; b.flat = ring ? 0.1 : 1; b.up = ring ? 0.3 : 1.0;
+      b.r = ring ? 32 : 24 + Math.random() * 10; b.flat = ring ? 0.1 : 1; b.up = ring ? 0.3 : 1.0;
     }
   };
   let clock = 0, last = performance.now();
@@ -375,7 +375,7 @@ export function marina() {
           f = Math.max(0, 1 - e / 3.2) * (e < 0.12 ? 1.6 : 1);
         }
         if (f > 0) { pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; } else { pos[o] = pos[o + 1] = pos[o + 2] = 0; pos[o + 1] = -500; }
-        col[o] = b.c[0] * f; col[o + 1] = b.c[1] * f; col[o + 2] = b.c[2] * f;
+        col[o] = b.c[0] * f * 0.8; col[o + 1] = b.c[1] * f * 0.8; col[o + 2] = b.c[2] * f * 0.8;
       }
     });
     geo.attributes.position.needsUpdate = true;
