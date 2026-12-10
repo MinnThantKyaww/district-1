@@ -8,12 +8,14 @@
 // The second canopy beside it is Sunday Game's, built the same way but smaller.
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, rng, distToLine, paint } from './kit.js';
+import { boostAtNight } from './paint.js';
+import { lightPools } from './glow.js';
 import { youngTree, grassTuft, plant, grassMaterial } from './plants.js';
 import { ROAD, underBridge, OM_SIGN, OM_CRESCENT, inCrescent, SUNDAY } from './layout.js';
 
 const SILVER = 0xd5dbe0, TIMBER = 0x4a3222, DARKWOOD = 0x3a271b;
 const steel = new THREE.MeshStandardMaterial({ color: SILVER, metalness: 0.85, roughness: 0.25 });
-const membrane = new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.6, side: THREE.DoubleSide, emissive: 0xffd9a0, emissiveIntensity: 0.16 });
+const membrane = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.6, side: THREE.DoubleSide, emissive: 0xffd9a0, emissiveIntensity: 0.16 }), 0.16, 0.5); // lit from inside after dark
 
 // height of the membrane at polar (a, u), u = 0 at the crown, 1 at the rim
 function canopyPoint(t, gores, eave, rise, a, u) {
@@ -347,6 +349,9 @@ export function omNuong(TENTS, smoke, seats) {
   }
 
   const om = TENTS[0];
+  // warm pools on the ground under both canopies and round the lamp posts
+  g.add(lightPools(TENTS.map((t) => ({ x: t.x, z: t.z, y: 0.08, r: t.r * 2.1, halo: 0 })), { power: 0.55, color: 0xffb866 }));
+  g.add(lightPools(lamps.map((p) => ({ x: p.x, z: p.z, y: 0.08, r: 5, hy: 3.3, halo: 1 })), { power: 0.3, color: 0xffc061 }));
   g.add(crescent(om), kiosk(om.x + 20, om.z - 9), sundayGame());
   g.add(instances(table, solid, tables), instances(bench, solid, benches), instances(grill, solid, grills, false),
     instances(pot, solid, pots), instances(fan, solid, fans), instances(lamp, solid, lamps));

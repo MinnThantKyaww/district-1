@@ -808,3 +808,9 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Reference: user's TikTok (quochungfly, "Cầu Ba Son lung linh về đêm") and the cyan photo. The whole bridge (pylon, every cable, deck edge) takes ONE saturated colour, then dissolves into the next.
 - Changes in bridge.js: cables, deck light line and pylon now take 100% of the show colour (before 100/70/55%); pylon glow 0.4 -> 1.0; show is cyan, magenta, purple, blue, orange, white, each held 10 s and dissolved over 8 s; a second light line under each deck edge; a soft coloured glow on the water round the pylon and along the deck (`wash`, additive, follows the colour, only at night).
 - Checked: cyan phase (matches the photo), magenta phase, deck view, console clean. Not checked: purple, blue, orange, white phases, day look. Not deployed.
+
+### Night lighting in front of the Opera: D-Joy and OM Nướng (2026-12-10)
+- References: TikTok searches "OM nướng Ba Son đêm" (warm lit canopy, glowing OM sign, wooden tables under string lights) and "D-Joy Thu Thiem pickleball đêm" (bright blue courts under floodlights). The fun-park gate was already well lit and was left alone.
+- D-Joy (djoy.js): floodlight heads now glow stronger at night (boostAtNight 1.6 +1.2), a cool-white light pool plus halo under each of the floodlight poles (r 15) washes the courts, gate sign and entrance board glow brighter.
+- OM Nướng (omnuong.js): both canopy membranes glow warm from inside at night (0.16 +0.5), warm light pools under both tents (r about 2x canopy radius) and a soft pool plus halo at each lamp post.
+- Checked: night views of D-Joy courts and OM/Sunday Game from above, console clean. Not checked: Sunday Game hall interior, day look (only night values changed), eye-level views. Not deployed.

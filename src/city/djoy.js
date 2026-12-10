@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { v3, box, cyl, rod, ball, merge, mesh, paint, instances, beams, canvasTexture } from './kit.js';
 import { soft, orb } from './shape3d.js';
 import { lookFor } from './people.js';
+import { boostAtNight } from './paint.js';
+import { lightPools } from './glow.js';
 import { rocketRide } from './rocketride.js';
 import { dropTower } from './droptower.js';
 import { DJOY, djoyAt as toWorld } from './layout.js';
@@ -133,9 +135,11 @@ function courts(group) {
     white.push(cyl(0.2, 0.2, 0.55, 0xf4f6f8, x + 4.55, 0.42, z + 1.75, 14));
   }
   // floodlights
+  const flood = [];
   for (const x of [-w / 2 + 0.6, -10, 0.5, 10, w / 2 - 0.6]) {
     for (const z of [-d / 2 + 0.6, -8.5, 8.5, d / 2 - 0.6]) {
       if (Math.abs(x) < w / 2 - 1 && Math.abs(z) > d / 2 - 1) continue;
+      flood.push({ x, z, y: 0.1, r: 15, hy: 8.1, halo: 1.6 });
       steel.push(cyl(0.07, 0.12, 8.2, 0xb6bec6, x, 4.1, z, 10), box(1.0, 0.09, 0.09, 0xb6bec6, x, 8.15, z));
       for (const s of [-0.35, 0.35]) {
         steel.push(soft(0.42, 0.18, 0.3, 0.05, 0x3a4048, x + s, 8.3, z));
@@ -144,7 +148,9 @@ function courts(group) {
     }
   }
   yard.add(mesh(merge(steel.map((g) => g.index ? g.toNonIndexed() : g))), mesh(merge(white.map((g) => g.index ? g.toNonIndexed() : g))));
-  yard.add(new THREE.Mesh(merge(lamps), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6dd, emissiveIntensity: 1.6 })));
+  yard.add(new THREE.Mesh(merge(lamps), boostAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6dd, emissiveIntensity: 1.6 }), 1.6, 1.2)));
+  // at night the floodlights wash the courts with cool white light, like the D-Joy TikToks
+  yard.add(lightPools(flood, { power: 0.38, color: 0xbcd6ff }));
 
   // the name over the gate on the N12 side
   const sign = canvasTexture(768, 160, (c) => {
@@ -154,6 +160,7 @@ function courts(group) {
     text(c, 'PICKLEBALL', 530, 84, 70, '#ffffff');
   }, { repeat: false });
   const gate = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.9), new THREE.MeshStandardMaterial({ map: sign, emissive: 0xffffff, emissiveMap: sign, emissiveIntensity: 0.35 }));
+  boostAtNight(gate.material, 0.35, 0.6);
   gate.position.set(0, 4.5, d / 2 + 0.05);
   const back = gate.clone();
   gate.material.side = THREE.FrontSide;
@@ -243,6 +250,7 @@ function tunnel(parent, seats) {
     text(c, 'D-JOY', 256, 116, 128, '#1b4fa8');
   }, { repeat: false });
   const board = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.4), new THREE.MeshStandardMaterial({ map: sign, emissive: 0xffffff, emissiveMap: sign, emissiveIntensity: 0.08, color: 0xdde4ee, side: THREE.DoubleSide }));
+  boostAtNight(board.material, 0.08, 0.55);
   board.rotation.y = -Math.PI / 2;
   board.position.set(x0 - 0.1, 3.75, z);
   group.add(board);
