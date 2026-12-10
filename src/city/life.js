@@ -401,6 +401,8 @@ export function buildLife(bridge, seats) {
   const deck = path(bridge.centre.map((c) => ({ x: c.x, y: c.y + 0.02, z: c.z })));
   const ramp = bridge.ramps && bridge.ramps[0] ? path(bridge.ramps[0].map((c) => ({ x: c.x, y: c.y + 0.02, z: c.z }))) : null;   // the river-side ramp road along Tôn Đức Thắng
   const tdt = path([[-235.7, 142], [-232.1, 129], [-216.3, 73], [-206.5, 38], [-196.6, 3], [-191.8, -14], [-183.4, -44], [-175.2, -73]].map(([x, z]) => ({ x, y: 0.31, z })));
+  // the same road carried on south, past the cafe, 4B, The Landmark and the museum, to the edge of the built area (the asphalt there is about 32 m wide)
+  const tdtS = path([[-291, 380], [-279, 330], [-267, 280], [-256, 230], [-245.6, 180], [-235.7, 142]].map(([x, z]) => ({ x, y: 0.31, z })));
   const street = path(walkLine(ROAD, 3).map((p) => ({ x: p.x, y: 0.08, z: p.z })));
   const deckBikes = traffic(bike, deck, lanes(deck, 110, [8.4, 10.4], 8.5), bikeColors);
   const streetBikes = traffic(bike, street, lanes(street, 14, [2.0, 3.8], 6), bikeColors);
@@ -411,6 +413,8 @@ export function buildLife(bridge, seats) {
   const tdtBikes = traffic(bike, tdt, lanes(tdt, 46, [1.8, 3.3, 4.8], 6.8), bikeColors);
   if (rampBikes) riders(crowd, rampBikes);
   riders(crowd, tdtBikes);
+  const tdtSBikes = traffic(bike, tdtS, lanes(tdtS, 70, [2.6, 5.6, 8.6, 11.4], 7), bikeColors);
+  riders(crowd, tdtSBikes);
   const joy = djoy(crowd, seats); // first, so its chairs get people too
   people(crowd, seats);
   aerobics(crowd);
@@ -472,7 +476,7 @@ export function buildLife(bridge, seats) {
     traffic(bus(), deck, lanes(deck, 4, [5.8], 7.5), [0x2f9a5c, 0x2f7ec0]),
     traffic(truck(), deck, lanes(deck, 4, [5.8], 8), [0x2f6fb8, 0xd8453a]),
     ...(ramp ? [rampBikes, traffic(sedan(), ramp, lanes(ramp, 12, [2.3], 8), carColors), traffic(suv(), ramp, lanes(ramp, 8, [3.3], 7.5), carColors), traffic(taxi(), ramp, lanes(ramp, 6, [2.3], 8), [0x17b3a6, 0xf2c230]), traffic(bus(), ramp, lanes(ramp, 3, [3.2], 6), [0x2f9a5c])] : []),
-    ...(tdt ? [tdtBikes, traffic(sedan(), tdt, lanes(tdt, 10, [2.6, 4.6], 8), carColors), traffic(suv(), tdt, lanes(tdt, 6, [2.8, 4.8], 7.6), carColors),
+    ...(tdt ? [tdtSBikes, traffic(sedan(), tdtS, lanes(tdtS, 16, [3, 6, 9, 12], 8.5), carColors), traffic(suv(), tdtS, lanes(tdtS, 8, [3.2, 6.2, 9.2], 8), carColors), traffic(taxi(), tdtS, lanes(tdtS, 8, [3, 6, 9], 7.5), [0x17b3a6, 0xf2c230]), traffic(bus(), tdtS, lanes(tdtS, 4, [3.4, 6.4], 6.5), [0x2f9a5c, 0x2f7ec0]), tdtBikes, traffic(sedan(), tdt, lanes(tdt, 10, [2.6, 4.6], 8), carColors), traffic(suv(), tdt, lanes(tdt, 6, [2.8, 4.8], 7.6), carColors),
       traffic(taxi(), tdt, lanes(tdt, 6, [2.6, 4.6], 7), [0x17b3a6, 0xf2c230]), traffic(bus(), tdt, lanes(tdt, 3, [3.0], 6), [0x2f9a5c, 0x2f7ec0])] : []),   // Ton Duc Thang in front of Lotte, Nexus, Le Meridien and the Waterfront
     traffic(sedan(), street, lanes(street, 2, [2.6], 7), carColors),
     traffic(taxi(), street, lanes(street, 2, [2.6], 6.4), [0x17b3a6]),
