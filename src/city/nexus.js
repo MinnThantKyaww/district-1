@@ -24,6 +24,12 @@ function merFront(x, z) {                                                       
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
   return lx > 20 && lx < 35 && Math.abs(lz) < 21;
 }
+// the small mapped lanes that wander round Le Meridien's site are private drives; the street ribbons skip them
+export function merRoadClear(x, z) {
+  const c = Math.cos(MER.ry), s = Math.sin(MER.ry), dx = x - MER.x, dz = z - MER.z;
+  const lx = dx * c - dz * s, lz = dx * s + dz * c;
+  return lx > -22 && lx < 34 && Math.abs(lz) < 42;
+}
 export function inNexusBlock(x, z) {
   const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
