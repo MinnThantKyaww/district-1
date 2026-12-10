@@ -32,7 +32,12 @@ export function buildFar(map) {
 
   // land with the river cut out, so the banks are real walls
   const L = LAND;
-  const land = new THREE.Shape([[-L, -L], [L, -L], [L, L], [-L, L]].map(([x, z]) => new THREE.Vector2(x, z)));
+  // the ground is cropped to the area that holds any map data (plus a margin) instead of a 4400 m square,
+  // so the river outline always lies inside the slab and nothing floats off its edge
+  let [bx0, bz0, bx1, bz1] = [1e9, 1e9, -1e9, -1e9];
+  for (const rings of [map.river, map.buildings, map.green, map.roads.map((r) => r.pts)]) for (const r of rings) for (const [x, z] of r) { bx0 = Math.min(bx0, x); bz0 = Math.min(bz0, z); bx1 = Math.max(bx1, x); bz1 = Math.max(bz1, z); }
+  const M = 120;
+  const land = new THREE.Shape([[bx0 - M, bz0 - M], [bx1 + M, bz0 - M], [bx1 + M, bz1 + M], [bx0 - M, bz1 + M]].map(([x, z]) => new THREE.Vector2(x, z)));
   for (const ring of map.river) land.holes.push(new THREE.Path(ring.map(([x, z]) => new THREE.Vector2(x, z))));
   const slab = new THREE.ExtrudeGeometry(land, { depth: 6, bevelEnabled: false });
   slab.rotateX(Math.PI / 2);
