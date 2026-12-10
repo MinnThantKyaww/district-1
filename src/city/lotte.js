@@ -21,9 +21,9 @@ const letters = (text, size) => new THREE.MeshBasicMaterial({
 });
 
 export function lotteHotel() {
-  // placed square to the carriageway; local (29, 70) lands on Nexus-local (20, 70)
+  // placed square to the carriageway; local (29, 70) lands on Nexus-local (26, 70), the Nexus frame sitting 6 m further back
   const L = new THREE.Group();
-  const dr = 0.0633, c = Math.cos(dr), sn = Math.sin(dr), PX = 29, PZ = 70, TX = 20, TZ = 70;
+  const dr = 0.0633, c = Math.cos(dr), sn = Math.sin(dr), PX = 29, PZ = 70, TX = 26, TZ = 70;
   L.rotation.y = dr;
   L.position.set(TX - (PX * c + PZ * sn), 0, TZ - (-PX * sn + PZ * c));
 

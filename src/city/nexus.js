@@ -10,7 +10,7 @@ import { lightPools } from './glow.js';
 import { glowAtNight } from './paint.js';
 import { lotteHotel } from './lotte.js';
 
-export const NEXUS = { x: -253.8, z: 43.7, ry: -0.3416 };   // square to Ton Duc Thang, like the Waterfront and Le Meridien beside it
+export const NEXUS = { x: -259.5, z: 41.7, ry: -0.3416 };   // square to Ton Duc Thang, like the Waterfront and Le Meridien beside it
 // Le Meridien, lined up with the river road (photo: Nexus, Le Meridien, Waterfront stand in one row, a short gap between each).
 // Its lobby forecourt runs parallel to Ton Duc Thang and ends a few metres off the carriageway; the north face stands 12 m south of the Waterfront.
 export const MER = { x: -250.9, z: -12.5, ry: -0.3416 };
@@ -34,7 +34,7 @@ export function merRoadClear(x, z) {
 export function inNexusBlock(x, z) {
   const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return (Math.abs(lx) < 26 && Math.abs(lz) < 26) || merBlock(x, z) || (lx > -62 && lx < 40 && lz > 22 && lz < 134) || (Math.abs(lx - 2) < 16 && Math.abs(lz + 98) < 16);
+  return (Math.abs(lx) < 26 && Math.abs(lz) < 26) || merBlock(x, z) || (lx > -56 && lx < 46 && lz > 22 && lz < 134) || (Math.abs(lx - 2) < 16 && Math.abs(lz + 98) < 16);
 }
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 
@@ -190,7 +190,7 @@ export function nexus() {
   }
 
   // palms along Lotte's front, and the big shade tree in front of the tall tower (photo)
-  g.add(plant(shadeTree(71, [0x3f8f2a, 0x4a9a30]), [{ x: 15, y: 0.3, z: 22, ry: 1, s: 1.15 }]));
+  g.add(plant(shadeTree(71, [0x3f8f2a, 0x4a9a30]), [{ x: 21, y: 0.3, z: 22, ry: 1, s: 1.15 }]));
 
   // ---- Nexus Square: kept to the building's own forecourt, clear of the roads ----
   const X0 = 20.5, X1 = 33, Z0 = -17, Z1 = 17, ringC = 27;
