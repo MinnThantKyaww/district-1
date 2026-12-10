@@ -8,6 +8,7 @@ import { glassMaterial } from './marina.js';
 import { plant, youngTree, shadeTree, palm, shrub, flowerClump, leafMaterial } from './plants.js';
 import { lightPools } from './glow.js';
 import { glowAtNight } from './paint.js';
+import { lotteHotel } from './lotte.js';
 
 export const NEXUS = { x: -253.8, z: 43.7, ry: -0.3416 };   // square to Ton Duc Thang, like the Waterfront and Le Meridien beside it
 // Le Meridien, lined up with the river road (photo: Nexus, Le Meridien, Waterfront stand in one row, a short gap between each).
@@ -33,7 +34,7 @@ export function merRoadClear(x, z) {
 export function inNexusBlock(x, z) {
   const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return (Math.abs(lx) < 26 && Math.abs(lz) < 26) || merBlock(x, z) || (Math.abs(lx - 2) < 36 && lz > 22 && lz < 134) || (Math.abs(lx - 2) < 16 && Math.abs(lz + 98) < 16);
+  return (Math.abs(lx) < 26 && Math.abs(lz) < 26) || merBlock(x, z) || (lx > -62 && lx < 40 && lz > 22 && lz < 134) || (Math.abs(lx - 2) < 16 && Math.abs(lz + 98) < 16);
 }
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 
@@ -141,78 +142,9 @@ export function nexus() {
     parent.add(mesh(merge(gl), glassMaterial()), mesh(merge(so), std({ roughness: 0.8 })));
     return so;
   };
-  // Lotte Hotel lives in its own group: set back 9 m from the road and turned to the carriageway's bearing, tower and podium as one block
-  const lotte = new THREE.Group();
-  {
-    const dr = 0.0633, c = Math.cos(dr), sn = Math.sin(dr), PX = 29, PZ = 70, TX = 29 - 9, TZ = 70;
-    lotte.rotation.y = dr;
-    lotte.position.set(TX - (PX * c + PZ * sn), 0, TZ - (-PX * sn + PZ * c));
-    g.add(lotte);
-  }
-  // Lotte Hotel Saigon (listings: 17 floors, 283 rooms; Street View): a pale cream slab with small separate windows in tight columns over
-  // white sills (not a glass curtain wall), ledge bands, and a stepped crown with a warmer top, "LOTTE HOTELS" along the roof edge.
-  {
-    const X0 = -19, X1 = 15, Z0 = 42, Z1 = 98, Y0 = 9.4, FL = 3.25, NF = 16, H = Y0 + FL * NF;
-    const wall = [box(34, H, 56, 0xf1e6d3, -2, H / 2, 70)], win = [], sill = [], band = [], crown = [];
-    for (let k = 0; k < NF; k++) {
-      const y = Y0 + FL * k + FL * 0.55;
-      const top = k === NF - 1, wh = top ? 1.25 : 1.65;                                       // the top floor has a lighter balcony band (photo)
-      for (let j = 0; j < 15; j++) {                                                            // 15 window bays between two solid end bays (photo: front elevation)
-        const z = Z0 + 4.9 + j * 3.2;
-        win.push(box(0.12, wh, 1.25, top ? 0x7d95ab : 0x56708a, X1 + 0.02, y, z), box(0.12, wh, 1.25, 0x56708a, X0 - 0.02, y, z));
-        sill.push(box(0.35, 0.16, 1.6, 0xfffaf0, X1 + 0.1, y - 0.9, z), box(0.35, 0.16, 1.6, 0xfffaf0, X0 - 0.1, y - 0.9, z));
-        if (top) sill.push(box(0.12, 0.5, 1.7, 0xf4ebdb, X1 + 0.24, y - 0.5, z));               // balcony rail
-      }
-      for (let x = X0 + 2.4; x < X1 - 1.5; x += 3.0) {
-        win.push(box(1.15, 1.65, 0.12, 0x56708a, x, y, Z0 - 0.02), box(1.15, 1.65, 0.12, 0x56708a, x, y, Z1 + 0.02));
-        sill.push(box(1.5, 0.16, 0.35, 0xfffaf0, x, y - 0.9, Z0 - 0.1), box(1.5, 0.16, 0.35, 0xfffaf0, x, y - 0.9, Z1 + 0.1));
-      }
-    }
-    for (const k of [4, 8, 12]) band.push(box(34.5, 0.35, 56.5, 0xe2d2b8, -2, Y0 + FL * k - 0.2, 70));
-    // stepped crown: the south end rises higher in two setbacks, a warm peach top, a lift motor room
-    crown.push(box(34.8, 1.0, 56.8, 0xe6dcc8, -2, H + 0.5, 70), box(30, 4.4, 30, 0xf0d9b8, -4, H + 3.2, 80), box(24, 3.6, 22, 0xf3dfc0, -4, H + 7.2, 84), box(12, 2.6, 12, 0xe9d6b6, -6, H + 10.3, 86), box(20, 2.4, 22, 0xf0d9b8, -3, H + 2.2, 56));
-    for (const zc of [Z0 + 3.4, Z1 - 3.4]) crown.push(box(34.8, 3.4, 6.8, 0xf1e6d3, -2, H + 2.4, zc), box(35.3, 0.55, 7.3, 0x7a5a48, -2, H + 4.35, zc));   // the two end pavilions with brown caps
-    crown.push(box(17, 1.3, 1.0, 0x4a3a34, 15.0, H + 1.25, 70));                                           // the dark parapet behind the roof sign
-    lotte.add(mesh(merge(wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.28)), mesh(merge(sill.concat(band, crown)), glowAtNight(std({ roughness: 0.8 }), 0xff9a58, 0.35)));
-    lotte.add(mesh(merge(win), glowAtNight(std({ roughness: 0.25, metalness: 0.2 }), 0xffd9a0, 0.55)));
-  }
-  {
-    const wing = [box(22, 9, 46, 0xe8c9bd, 18, 4.5, 70), box(22.6, 0.6, 46.6, 0xd7b0a2, 18, 9.3, 70)];     // its low wing with the green roof
-    lotte.add(mesh(merge(wing), std({ roughness: 0.85 })));
-    const lt = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.2), lettering2('LOTTE HOTELS', 16, 2.2, 62));   // white lit letters on the roof edge, as in the photo
-    lt.material.color = new THREE.Color(0xffffff);
-    lt.rotation.y = Math.PI / 2; lt.position.set(15.55, 62.6, 70);
-    lotte.add(lt);
-  }
-  // Lotte Hotel Saigon's front (Street View Jun 2024): rose-stone podium with pilasters, a porte-cochere over the drive-in, a lawn
-  // with palms behind a pink stone fence with pyramid-capped posts, hedges, a round island, and ledge lines up the cream tower.
-  {
-    const st = [], gl = [], fn = [], gr = [], lt = [], tw = [];
-    for (let z = 47.6; z <= 92.4; z += 4.1) st.push(box(0.55, 9.2, 0.7, 0xdcbfae, 29.2, 4.6, z));                         // pilasters
-    for (const [z0, z1] of [[47.5, 62], [78, 92.5]]) { const zc = (z0 + z1) / 2, L = z1 - z0; gl.push(box(0.12, 1.9, L, 0x39434d, 29.1, 2.9, zc), box(0.12, 1.9, L, 0x39434d, 29.1, 6.4, zc)); }
-    st.push(box(0.7, 0.35, 45.5, 0xe9d3c4, 29.3, 9.0, 70), box(0.5, 0.2, 45.4, 0xc19a86, 29.3, 4.5, 70));              // cornice and string course
-    for (let y = 13; y < 62; y += 3.45) tw.push(box(0.32, 0.16, 53, 0xf4ebe1, 15.25, y, 70));                         // ledge lines on the tower's road face
-    // porte-cochere
-    st.push(box(9.5, 0.5, 15, 0xe6d0c1, 34.0, 5.8, 70), box(9.6, 0.25, 15.1, 0xc9a08c, 34.0, 5.45, 70), box(0.5, 0.9, 15.2, 0xf0e2d6, 38.8, 5.9, 70));
-    for (const z of [63.2, 76.8]) for (const x of [31.2, 38.2]) st.push(cyl(0.38, 0.38, 5.4, 0xdcbfae, x, 2.9, z, 12));
-    st.push(cyl(0.05, 3.6, 2.2, 0xcaa593, 33.6, 7.1, 70, 4));                                                         // little pyramid roof
-    gl.push(box(0.12, 4.4, 9, 0x2d3a44, 29.1, 2.7, 70));                                                                // the lobby glass
-    lt.push(box(0.14, 3.4, 8.4, 0xffd9a0, 29.0, 2.6, 70), box(8.8, 0.1, 0.1, 0xffe3b5, 33.6, 5.3, 64), box(8.8, 0.1, 0.1, 0xffe3b5, 33.6, 5.3, 76));
-    for (let k = 0; k < 4; k++) st.push(box(0.6, 0.14 + k * 0.14, 9, 0xd5b9a8, 29.8 + k * 0.55, 0.1 + k * 0.07, 70));      // steps
-    // lawn, drive and island
-    gr.push(box(9, 0.16, 46, 0x58a63c, 34.5, 0.08, 70), cyl(3.8, 3.8, 0.24, 0x4a9a34, 34.5, 0.12, 70, 24));
-    fn.push(box(7.5, 0.2, 14.5, 0xcdbaa9, 33.4, 0.1, 70), cyl(3.9, 3.9, 0.14, 0xc3b09f, 34.5, 0.1, 70, 24));
-    // pink stone fence with pyramid-capped posts, hedges and park palms
-    for (const [z0, z1] of [[47, 62.5], [77.5, 93]]) { fn.push(box(0.5, 0.7, z1 - z0, 0xd2a592, 38, 0.38, (z0 + z1) / 2)); gr.push(box(1.0, 0.95, z1 - z0 - 1, 0x2e6a28, 37, 0.7, (z0 + z1) / 2)); }
-    for (let z = 47.5; z <= 93; z += 6.5) if (z < 62.5 || z > 77.5) fn.push(box(1.0, 1.6, 1.0, 0xd2a592, 38, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 38, 1.95, z, 4));
-    for (let k = 0; k < 10; k++) gr.push(ball(0.55, k % 2 ? 0x3a7a30 : 0x4a8f38, 36.0, 0.9, 49 + k * 4.4, 1, 1.2, 0.8, 1.1));
-    const lampsL = [], headsL = [], pools = [];
-    for (const z of [58, 82]) { lampsL.push(cyl(0.1, 0.13, 6.4, 0x59636b, 38.9, 3.3, z, 8), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z + 0.9), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z - 0.9)); headsL.push(box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z + 1.8), box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z - 1.8)); pools.push({ x: 37.5, y: 0.3, z, r: 9, halo: 0.5, hy: 6.3 }); }
-    lotte.add(mesh(merge(st), std({ roughness: 0.75 })), mesh(merge(gl), glassMaterial()), mesh(merge(fn), std({ roughness: 0.9 })), mesh(merge(gr), std({ roughness: 0.95 })),
-      mesh(merge(tw), std({ roughness: 0.7 })), mesh(merge(lampsL), std({ roughness: 0.5, metalness: 0.5 })),
-      mesh(merge(lt), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffd9a0, 2.2)), mesh(merge(headsL), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xfff1d0, 3)));
-    lotte.add(lightPools(pools.concat([{ x: 34, y: 0.3, z: 70, r: 10, halo: 0.5, hy: 5 }]), { power: 0.5, color: 0xffd9a0 }));
-  }
+  // Lotte Hotel Saigon: its own module (src/city/lotte.js), set 9 m back from the road and turned to the carriageway's bearing
+  const lotte = lotteHotel();
+  g.add(lotte);
   // Le Meridien lives in its own group so it can sit square to the road, not to the Nexus frame
   const mer = new THREE.Group();
   {
@@ -257,53 +189,7 @@ export function nexus() {
     mer.add(plant(shadeTree(77, [0x3a8a28, 0x4a9a30]), tr));
   }
 
-  // Lotte's front court (photo): a row of flagpoles down the lawn's south side and two bronze statues on stone plinths facing the hotel
-  {
-    const fp = [], fl = [], stt = [];
-    for (let k = 0; k < 6; k++) { const z = 48.5 + k * 1.9; fp.push(cyl(0.05, 0.07, 6.2, 0xcfd3d6, 36.2, 3.3, z, 6)); fl.push(box(0.04, 0.8, 1.2, [0xc0392b, 0x2462a8, 0xf4f2ec, 0x2f8f6a, 0xe8a229, 0x8b2f55][k], 36.2, 5.9, z + 0.65)); }
-    for (const z of [61, 79]) stt.push(box(1.4, 0.8, 1.4, 0xb9a98f, 33.5, 0.6, z), box(1.0, 0.2, 1.0, 0xa89a82, 33.5, 1.1, z), ball(0.45, 0x6b4f2a, 33.5, 1.6, z, 1, 1.3, 0.8, 1.3), ball(0.3, 0x6b4f2a, 33.5, 2.2, z + 0.1, 1));
-    lotte.add(mesh(merge(fp), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(fl), std({ roughness: 0.8 })), mesh(merge(stt), std({ roughness: 0.7 })));
-  }
-  // ---- Lotte's left wing (dusk photo): a 12-floor pale-pink block set back beside the tower, same small windows over sills ----
-  {
-    const X0 = -13, X1 = 9, Z0 = 98, Z1 = 128, NFW = 12, FLW = 3.25, Y0 = 3.5, HW = Y0 + FLW * NFW;
-    const wall = [box(22, HW, 30, 0xe9d2c6, -2, HW / 2, 113)], win = [], sill = [], cap = [box(22.8, 0.8, 30.8, 0xd8c0b2, -2, HW + 0.4, 113), box(23.2, 0.5, 31.2, 0x7a5a48, -2, HW + 1.05, 113)];
-    for (let k = 0; k < NFW; k++) {
-      const y = Y0 + FLW * k + FLW * 0.55;
-      for (let j = 0; j < 8; j++) { const z = Z0 + 2.6 + j * 3.6; win.push(box(0.12, 1.55, 1.2, 0x56708a, X1 + 0.02, y, z)); sill.push(box(0.35, 0.16, 1.55, 0xfffaf0, X1 + 0.1, y - 0.85, z)); }
-      for (let j = 0; j < 5; j++) { const x = X0 + 2.4 + j * 4.2; win.push(box(1.2, 1.55, 0.12, 0x56708a, x, y, Z1 + 0.02)); sill.push(box(1.55, 0.16, 0.35, 0xfffaf0, x, y - 0.85, Z1 + 0.1)); }
-    }
-    lotte.add(mesh(merge(wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.25)), mesh(merge(sill.concat(cap)), std({ roughness: 0.8 })), mesh(merge(win), glowAtNight(std({ roughness: 0.25, metalness: 0.2 }), 0xffd9a0, 0.5)));
-  }
-  // ---- the front court's water features (photos): two round fountain pools with jets, and the curved cobbled drive that loops in from the gate ----
-  {
-    const stn = [], wat = [], jet = [], cob = [];
-    for (const z of [53, 87]) {
-      stn.push(cyl(2.7, 2.7, 0.5, 0xd8c3b0, 34.5, 0.33, z, 28), cyl(2.3, 2.3, 0.56, 0xb8a592, 34.5, 0.34, z, 28));
-      wat.push(cyl(2.2, 2.2, 0.55, 0x6fb8cc, 34.5, 0.38, z, 28));
-      jet.push(cyl(0.12, 0.2, 1.4, 0xdff3f8, 34.5, 1.2, z, 8), ball(0.35, 0xdff3f8, 34.5, 2.0, z, 1), cyl(0.9, 0.9, 0.2, 0xdff3f8, 34.5, 0.7, z, 12));
-    }
-    const arc = (sgn) => { const pts = []; for (let t = 0; t <= 1.001; t += 0.1) pts.push([38.6 - 6.4 * Math.sin(t * Math.PI / 2) , 70 + sgn * (7.6 + (1 - Math.cos(t * Math.PI / 2)) * -3.2 - 0.0)]); return pts; };
-    for (const sgn of [-1, 1]) {
-      const pts = arc(sgn);
-      for (let i = 0; i < pts.length - 1; i++) {
-        const [ax, az] = pts[i], [bx, bz] = pts[i + 1], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
-        cob.push(box(3.8, 0.12, L + 0.1, i % 2 ? 0xc3b5a0 : 0xb7a994, (ax + bx) / 2, 0.19, (az + bz) / 2, Math.atan2(dx, dz)), box(0.3, 0.2, L + 0.1, 0xdcbfae, (ax + bx) / 2 + 0.0, 0.22, (az + bz) / 2 + sgn * 2.1, Math.atan2(dx, dz)));
-      }
-    }
-    lotte.add(mesh(merge(stn), std({ roughness: 0.85 })), mesh(merge(wat), std({ roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.85 })), mesh(merge(jet), std({ roughness: 0.3 })), mesh(merge(cob), std({ roughness: 0.95 })));
-  }
-  // the canopy fascia sign, as in the Legend Hotel photo: dark letters on the pale fascia over the drive-in
-  { const fs = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 0.8), lettering2('LOTTE HOTEL', 8.2, 0.8, 58)); fs.material.color = new THREE.Color(0x5a463c); fs.rotation.y = Math.PI / 2; fs.position.set(39.1, 5.92, 70); lotte.add(fs); }
-  // the portico (second photo): round clipped topiary in stone pots either side of the doors, and a white shuttle van waiting under the canopy
-  {
-    const tp = [], van = [];
-    for (const z of [63.6, 76.4]) tp.push(cyl(0.55, 0.45, 0.8, 0xc9b49a, 29.6, 0.6, z, 12), cyl(0.12, 0.12, 1.1, 0x5a4630, 29.6, 1.4, z, 6), ball(0.75, 0x2f6a2a, 29.6, 2.3, z, 2), ball(0.5, 0x3f8a34, 29.6, 3.1, z, 2));
-    van.push(box(5.2, 1.7, 2.0, 0xf2f2f0, 34.6, 1.1, 70.5, Math.PI / 2), box(1.5, 0.5, 1.9, 0x39434d, 34.6, 1.85, 68.0, Math.PI / 2), box(2.4, 0.4, 1.9, 0xdadada, 34.6, 2.05, 71.2, Math.PI / 2));
-    lotte.add(mesh(merge(tp), std({ roughness: 0.85 })), mesh(merge(van), std({ roughness: 0.4 })));
-  }
   // palms along Lotte's front, and the big shade tree in front of the tall tower (photo)
-  lotte.add(plant(palm(7), [20, 25, 30, 35, 40, 45, 50, 55, 60, 65].map((z, i) => ({ x: i % 2 ? 37 : 32, y: 0.2, z: 50 + z - 20 + i * 0.5, ry: i, s: 1.12 + (i % 3) * 0.1 })).filter((p) => p.z < 62 || p.z > 78).concat([58.2, 59.8, 60.9, 79.4, 80.6, 82.0].map((z, i) => ({ x: i % 2 ? 36.3 : 35.2, y: 0.2, z, ry: i * 2.3, s: 1.1 + (i % 3) * 0.08 })))));
   g.add(plant(shadeTree(71, [0x3f8f2a, 0x4a9a30]), [{ x: 15, y: 0.3, z: 22, ry: 1, s: 1.15 }]));
 
   // ---- Nexus Square: kept to the building's own forecourt, clear of the roads ----

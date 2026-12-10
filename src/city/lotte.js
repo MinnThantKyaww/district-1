@@ -1,0 +1,145 @@
+// Lotte Hotel Saigon (formerly the Legend Hotel Saigon, 2A-4A Ton Duc Thang; listings: 17 floors, 283 rooms).
+// Built from the dusk front-elevation photo and the Street View / hotel-site photos:
+//  - a wide cream slab, 16 floors of small paired windows over white sills in 15 bays between solid end bays, a lighter balcony band on
+//    the top floor, two end pavilions with brown caps, and a lit white "LOTTE HOTELS" sign on a dark roof parapet;
+//  - a three-storey rose-granite podium with a deep flat-roofed portico (green roof, glass pyramid skylight) on round columns;
+//  - a 12-floor pale-pink wing set back on the left;
+//  - a deep lawn with a round fountain pool in front of the portico, a cobbled drive that loops round it from the gate, two bronze
+//    statues on plinths, a row of flagpoles, tall king palms clustered on both sides, clipped hedges and a pink stone fence.
+// Local frame (before the group is placed): +x runs toward the road, +z along it; the road fence stands at x = 38 and the podium face at x = -1.
+import * as THREE from 'three';
+import { box, cyl, ball, merge, mesh, canvasTexture, instances } from './kit.js';
+import { glassMaterial } from './marina.js';
+import { plant, palm, shrub, leafMaterial } from './plants.js';
+import { lightPools } from './glow.js';
+import { glowAtNight } from './paint.js';
+
+const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
+const letters = (text, size) => new THREE.MeshBasicMaterial({
+  map: canvasTexture(512, 96, (c, cw, ch) => { c.clearRect(0, 0, cw, ch); c.fillStyle = '#ffffff'; c.font = `600 ${size}px "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cw / 2, ch / 2 + 3); }, { repeat: false }),
+  transparent: true, depthWrite: false, toneMapped: false,
+});
+
+export function lotteHotel() {
+  // placed square to the carriageway; local (29, 70) lands on Nexus-local (20, 70)
+  const L = new THREE.Group();
+  const dr = 0.0633, c = Math.cos(dr), sn = Math.sin(dr), PX = 29, PZ = 70, TX = 20, TZ = 70;
+  L.rotation.y = dr;
+  L.position.set(TX - (PX * c + PZ * sn), 0, TZ - (-PX * sn + PZ * c));
+
+  // ---------- the tower and its end wing (set 22 m back from the original line) ----------
+  const T = new THREE.Group(); T.position.x = -22; L.add(T);
+  {
+    const X0 = -19, X1 = 15, Z0 = 42, Z1 = 98, Y0 = 9.4, FL = 3.25, NF = 16, H = Y0 + FL * NF;
+    const wall = [box(34, H, 56, 0xf1e6d3, -2, H / 2, 70)], win = [], sill = [], band = [], crown = [];
+    for (let k = 0; k < NF; k++) {
+      const y = Y0 + FL * k + FL * 0.55, top = k === NF - 1, wh = top ? 1.25 : 1.65;
+      for (let j = 0; j < 15; j++) {
+        const z = Z0 + 4.9 + j * 3.2;
+        win.push(box(0.12, wh, 1.25, top ? 0x7d95ab : 0x56708a, X1 + 0.02, y, z), box(0.12, wh, 1.25, 0x56708a, X0 - 0.02, y, z));
+        sill.push(box(0.35, 0.16, 1.6, 0xfffaf0, X1 + 0.1, y - 0.9, z), box(0.35, 0.16, 1.6, 0xfffaf0, X0 - 0.1, y - 0.9, z));
+        if (top) sill.push(box(0.12, 0.5, 1.7, 0xf4ebdb, X1 + 0.24, y - 0.5, z));
+      }
+      for (let x = X0 + 2.4; x < X1 - 1.5; x += 3.0) {
+        win.push(box(1.15, 1.65, 0.12, 0x56708a, x, y, Z0 - 0.02), box(1.15, 1.65, 0.12, 0x56708a, x, y, Z1 + 0.02));
+        sill.push(box(1.5, 0.16, 0.35, 0xfffaf0, x, y - 0.9, Z0 - 0.1), box(1.5, 0.16, 0.35, 0xfffaf0, x, y - 0.9, Z1 + 0.1));
+      }
+    }
+    for (const k of [4, 8, 12]) band.push(box(34.5, 0.35, 56.5, 0xe2d2b8, -2, Y0 + FL * k - 0.2, 70));
+    for (let y = 13; y < 62; y += 3.45) band.push(box(0.32, 0.16, 53, 0xf4ebe1, 15.25, y, 70));                     // ledge lines on the road face
+    crown.push(box(34.8, 1.0, 56.8, 0xe6dcc8, -2, H + 0.5, 70));
+    for (const zc of [Z0 + 3.4, Z1 - 3.4]) crown.push(box(34.8, 3.4, 6.8, 0xf1e6d3, -2, H + 2.4, zc), box(35.3, 0.55, 7.3, 0x7a5a48, -2, H + 4.35, zc));   // end pavilions, brown caps
+    crown.push(box(17, 1.3, 1.0, 0x4a3a34, 15.0, H + 1.25, 70));                                                     // dark parapet behind the sign
+    T.add(mesh(merge(wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.28)), mesh(merge(sill.concat(band, crown)), glowAtNight(std({ roughness: 0.8 }), 0xff9a58, 0.35)));
+    T.add(mesh(merge(win), glowAtNight(std({ roughness: 0.25, metalness: 0.2 }), 0xffd9a0, 0.55)));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.2), letters('LOTTE HOTELS', 62));
+    sign.material.color = new THREE.Color(0xffffff);
+    sign.rotation.y = Math.PI / 2; sign.position.set(15.55, H + 1.25, 70);
+    T.add(sign);
+  }
+  {
+    // the 12-floor wing on the left (+z), set back beside the tower
+    const X0 = -13, X1 = 9, Z0 = 98, Z1 = 128, NFW = 12, FLW = 3.25, Y0 = 3.5, HW = Y0 + FLW * NFW;
+    const wall = [box(22, HW, 30, 0xe9d2c6, -2, HW / 2, 113)], win = [], sill = [], cap = [box(22.8, 0.8, 30.8, 0xd8c0b2, -2, HW + 0.4, 113), box(23.2, 0.5, 31.2, 0x7a5a48, -2, HW + 1.05, 113)];
+    for (let k = 0; k < NFW; k++) {
+      const y = Y0 + FLW * k + FLW * 0.55;
+      for (let j = 0; j < 8; j++) { const z = Z0 + 2.6 + j * 3.6; win.push(box(0.12, 1.55, 1.2, 0x56708a, X1 + 0.02, y, z)); sill.push(box(0.35, 0.16, 1.55, 0xfffaf0, X1 + 0.1, y - 0.85, z)); }
+      for (let j = 0; j < 5; j++) { const x = X0 + 2.4 + j * 4.2; win.push(box(1.2, 1.55, 0.12, 0x56708a, x, y, Z1 + 0.02)); sill.push(box(1.55, 0.16, 0.35, 0xfffaf0, x, y - 0.85, Z1 + 0.1)); }
+    }
+    T.add(mesh(merge(wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.25)), mesh(merge(sill.concat(cap)), std({ roughness: 0.8 })), mesh(merge(win), glowAtNight(std({ roughness: 0.25, metalness: 0.2 }), 0xffd9a0, 0.5)));
+  }
+
+  // ---------- the podium and portico, 6 m proud of the tower ----------
+  const P = new THREE.Group(); P.position.x = -30; L.add(P);
+  {
+    const st = [], gl = [], lt = [];
+    st.push(box(22, 9.4, 46, 0xd9a893, 18, 4.7, 70), box(22.6, 0.6, 46.6, 0xc98f7a, 18, 9.7, 70));                                  // rose-granite block with a cornice
+    for (let y = 1.2; y < 9; y += 1.6) st.push(box(0.1, 0.1, 46.2, 0xc58f7b, 29.05, y, 70));                                       // ashlar joints
+    for (let z = 47.6; z <= 92.4; z += 3.2) { if (z > 55 && z < 85) continue; gl.push(box(0.08, 0.9, 0.9, 0x39434d, 29.04, 7.2, z)); }  // the little square windows of the upper podium
+    for (let z = 47.6; z <= 92.4; z += 4.1) st.push(box(0.55, 9.2, 0.7, 0xdcbfae, 29.2, 4.6, z));                                  // pilasters
+    st.push(box(0.7, 0.35, 45.5, 0xe9d3c4, 29.3, 9.0, 70), box(0.5, 0.2, 45.4, 0xc19a86, 29.3, 4.5, 70));
+    // the portico: a deep flat roof with a green terrace on top, a pyramid skylight, six round columns and a pale fascia
+    st.push(box(9.5, 0.5, 28, 0xe6d0c1, 34.0, 5.8, 70), box(9.6, 0.25, 28.1, 0xc9a08c, 34.0, 5.45, 70), box(0.5, 0.9, 28.2, 0xf0e2d6, 38.8, 5.9, 70));
+    for (let k = 0; k < 6; k++) st.push(cyl(0.4, 0.4, 5.4, 0xdcbfae, 38.2, 2.9, 57.6 + k * 4.96, 12), cyl(0.55, 0.55, 0.3, 0xcaa593, 38.2, 0.4, 57.6 + k * 4.96, 12));
+    gl.push(box(9.2, 0.26, 27.2, 0x58a63c, 34.0, 6.2, 70), cyl(0.05, 3.8, 2.4, 0x9fd0d8, 33.6, 7.6, 70, 4), box(0.12, 4.4, 16, 0x2d3a44, 29.1, 2.7, 70));
+    lt.push(box(0.14, 3.4, 15, 0xffd9a0, 29.0, 2.6, 70), box(9.2, 0.1, 0.1, 0xffe3b5, 33.6, 5.3, 58), box(9.2, 0.1, 0.1, 0xffe3b5, 33.6, 5.3, 82));
+    for (let k = 0; k < 4; k++) st.push(box(0.6, 0.14 + k * 0.14, 16, 0xd5b9a8, 29.8 + k * 0.55, 0.1 + k * 0.07, 70));              // steps
+    P.add(mesh(merge(st), std({ roughness: 0.75 })), mesh(merge(gl), glassMaterial()), mesh(merge(lt), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffd9a0, 2.2)));
+    const fs = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.8), letters('LOTTE HOTEL', 58));
+    fs.material.color = new THREE.Color(0x5a463c); fs.rotation.y = Math.PI / 2; fs.position.set(39.1, 5.92, 70); P.add(fs);
+  }
+
+  // ---------- the court (not shifted): lawn, fountain, drive loop, statues, flags, fence, hedges, palms ----------
+  {
+    const gr = [], stn = [], wat = [], jet = [], cob = [], fn = [], fp = [], fl = [], hg = [];
+    const CX = 23, CZ = 70, RING = 9;
+    gr.push(box(39, 0.16, 46, 0x58a63c, 18.5, 0.08, 70));
+    // the cobbled drive: a ring round the pool, plus the approach from the gate; pink kerb stones either side
+    for (let i = 0; i < 44; i++) {
+      const a = (i / 44) * Math.PI * 2, px = CX + RING * Math.cos(a), pz = CZ + RING * Math.sin(a);
+      cob.push(box(3.7, 0.12, 1.75, i % 2 ? 0xc3b5a0 : 0xb7a994, px, 0.19, pz, -a));
+      for (const o of [-1.95, 1.95]) fn.push(box(0.25, 0.2, 1.75, 0xdcbfae, CX + (RING + o) * Math.cos(a), 0.2, CZ + (RING + o) * Math.sin(a), -a));
+    }
+    cob.push(box(8.6, 0.12, 4.2, 0xbcae99, 33.7, 0.21, 70));
+    for (const sz of [-2.2, 2.2]) fn.push(box(8.6, 0.2, 0.25, 0xdcbfae, 33.7, 0.24, 70 + sz));
+    // the round fountain pool with a tall jet and a ring of small ones
+    stn.push(cyl(6.7, 6.7, 0.62, 0xd8c3b0, CX, 0.4, CZ, 44), cyl(6.2, 6.2, 0.7, 0xb8a592, CX, 0.4, CZ, 44));
+    wat.push(cyl(5.9, 5.9, 0.7, 0x6fb8cc, CX, 0.42, CZ, 44));
+    jet.push(cyl(0.12, 0.34, 3.4, 0xdff3f8, CX, 2.2, CZ, 8), ball(0.5, 0xdff3f8, CX, 4.0, CZ, 1), cyl(1.1, 1.1, 0.25, 0xcfc2b0, CX, 0.9, CZ, 14));
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; jet.push(cyl(0.06, 0.15, 1.5, 0xdff3f8, CX + 3.3 * Math.cos(a), 1.2, CZ + 3.3 * Math.sin(a), 6), ball(0.2, 0xdff3f8, CX + 3.3 * Math.cos(a), 1.95, CZ + 3.3 * Math.sin(a), 1)); }
+    // two bronze statues on plinths flanking the pool
+    for (const z of [52, 88]) stn.push(box(1.8, 0.9, 1.8, 0xb9a98f, 23, 0.6, z), box(1.3, 0.25, 1.3, 0xa89a82, 23, 1.2, z), ball(0.6, 0x6b4f2a, 23, 1.8, z, 1, 1.4, 0.8, 1.4), ball(0.38, 0x6b4f2a, 23, 2.55, z + 0.15, 1));
+    // a row of flagpoles down the lawn's left side
+    for (let k = 0; k < 6; k++) { const z = 85 + k * 1.5; fp.push(cyl(0.05, 0.07, 6.2, 0xcfd3d6, 28, 3.3, z, 6)); fl.push(box(0.04, 0.8, 1.2, [0xc0392b, 0x2462a8, 0xf4f2ec, 0x2f8f6a, 0xe8a229, 0x8b2f55][k], 28, 5.9, z + 0.65)); }
+    // the pink stone fence with pyramid-capped posts, and the hedges behind it
+    for (const [z0, z1] of [[47, 62.5], [77.5, 93]]) { fn.push(box(0.5, 0.7, z1 - z0, 0xd2a592, 38, 0.38, (z0 + z1) / 2)); hg.push(box(1.0, 0.95, z1 - z0 - 1, 0x2e6a28, 37, 0.7, (z0 + z1) / 2)); }
+    for (let z = 47.5; z <= 93; z += 6.5) if (z < 62.5 || z > 77.5) fn.push(box(1.0, 1.6, 1.0, 0xd2a592, 38, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 38, 1.95, z, 4));
+    hg.push(box(1.5, 0.9, 30, 0x2e6a28, 10, 0.55, 70));                                                                         // the clipped hedge along the portico front
+    const lampsL = [], headsL = [], pools = [];
+    for (const z of [58, 82]) { lampsL.push(cyl(0.1, 0.13, 6.4, 0x59636b, 38.9, 3.3, z, 8), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z + 0.9), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z - 0.9)); headsL.push(box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z + 1.8), box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z - 1.8)); pools.push({ x: 37.5, y: 0.3, z, r: 9, halo: 0.5, hy: 6.3 }); }
+    L.add(mesh(merge(gr), std({ roughness: 0.95 })), mesh(merge(hg), std({ roughness: 0.95 })), mesh(merge(cob), std({ roughness: 0.95 })), mesh(merge(fn), std({ roughness: 0.9 })),
+      mesh(merge(stn), std({ roughness: 0.8 })), mesh(merge(wat), std({ roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88 })), mesh(merge(jet), std({ roughness: 0.3 })),
+      mesh(merge(fp), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(fl), std({ roughness: 0.8 })), mesh(merge(lampsL), std({ roughness: 0.5, metalness: 0.5 })),
+      mesh(merge(headsL), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xfff1d0, 3)));
+    L.add(lightPools(pools.concat([{ x: CX, y: 0.4, z: CZ, r: 12, halo: 0.5, hy: 3 }, { x: 9, y: 0.3, z: 70, r: 9, halo: 0.5, hy: 5 }]), { power: 0.5, color: 0xffd9a0 }));
+
+    // leaf-card shrubs: a clipped row at the portico front, and round the drive's outer edge (leaving the gate open)
+    const bush = [];
+    for (let z = 56; z <= 84; z += 2.2) bush.push({ x: 10, y: 0.15, z, ry: z * 1.3, s: 1.2 });
+    for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2, x = CX + 11.8 * Math.cos(a), z = CZ + 11.8 * Math.sin(a); if (x > 29 && Math.abs(z - 70) < 4.5) continue; bush.push({ x, y: 0.15, z, ry: i * 2.1, s: 1.0 + (i % 3) * 0.1 }); }
+    L.add(instances(shrub(52, [0x2a6a22, 0x347a28, 0x3f8a2a, 0x57a030]), leafMaterial, bush, false));
+
+    // tall king palms in tight clusters on both sides of the court, a few more by the portico
+    const palms = [];
+    for (let i = 0; i < 18; i++) { palms.push({ x: 10 + ((i * 7) % 11) * 2.5, y: 0.2, z: 47.8 + (i % 3) * 3.0 + ((i * 5) % 4) * 0.5, ry: i * 1.9, s: 1.15 + (i % 4) * 0.1 }); palms.push({ x: 10 + ((i * 5) % 11) * 2.5, y: 0.2, z: 92.2 - (i % 3) * 3.0 - ((i * 3) % 4) * 0.5, ry: i * 2.3, s: 1.15 + (i % 4) * 0.1 }); }
+    for (const z of [55.5, 84.5]) for (let k = 0; k < 3; k++) palms.push({ x: 9 + k * 1.8, y: 0.2, z: z + (z < 70 ? -k * 0.6 : k * 0.6), ry: k * 3, s: 1.2 });
+    L.add(plant(palm(7), palms));
+
+    // round clipped topiary in stone pots at the doors, and the white shuttle van waiting under the portico
+    const tp = [], van = [];
+    for (const z of [65.5, 74.5]) tp.push(cyl(0.55, 0.45, 0.8, 0xc9b49a, 8.8, 0.6, z, 12), cyl(0.12, 0.12, 1.1, 0x5a4630, 8.8, 1.4, z, 6), ball(0.75, 0x2f6a2a, 8.8, 2.3, z, 2), ball(0.5, 0x3f8a34, 8.8, 3.1, z, 2));
+    van.push(box(5.2, 1.7, 2.0, 0xf2f2f0, 4.6, 1.1, 70.5, Math.PI / 2), box(1.5, 0.5, 1.9, 0x39434d, 4.6, 1.85, 68.0, Math.PI / 2), box(2.4, 0.4, 1.9, 0xdadada, 4.6, 2.05, 71.2, Math.PI / 2));
+    L.add(mesh(merge(tp), std({ roughness: 0.85 })), mesh(merge(van), std({ roughness: 0.4 })));
+  }
+  return L;
+}
