@@ -629,6 +629,20 @@ export function marina() {
     wfSign.position.set(11.8, 1.5, 12.2); sb.add(wfSign);
     const wfFace = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 2.9), wfMat);
     wfFace.position.set(12.07, 1.5, 12.2); wfFace.rotation.y = Math.PI / 2; sb.add(wfFace);
+    // the tower's wide granite entrance steps, with steel hand rails down both sides and along the top (Street View, Jun 2024)
+    {
+      const gran = [], steel = [];
+      for (let i = 0; i < 5; i++) gran.push(box(0.5, 0.86 - i * 0.17, 17, 0x6f6e6c, 10.9 + i * 0.5, (0.86 - i * 0.17) / 2, 0));
+      for (const z of [-8.9, 8.9]) {
+        steel.push(rod(v3(10.8, 1.05, z), v3(13.4, 0.35, z), 0.04, 0.04, 0xcfd3d6, 5), rod(v3(10.8, 0.55, z), v3(13.4, 0.1, z), 0.025, 0.025, 0xcfd3d6, 5));
+        for (const t of [0, 0.5, 1]) steel.push(cyl(0.03, 0.03, 1.1 - t * 0.7, 0xcfd3d6, 10.8 + t * 2.6, (1.1 - t * 0.7) / 2, z, 6));
+      }
+      steel.push(rod(v3(10.8, 1.05, -8.9), v3(10.8, 1.05, 8.9), 0.04, 0.04, 0xcfd3d6, 5));
+      sb.add(mesh(merge(gran), std({ roughness: 0.75 })), mesh(merge(steel), std({ roughness: 0.25, metalness: 0.8 })));
+      // the curved stainless canopy rings that wrap the tower base: two bands sweeping round the front
+      const ring = (r, y, h, th) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48, 1, true, -th / 2 + Math.PI / 2, th), std({ color: 0xdfe3e6, roughness: 0.5, metalness: 0.25, side: THREE.DoubleSide })); m.position.set(-14, y, 0); m.castShadow = true; return m; };
+      sb.add(ring(24.5, 5.9, 0.55, 1.7), ring(24.1, 5.2, 0.28, 1.7));
+    }
     sb.add(lightPools([{ x: 5.5, y: 0.3, z: 0, r: 14, hy: 3, halo: 0.4 }, { x: -2, y: 0.4, z: 0, r: 10, halo: 0 }], { power: 0.9, color: 0xffd9a0 }));
   }
 

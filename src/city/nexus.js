@@ -141,6 +141,7 @@ export function roadside() {
     if (az > 62 || bz > 62) continue;                                                        // the Nexus forecourt takes over further south
     for (let t = 0; t < len; t += 3) {
       const mx = ax + dx * (t / len), mz = az + dz * (t / len);
+      if (Math.hypot(mx + nx * 11.8 + 219, mz + nz * 11.8 + 9) < 24) continue;   // keep the Starbucks terrace and its steps clear
       paving.push(box(6.4, 0.3, 3.1, 0xcfc9bb, mx + nx * 11.8, 0.15, mz + nz * 11.8, ang));
       if (Math.round((run + t) / 3) % 3 === 0) trees.push({ x: mx + nx * 11.6, y: 0.3, z: mz + nz * 11.6, ry: run + t, s: 0.95 + ((Math.round(run + t) % 5) * 0.04) });
     }

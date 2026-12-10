@@ -1097,3 +1097,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Reference: walked the road-level Street View at 10.7800,106.7077 — the deck approach is pale grey concrete on big round columns with flared caps, not red steel on square piers.
 - `bridge.js`: girders are concrete grey except within 230 m of the pylon (red steel stays there); ramp piers are now round columns (r 1.35) with a flared cap.
 - Checked: day eye-level from (-186,2,-22) looking north. Not checked: night/sunset, Starbucks terrace steps/curved glass canopy of The Waterfront (seen in Street View, not yet built).
+
+## Waterfront entrance (Street View Jun 2024)
+- `marina.js`: five wide granite entrance steps in front of the Starbucks terrace with stainless hand rails, and two curved stainless canopy bands wrapping the tower base; `nexus.js` roadside paving/trees now keep 24 m clear of the shop.
+- Checked: day oblique. Weak: canopy bands are thin and float rather than attach to the tower; night/sunset not checked.
