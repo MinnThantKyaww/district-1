@@ -99,7 +99,7 @@ export function setupSky(renderer, scene) {
     MOOD.uHaze.value.copy(mood.haze);
     MOOD.uNight.value = mood.night;
     for (const k of ['Low', 'Mid', 'Top', 'Shade', 'Cloud', 'Glow']) skyMaterial.uniforms[`u${k}`].value.copy(mood[k.toLowerCase()]);
-    for (const [material, strength] of NIGHT_GLOW) material.emissiveIntensity = strength * mood.night;
+    for (const [material, strength, base = 0] of NIGHT_GLOW) material.emissiveIntensity = base + strength * mood.night;
     env?.dispose();
     env = pmrem.fromScene(envScene);
     scene.environment = env.texture;

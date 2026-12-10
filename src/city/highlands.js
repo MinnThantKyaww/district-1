@@ -9,6 +9,7 @@ import { soft } from './shape3d.js';
 import { shrub, palm, plant, leafMaterial } from './plants.js';
 import { lookFor } from './people.js';
 import { lightPools } from './glow.js';
+import { boostAtNight, glowAtNight } from './paint.js';
 
 const X = 171, Z = 348, RX = 7, RZ = 8.5, FLOOR = 0.4;
 const OVER = 1.3;   // how far the roof reaches past the glass
@@ -17,7 +18,7 @@ const CREAM = 0xf1e4cc, BROWN = 0x6e3f27, RED = 0xb22830, DARK = 0x24262b, WOOD 
 
 const glass = new THREE.MeshStandardMaterial({ color: 0xbfe0ea, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false });
 const glow = (color, emissive, strength) => new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: strength, side: THREE.DoubleSide });
-const warm = glow(0xffe0a8, 0xffab45, 1);
+const warm = boostAtNight(glow(0xffe0a8, 0xffab45, 1), 1, 1.2); // lamps and ring lights burn brighter after dark
 const amber = glow(0xf08a3c, 0xd9601c, 0.55);
 const neon = glow(0xff6a4a, 0xff2a10, 1.5);
 
@@ -43,7 +44,7 @@ function strip(out, y0, y1, a0 = 0, a1 = Math.PI * 2, n = 96) {
   return g;
 }
 
-const printed = (map, strength = 0.5) => new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: strength, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
+const printed = (map, strength = 0.5) => boostAtNight(new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }), strength, 0.3);
 
 function badge() {
   return canvasTexture(256, 256, (c) => {
@@ -143,10 +144,12 @@ function inside(g, parts) {
   const lit = [];
   // curls of light across the ceiling
   for (const k of [0.8, 0.55, 0.3]) {
-    const curl = new THREE.TorusGeometry(1, 0.012, 6, 80, Math.PI * (1.1 + k)).rotateX(Math.PI / 2).rotateY(k * 5).scale(RX * k, 3, RZ * k).translate(X, 3.82, Z);
+    const curl = new THREE.TorusGeometry(1, 0.03, 6, 80, Math.PI * (1.1 + k)).rotateX(Math.PI / 2).rotateY(k * 5).scale(RX * k, 3, RZ * k).translate(X, 3.82, Z);
     lit.push(curl);
   }
   g.add(new THREE.Mesh(merge(lit), warm));
+  // the white-gold ceiling glows at night, so the oval reads as a bright room from the plaza (as in the photos)
+  g.add(new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(Math.PI / 2).scale(RX - 0.5, 1, RZ - 0.5).translate(X, 3.8, Z), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0d8, side: THREE.DoubleSide }), 0xffd9a0, 0.7)));
   // the orange back wall, counter and red menu screens
   g.add(new THREE.Mesh(strip(-2.2, FLOOR, 3.85, -1.15, 1.15, 40), amber));
   const counter = new THREE.MeshStandardMaterial({ color: 0x8a4a28, roughness: 0.6, side: THREE.DoubleSide });
@@ -316,8 +319,8 @@ function detail(g, parts) {
   g.add(plant(palm(121), indoor), instances(shrub(119, [0x2f7a24, 0x4f9a2c]), leafMaterial, ground));
   // after dark: a warm pool under every umbrella and inside
   const pools = TABLES.map((t) => ({ x: t.x, y: FLOOR + 0.04, z: t.z, r: 3.2 }));
-  pools.push({ x: X, y: FLOOR + 0.04, z: Z, r: 6 });
-  g.add(lightPools(pools, { power: 0.45, color: 0xffc27a }));
+  pools.push({ x: X, y: FLOOR + 0.04, z: Z, r: 9 });
+  g.add(lightPools(pools, { power: 0.8, color: 0xffc27a }));
 }
 
 function guests(crowd) {

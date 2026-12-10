@@ -27,6 +27,13 @@ export function glowAtNight(material, color, strength) {
   return material;
 }
 
+// lights that are already on by day and burn brighter after dark: base glow, plus extra that grows with the night
+export function boostAtNight(material, base, extra) {
+  material.emissiveIntensity = base;
+  NIGHT_GLOW.push([material, extra, base]);
+  return material;
+}
+
 // rooms with the light on, one window cell at a time, on any upright wall
 export function lightWindows(material, wide = 3.25, tall = 3.25) {
   const before = material.onBeforeCompile, key = material.customProgramCacheKey();

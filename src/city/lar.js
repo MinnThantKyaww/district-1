@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, paint, rng } from './kit.js';
 import { shrub, leafMaterial } from './plants.js';
 import { lookFor } from './people.js';
+import { boostAtNight, glowAtNight } from './paint.js';
+import { lightPools } from './glow.js';
 
 const X = 167, Z = 389, RX = 11.5, RZ = 13.5;
 const OVER = 1.4;
@@ -18,7 +20,8 @@ const glass = new THREE.MeshStandardMaterial({ color: 0xc9b6e8, roughness: 0.05,
 const pink = lit(0xff6fc4, 0xe0208f, 1);
 const violet = lit(0xb99aff, 0x6a3fe0, 0.9);
 const amber = lit(0xffb35c, 0xd9661c, 0.8);
-const cloth = [lit(0xb8203c, 0x5a0618, 0.7), lit(0xd8365c, 0x8a0c38, 0.7)];
+// the red fringe curtains glow like backlit cloth after dark
+const cloth = [boostAtNight(lit(0xb8203c, 0x5a0618, 0), 0.7, 1.5), boostAtNight(lit(0xd8365c, 0x8a0c38, 0), 0.7, 1.5)];
 
 const at = (a, out = 0) => [X + Math.cos(a) * (RX + out), Z + Math.sin(a) * (RZ + out)];
 const west = (a) => Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI))); // angle away from the door
@@ -100,7 +103,8 @@ function sign(g, parts) {
     c.font = 'italic 900 150px "Avenir Next", "Helvetica Neue", Arial, sans-serif';
     c.fillText('ASIAN IZAKAYA', 768, 105, 1480);
   }, { repeat: false });
-  const nm = new THREE.MeshStandardMaterial({ map: neon, emissiveMap: neon, emissive: 0xffffff, emissiveIntensity: 1.1, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
+  const nm = new THREE.MeshStandardMaterial({ map: neon, emissiveMap: neon, emissive: 0xffffff, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
+  boostAtNight(nm, 1.1, 0.3);
   g.add(new THREE.Mesh(strip(OVER - 0.76, 5.9, 6.78, Math.PI + 1.05, Math.PI - 1.05, 40), nm));
   // the big white block name standing on the roof over the door
   const map = canvasTexture(1024, 440, (c) => {
@@ -111,7 +115,8 @@ function sign(g, parts) {
     c.font = '800 70px "Avenir Next", Arial, sans-serif';
     c.fillText('Asian Izakaya', 512, 420, 700);
   }, { repeat: false });
-  const material = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.35, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
+  const material = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
+  boostAtNight(material, 0.35, 0.25); // the white block name is lit from within at night
   const [x, z] = at(Math.PI, -0.1);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 2.8), material);
   board.position.set(x, 6.9 + 1.4, z);
@@ -285,6 +290,11 @@ export function lar(crowd) {
   terrace(g, parts);
   detail(g, parts);
   g.add(mesh(merge(parts)));
+  // after dark the room is lit: a warm amber-red pool over the bar and every indoor table, a ceiling glow, and warm light on the deck
+  const pools = INDOOR.map((t) => ({ x: t.x, y: DECK + 0.05, z: t.z, r: 3.4 }));
+  pools.push({ x: BAR.x, y: DECK + 0.05, z: BAR.z, r: 8 }, ...TABLES.map((t) => ({ x: t.x, y: GROUND + 0.04, z: t.z, r: 3.2 })));
+  g.add(lightPools(pools, { power: 1.4, color: 0xff9a6a }));
+  g.add(new THREE.Mesh(new THREE.CircleGeometry(RX - 0.6, 64).rotateX(Math.PI / 2).scale(1, 1, RZ / RX).translate(X, 4.45, Z), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffd0b8, side: THREE.DoubleSide }), 0xff7a5a, 1.1)));
   guests(crowd);
   return g;
 }

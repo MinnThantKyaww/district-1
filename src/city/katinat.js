@@ -8,6 +8,7 @@ import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, paint,
 import { shrub, flowerClump, leafMaterial } from './plants.js';
 import { lookFor } from './people.js';
 import { lightPools } from './glow.js';
+import { boostAtNight, glowAtNight } from './paint.js';
 
 const X = 166.2, Z = 324.3, R = 7.4;
 const OVER = 1.5;                    // roof past the glass
@@ -17,7 +18,8 @@ const FRONT = Math.PI - 0.35;        // the door looks over the plaza, west by s
 const CREAM = 0xefe6d2, GOLD = 0xc99a3e, STONE = 0xc2b6a0, DARK = 0x2a2620, NAVY = 0x1c3a4c, WOOD = 0xb07c45, ALU = 0xc9cdd1;
 
 const glass = new THREE.MeshStandardMaterial({ color: 0xffe9bd, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false });
-const warm = new THREE.MeshStandardMaterial({ color: 0xffe6a8, emissive: 0xffb43a, emissiveIntensity: 1, side: THREE.DoubleSide });
+// the roof rings and lamps burn gold after dark, as in the night photos
+const warm = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xffe6a8, emissive: 0xffb43a, side: THREE.DoubleSide }), 1, 0.7);
 const gilt = new THREE.MeshStandardMaterial({ color: GOLD, emissive: 0x8a5a10, emissiveIntensity: 0.55, roughness: 0.4, metalness: 0.35, side: THREE.DoubleSide });
 
 const at = (a, r) => [X + Math.cos(a) * r, Z + Math.sin(a) * r];
@@ -69,7 +71,7 @@ function roof(g, parts) {
   const shape = [[0, 4.3], [out - 0.5, 4.3], [out - 0.08, 4.44], [out, 4.8], [out - 0.1, 5.14], [out - 0.5, 5.3], [out - 1.6, 5.34], [0, 5.34]];
   g.add(mesh(paint(new THREE.LatheGeometry(shape.map(([r, y]) => new THREE.Vector2(r, y)), 96).translate(X, 0, Z), CREAM)));
   g.add(new THREE.Mesh(merge([strip(out + 0.03, 4.62, 5.0), strip(R + 0.5, 3.98, 4.3)]), gilt));
-  g.add(new THREE.Mesh(merge([strip(out + 0.05, 4.5, 4.58), strip(out + 0.02, 5.04, 5.1), strip(R + 0.52, 3.98, 4.04)]), warm));
+  g.add(new THREE.Mesh(merge([strip(out + 0.05, 4.47, 4.6), strip(out + 0.02, 5.02, 5.12), strip(R + 0.52, 3.98, 4.04)]), warm));
   // golden steps of light under the eaves and across the ceiling inside
   const rings = [], lit = [];
   [R + 1.05, R - 1.1, R - 2.5, R - 3.9].forEach((r, i) => {
@@ -77,6 +79,8 @@ function roof(g, parts) {
     lit.push(new THREE.TorusGeometry(r - 0.06, 0.035, 6, 100).rotateX(Math.PI / 2).translate(X, 4.1 - (i % 2) * 0.08, Z));
   });
   g.add(new THREE.Mesh(merge(rings), gilt), new THREE.Mesh(merge(lit), warm));
+  // the ceiling inside glows warm at night, so the glass drum reads as a lit room from the plaza
+  g.add(new THREE.Mesh(new THREE.CircleGeometry(R - 0.4, 72).rotateX(Math.PI / 2).translate(X, 4.12, Z), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffe9bd, side: THREE.DoubleSide }), 0xffb85a, 0.8)));
   parts.push(disc(R - 0.6, 0.2, 5.4, 0xd8cbb0), disc(R - 1, 0.24, 5.42, 0xbfae8c), disc(2.4, 0.34, 5.5, CREAM), box(2, 0.6, 1.5, 0xaeb1b4, X + 1.6, 5.95, Z - 1.2));
 }
 
@@ -102,11 +106,12 @@ function sign(g, parts) {
     c.textBaseline = 'middle';
     c.fillText('COFFEE & TEA HOUSE', 512, 60, 960);
   }, { repeat: false });
-  const printed = (map, k) => new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: k, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
+  // the yellow letters glow at night (day value stays k)
+  const printed = (map, k, night) => boostAtNight(new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }), k, night);
   // angles run backwards so the name reads left to right from the plaza
   const r = R + OVER - 0.15;
-  g.add(new THREE.Mesh(strip(r, 5.32, 7.45, FRONT + 0.5, FRONT - 0.5, 40), printed(letters, 0.35)));
-  g.add(new THREE.Mesh(strip(R + OVER + 0.12, 4.62, 5.3, FRONT + 0.3, FRONT - 0.3, 28), printed(small, 0.45)));
+  g.add(new THREE.Mesh(strip(r, 5.32, 7.45, FRONT + 0.5, FRONT - 0.5, 40), printed(letters, 0.35, 0.5)));
+  g.add(new THREE.Mesh(strip(R + OVER + 0.12, 4.62, 5.3, FRONT + 0.3, FRONT - 0.3, 28), printed(small, 0.45, 0.35)));
   for (const s of [-0.4, -0.2, 0, 0.2, 0.4]) {
     const [x, z] = at(FRONT + s, r - 0.12);
     parts.push(box(0.1, 1.4, 0.1, DARK, x, 5.9, z, -(FRONT + s)));
@@ -215,8 +220,8 @@ function finish(g, parts, bushes) {
   g.add(new THREE.Mesh(merge(lamps), warm));
   // after dark: warm pools on the floor inside, under the canopy and over the terrace
   const pools = INDOOR.map((t) => ({ x: t.x, y: FLOOR + 0.05, z: t.z, r: 3.2 }));
-  pools.push({ x: X, y: FLOOR + 0.05, z: Z, r: 5.5 }, ...[0.3, 0.7, -0.3, -0.7].map((a) => { const [x, z] = at(FRONT + a, 11.5); return { x, y: GROUND + 0.03, z, r: 5 }; }));
-  g.add(lightPools(pools, { power: 0.5, color: 0xffc27a }));
+  pools.push({ x: X, y: FLOOR + 0.05, z: Z, r: 8 }, ...[0.3, 0.7, -0.3, -0.7].map((a) => { const [x, z] = at(FRONT + a, 11.5); return { x, y: GROUND + 0.03, z, r: 5 }; }));
+  g.add(lightPools(pools, { power: 0.9, color: 0xffc27a }));
   // menu board, and tall planters flanking the steps
   const [mx, mz] = at(FRONT + 0.2, R + 3.1);
   parts.push(box(0.75, 1.05, 0.07, DARK, mx, GROUND + 0.55, mz, -FRONT + 0.5), box(0.62, 0.86, 0.02, 0xf4ecd8, mx + 0.035, GROUND + 0.58, mz + 0.02, -FRONT + 0.5));
