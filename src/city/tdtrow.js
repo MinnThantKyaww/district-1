@@ -230,15 +230,21 @@ export function southRow() {
 
   // ---------- the river side: the platform on piles, with a band of trees on the bank ----------
   {
-    const X0 = 23, X1 = 73, Z0 = 52, Z1 = 168, TOP = 0.45;
+    const X0 = 23, X1 = 55, Z0 = 72, Z1 = 142, TOP = 0.45;          // a smaller wharf: 32 m out from the bank, 70 m along it
     const deck = [], pave = [], rail = [], piles = [], dark = [];
     deck.push(box(X1 - X0, 2.7, Z1 - Z0, 0xaeaca6, (X0 + X1) / 2, TOP - 1.35, (Z0 + Z1) / 2));
     pave.push(box(X1 - X0 - 1, 0.06, Z1 - Z0 - 1, 0xc9c5ba, (X0 + X1) / 2, TOP + 0.03, (Z0 + Z1) / 2));
     for (let z = Z0 + 6; z < Z1 - 2; z += 6) pave.push(box(X1 - X0 - 1, 0.04, 0.3, 0xa9a59a, (X0 + X1) / 2, TOP + 0.08, z));
-    for (const [zc, w, d] of [[Z0 + 22, 14, 22], [Z0 + 78, 13, 24]]) pave.push(box(w, 0.07, d, 0xd8a173, X1 - 10, TOP + 0.1, zc));          // the orange paving patches
-    dark.push(box(13, 0.08, 46, 0x3a3d40, X1 - 14, TOP + 0.1, Z0 + 58));                                                     // the big dark rectangle
-    for (let z = Z0; z <= Z1; z += 4) rail.push(box(0.12, 1.0, 0.12, 0x4a4d50, X1 - 0.3, TOP + 0.55, z), box(0.12, 1.0, 0.12, 0x4a4d50, X0 + 0.3, TOP + 0.55, z));
-    rail.push(box(0.1, 0.1, Z1 - Z0, 0x7c8084, X1 - 0.3, TOP + 1.05, (Z0 + Z1) / 2), box(0.1, 0.1, Z1 - Z0, 0x7c8084, X0 + 0.3, TOP + 1.05, (Z0 + Z1) / 2));
+    for (const [zc, w, d] of [[Z0 + 10, 10, 12], [Z0 + 57, 10, 14]]) pave.push(box(w, 0.07, d, 0xd8a173, X1 - 8, TOP + 0.1, zc));          // the orange paving patches
+    dark.push(box(9, 0.08, 28, 0x3a3d40, X1 - 12, TOP + 0.1, Z0 + 34));                                                     // the big dark rectangle
+    // a proper guard fence round all four edges: posts every 2 m, close balusters, a mid rail and a capped top rail
+    const edge = (ax, az, bx, bz) => {
+      const L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az) - Math.PI / 2, mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      for (let t = 0; t <= L + 0.01; t += 2) rail.push(box(0.12, 1.15, 0.12, 0x3f4549, ax + (bx - ax) * t / L, TOP + 0.58, az + (bz - az) * t / L));
+      for (let t = 0.5; t < L; t += 0.5) if (t % 2 > 0.01) rail.push(box(0.035, 0.95, 0.035, 0x6d757b, ax + (bx - ax) * t / L, TOP + 0.5, az + (bz - az) * t / L));
+      rail.push(box(L, 0.07, 0.07, 0x8a9298, mx, TOP + 0.6, mz, ang + Math.PI / 2 * 0 , 0, 0), box(L, 0.1, 0.1, 0xb4bcc2, mx, TOP + 1.17, mz, ang + Math.PI / 2 * 0), box(L, 0.05, 0.05, 0x6d757b, mx, TOP + 0.12, mz, ang));
+    };
+    edge(X1 - 0.3, Z0, X1 - 0.3, Z1); edge(X0 + 0.3, Z0, X0 + 0.3, Z1); edge(X0, Z0 + 0.3, X1, Z0 + 0.3); edge(X0, Z1 - 0.3, X1, Z1 - 0.3);
     for (let x = X0 + 4; x < X1; x += 8) for (let z = Z0 + 4; z < Z1; z += 12) piles.push(cyl(0.4, 0.4, 3.4, 0x8f8c85, x, -2.0, z, 8));
     G.add(mesh(merge(deck), std({ roughness: 0.95 })), mesh(merge(pave), std({ roughness: 0.9 })), mesh(merge(dark), std({ roughness: 0.6 })), mesh(merge(rail), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(piles), std({ roughness: 0.95 })));
     const dk = [];

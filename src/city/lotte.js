@@ -222,7 +222,12 @@ export function lotteHotel() {
     // a stone feature wall with a sheet of falling water into the west pool, and two arching jets in the middle pool
     deck.push(box(0.9, 1.6, 6.5, 0xb7a58a, -9.2, 0.9, 115));
     jetz.push(box(0.12, 1.3, 5.6, 0xdff4f8, -8.7, 0.95, 115), box(1.0, 0.04, 5.8, 0xdff4f8, -8.2, 0.34, 115));
-    for (const sgn of [-1, 1]) for (let k = 0; k < 5; k++) { const t = k / 4; jetz.push(cyl(0.05, 0.05, 2.6, 0xe8f8fb, 13 + sgn * 1.6, 0.9, 110 + (t - 0.5) * 3.2, 5, 0, sgn * 0.55)); }
+    for (const sgn of [-1, 1]) for (let k = 0; k < 5; k++) { const t = k / 4; jetz.push(cyl(0.03, 0.03, 2.2, 0xffffff, 13 + sgn * 1.5, 0.85, 110 + (t - 0.5) * 3.2, 5, 0, sgn * 0.55)); }
+    // stone planters with clipped topiary and flowers round the deck, and a pale mosaic inlay band
+    for (const [x, z] of [[-9.6, 98.2], [36, 98.2], [-9.6, 128.2], [36, 128.2], [9, 98.2], [9, 128.4], [20.5, 98.2]]) {
+      cab.push(box(1.5, 0.6, 1.5, 0xd2c3a8, x, 0.45, z), box(1.3, 0.06, 1.3, 0x4a3a2c, x, 0.78, z), ball(0.62, 0x2f7a35, x, 1.35, z, 1), ball(0.14, 0xf06a8a, x + 0.35, 1.7, z + 0.3, 1), ball(0.14, 0xffe27a, x - 0.4, 1.6, z - 0.2, 1), ball(0.14, 0xffffff, x + 0.1, 1.95, z - 0.4, 1));
+    }
+    for (let x = -8; x < 36; x += 2) deck.push(box(1.0, 0.02, 0.5, x % 4 ? 0x5fb8c8 : 0xe9dcc0, x, 0.16, 97.4));
     // pool toys: ring floats and a flamingo-pink lilo
     for (const [x, z, c] of [[2, 112, 0xff7a8a], [8, 115, 0xffd05a], [15, 108, 0x5fc7a8], [20, 115, 0xff9b4d]]) tile.push(ring(0.55, 0.17, 0.36, c, x, z, 0.8));
     towel.push(box(1.7, 0.04, 0.6, 0xff9b4d, 0.4, 0.62, 101.4), box(1.7, 0.04, 0.6, 0x2f9fb8, 5.6, 0.62, 101.4), box(1.7, 0.04, 0.6, 0xf3e7c8, 10.8, 0.62, 124.6), box(1.7, 0.04, 0.6, 0xe85d75, 21.2, 0.62, 124.6));
@@ -250,6 +255,7 @@ export function lotteHotel() {
     for (const z of [97.5, 128.5]) pp.push({ x: 37, y: 0.2, z, ry: z, s: 1.2 });
     L.add(plant(palm(9), pp));
     L.add(lightPools([{ x: 8, y: 0.3, z: ZC, r: 14, halo: 0.5, hy: 3 }, { x: 30, y: 0.3, z: 124, r: 8, halo: 0.5, hy: 3.4 }], { power: 0.5, color: 0xffe0a8 }));
+    L.add(lightPools([{ x: 4, y: 0.35, z: 113, r: 7, halo: 0.4, hy: 0.6 }, { x: 13, y: 0.35, z: 110, r: 6, halo: 0.4, hy: 0.6 }, { x: 21, y: 0.35, z: 114, r: 5, halo: 0.4, hy: 0.6 }], { power: 0.7, color: 0x6fe6ff }));      // aqua light from under the water at night
   }
 
   // ---------- the verge between Lotte's fence and the kerb: a real lawn, a paved footway with tree pits, a clipped hedge and soft flower beds ----------
