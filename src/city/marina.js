@@ -80,6 +80,31 @@ function tower(parts, leds, { x, z, w, d, floors, glass, crown }) {
   return { x, z, top, h };
 }
 
+// the real tower (photos): a plain square shaft with a bronze edge column, a band of nine projecting gold ledges,
+// a slightly narrower upper block and a helipad roof. About 240 m, 55 floors, screens on all four faces.
+const ICON = { lower: 140, ledges: 26, upper: 62 };
+function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
+  const base = 10, ry = MARINA.ry, out = [];
+  const y1 = base + ICON.lower, y2 = y1 + ICON.ledges, y3 = y2 + ICON.upper;
+  out.push(box(w * 1.5, base, d * 1.5, CONCRETE, 0, base / 2, 0), box(w * 1.56, 0.8, d * 1.56, TRIM, 0, base, 0));
+  out.push(box(w, ICON.lower, d, glass, 0, base + ICON.lower / 2, 0));
+  out.push(box(w * 0.13, ICON.lower, d * 1.02, 0x6b4a3a, w * 0.435, base + ICON.lower / 2, 0));          // the bronze column up one edge
+  out.push(box(w * 0.94, ICON.ledges, d * 0.94, 0x2c3138, 0, y1 + ICON.ledges / 2, 0));               // dark core behind the ledges
+  for (let i = 0; i < 9; i++) {
+    const y = y1 + 1.2 + i * (ICON.ledges - 2.4) / 8, k = 1.1 + (i % 2) * 0.09 - Math.abs(i - 4) * 0.012;
+    out.push(box(w * k, 1.5, d * k, 0xb8955a, 0, y, 0));
+    gold.push(box(w * k + 0.2, 0.18, d * k + 0.2, 0xffffff, 0, y + 0.85, 0));
+  }
+  out.push(box(w * 0.98, ICON.upper, d * 0.98, glass, 0, y2 + ICON.upper / 2, 0));
+  out.push(box(w * 1.04, 1.4, d * 1.04, 0x6b4a3a, 0, y3 + 0.7, 0), box(w * 0.2, 1.1, d * 1.04, TRIM, w * 0.4, y3 + 1.0, 0));
+  out.push(cyl(7.5, 7.5, 0.5, 0xc9ccd0, 0, y3 + 1.6, 0, 20));                                          // helipad
+  out.push(box(7, 0.08, 1.2, 0xffffff, 0, y3 + 1.9, 0), box(1.2, 0.08, 7, 0xffffff, 0, y3 + 1.9, 0));
+  out.push(cyl(0.25, 0.4, 14, STEEL, w * 0.35, y3 + 8, d * 0.35, 6));
+  for (const g of out) parts.push(g.applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z)));
+  leds.beacon.push(new THREE.SphereGeometry(0.9, 8, 6).translate(w * 0.35, y3 + 15.5, d * 0.35).applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z)));
+  return { y1, y2, y3 };
+}
+
 export function marina() {
   const g = new THREE.Group(), random = rng(77);
   g.name = 'marina';
@@ -89,29 +114,38 @@ export function marina() {
   const gl = [], leds = { band: [], beacon: [] };
   const blue = 0x7a9fb8, teal = 0x6e9aa0, slate = 0x8296aa, silver = 0x93aab8;
   const sites = [
-    { x: -182, z: -244, w: 34, d: 30, floors: 60, glass: blue, crown: 'spire' },   // the 60-floor commercial tower
+    { x: -182, z: -244, w: 36, d: 36, floors: 55, glass: 0x56616d, crown: 'icon' },   // the lead tower: 55 floors, about 240 m, screens on every face
     { x: -156, z: -220, w: 30, d: 28, floors: 47, glass: teal, crown: 'flat' },    // apartment tower 1
     { x: -252, z: -258, w: 30, d: 28, floors: 47, glass: slate, crown: 'flat' },   // apartment tower 2
     { x: -226, z: -262, w: 28, d: 26, floors: 36, glass: silver, crown: 'flat' },  // apartment tower 3
   ];
-  for (const s of sites) tower(gl, leds, s);
+  const goldLines = [];
+  iconTower(gl, leds, goldLines, sites[0]);
+  for (const s of sites.slice(1)) tower(gl, leds, s);
+  const goldMoved = goldLines.map((m) => m.applyMatrix4(new THREE.Matrix4().makeRotationY(MARINA.ry).setPosition(sites[0].x, 0, sites[0].z)));
   g.add(mesh(merge(gl), glass, false));
   g.add(new THREE.Mesh(merge(leds.band), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xdfeaff, roughness: 0.4 }), 0x7fa4e0, 0.9)));
-  // the commercial tower wears a full LED matrix on all four sides at night (TikTok: "lên led full cả 4 mặt")
-  const facade = canvasTexture(128, 512, (c) => {
-    for (let y = 0; y < 512; y += 4) { c.fillStyle = `hsl(${(y / 512) * 300 + 190}, 90%, ${46 + 14 * Math.sin(y / 40)}%)`; c.fillRect(0, y, 128, 4); }
-    c.fillStyle = 'rgba(0,0,0,0.78)';
-    for (let y = 0; y < 512; y += 4) c.fillRect(0, y + 3, 128, 1);
-    for (let x = 0; x < 128; x += 4) c.fillRect(x + 3, 0, 1, 512);
-    c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(0, 90, 128, 14); c.fillRect(0, 330, 128, 10);
+  // the lead tower wears an LED matrix on every face: a red field, and the yellow stars of National Day on the upper block
+  const pix = (c, w, h) => { c.fillStyle = 'rgba(0,0,0,0.72)'; for (let y = 0; y < h; y += 4) c.fillRect(0, y + 3, w, 1); for (let x = 0; x < w; x += 4) c.fillRect(x + 3, 0, 1, h); };
+  const star = (c, cx, cy, R) => { c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? R * 0.4 : R, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } c.closePath(); c.fill(); };
+  const stripes = canvasTexture(128, 512, (c) => {
+    c.fillStyle = '#d8203a'; c.fillRect(0, 0, 128, 512);
+    for (let x = 0; x < 128; x += 16) { c.fillStyle = 'rgba(255,120,150,0.35)'; c.fillRect(x, 0, 6, 512); }
+    for (let y = 0; y < 512; y += 128) { c.fillStyle = 'rgba(255,225,120,0.4)'; c.fillRect(0, y + 40, 128, 8); }
+    pix(c, 128, 512);
   });
-  facade.repeat.set(1, 2.4);
-  const lead = sites[0], leadH = lead.floors * 3.4;
-  const ledSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w + 2.6, leadH, lead.d + 2.6).translate(0, 12 + leadH / 2, 0), new THREE.MeshBasicMaterial({ map: facade, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  stripes.repeat.set(1, 2.2);
+  const stars = canvasTexture(256, 256, (c) => { c.fillStyle = '#d8203a'; c.fillRect(0, 0, 256, 256); c.fillStyle = '#ffd84a'; star(c, 128, 134, 92); pix(c, 256, 256); }, { repeat: false });
+  const lead = sites[0], skinMat = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, fog: false });
+  const lowerSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w + 1.2, ICON.lower, lead.d + 1.2).translate(0, 10 + ICON.lower / 2, 0), skinMat(stripes));
+  const upperSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.98 + 0.8, ICON.upper, lead.d * 0.98 + 0.8).translate(0, 10 + ICON.lower + ICON.ledges + ICON.upper / 2, 0), skinMat(stars));
+  const ledSkin = new THREE.Group();
+  ledSkin.add(lowerSkin, upperSkin);
   ledSkin.position.set(lead.x, 0, lead.z);
   ledSkin.rotation.y = MARINA.ry;
   ledSkin.visible = false;
   g.add(ledSkin);
+  g.add(mesh(merge(goldMoved), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffe2a0 }), 0xffc860, 2.4), false));
   g.add(new THREE.Mesh(merge(leds.beacon), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff4040 }), 0xff2a2a, 3.6)));
 
   // ---------- the riverfront site ----------
@@ -253,8 +287,41 @@ export function marina() {
   site.add(new THREE.Mesh(merge(red), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff3a2a }), 0xff2a1a, 3)), new THREE.Mesh(merge(green), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x40ff80 }), 0x30ff70, 3)));
   site.add(lightPools([-36, 0, 36].map((z) => ({ x: BANK + 52, y: -0.5, z, r: 16, halo: 0 })), { power: 0.35, color: 0xffd9a0 }));
 
+  // ---------- Ba Son metro station, gate 3 (Google Maps pin 10.781938, 106.708449, about (-115, -214), which is on the road
+  // itself in the map data, so the entrance stands a few metres toward the river). The photo behind the link would not open for me:
+  // a steel-and-glass canopy over a stair down, a lit gate sign and the line-1 red are my guess from how the other Ba Son exits look.
+  const gateG = new THREE.Group();
+  gateG.position.set(-106, 0, -212);
+  gateG.rotation.y = MARINA.ry;
+  g.add(gateG);
+  const gSteel = [], gGlass = [], gSign = [];
+  gSteel.push(box(10, 0.3, 7, 0xb9b5aa, 0, 0.15, 0));                                      // paved apron
+  gSteel.push(box(6.4, 0.2, 3.6, 0x1a1c20, 0, 0.32, 0));                                   // the dark stair well
+  for (let i = 0; i < 6; i++) gSteel.push(box(6, 0.1, 0.5, 0x3a3d44, 0, 0.36 - i * 0.04, -1.4 + i * 0.55));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) gSteel.push(box(0.22, 3.8, 0.22, 0x8c939b, sx * 3.5, 2.0, sz * 2.2));
+  for (const sx of [-1, 1]) { gSteel.push(box(0.08, 1.0, 3.8, 0x8c939b, sx * 3.1, 0.9, 0)); gSteel.push(box(0.08, 0.08, 3.8, 0xdcdcdc, sx * 3.1, 1.4, 0)); }
+  gSteel.push(box(8.2, 0.3, 5.4, 0x3a3d44, 0, 3.95, 0), box(8.6, 0.12, 5.8, 0xe9e6dd, 0, 4.15, 0));
+  gGlass.push(box(8.0, 0.08, 5.2, 0x9fc4d6, 0, 4.35, 0));
+  gSign.push(box(7.6, 1.1, 0.18, 0xffffff, 0, 3.2, 2.7));
+  gateG.add(mesh(merge(gSteel), std({ roughness: 0.6, metalness: 0.2 })), mesh(merge(gGlass), std({ roughness: 0.1, transparent: true, opacity: 0.55 }), false));
+  const signTex = canvasTexture(512, 80, (c) => {
+    c.fillStyle = '#f4f2ec'; c.fillRect(0, 0, 512, 80);
+    c.fillStyle = '#d5232f'; c.beginPath(); c.arc(40, 40, 28, 0, 6.3); c.fill();
+    c.fillStyle = '#fff'; c.font = '700 34px Arial, sans-serif'; c.textAlign = 'center'; c.fillText('M', 40, 52);
+    c.fillStyle = '#16355f'; c.font = '700 34px "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'left'; c.fillText('GA BA SON', 86, 38);
+    c.fillStyle = '#d5232f'; c.font = '600 22px "Helvetica Neue", Arial, sans-serif'; c.fillText('CỬA SỐ 3 · GATE 3', 86, 66);
+    c.fillStyle = '#16355f'; c.beginPath(); c.arc(462, 40, 26, 0, 6.3); c.fill(); c.fillStyle = '#fff'; c.font = '700 40px Arial'; c.textAlign = 'center'; c.fillText('3', 462, 54);
+  }, { repeat: false });
+  const signMat = boostAtNight(new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: new THREE.Color(0xffffff), roughness: 0.5 }), 0.12, 0.7);
+  const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.0), signMat);
+  signMesh.position.set(0, 3.2, 2.81);
+  const signBack = signMesh.clone(); signBack.rotation.y = Math.PI; signBack.position.z = 2.59;
+  gateG.add(signMesh, signBack);
+  gateG.add(new THREE.Mesh(merge([box(7.8, 0.12, 0.12, 0xffffff, 0, 3.78, 2.55), box(7.8, 0.12, 0.12, 0xffffff, 0, 3.78, -2.55)]), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d6 }), 0xfff0d0, 2.2)));
+  gateG.add(lightPools([{ x: 0, y: 0.3, z: 0, r: 11, hy: 3.7, halo: 0.6 }], { power: 0.8, color: 0xffe6c0 }));
+
   // ---------- the fireworks: rockets rise from the barges, burst, and fall away ----------
-  const BURSTS = 7, PER = 150, N = BURSTS * PER;
+  const BURSTS = 10, PER = 150, N = BURSTS * PER;
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -266,21 +333,29 @@ export function marina() {
   const palette = [[1, 0.78, 0.35], [1, 0.35, 0.5], [0.4, 0.8, 1], [0.7, 0.55, 1], [0.5, 1, 0.6], [1, 1, 1]];
   const dirs = [];
   for (let i = 0; i < PER; i++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u), k = 0.55 + Math.random() * 0.45; dirs.push([r * Math.cos(a) * k, u * k, r * Math.sin(a) * k]); }
-  const shells = Array.from({ length: BURSTS }, (_, i) => ({ t0: -i * 1.1, from: [0, 0, 0], at: [0, 0, 0], c: palette[0], up: 1.3 }));
+  const shells = Array.from({ length: BURSTS }, (_, i) => ({ id: i, t0: -i * 1.1, from: [0, 0, 0], at: [0, 0, 0], c: palette[0], up: 1.3 }));
   const arm = (b, now) => {
     const bz = [-36, 0, 36][Math.floor(Math.random() * 3)];
-    b.t0 = now + Math.random() * 0.8; b.up = 1.2 + Math.random() * 0.5;
+    b.t0 = now + Math.random() * 0.8; b.up = 1.2 + Math.random() * 0.5; b.flat = 1;
     b.from = [BANK + 52 + (Math.random() - 0.5) * 16, 2, bz + (Math.random() - 0.5) * 5];
     b.at = [b.from[0] + (Math.random() - 0.5) * 50, 48 + Math.random() * 38, b.from[2] + (Math.random() - 0.5) * 60];
     b.c = palette[Math.floor(Math.random() * palette.length)];
     b.r = 18 + Math.random() * 14;
+    if (b.id >= 7) { // from the tower itself: sparks up from the roof, and flat rings of light out from the ledges
+      const ring = b.id === 8;
+      b.from = [-70 + (Math.random() - 0.5) * 6, ring ? 168 : 243, -76 + (Math.random() - 0.5) * 6];
+      b.at = ring ? [b.from[0], 172, b.from[2]] : [b.from[0] + (Math.random() - 0.5) * 24, 262 + Math.random() * 30, b.from[2] + (Math.random() - 0.5) * 24];
+      b.r = ring ? 46 : 34 + Math.random() * 14; b.flat = ring ? 0.1 : 1; b.up = ring ? 0.3 : 1.0;
+    }
   };
   let clock = 0, last = performance.now();
   g.userData.update = () => {
     const nowMs = performance.now(), dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; clock += dt;
-    facade.offset.y -= dt * 0.07;
-    ledSkin.material.opacity = Math.max(0, MOOD.uNight.value - 0.2) * 0.62;
-    ledSkin.visible = ledSkin.material.opacity > 0.01;
+    stripes.offset.y -= dt * 0.05;
+    const lit = Math.max(0, MOOD.uNight.value - 0.2) * 0.92;
+    lowerSkin.material.opacity = upperSkin.material.opacity = lit;
+    ledSkin.visible = lit > 0.01;
+    lowerSkin.material.color.setHSL((0.97 + 0.04 * Math.sin(clock * 0.3)) % 1, 0.6, 0.78);
     const on = MOOD.uNight.value > 0.5;
     sparks.visible = on;
     if (!on) return;
@@ -296,7 +371,7 @@ export function marina() {
           if (q >= 0) { x = b.from[0] + (b.at[0] - b.from[0]) * q; y = b.from[1] + (b.at[1] - b.from[1]) * q; z = b.from[2] + (b.at[2] - b.from[2]) * q; f = 0.9 - i * 0.1; }
         } else {
           const e = age - b.up, d = dirs[i], sp = b.r * (1 - Math.exp(-e * 2.2)) / 1.0;
-          x = b.at[0] + d[0] * sp; y = b.at[1] + d[1] * sp - 5.5 * e * e; z = b.at[2] + d[2] * sp;
+          x = b.at[0] + d[0] * sp; y = b.at[1] + d[1] * b.flat * sp - 5.5 * e * e; z = b.at[2] + d[2] * sp;
           f = Math.max(0, 1 - e / 3.2) * (e < 0.12 ? 1.6 : 1);
         }
         if (f > 0) { pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; } else { pos[o] = pos[o + 1] = pos[o + 2] = 0; pos[o + 1] = -500; }
