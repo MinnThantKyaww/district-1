@@ -1033,3 +1033,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - User: the road on the bridge beside the park is wrong; there should be a place like the photo (a concrete spiral stair under the bridge) and the Maps layout (park directly against the main carriageways). Removed the OSM north branch N2 (id 945317490) from the raised ramps in bridge.js; the main deck and N1 remain.
 - Added `spiral()` in marina.js: stout concrete column, a stair winding 1.75 turns with stained concrete edges, round landings, grey steel railing with ball posts, at world (-152, -99) under the deck, top at 9.2 m.
 - Checked: top-down (extra strip gone), eye level from the lawn (stair stands under the red-beamed deck). Night and the height meeting the deck not checked. Not deployed.
+
+### Spiral stair raised to the deck and moved beside it (2026-12-10, marina.js)
+- User: the circle ladder must be the same height as the bridge and close to it so people can walk down. Deck height read from bridge.js maths (12.7 m here, edge ~13 m from the centre line); stair moved to (-144, -91.5), height 12.4 m, 2.6 turns, with a short railed walkway from the top landing to the deck edge.
+- Checked: day views from the deck and from the park (stair reaches the deck underside at its edge). Not checked at night or with people on it. Not deployed.

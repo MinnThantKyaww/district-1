@@ -563,7 +563,17 @@ export function marina() {
     sg.add(mesh(merge(conc), std({ roughness: 0.95 })), mesh(merge(steel), std({ roughness: 0.5, metalness: 0.4 })));
     return sg;
   };
-  g.add(spiral(-152, -99, 9.2, 1.75, 1));
+  // top of the stair meets the deck edge: the deck here is 12.7 m up (bridge.js), its park-side edge about 13 m from the centre line
+  const stair = spiral(-144, -91.5, 12.4, 2.6, 1);
+  g.add(stair);
+  {
+    const link = [], rails = [];
+    const ang = Math.atan2(-0.54, 0.84);                                   // direction from the stair toward the deck edge
+    const lx = -144 - 0.54 * 3.5, lz = -91.5 + 0.84 * 3.5;
+    link.push(box(2.6, 0.5, 5.6, 0xb4ad9d, lx, 12.2, lz, Math.atan2(-0.54, 0.84)));
+    for (const sd of [-1, 1]) rails.push(box(0.06, 1.0, 5.6, 0x8d969a, lx + sd * 1.3 * 0.84, 12.95, lz + sd * 1.3 * 0.54, Math.atan2(-0.54, 0.84)));
+    g.add(mesh(merge(link), std({ roughness: 0.95 })), mesh(merge(rails), std({ roughness: 0.5, metalness: 0.4 })));
+  }
 
   // ---------- Starbucks - The Waterfront Saigon (Google Maps pin 10.78059, 106.70775, shop G.02 at the foot of The Waterfront) ----------
   // From the Maps night photo: a dark curved canopy over a glazed shopfront, a white STARBUCKS fascia, lime-green backlit slats on the
