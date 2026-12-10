@@ -243,7 +243,7 @@ function trees(g, map, random) {
   const add = (x, z, a = 0.6, b = 1.1) => {
     if (onRoad(x, z)) return;
     if (outside(x, z)) return;
-    if (inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z)) return; // those places plant their own
+    if (inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z)) return; // those places plant their own
     spots[random() < 0.5 ? 0 : 1].push({ x, z, ry: random() * 6, s: random.range(a, b) });
   };
   const nearCentre = (x, z) => Math.hypot(x - 60, z - 60) < 1100;

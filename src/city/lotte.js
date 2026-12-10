@@ -20,6 +20,28 @@ const letters = (text, size) => new THREE.MeshBasicMaterial({
   transparent: true, depthWrite: false, toneMapped: false,
 });
 
+// still water: a clear teal skin with drifting ripple normals, a bright sky sheen and tiny sun glints (all in the shader, one clock for every pool)
+const poolT = { value: 0 };
+if (typeof requestAnimationFrame === 'function') { const tick = (t) => { poolT.value = t / 1000; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+function poolWater(opacity = 0.82) {
+  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.05, metalness: 0, transparent: true, opacity, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.4 });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uPoolT = poolT;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform float uPoolT;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        vec2 q = vWp.xz; float t = uPoolT;
+        vec2 g = vec2(cos(q.x*2.9+t*1.3)+cos((q.x+q.y)*4.7-t*1.9)+cos(q.x*7.3-q.y*5.1+t*2.3), cos(q.y*3.3-t*1.1)+cos((q.x-q.y)*5.3+t*1.6)+cos(q.y*8.1+q.x*4.4-t*2.1)) * 0.03;
+        normal = normalize(normal + (viewMatrix * vec4(g.x, 0.0, g.y, 0.0)).xyz);`)
+      .replace('#include <opaque_fragment>', `float glint = pow(max(0.0, sin(q.x*31.0+t*2.2) * sin(q.y*27.0-t*1.9)), 28.0);
+        float fres = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
+        outgoingLight += vec3(0.85, 0.95, 1.0) * (fres * 0.35 + glint * 0.5);
+        #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'lotte-pool-water';
+  return m;
+}
+
 export function lotteHotel() {
   // placed square to the carriageway; local (29, 70) lands on Nexus-local (26, 70), the Nexus frame sitting 6 m further back
   const L = new THREE.Group();
@@ -113,8 +135,8 @@ export function lotteHotel() {
     cob.push(box(8.6, 0.12, 4.2, 0xbcae99, 33.7, 0.21, 70));
     for (const sz of [-2.2, 2.2]) fn.push(box(8.6, 0.2, 0.25, 0xdcbfae, 33.7, 0.24, 70 + sz));
     // the round fountain pool with a tall jet and a ring of small ones
-    stn.push(cyl(6.7, 6.7, 0.62, 0xd8c3b0, CX, 0.4, CZ, 44), cyl(6.2, 6.2, 0.7, 0xb8a592, CX, 0.4, CZ, 44));
-    wat.push(cyl(5.9, 5.9, 0.7, 0x6fb8cc, CX, 0.42, CZ, 44));
+    stn.push(cyl(6.7, 6.7, 0.62, 0xd8c3b0, CX, 0.4, CZ, 44), cyl(6.2, 6.2, 0.7, 0x7fb4c0, CX, 0.4, CZ, 44));
+    wat.push(cyl(5.9, 5.9, 0.7, 0x2f93ac, CX, 0.44, CZ, 44));   // water 3 cm over the pale basin floor, in a stone lip
     stn.push(cyl(0.5, 0.65, 1.3, 0xcfc2b0, CX, 1.0, CZ, 14), cyl(1.9, 0.9, 0.38, 0xd8cbb8, CX, 1.55, CZ, 20), cyl(1.15, 0.55, 0.3, 0xd8cbb8, CX, 2.35, CZ, 16), cyl(0.3, 0.4, 1.2, 0xcfc2b0, CX, 2.2, CZ, 10), cyl(0.7, 0.4, 0.22, 0xd8cbb8, CX, 3.1, CZ, 12));
     jet.push(cyl(0.04, 0.09, 2.2, 0xeaf7fb, CX, 4.3, CZ, 6));
     for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; jet.push(cyl(0.03, 0.06, 1.7, 0xeaf7fb, CX + 3.4 * Math.cos(a), 1.35, CZ + 3.4 * Math.sin(a), 6)); }
@@ -137,7 +159,7 @@ export function lotteHotel() {
     }
     for (const z of [58, 82]) { lampsL.push(cyl(0.1, 0.13, 6.4, 0x59636b, 38.9, 3.3, z, 8), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z + 0.9), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z - 0.9)); headsL.push(box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z + 1.8), box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z - 1.8)); pools.push({ x: 37.5, y: 0.3, z, r: 9, halo: 0.5, hy: 6.3 }); }
     L.add(mesh(merge(gr), std({ roughness: 0.95 })), mesh(merge(hg), std({ roughness: 0.95 })), mesh(merge(cob), std({ roughness: 0.95 })), mesh(merge(fn), std({ roughness: 0.9 })),
-      mesh(merge(stn), std({ roughness: 0.8 })), mesh(merge(wat), std({ roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88 })), mesh(merge(jet), std({ roughness: 0.2, transparent: true, opacity: 0.6 })),
+      mesh(merge(stn), std({ roughness: 0.8 })), mesh(merge(wat), poolWater(0.78)), mesh(merge(jet), std({ roughness: 0.2, transparent: true, opacity: 0.6 })),
       mesh(merge(fp), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(fl), std({ roughness: 0.8 })), mesh(merge(lampsL), std({ roughness: 0.5, metalness: 0.5 })),
       mesh(merge(headsL), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xfff1d0, 3)));
     L.add(lightPools(pools.concat([{ x: CX, y: 0.4, z: CZ, r: 12, halo: 0.5, hy: 3 }, { x: 9, y: 0.3, z: 70, r: 9, halo: 0.5, hy: 5 }]), { power: 0.5, color: 0xffd9a0 }));
@@ -169,19 +191,19 @@ export function lotteHotel() {
 
   // ---------- the poolside garden south of the lawn (hotel site: "the largest outdoor pool in the area", a lush garden, a pool bar, a kids' pool) ----------
   {
-    const deck = [], cope = [], wat = [], lounge = [], par = [], bar = [], fnz = [], hgz = [];
+    const deck = [], cope = [], wat = [], flo = [], lounge = [], par = [], bar = [], fnz = [], hgz = [];
     const ZC = 113;
     deck.push(box(48, 0.14, 33, 0xdccfb8, 13, 0.07, ZC));
     const blobs = [[4, 113, 7.2], [13, 110, 6.2], [21, 114, 5.2], [-3, 115, 5.0]];
-    for (const [x, z, r] of blobs) { cope.push(cyl(r + 0.9, r + 0.9, 0.2, 0xcdbfa6, x, 0.2, z, 36)); wat.push(cyl(r, r, 0.12, 0x4fc3d8, x, 0.27, z, 36)); }
-    cope.push(cyl(3.4, 3.4, 0.2, 0xcdbfa6, 29, 0.2, 105, 24)); wat.push(cyl(2.7, 2.7, 0.12, 0x79d6e6, 29, 0.27, 105, 24));      // the children's pool
+    for (const [x, z, r] of blobs) { cope.push(cyl(r + 0.9, r + 0.9, 0.2, 0xcdbfa6, x, 0.2, z, 36)); wat.push(cyl(r, r, 0.12, 0x3bb0c8, x, 0.27, z, 36)); flo.push(cyl(r, r, 0.02, 0x9fd3de, x, 0.31, z, 36)); }
+    cope.push(cyl(3.4, 3.4, 0.2, 0xcdbfa6, 29, 0.2, 105, 24)); wat.push(cyl(2.7, 2.7, 0.12, 0x5fcce0, 29, 0.27, 105, 24)); flo.push(cyl(2.7, 2.7, 0.02, 0xaee0ea, 29, 0.31, 105, 24));      // the children's pool
     for (let i = 0; i < 12; i++) { const z = i < 6 ? 101.4 : 124.6, x = -6 + (i % 6) * 5.2; lounge.push(box(2.0, 0.3, 0.75, 0xf4f1ea, x, 0.45, z), box(0.7, 0.5, 0.75, 0xf4f1ea, x - 1.0, 0.75, z, 0, 0, 0.7), box(0.12, 0.3, 0.75, 0x2f6f8f, x + 0.9, 0.4, z)); }
     for (const [x, z, c] of [[-3, 100, 0xf3e7c8], [7, 100, 0xc0392b], [17, 100, 0xf3e7c8], [-3, 126, 0xc0392b], [7, 126, 0xf3e7c8], [17, 126, 0xc0392b]]) par.push(cyl(0.05, 0.05, 2.6, 0xdddddd, x, 1.4, z, 6), cyl(0.05, 2.0, 0.6, c, x, 2.85, z, 10));
     bar.push(box(9, 3.2, 5.4, 0xe9ddc6, 30, 1.7, 124), box(10.4, 0.5, 6.8, 0x7a5a48, 30, 3.5, 124), box(8.4, 1.1, 0.5, 0x4a3a2c, 30, 0.9, 121.2), box(8.4, 0.12, 0.5, 0xe6d9c0, 30, 1.5, 121.2));
     fnz.push(box(0.5, 0.7, 36, 0xd2a592, 38, 0.38, 112));
     for (let z = 95; z <= 130; z += 6.5) fnz.push(box(1.0, 1.6, 1.0, 0xd2a592, 38, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 38, 1.95, z, 4));
     hgz.push(box(1.0, 0.95, 34, 0x2e6a28, 37, 0.7, 112), box(46, 1.0, 1.0, 0x2e6a28, 13, 0.6, 130.4));
-    L.add(mesh(merge(deck), std({ roughness: 0.9 })), mesh(merge(cope), std({ roughness: 0.85 })), mesh(merge(wat), std({ roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.8 })),
+    L.add(mesh(merge(deck), std({ roughness: 0.9 })), mesh(merge(cope), std({ roughness: 0.85 })), mesh(merge(flo), std({ roughness: 0.6 })), mesh(merge(wat), poolWater(0.78)),
       mesh(merge(lounge), std({ roughness: 0.7 })), mesh(merge(par), std({ roughness: 0.8 })), mesh(merge(bar), std({ roughness: 0.8 })), mesh(merge(fnz), std({ roughness: 0.9 })), mesh(merge(hgz), std({ roughness: 0.95 })));
     const pp = [];
     for (let i = 0; i < 9; i++) pp.push({ x: -8 + i * 5.2, y: 0.2, z: 129 - (i % 2) * 1.4, ry: i * 2.4, s: 1.1 + (i % 3) * 0.1 });
