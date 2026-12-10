@@ -136,7 +136,7 @@ export function buildBridge(map) {
     const top = atStart ? first.y : last.y;
     const line = pts.map((p, i) => {
       const t = atStart ? 1 - i / (pts.length - 1) : i / (pts.length - 1);
-      return { x: p[0], z: p[1], w: 9, y: 0.7 + (top - 0.75) * smooth(t, 0, 1), s: i * 4 };
+      return { x: p[0], z: p[1], w: 9, y: 0.34 + (top - 0.34) * smooth(t, 0, 1), s: i * 4 };   // the low end lands level with the ground road (0.31) so the two run together
     });
     frames(line);
     ramps.push(line);
@@ -216,6 +216,7 @@ function deck(line, { sidewalks, lamps, towerS, inside }) {
       const edge = (p) => s * (half(p) - 0.2);
       // a ramp edge lying on the main carriageway has no rails of its own; they stop exactly where the main deck's own barrier starts
       if (inside && inside(at(c, edge(c))) && inside(at(line[i + 1], edge(line[i + 1])))) continue;
+      if (c.y < 1.0) continue;                         // the low end has no fence or kerb: it opens straight onto the road
       span(rails, i, edge, 1.36, 0.17, 0.09);
       span(rails, i, edge, 1.17, 0.05);
       span(rails, i, edge, 0.34, 0.06);
