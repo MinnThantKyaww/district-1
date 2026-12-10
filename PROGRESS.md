@@ -1005,3 +1005,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - User: use the project's own people models. Removed my box figures; `marinaPeople(crowd)` (exported from marina.js, called in life.js) adds 30 Rocketbox people on the south paving and 22 around the tower's river face and the gate-3 canopy, standing, phoning, arms crossed or walking.
 - User's Ba Son metro entrance photo shows the glass skirt on the face beside the terraces, not the south face: moved to the river face (14 m wide slope, ~11 m tall). 
 - Checked: day view, people and skirt show. Gate 3 canopy still stands about 25 m from the tower rather than tucked under the terraces; night not checked. Not deployed.
+
+### Glass skirt back on its face; gate 3 moved to the tower foot (2026-12-10, marina.js)
+- User: the glass was right on the first face; put it back and keep it off the ground. Skirt restored to the south face, 14 m deep, bottom lifted to about 3 m. Gate 3 canopy moved from 26 m out to the tower's south-east corner (-129, -208); people queue at its front.
+- Checked: day view from the south-east (skirt, steps). Gate and queue not seen up close, night not checked. Not deployed.

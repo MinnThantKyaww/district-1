@@ -204,7 +204,7 @@ function front(g, lead) {
   for (const [ux, uz] of [[-4, 36], [-4, 44], [2, 40], [-10, 40]]) { sPole.push(cyl(0.06, 0.06, 2.6, 0x8a8f95, ux, 1.4, uz, 5)); sCanopy.push(cyl(0.05, 2.3, 0.9, 0xfbf8ef, ux, 2.9, uz, 10)); }
   f.add(mesh(merge(sg), std({ roughness: 0.9 })), mesh(merge(sStone), std({ roughness: 0.8 })), mesh(merge(sTrees), std({ roughness: 0.95 })), mesh(merge(sStakes), std({ roughness: 1 })), mesh(merge(sPole), std({ roughness: 0.6 })), mesh(merge(sCanopy), std({ roughness: 0.8 })));
   // the glass skirt: a canted wall of teal glass that slopes out from the shaft to the paving
-  const skirt = new THREE.Mesh(new THREE.BoxGeometry(14, 0.3, lead.d * 0.8).rotateZ(-0.9).translate(lead.w / 2 + 4.3, 5.6, 4), new THREE.MeshStandardMaterial({ color: 0x7ec7cb, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.8 }));
+  const skirt = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.92, 0.3, 14).rotateX(0.9).translate(0, 8.5, lead.d / 2 + 4.3), new THREE.MeshStandardMaterial({ color: 0x7ec7cb, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.8 }));
   f.add(skirt);
   f.add(lightPools([{ x: -11, y: 0.3, z: 61, r: 34, halo: 0 }], { power: 0.4, color: 0xffe6c0 }));
 }
@@ -438,7 +438,7 @@ export function marina() {
   // itself in the map data, so the entrance stands a few metres toward the river). The photo behind the link would not open for me:
   // a steel-and-glass canopy over a stair down, a lit gate sign and the line-1 red are my guess from how the other Ba Son exits look.
   const gateG = new THREE.Group();
-  gateG.position.set(-106, 0, -212);
+  gateG.position.set(-129, 0, -208);
   gateG.rotation.y = MARINA.ry;
   g.add(gateG);
   const gSteel = [], gGlass = [], gSign = [];
@@ -572,5 +572,5 @@ export function marinaPeople(crowd) {
   };
   const poses = ['stand', 'stand', 'phone', 'crossed', 'walk'];
   for (let i = 0; i < 30; i++) put(-36 + random() * 54, 32 + random() * 62, random.pick(poses));     // the paving and beds
-  for (let i = 0; i < 22; i++) put(22 + random() * 34, -24 + random() * 44, random.pick(poses));       // the lawn steps and the quay walk
+  for (let i = 0; i < 22; i++) put(20 + random() * 16, 6 + random() * 22, random.pick(poses));       // the lawn steps and the quay walk
 }
