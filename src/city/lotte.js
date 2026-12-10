@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { box, cyl, ball, merge, mesh, canvasTexture, instances } from './kit.js';
 import { glassMaterial } from './marina.js';
-import { plant, palm, shrub, flowerClump, leafMaterial } from './plants.js';
+import { plant, palm, shadeTree, shrub, flowerClump, leafMaterial } from './plants.js';
 import { lightPools } from './glow.js';
 import { glowAtNight } from './paint.js';
 
@@ -217,6 +217,32 @@ export function lotteHotel() {
     for (const z of [97.5, 128.5]) pp.push({ x: 37, y: 0.2, z, ry: z, s: 1.2 });
     L.add(plant(palm(9), pp));
     L.add(lightPools([{ x: 8, y: 0.3, z: ZC, r: 14, halo: 0.5, hy: 3 }, { x: 30, y: 0.3, z: 124, r: 8, halo: 0.5, hy: 3.4 }], { power: 0.5, color: 0xffe0a8 }));
+  }
+
+  // ---------- the verge between Lotte's fence and the kerb: a real lawn, a paved footway with tree pits, a clipped hedge and soft flower beds ----------
+  {
+    const grass = canvasTexture(256, 256, (c, w, h) => {
+      c.fillStyle = '#5c9a44'; c.fillRect(0, 0, w, h);
+      let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 2600; i++) { c.fillStyle = ['#6aab4e', '#4f8c3a', '#74b556', '#477f35', '#7dbd5c'][i % 5]; const x = rnd() * w, y = rnd() * h, l = 3 + rnd() * 6; c.fillRect(x, y, 1, l); }
+      for (let i = 0; i < 40; i++) { c.fillStyle = i % 2 ? '#f4efe0' : '#f3d36b'; c.fillRect(rnd() * w, rnd() * h, 2, 2); }       // clover and daisy flecks
+      c.fillStyle = 'rgba(255,255,255,0.05)'; c.fillRect(0, 0, w, h / 2);                                                // a mown stripe
+    });
+    grass.repeat.set(2, 24);
+    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 100), new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }));
+    lawn.rotation.x = -Math.PI / 2; lawn.position.set(41.4, 0.09, 88); lawn.receiveShadow = true;
+    L.add(lawn);
+    const pave = [], hedge = [], kerb = [];
+    pave.push(box(2.6, 0.3, 100, 0xd6cfc0, 45.7, 0.19, 88));
+    for (let z = 38.8; z < 138; z += 1.6) pave.push(box(2.6, 0.04, 0.05, 0xb5ae9f, 45.7, 0.35, z));                    // paving joints
+    kerb.push(box(0.35, 0.34, 100, 0xece6d8, 47.15, 0.2, 88));
+    for (const [z0, z1] of [[38.5, 62], [78, 138]]) hedge.push(box(0.9, 0.7, z1 - z0, 0x2f6a2a, 43.6, 0.45, (z0 + z1) / 2));
+    L.add(mesh(merge(pave), std({ roughness: 0.9 })), mesh(merge(kerb), std({ roughness: 0.8 })), mesh(merge(hedge), std({ roughness: 0.95 })));
+    const trees = [], beds = [], tufts = [];
+    for (let z = 44; z <= 134; z += 11) trees.push({ x: 45.7, y: 0.34, z: z + ((z * 7) % 3), ry: z, s: 0.85 + ((z * 3) % 4) * 0.05 });
+    for (let z = 40; z <= 136; z += 2.6) if (z < 62 || z > 78) beds.push({ x: 42.4, y: 0.1, z, ry: z * 3, s: 0.85 }, { x: 40.6, y: 0.1, z: z + 1.3, ry: z, s: 0.6 });
+    for (let z = 39; z <= 137; z += 3.7) tufts.push({ x: 39.6 + ((z * 5) % 3) * 0.1, y: 0.1, z, ry: z * 2, s: 0.55 });
+    L.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees), instances(flowerClump(47, 0xf1b8c8), leafMaterial, beds, false), instances(shrub(61, [0x4f8c3a, 0x5f9f45, 0x6aab4e]), leafMaterial, tufts, false));
   }
   return L;
 }
