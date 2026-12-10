@@ -300,6 +300,10 @@ function skyline(g, random, map) {
   cluster(0, -1500, 600, 45, 25, 80);
   // Landmark 81: a bundle of square tubes stepping up to a spire
   const [lx, lz] = [1345, -1660];
+  // a small patch of grass under Landmark 81, which stands beyond the cropped ground
+  const pad = new THREE.Mesh(new THREE.CircleGeometry(170, 48).rotateX(-Math.PI / 2).translate(lx, 0.05, lz), meadow(new THREE.MeshStandardMaterial({ color: 0xc2c79a, roughness: 1 })));
+  pad.receiveShadow = true;
+  g.add(pad);
   let k = 0;
   for (let ix = -2; ix <= 2; ix++) {
     for (let iz = -2; iz <= 2; iz++) {
