@@ -3,9 +3,9 @@
 // lobby; on the Ton Duc Thang side a paved courtyard, "Nexus Square", with a silver ring sculpture, planters, young trees and benches.
 // Local frame: +x points at the road (east), +z runs along it.
 import * as THREE from 'three';
-import { v3, rod, box, cyl, ball, merge, mesh, canvasTexture } from './kit.js';
+import { v3, rod, box, cyl, ball, merge, mesh, canvasTexture, instances } from './kit.js';
 import { glassMaterial } from './marina.js';
-import { plant, youngTree, shadeTree, palm } from './plants.js';
+import { plant, youngTree, shadeTree, palm, shrub, flowerClump, leafMaterial } from './plants.js';
 import { lightPools } from './glow.js';
 import { glowAtNight } from './paint.js';
 
@@ -367,7 +367,7 @@ export function waterfront() {
   const base = prism(chaikin(WF, 1), 0, BASE, 0x3f5b6a);
   const roof = prism(shrink(smooth, 0.97), H, H + 1.2, 0xb9bcc0);
   const crown = prism(shrink(smooth, 0.9), H + 1.2, H + 7, 0xf1f3f4);        // the white crown block (river-side photo)
-  const steel = [], mull = [], pale = [], trees = [], pave = [], dark = [], leaf = [], gla = [], col = [], lite = [], palms = [], stone = [], wfl = [];
+  const steel = [], mull = [], pale = [], trees = [], pave = [], dark = [], leaf = [], bushes = [], blooms = [], gla = [], col = [], lite = [], palms = [], stone = [], wfl = [];
   const n = smooth.length;
   for (let i = 0; i < n; i++) {
     const [ax, az] = smooth[i], [bx, bz] = smooth[(i + 1) % n], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
@@ -393,17 +393,18 @@ export function waterfront() {
         steel.push(box(2.6, 0.3, L + 0.3, 0xd7dbde, mx + ox * 1.7, 6.0, mz + oz * 1.7, ang), box(0.3, 0.55, L + 0.3, 0xe6e9eb, mx + ox * 3.0, 6.0, mz + oz * 3.0, ang));
         if (i % 3 === 0) steel.push(rod(v3(mx + ox * 0.3, 8.2, mz + oz * 0.3), v3(mx + ox * 2.6, 6.1, mz + oz * 2.6), 0.09, 0.09, 0xb7bcc0, 5));
         if (i % 9 !== 4) dark.push(box(0.9, 0.75, L + 0.05, 0x15171a, mx + ox * 4.15, 1.23, mz + oz * 4.15, ang), box(1.1, 0.08, L + 0.05, 0x2a2d31, mx + ox * 4.15, 1.64, mz + oz * 4.15, ang));
-        if (i % 9 !== 4) {                                                            // a clipped, layered hedge: lumpy clusters of leaf masses, a lighter new-growth crown and a few flowers
+        if (i % 9 !== 4) {                                                            // real leaf-card shrubs (same foliage as the trees), two per bay, with flower clumps between
           const tx = dx / L, tz = dz / L, px = mx + ox * 4.15, pz = mz + oz * 4.15;
-          const greens = [0x2c6428, 0x37782e, 0x2a5c26, 0x428a36];
-          for (let k = -1; k <= 1; k++) {
-            const q = ((i * 7 + k * 3) % 5) / 5;
-            leaf.push(ball(0.52 + q * 0.14, greens[(i + k + 4) % 4], px + tx * k * 0.85 + ox * (q - 0.4) * 0.3, 1.98 + q * 0.08, pz + tz * k * 0.85 + oz * (q - 0.4) * 0.3, 2),
-                      ball(0.34, 0x5fa845, px + tx * k * 0.85, 2.42 + q * 0.1, pz + tz * k * 0.85, 2));
-          }
-          if (i % 3 === 0) for (let k = 0; k < 5; k++) { const u = (k - 2) * 0.5 + ((i + k) % 3) * 0.1; leaf.push(ball(0.09, (i + k) % 2 ? 0xf06a98 : 0xffe9f0, px + tx * u + ox * (((k * 5) % 3) - 1) * 0.25, 2.5 + ((k * 3) % 4) * 0.07, pz + tz * u + oz * (((k * 5) % 3) - 1) * 0.25, 1)); }
+          for (const k of [-0.5, 0.5]) bushes.push({ x: px + tx * k * L * 0.9, y: 1.62, z: pz + tz * k * L * 0.9, ry: i * 1.7 + k * 4, s: 1.05 + ((i + (k > 0 ? 1 : 0)) % 3) * 0.12 });
+          if (i % 3 === 0) blooms.push({ x: px + ox * 0.25, y: 1.62, z: pz + oz * 0.25, ry: i, s: 1.0 });
         }
         if (i % 6 === 2) palms.push({ x: mx + ox * 4.15, y: 0.85, z: mz + oz * 4.15, ry: i, s: 0.6 });
+      }
+      else {                                                                        // above the Starbucks shop and car-park mouth: the same teal curtain wall instead of a blank wall
+        gla.push(box(0.1, 4.2, L + 0.06, 0x4f97a6, mx + ox * 0.12, 6.3, mz + oz * 0.12, ang));
+        for (const y of [5.4, 7.2]) steel.push(box(0.1, 0.1, L + 0.06, 0xcfd6d8, mx + ox * 0.2, y, mz + oz * 0.2, ang));
+        if (i % 2 === 0) steel.push(box(0.12, 4.3, 0.28, 0xb09660, mx + ox * 0.3, 6.3, mz + oz * 0.3, ang));
+        steel.push(box(0.14, 0.2, L + 0.05, 0xb09660, mx + ox * 0.3, 4.15, mz + oz * 0.3, ang));
       }
       // pavement and a row of big shade trees along the kerb (Street View Feb 2021)
       pave.push(box(5.5, 0.16, L + 0.2, 0x7e7d7b, mx + ox * 4.2, 0.08, mz + oz * 4.2, ang), box(5.5, 0.17, 0.06, 0x5f5e5b, mx + ox * 4.2, 0.085, mz + oz * 4.2, ang), box(0.4, 0.18, L + 0.1, 0x25262a, mx + ox * 6.9, 0.09, mz + oz * 6.9, ang));
@@ -421,9 +422,11 @@ export function waterfront() {
   if (lite.length) g.add(mesh(merge(lite), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2b0, 3)));
   if (wfl.length) g.add(mesh(merge(wfl), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2 }), 0xffd08a, 1.1)));
   if (palms.length) g.add(plant(palm(11), palms));
+  if (bushes.length) g.add(instances(shrub(41, [0x2a6a22, 0x347a28, 0x3f8a2a, 0x57a030]), leafMaterial, bushes, false));
+  if (blooms.length) g.add(instances(flowerClump(43, 0xf06aa8), leafMaterial, blooms, false));
   if (mull.length) g.add(mesh(merge(mull), std({ roughness: 0.4 })));
   g.add(mesh(merge(pale), std({ roughness: 0.2, metalness: 0.2 })));
-  if (dark.length) g.add(mesh(merge(dark), std({ roughness: 0.3, metalness: 0.2 })), mesh(merge(leaf), std({ roughness: 0.95 })));
+  if (dark.length) g.add(mesh(merge(dark), std({ roughness: 0.3, metalness: 0.2 })), ...(leaf.length ? [mesh(merge(leaf), std({ roughness: 0.95 }))] : []));
   if (pave.length) g.add(mesh(merge(pave), std({ roughness: 0.9 })));
   if (trees.length) g.add(plant(shadeTree(83, [0x3f8a22, 0x4f9a2a]), trees));
   return g;
