@@ -129,18 +129,18 @@ export function buildBridge(map) {
   // the north branch N2 (OSM 945317490) is left out: on the Maps satellite the park by Cửa 2 sits right against the main carriageways
   for (const b of map.bridge.filter((b) => b.link && b.id !== 945317490)) {
     // the end that meets the main deck stops at its edge (half width plus the barrier), so the branch no longer lies across the lanes
-    const pts = resample(b.pts, 4).filter(([x, z]) => centre.reduce((m, c) => Math.min(m, Math.hypot(c.x - x, c.z - z) - c.w / 2), 1e9) > -2.5);
+    const pts = resample(b.pts, 4).filter(([x, z]) => centre.reduce((m, c) => Math.min(m, Math.hypot(c.x - x, c.z - z) - c.w / 2), 1e9) > -6);
     const near = ([x, z]) => centre.reduce((m, c) => (Math.hypot(c.x - x, c.z - z) < m.d ? { d: Math.hypot(c.x - x, c.z - z), y: c.y } : m), { d: 1e9, y: 0 });
     const first = near(pts[0]), last = near(pts.at(-1));
     const atStart = first.d < last.d;
     const top = atStart ? first.y : last.y;
     const line = pts.map((p, i) => {
       const t = atStart ? 1 - i / (pts.length - 1) : i / (pts.length - 1);
-      return { x: p[0], z: p[1], w: 9, y: 0.7 + (top - 0.7) * smooth(t, 0, 1), s: i * 4 };
+      return { x: p[0], z: p[1], w: 9, y: 0.7 + (top - 0.75) * smooth(t, 0, 1), s: i * 4 };
     });
     frames(line);
     ramps.push(line);
-    const insideMain = (p) => centre.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.w / 2 + 0.5);
+    const insideMain = (p) => centre.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.w / 2 - 0.3);
     group.add(deck(line, { sidewalks: false, lamps: false, inside: insideMain }));
   }
 
@@ -202,9 +202,10 @@ function deck(line, { sidewalks, lamps, towerS, inside }) {
   const span = (list, i, across, dy, w, h = w) => list.push({ a: at(line[i], across(line[i]), dy), b: at(line[i + 1], across(line[i + 1]), dy), w, h });
   for (let i = 0; i < line.length - 1; i++) {
     const c = line[i];
-    const onDeck = inside && (inside(c) || inside(line[i + 1]));   // a ramp end lying on the main carriageway has no rails of its own
-    for (const s of onDeck ? [] : [-1, 1]) {
+    for (const s of [-1, 1]) {
       const edge = (p) => s * (half(p) - 0.2);
+      // a ramp edge lying on the main carriageway has no rails of its own; they stop exactly where the main deck's own barrier starts
+      if (inside && inside(at(c, edge(c))) && inside(at(line[i + 1], edge(line[i + 1])))) continue;
       span(rails, i, edge, 1.36, 0.17, 0.09);
       span(rails, i, edge, 1.17, 0.05);
       span(rails, i, edge, 0.34, 0.06);

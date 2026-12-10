@@ -1061,3 +1061,7 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 ### Ramp end no longer blocks the road (2026-12-10, bridge.js)
 - User circled a railing/kerb standing across the main lanes where the branch ramp joins. The ramp's own rails, kerbs, posts and light lines are now skipped for any segment lying on the main deck footprint (+0.5 m).
 - Checked: day view down the carriageway, lanes clear. Night not rechecked. Not deployed.
+
+### Ramp joint: continuous rail and filled corner (2026-12-10, bridge.js)
+- User marked (red) a railing gap and (green) a missing deck/barrier wedge at the ramp join. Ramp now runs 6 m under the main deck (surface 5 cm below it, hidden), filling the corner wedge; ramp rails are dropped only on spans fully inside the main deck, so they run unbroken up to the main deck's own barrier.
+- Checked: day view over the junction, rail and deck continuous. Night not rechecked. Not deployed.
