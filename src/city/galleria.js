@@ -219,7 +219,7 @@ function towerWall(kind) {
     }
   }, { srgb: false });
   const m = std({ map, normalMap, roughnessMap, roughness: 1, metalness: 0.3, envMapIntensity: 1.35, emissiveMap: glow });
-  return glowAtNight(m, 0xffffff, 1.0);
+  return glowAtNight(m, 0xffffff, 1.15);
 }
 
 // the base: floor-to-ceiling glass in rust-bronze frames. Shop fronts below
@@ -281,7 +281,7 @@ function baseWall(kind) {
     }
   }, { srgb: false });
   const m = std({ map, normalMap, roughness: 0.2, metalness: 0.45, envMapIntensity: 1.4, emissiveMap: glow });
-  return glowAtNight(m, 0xffffff, kind === 'shop' ? 0.5 : 0.3);
+  return glowAtNight(m, 0xffffff, kind === 'shop' ? 0.9 : 0.65);
 }
 
 const wallTower = towerWall('tower'), wallLoft = towerWall('loft');

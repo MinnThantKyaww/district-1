@@ -117,7 +117,7 @@ function glazing({ frame, tints, panes, mull = 3, spandrel = 18, lit, sheer = 0.
     }
   }, { srgb: false });
   const m = std({ map, normalMap, roughnessMap, roughness: 1, metalness: 0.55, envMapIntensity: 1.5, emissiveMap: glow, side: THREE.DoubleSide });
-  return glowAtNight(m, 0xffffff, 1.0);
+  return glowAtNight(m, 0xffffff, 1.7); // lit rooms read clearly from far, like the real tower photos
 }
 
 // walls round a ring of [x, z] points, with the picture measured in metres
