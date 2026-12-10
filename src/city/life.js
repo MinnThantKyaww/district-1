@@ -87,8 +87,8 @@ function oneWay(road, count, offsets, speed) {
 function rampPlan(road, speed) {
   const plan = { bike: [], sedan: [], suv: [], taxi: [], bus: [] }, kinds = ['sedan', 'suv', 'sedan', 'taxi', 'sedan', 'suv', 'bus'];
   const L = road.length;
-  [-3.1, 3.1].forEach((lane, li) => { const n = Math.floor(L / 8); for (let i = 0; i < n; i++) plan.bike.push({ dir: -1, lane, start: i * (L / n) + li * 3, speed }); });
-  [-1.15, 1.15].forEach((lane, li) => { const n = Math.floor(L / 16); for (let i = 0; i < n; i++) plan[kinds[(i * 3 + li * 2) % kinds.length]].push({ dir: -1, lane, start: i * (L / n) + li * 7, speed }); });
+  [-3.1, 3.1].forEach((lane, li) => { const n = Math.floor(L / 8); for (let i = 0; i < n; i++) plan.bike.push({ dir: 1, lane, start: i * (L / n) + li * 3, speed }); });
+  [-1.15, 1.15].forEach((lane, li) => { const n = Math.floor(L / 16); for (let i = 0; i < n; i++) plan[kinds[(i * 3 + li * 2) % kinds.length]].push({ dir: 1, lane, start: i * (L / n) + li * 7, speed }); });
   return plan;
 }
 function lanes(road, count, offsets, speed) {

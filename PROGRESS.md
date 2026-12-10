@@ -1272,3 +1272,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Ramp traffic tidied (life.js `rampPlan`): everything on the one-way ramp now runs at one speed in its own lane with even gaps (two car lanes at ±1.5 m, two bike lanes at ±4.3 m), so vehicles no longer bunch, overtake through each other or straddle lanes. Checked: day view of the ramp from the south, lanes look orderly; not watched for long, night not checked.
 
 - Ramp vehicles no longer clip the bridge fence: the ramp deck is 9 m wide with its rails and kerbs at ±4.3 m, and my bike lanes (±4.3) sat right on them. Lanes moved inside: bikes ±3.1, cars/buses ±1.15. Checked: day close-up, all vehicles inside the rails. The main bridge deck lanes (8.4–10.4) were not changed or re-checked.
+
+- Ramp flow reversed: all ramp traffic now climbs from Ton Duc Thang up onto the bridge (life.js `rampPlan` dir +1). Checked: day view from the south, vehicles show their rear ends heading toward the bridge.
