@@ -641,7 +641,8 @@ export function marina() {
       sb.add(mesh(merge(gran), std({ roughness: 0.75 })), mesh(merge(steel), std({ roughness: 0.25, metalness: 0.8 })));
       // the curved stainless canopy rings that wrap the tower base: two bands sweeping round the front
       const ring = (r, y, h, th) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48, 1, true, -th / 2 + Math.PI / 2, th), std({ color: 0xdfe3e6, roughness: 0.5, metalness: 0.25, side: THREE.DoubleSide })); m.position.set(-14, y, 0); m.castShadow = true; return m; };
-      sb.add(ring(24.5, 5.9, 0.55, 1.7), ring(24.1, 5.2, 0.28, 1.7));
+      // (the floating stainless rings that cut through the trees at this corner are gone: the tower's own cantilever canopy carries the line)
+      void ring;
     }
     // the rest of The Waterfront's street front, north of the shop (Street View, Jun 2024): grey stone pavement, a black marble planter wall
     // full of shrubs and palms, the wide steps up to a bronze-framed glass entrance, then a granite wall with steel rails, the dark
