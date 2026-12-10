@@ -359,6 +359,19 @@ renderer.setAnimationLoop(() => {
   renderer.shadowMap.needsUpdate = frame++ % 2 === 0;
   effects.composer.render(dt);
 });
+// warm-up: look at the main views once, hidden behind the loading screen, so the graphics card has already
+// prepared them (shaders, textures, shadows) and the first visit to each does not stutter
+{
+  const start = current;
+  const frames = (n) => new Promise((r) => { let i = 0; const tick = () => (++i >= n ? r() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
+  for (const v of ['bird', 'street', 'postcard', 'garden', 'lar', 'opera', 'top']) {
+    if (!VIEWS[v]) continue;
+    setView(v, true);
+    await frames(3);
+  }
+  setView(start, true);
+  await frames(2);
+}
 // show the loading screen for at least a few seconds, so the bar visibly fills instead of flashing past
 await new Promise((r) => setTimeout(r, Math.max(0, 5000 - performance.now())));
 await stage(1, 'Ready');
