@@ -403,12 +403,39 @@ function gate(g) {
   }
   { // south of the gap (Street View, Mar 2026): a tall dense clipped hedge on a low grey stone-clad wall
     const z0 = GAP[1], z1 = -2, len = z1 - z0, zc = (z0 + z1) / 2;
-    hedge.push(box(1.1, 0.75, len, 0x8d8f8c, GX - 0.55, 0.37, zc), box(1.2, 0.06, len, 0x9fa19d, GX - 0.55, 0.77, zc), box(1.6, 3.4, len, 0x2f6a2a, GX + 0.35, 2.45, zc), box(1.4, 0.4, len, 0x3f8a32, GX + 0.35, 4.3, zc));
-    for (let z = z0 + 0.8; z < z1; z += 1.6) hedge.push(box(0.25, 2.8, 1.0, (z * 7) % 2 > 1 ? 0x356f2c : 0x2b6328, GX - 0.42, 2.3, z));
-    // clipped leaf clumps so the hedge reads as foliage, not a painted block
-    const hr = rng(4141), GR = [0x3a7d30, 0x2a5f26, 0x4a9440, 0x2f6a2a];
-    for (let z = z0 + 0.25; z < z1; z += 0.5) for (const y of [1.15, 1.85, 2.55, 3.25, 3.95]) hedge.push(ball(0.3 + hr() * 0.14, GR[Math.floor(hr() * 4)], GX - 0.52 - hr() * 0.1, y + hr() * 0.25, z + hr() * 0.3, 0, 1, 0.8, 1));
-    for (let z = z0 + 0.25; z < z1; z += 0.55) for (const dx of [-0.2, 0.35, 0.9]) hedge.push(ball(0.32 + hr() * 0.12, GR[Math.floor(hr() * 4)], GX + dx, 4.45 + hr() * 0.12, z + hr() * 0.3, 0, 1, 0.7, 1));
+    // a real clipped hedge: a dense leaf texture (hundreds of small overlapping leaves in five greens, with a matching bump map so the leaves read as depth)
+    // on the body and the cap, a rounded row of small smooth leaf lumps along the ridge, horizontal clip lines, and a stone-clad wall with pilasters and a cap
+    const leafTex = (bump) => canvasTexture(256, 256, (c, w, h) => {
+      const r = rng(bump ? 91 : 90), pal = bump ? ['#555', '#777', '#999', '#bbb', '#ddd'] : ['#1f4a1d', '#2a5f26', '#357a2e', '#4a9440', '#6aad52'];
+      c.fillStyle = bump ? '#222' : '#173a16'; c.fillRect(0, 0, w, h);
+      for (let n = 0; n < 1500; n++) {
+        const x = r() * w, y = r() * h, a = r() * Math.PI, lw = 7 + r() * 6, lh = 3.2 + r() * 2.4, k = Math.floor(r() * r() * 5 + (y / h) * 0.6);
+        for (const [ox, oy] of [[0, 0], [-w, 0], [w, 0], [0, -h], [0, h]]) {
+          c.save(); c.translate(x + ox, y + oy); c.rotate(a); c.fillStyle = pal[Math.min(4, k)]; c.beginPath(); c.ellipse(0, 0, lw, lh, 0, 0, Math.PI * 2); c.fill();
+          if (!bump) { c.strokeStyle = 'rgba(15,40,14,0.55)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-lw, 0); c.lineTo(lw, 0); c.stroke(); }
+          c.restore();
+        }
+      }
+    }, { srgb: !bump });
+    const lt = leafTex(false), lb = leafTex(true);
+    for (const t of [lt, lb]) t.repeat.set(len / 1.7, 3.4 / 1.7);
+    const hedgeMat = new THREE.MeshStandardMaterial({ map: lt, bumpMap: lb, bumpScale: 3.2, roughness: 0.97 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.6, 3.4, len), hedgeMat); body.position.set(GX + 0.35, 2.45, zc);
+    const capH = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.4, len), hedgeMat); capH.position.set(GX + 0.35, 4.3, zc);
+    body.castShadow = capH.castShadow = true; body.receiveShadow = capH.receiveShadow = true;
+    const stoneTex = canvasTexture(256, 128, (c, w, h) => { const r = rng(55); c.fillStyle = '#6f716f'; c.fillRect(0, 0, w, h); for (let y = 0, row = 0; y < h; y += 32, row++) for (let x = (row % 2) * 40; x < w + 80; x += 80) { const v = 128 + Math.floor(r() * 40); c.fillStyle = `rgb(${v},${v + 1},${v - 2})`; c.fillRect(x + 1.5, y + 1.5, 77, 29); } });
+    stoneTex.repeat.set(len / 3.2, 1);
+    const wallM = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.75, len), new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.9 })); wallM.position.set(GX - 0.55, 0.37, zc); wallM.receiveShadow = true;
+    g.add(body, capH, wallM);
+    hedge.push(box(1.3, 0.1, len + 0.1, 0xa9aaa6, GX - 0.55, 0.8, zc));
+    for (let z = z0 + 1; z < z1; z += 3.6) hedge.push(box(1.28, 0.82, 0.34, 0x9b9c98, GX - 0.55, 0.41, z), box(1.4, 0.07, 0.46, 0xb4b5b1, GX - 0.55, 0.86, z));
+    // horizontal clip lines and the slightly stepped, clipped top edge
+    for (const y of [1.6, 2.7, 3.7]) hedge.push(box(0.04, 0.05, len, 0x1a3f19, GX - 0.46, y, zc));
+    hedge.push(box(0.04, 0.05, len, 0x1a3f19, GX + 1.16, 3.4, zc));
+    // small smooth leaf lumps along the ridge and the base so the outline is soft, not a straight cut
+    const hr = rng(4141), GR = [0x3a7d30, 0x2a5f26, 0x4a9440, 0x5aa24a];
+    for (let z = z0 + 0.2; z < z1; z += 0.42) for (const dx of [-0.15, 0.35, 0.85]) hedge.push(ball(0.2 + hr() * 0.1, GR[Math.floor(hr() * 4)], GX + dx, 4.5 + hr() * 0.1, z + hr() * 0.25, 2, 1, 0.65, 1));
+    for (let z = z0 + 0.3; z < z1; z += 0.55) hedge.push(ball(0.17 + hr() * 0.08, GR[Math.floor(hr() * 4)], GX - 0.5, 0.95 + hr() * 0.1, z + hr() * 0.25, 2, 1, 0.8, 1));
   }
   const fy = []; for (const [z0, z1] of fenceZ) for (let z = z0 + 0.6; z < z1; z += 1.3) fy.push({ x: GX - 0.9, y: 0.7 + ((z * 7) % 3) * 0.3, z, ry: z, s: 1.6 });
   g.add(instances(shrub(219, [0x3f8a2a, 0x58a522, 0xe8c22a]), leafMaterial, fy), instances(flowerClump(218, 0xf2c230), leafMaterial, fy.map((f) => ({ ...f, y: f.y + 0.7, s: 0.9 }))));
