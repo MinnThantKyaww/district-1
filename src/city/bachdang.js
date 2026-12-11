@@ -201,9 +201,23 @@ function hall(g) {
   // the standing-letter frame, the big warm-orange globe at its south end, the flagpole with its flag and red-and-yellow bunting along the roofline (reference photo)
   for (let z = cz - 4.6; z <= cz + 4.7; z += 2.3) parts.push(box(0.08, 0.7, 0.08, WHITE, X0 + 0.4, RY + 0.85, z));
   parts.push(box(0.1, 0.1, 10.2, WHITE, X0 + 0.4, RY + 0.78, cz));
-  parts.push(cyl(0.05, 0.08, 9.5, 0xe8e8e4, X0 - 0.7, 4.75, Z0 + 0.8, 8), box(0.03, 1.2, 1.9, 0xd8251d, X0 - 0.7, 9.0, Z0 + 1.85), box(0.04, 0.45, 0.45, 0xf2c230, X0 - 0.74, 9.0, Z0 + 1.85, 0, 0, Math.PI / 4));
+  parts.push(cyl(0.05, 0.08, 9.5, 0xe8e8e4, X0 - 0.7, 4.75, Z0 + 0.8, 8), ball(0.12, 0xd9b24a, X0 - 0.7, 9.6, Z0 + 0.8, 1), cyl(0.09, 0.09, 0.1, 0xd9b24a, X0 - 0.7, 9.45, Z0 + 0.8, 10), box(0.03, 0.05, 1.5, 0xd9d6cc, X0 - 0.7, 9.0, Z0 + 1.55));
+  { // the national flag, waving: red field with a gold five-point star, cloth rippling more towards the free end
+    const ft = canvasTexture(384, 256, (c) => { c.fillStyle = '#da251d'; c.fillRect(0, 0, 384, 256); c.fillStyle = '#ffff00'; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 36 : 92, an = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(192 + Math.cos(an) * r, 132 + Math.sin(an) * r); } c.closePath(); c.fill(); });
+    const fg = new THREE.PlaneGeometry(1.9, 1.2, 24, 8), fp = fg.attributes.position;
+    for (let i = 0; i < fp.count; i++) { const u = (0.95 - fp.getX(i)) / 1.9; fp.setZ(i, Math.sin(u * 9 - fp.getY(i) * 1.2) * 0.16 * u); }
+    fg.computeVertexNormals();
+    const flag = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ft, roughness: 0.85, side: THREE.DoubleSide }));
+    flag.position.set(X0 - 0.7, 8.95, Z0 + 1.75); flag.rotation.y = Math.PI / 2; g.add(flag);
+  }
   for (let z = Z0 - 0.6; z < 34.6; z += 0.42) { const sag = Math.sin(((z - Z0) % 6) / 6 * Math.PI) * 0.35; parts.push(cyl(0.13, 0.13, 0.015, 0xd8251d, X0 - 1.05, RY - 0.14 - sag, z, 3, Math.PI / 2, Math.PI / 2), box(0.01, 0.045, 0.045, 0xf6d02a, X0 - 1.065, RY - 0.11 - sag, z, 0, Math.PI / 4)); }
-  for (const z of [Z0 + 7.6, Z0 + 12.4]) parts.push(box(0.5, 1.7, 0.42, 0xcfd3d6, X0 + 4.3, 0.85, z), box(0.04, 0.34, 0.36, 0xd8732b, X0 + 4.04, 1.5, z), box(0.04, 0.34, 0.36, 0x2f8ac0, X0 + 4.04, 1.1, z), box(0.04, 0.34, 0.36, 0xe8c030, X0 + 4.04, 0.7, z));
+  // boarding gates: a pair of steel-and-white pedestals per lane with a card reader, a lit green arrow, and glass flap doors between them
+  for (const z of [Z0 + 7.6, Z0 + 12.4]) for (const dz of [-0.55, 0.55]) {
+    parts.push(box(0.4, 0.08, 0.9, 0x6f777c, X0 + 4.3, 0.17, z + dz), soft(0.34, 1.0, 0.8, 0.04, 0xe9e9e6, X0 + 4.3, 0.68, z + dz), box(0.36, 0.05, 0.84, 0xb7bcc0, X0 + 4.3, 1.2, z + dz), box(0.2, 0.2, 0.04, 0x25282c, X0 + 4.2, 1.34, z + dz - 0.3, 0.3), box(0.04, 0.18, 0.22, 0x2f6fb0, X0 + 4.12, 0.95, z + dz), box(0.02, 0.5, 0.5, 0x2a6f8a, X0 + 4.12, 0.55, z + dz));
+    glow.push(box(0.03, 0.05, 0.2, 0x58d68d, X0 + 4.13, 1.23, z + dz), box(0.02, 0.1, 0.1, 0xf6f5f0, X0 + 4.12, 0.95, z + dz));
+  }
+  for (const z of [Z0 + 7.6, Z0 + 12.4]) glass.push(box(0.03, 0.8, 0.9, 0xa9d3dc, X0 + 4.3, 0.85, z));
+  for (const z of [Z0 + 7.6, Z0 + 12.4]) parts.push(box(0.3, 0.3, 0.02, 0xf6f5f0, X0 + 4.3, 1.9, z - 0.8, 0), box(0.28, 0.05, 0.03, 0x2f6fb0, X0 + 4.3, 1.9, z - 0.8));
   // roof plant on the flat white roof: air-conditioner condensers with fans, a hatch, vent stacks and a cable tray (the roof was an empty slab)
   for (const [ux, uz] of [[cx - 1.8, Z0 + 3.0], [cx - 1.8, Z0 + 4.4], [cx + 0.4, Z0 + 3.0], [cx - 1.8, Z1 - 3.0], [cx - 1.8, Z1 - 4.4]]) parts.push(box(1.1, 0.9, 0.9, 0xc4c8ca, ux, RY + 0.9, uz), cyl(0.36, 0.36, 0.05, 0x2a2d30, ux, RY + 1.37, uz, 14), box(1.12, 0.08, 0.92, 0x9ea3a6, ux, RY + 0.48, uz));
   parts.push(box(1.2, 0.5, 1.2, 0xe6e6e1, cx + 1.4, RY + 0.7, cz + 1.2), box(1.0, 0.04, 1.0, 0x6f777c, cx + 1.4, RY + 0.97, cz + 1.2), cyl(0.09, 0.09, 1.2, 0xb6bbbd, cx + 2.4, RY + 1.05, cz - 2.2, 8), cyl(0.09, 0.09, 1.0, 0xb6bbbd, cx + 2.4, RY + 0.95, cz + 3.4, 8), box(0.4, 0.06, D - 2, 0x8d9296, cx - 3.2, RY + 0.5, cz));
