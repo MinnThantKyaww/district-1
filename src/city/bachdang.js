@@ -20,6 +20,7 @@ export const PIER3 = { x: -312, z: 910 };   // OSM "Cầu tàu số 3" is at (-2
 export const bdAt = (x, z) => [BD.x + x, BD.z + z];
 export const MAJ = { x0: -381, x1: -357, z0: 790, z1: 872 };   // Công viên Majestic Hotel, OSM polygon
 export const BDP = { x0: -327, x1: -314, z0: 853, z1: 903 };   // Công viên Bến Bạch Đằng, OSM polygon (a strip behind the riverside walk)
+const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 export const inBachDang = (x, z) => (x > BDP.x0 - 1 && x < BDP.x1 && z > BDP.z0 && z < BDP.z1) || (x > MAJ.x0 - 1 && x < MAJ.x1 + 1 && z > MAJ.z0 && z < MAJ.z1) || (x > BD.x - 27 && x < BD.x + 4 && z > BD.z - 30 && z < BD.z + 50) || (x > PIER3.x - 14 && x < PIER3.x + 4 && z > PIER3.z - 24 && z < PIER3.z + 24) || (x > PIER2.x - 14 && x < PIER2.x + 4 && z > PIER2.z - 24 && z < PIER2.z + 24);
 
 const WATER = -2.5, G = 0.0, DOCK = -1.5;
@@ -150,6 +151,43 @@ function dock(g) {
 
 // the parking lot south of the hall: painted bays in three rows, a barrier and ticket booth, a blue sign, a hedge and shade trees
 export const BD_BIKES = [];
+// the street gate, from Street View: a tall clipped hedge wall round the wharf with a gap, a white slatted pergola gate (a row of slim posts on one side, a thick post on the other,
+// a sloping slatted roof and the name on its fascia), a ticket booth behind, an oval lawn island with bollard lights, crowd barriers, grey brick paving with white dashes, dark green double-globe lamps
+function gate(g) {
+  const GX = -26, GZ = -2, white = [], hedge = [], dark = [], barrier = [], booth = [], lamp = [], glow = [];
+  // paving: grey bricks with white dashes
+  const pave = new THREE.Mesh(new THREE.PlaneGeometry(18, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 3 ? '#74767a' : '#66686c'; c.fillRect(x * 32 + (y % 2) * 16, y * 16, 31, 15); } c.fillStyle = '#d4d4d0'; for (let y = 0; y < 4; y++) c.fillRect(20 + (y % 2) * 40, 8 + y * 32, 14, 5); }) }));
+  pave.material.map.repeat.set(3, 5); pave.position.set(GX - 9, 0.07, GZ);
+  g.add(pave);
+  // hedge wall either side of the gate
+  for (const [z0, z1] of [[-30, GZ - 4.5], [GZ + 4.5, 26]]) { const len = z1 - z0, zc = (z0 + z1) / 2; hedge.push(box(1.8, 3.4, len, 0x2f6a2a, GX + 0.4, 1.7, zc), box(1.2, 0.5, len, 0x3f8a32, GX + 0.5, 3.45, zc)); hedge.push(box(0.4, 1.0, len, 0x3a7c2e, GX - 0.55, 1.0, zc), box(0.4, 0.9, len, 0x468a36, GX - 0.5, 2.3, zc)); }
+  // the pergola gate
+  const PZ = GZ;
+  for (let k = 0; k < 8; k++) white.push(box(0.22, 4.4, 0.22, 0xf4f3ee, GX + 0.2 + k * 0.7, 2.2, PZ - 3.9));        // row of slim posts along the north side, receding toward the river
+  white.push(box(0.4, 4.4, 0.4, 0xf4f3ee, GX + 5.2, 2.2, PZ + 3.7), box(0.4, 4.4, 0.4, 0xf4f3ee, GX + 0.2, 2.2, PZ + 3.7));
+  for (let k = 0; k < 12; k++) white.push(box(0.16, 0.12, 8.2, 0xfaf9f4, GX + 0.1 + k * 0.5, 4.55 + k * 0.03, PZ));   // slatted roof
+  white.push(box(6.0, 0.3, 0.3, 0xf4f3ee, GX + 2.6, 4.35, PZ - 4.0), box(6.0, 0.3, 0.3, 0xf4f3ee, GX + 2.6, 4.35, PZ + 4.0), box(0.3, 0.55, 8.4, 0xf4f3ee, GX - 0.15, 4.6, PZ));
+  const word = new THREE.MeshStandardMaterial({ roughness: 0.6, transparent: true, side: THREE.DoubleSide, map: canvasTexture(512, 96, (c, w, h) => { c.fillStyle = '#7d8590'; c.font = '600 40px Arial, sans-serif'; c.textBaseline = 'middle'; c.fillText('Bến tàu', 8, h / 2); c.font = '800 44px Arial, sans-serif'; c.fillText('BẠCH ĐẰNG', 160, h / 2); }, { repeat: false }) });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.35), word); sign.rotation.y = -Math.PI / 2; sign.position.set(GX - 0.35, 5.4, PZ); g.add(sign);
+  // ticket booth behind the gate
+  booth.push(box(2.6, 2.7, 3.4, 0xefece4, GX + 7.2, 1.35, PZ + 0.5), box(2.9, 0.25, 3.7, 0x2f6fb0, GX + 7.2, 2.8, PZ + 0.5), box(0.1, 1.2, 2.6, 0x2f4452, GX + 5.88, 1.7, PZ + 0.5));
+  // oval lawn island with a white kerb rail and black bollard lights, in front of the gate
+  const IX = GX - 8, IZ = GZ - 1;
+  hedge.push(cyl(5, 5, 0.22, 0x69b238, IX, 0.12, IZ, 28));
+  for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; white.push(box(0.1, 0.12, 0.9, 0xf4f3ee, IX + Math.cos(a) * 4.6, 0.4, IZ + Math.sin(a) * 4.6, -a + Math.PI / 2)); }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; dark.push(cyl(0.12, 0.12, 0.95, 0x20242a, IX + Math.cos(a) * 3.2, 0.62, IZ + Math.sin(a) * 3.2, 8)); }
+  // steel crowd barriers either side of the approach
+  for (const [bx, bz, ry] of [[GX - 4, GZ - 6.2, 0], [GX - 6.4, GZ - 6.2, 0], [GX - 4, GZ + 6.2, 0], [GX - 6.4, GZ + 6.2, 0], [GX - 2.6, GZ - 3.4, Math.PI / 2], [GX - 2.6, GZ + 3.4, Math.PI / 2]]) {
+    barrier.push(box(2.2, 0.07, 0.07, 0xaeb4b9, bx, 1.05, bz, ry), box(2.2, 0.07, 0.07, 0xaeb4b9, bx, 0.25, bz, ry));
+    for (let k = 0; k <= 8; k++) barrier.push(box(0.04, 0.85, 0.04, 0xaeb4b9, bx + Math.cos(ry) * (-1.1 + k * 0.275), 0.65, bz - Math.sin(ry) * (-1.1 + k * 0.275)));
+  }
+  // dark green double-globe lamps along the street side of the approach
+  for (const lz of [GZ - 12, GZ + 12, GZ - 22, GZ + 22]) { const lx = GX - 14; lamp.push(cyl(0.1, 0.15, 4.6, 0x2e4a3a, lx, 2.3, lz, 8), cyl(0.22, 0.22, 0.35, 0x2e4a3a, lx, 0.2, lz, 8), box(0.1, 0.08, 1.0, 0x2e4a3a, lx, 4.55, lz)); for (const o of [-0.5, 0.5]) glow.push(ball(0.26, 0xfff2d0, lx, 4.35, lz + o, 1)); }
+  g.add(mesh(merge(white.map(clean))), mesh(merge(hedge.map(clean)), std({ roughness: 1 })), mesh(merge(dark.map(clean))), mesh(merge(barrier.map(clean)), std({ roughness: 0.4, metalness: 0.5 })), mesh(merge(booth.map(clean))), mesh(merge(lamp.map(clean))));
+  g.add(new THREE.Mesh(merge(glow.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)));
+  g.add(plant(shadeTree(95, [0x3f8a2a, 0x58a522]), [[GX - 11, GZ - 12], [GX - 11, GZ + 12], [GX - 11, GZ + 20], [GX - 11, GZ - 22]].map(([x, z], i) => ({ x, y: 0, z, s: 0.8, ry: i }))));
+}
+
 function lot(g) {
   const parts = [], bushes = [];
   const X0 = -23, X1 = -5, Z0 = 27, Z1 = 47;
@@ -298,7 +336,7 @@ export function bachDang(crowd) {
   const group = new THREE.Group();
   const land = new THREE.Group();
   land.position.set(BD.x, 0, BD.z);
-  wharf(land); hall(land); dock(land); lot(land);
+  wharf(land); hall(land); dock(land); lot(land); gate(land);
   group.add(land);
   const boats = [-13, 12].map((z) => {
     const b = riverTaxi({ docked: true });
