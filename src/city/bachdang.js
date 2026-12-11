@@ -514,6 +514,28 @@ function katinat(g) {
   }
   glow.push(box(0.04, 0.18, Z1 - Z0 - 5.6, 0xfff0c8, X1 - 0.5, 3.4, (Z0 + Z1) / 2 + 2.4), box(0.04, 0.18, Z1 - Z0 - 5.6, 0xfff0c8, X0 + 1.2, 3.5, (Z0 + Z1) / 2 + 2.4));
   chairs.push(box(0.5, 0.45, Z1 - Z0 - 5.6, 0x6d5a3e, X1 - 0.8, 0.23, (Z0 + Z1) / 2 + 2.4), box(0.12, 0.5, Z1 - Z0 - 5.6, 0x8a7550, X1 - 0.55, 0.72, (Z0 + Z1) / 2 + 2.4));
+  { // the terrace edge (Street View, Mar 2026): grey setts under the tables, a long planter of hydrangeas and variegated shrubs, bamboo posts under the fascia, a steel railing along the river
+    const setts = canvasTexture(256, 256, (c) => { const r = rng(515); c.fillStyle = '#6f7274'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) for (let x = ((y / 16) % 2) * 8; x < 256; x += 16) { const v = 118 + Math.floor(r() * 34); c.fillStyle = `rgb(${v},${v + 2},${v + 4})`; c.fillRect(x + 1, y + 1, 14, 14); } }, { repeat: true, srgb: true });
+    setts.repeat.set(5, 8);
+    const px0 = X0 - 7.2, px1 = X0 + 0.1, pz0 = Z0 + 0.2, pz1 = Z1 + 0.5;
+    const pave = new THREE.Mesh(new THREE.BoxGeometry(px1 - px0, 0.1, pz1 - pz0), new THREE.MeshStandardMaterial({ map: setts, roughness: 0.9 })); pave.position.set((px0 + px1) / 2, 0.19, (pz0 + pz1) / 2); g.add(pave);
+    const edge = [], rail = [], fl = [];
+    const hr = rng(909), HY = [0x9db4e8, 0xb7c6f0, 0xe8a8c8, 0xc9d8f4, 0x8fb0e0];
+    const planter = (x, z0b, z1b) => { edge.push(box(0.8, 0.6, z1b - z0b, 0xb9b6ac, x, 0.45, (z0b + z1b) / 2), box(0.9, 0.06, z1b - z0b + 0.1, 0xd0cdc3, x, 0.78, (z0b + z1b) / 2));
+      for (let z = z0b + 0.2; z < z1b; z += 0.3) { const t = hr(), ox = (hr() - 0.5) * 0.4;
+        for (let k = 0; k < 3; k++) edge.push(box(0.5, 0.04, 0.34, k % 2 ? 0x4f8f3e : 0x3a7a32, x + ox + (hr() - 0.5) * 0.2, 0.95 + k * 0.07, z + (hr() - 0.5) * 0.2, hr() * 3, 0.5 * (hr() - 0.5), 0.4 * (hr() - 0.5)));
+        if (t < 0.6) for (let k = 0; k < 4; k++) fl.push(ball(0.085 + hr() * 0.03, HY[Math.floor(hr() * 5)], x + ox + (hr() - 0.5) * 0.28, 1.12 + hr() * 0.18, z + (hr() - 0.5) * 0.26, 1));
+        else edge.push(box(0.46, 0.04, 0.3, 0xdfe6b8, x + ox, 1.14, z, hr() * 3, 0.2, 0.2)); } };
+    planter(X0 - 7.0, Z0 + 0.6, Z0 + 6.4); planter(X0 - 7.0, Z0 + 9.6, Z1 - 0.2);
+    // bamboo posts under the fascia
+    for (let z = Z0 - 1.3; z <= Z1 + 1.4; z += 4.35) edge.push(cyl(0.07, 0.08, 3.7, 0xcdb98a, X0 - 1.6, 1.85, z, 7), cyl(0.09, 0.09, 0.06, 0x8a7a52, X0 - 1.6, 1.0, z, 7), cyl(0.09, 0.09, 0.06, 0x8a7a52, X0 - 1.6, 2.4, z, 7));
+    // steel railing: posts, three rails and a top rail along the river edge and its return on the road side
+    const fence = (xa, za, xb, zb) => { const L = Math.hypot(xb - xa, zb - za), n = Math.max(2, Math.round(L / 1.4)), ry = Math.atan2(xb - xa, zb - za);
+      for (let k = 0; k <= n; k++) { const t = k / n; rail.push(cyl(0.03, 0.03, 1.05, 0x2f3438, xa + (xb - xa) * t, 0.62, za + (zb - za) * t, 6)); }
+      for (const y of [0.35, 0.7, 1.0]) rail.push(box(0.04, 0.04, L, 0x2f3438, (xa + xb) / 2, y + 0.1, (za + zb) / 2, ry)); rail.push(box(0.07, 0.04, L, 0x23272a, (xa + xb) / 2, 1.16, (za + zb) / 2, ry)); };
+    fence(X0 - 14.4, Z1 + 0.62, X0 + 0.1, Z1 + 0.62);
+    g.add(mesh(merge(edge.map(clean)), std({ roughness: 0.75 })), mesh(merge(fl.map(clean)), std({ roughness: 0.8 })), mesh(merge(rail.map(clean)), std({ roughness: 0.4, metalness: 0.5 })));
+  }
   // planter bowl with a clipped bonsai
   const BOWL = { x: X1 + 1.8, z: Z1 - 1 };   // at the café's river end, as in the photo
   stone.push(cyl(1.5, 0.9, 0.9, 0xb85a44, BOWL.x, 0.55, BOWL.z, 14), cyl(0.5, 0.7, 0.6, 0x9a4a38, BOWL.x, 0.1, BOWL.z, 10));
