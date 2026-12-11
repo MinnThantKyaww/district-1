@@ -112,6 +112,11 @@ export async function buildFar(map) {
     }
   }
   g.add(ribbons(paths, 0.2, flat(0xe6d9b8)), ribbons(roads, 0.3, flat(0x55565a)));
+  // pale kerb along the road edge of the grass lot beside the red building (edge sampled from the ground: east side x -316 at z 424 to -321 at z 444, south side z 449 at x -350 to 445 at x -321)
+  for (const [[x0, z0], [x1, z1], ox, oz] of [[[-316, 424], [-321, 444], -0.16, 0], [[-350, 449], [-321, 445], 0, -0.16]]) {
+    const len = Math.hypot(x1 - x0, z1 - z0), kb = box(0.32, 0.5, len, 0xcfcac0, (x0 + x1) / 2 + ox, 0.3, (z0 + z1) / 2 + oz, Math.atan2(x1 - x0, z1 - z0));
+    kb.deleteAttribute('uv'); const km = new THREE.Mesh(kb.index ? kb.toNonIndexed() : kb, flat(0xcfcac0)); km.receiveShadow = true; km.castShadow = true; g.add(km);
+  }
   { const patch = box(9.0, 0.04, 1.8, 0x55565a, -328.25, 0.3, 454.25); patch.deleteAttribute('uv'); const pm = new THREE.Mesh(patch.index ? patch.toNonIndexed() : patch, flat(0x4a4b4f)); pm.receiveShadow = true; g.add(pm); }   // a thin gap between two road ribbons let the green map ground show as a stray sliver on the road (x -332..-324.5, z 453.75..454.75)
   await breathe();
 
