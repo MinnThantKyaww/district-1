@@ -641,19 +641,18 @@ function northBlock() {
     const sett = canvasTexture(256, 256, (c) => { const r = rng(616); c.fillStyle = '#6f7274'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) for (let x = ((y / 16) % 2) * 8; x < 256; x += 16) { const v = 122 + Math.floor(r() * 34); c.fillStyle = `rgb(${v},${v + 2},${v + 4})`; c.fillRect(x + 1, y + 1, 14, 14); } }, { repeat: true, srgb: true });
     const sm = new THREE.MeshStandardMaterial({ map: sett, roughness: 0.9 });
     const slab = (w, d, x, z, ru, rv) => { const t = sett.clone(); t.needsUpdate = true; t.repeat.set(ru, rv); const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); m.position.set(x, 0.05, z); m.receiveShadow = true; g.add(m); };
-    slab(3.6, 40, -247.8, 469.5, 3, 14); slab(20.6, 2.4, -259.9, 447.4, 8, 1); // the riverside walk from the north used to stop in the grass at the lot's corner: it now runs on along the bank to the promenade
+    slab(3.6, 40, -247.8, 469.5, 3, 14); // (no walk here: the riverside walk ends at the road and the bank is closed by the railing)
     const fx = -245.7, parts = [], pole = [], glow = [], wood = [], steel = [];
     parts.push(box(0.3, 0.25, 40, 0xc9c5b8, fx - 0.1, 0.12, 469.5));
     for (let z = 449.5; z <= 489.5; z += 1.6) steel.push(cyl(0.035, 0.035, 1.1, 0x2f3438, fx, 0.7, z, 6));
     for (const y of [0.45, 0.8, 1.1]) steel.push(box(0.04, 0.04, 40, 0x2f3438, fx, y + 0.12, 469.5)); steel.push(box(0.07, 0.04, 40, 0x23272a, fx, 1.28, 469.5));
     // the north end of the lawn is a bank too (land stops at z 444.8): the railing turns the corner and runs west along it
-    for (let x = fx; x >= -264.4; x -= 1.6) steel.push(cyl(0.035, 0.035, 1.1, 0x2f3438, x, 0.7, 445.3, 6));
+    for (let x = fx; x >= -266.6; x -= 1.6) steel.push(cyl(0.035, 0.035, 1.1, 0x2f3438, x, 0.7, 445.3, 6));
     for (let z = 446.9; z < 449.5; z += 1.6) steel.push(cyl(0.035, 0.035, 1.1, 0x2f3438, fx, 0.7, z, 6));
-    for (const y of [0.45, 0.8, 1.1]) steel.push(box(18.9, 0.04, 0.04, 0x2f3438, -255.1, y + 0.12, 445.3), box(0.04, 0.04, 4.3, 0x2f3438, fx, y + 0.12, 447.4));
-    steel.push(box(18.9, 0.04, 0.07, 0x23272a, -255.1, 1.28, 445.3), box(0.07, 0.04, 4.3, 0x23272a, fx, 1.28, 447.4));
+    for (const y of [0.45, 0.8, 1.1]) steel.push(box(21.0, 0.04, 0.04, 0x2f3438, -256.2, y + 0.12, 445.3), box(0.04, 0.04, 4.3, 0x2f3438, fx, y + 0.12, 447.4));
+    steel.push(box(21.0, 0.04, 0.07, 0x23272a, -256.2, 1.28, 445.3), box(0.07, 0.04, 4.3, 0x23272a, fx, 1.28, 447.4));
     for (const z of [455, 464.5, 475.5, 485]) { wood.push(box(0.5, 0.07, 1.8, 0x8a5a34, -247.4, 0.55, z), box(0.07, 0.5, 1.8, 0x8a5a34, -247.68, 0.82, z, 0, 0, -0.12)); steel.push(box(0.46, 0.5, 0.06, 0x2f3438, -247.4, 0.27, z - 0.8), box(0.46, 0.5, 0.06, 0x2f3438, -247.4, 0.27, z + 0.8)); }
     for (const z of [452.5, 462, 477, 487]) globeLamp(pole, glow, -249.8, z);
-    parts.push(box(20.6, 0.012, 0.35, 0xd9b24a, -259.9, 0.106, 447.4)); // the tactile strip carried on along the walk
     g.add(mesh(merge(parts.map(clean))), mesh(merge(steel.map(clean)), std({ roughness: 0.4, metalness: 0.5 })), mesh(merge(wood.map(clean)), std({ roughness: 0.8 })), mesh(merge(pole.map(clean))), mesh(merge(glow.map(clean)), warmGlow()));
     // the rest of the lawn is a motorbike park: a paved lot, four rows of bikes nose to the aisles, a sign and an attendant's booth, trees and a low hedge round it
     const lot = [], lw = [];
