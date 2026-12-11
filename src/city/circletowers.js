@@ -24,7 +24,7 @@ const OTHERS = {
 };
 // mapped footprints those buildings replace (skip rule used by far.js)
 export const inCircleTowers = (x, z) => Math.hypot(x - BITEXCO.x, z - BITEXCO.z) < 52 || Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || Math.hypot(x - STATUE.x, z - STATUE.z) < 20;
-export const inMeLinh = (x, z) => Math.hypot(x - STATUE.x, z - STATUE.z) < 15;
+export const inMeLinh = (x, z) => Math.hypot(x - STATUE.x, z - STATUE.z) < 25;
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 const clean = (p) => { const f = p.index ? p.toNonIndexed() : p; f.deleteAttribute('uv'); return f; };
@@ -107,24 +107,44 @@ function hilton() {
 // the oval park's centre: round pool, granite base, terracotta pedestal, bronze figure facing east (the river)
 function statue() {
   const g = new THREE.Group();
-  const st = [], bronze = [], water = [], bushes = [];
-  const GRAN = 0x5d5a57, TERRA = 0xa8613a, TERRA2 = 0xc27a4c, STONE = 0xcfc8b6;
-  // the round pool and its coping, a ring of stone slabs outside it, a low hedge ring, four lamps
-  water.push(cyl(12.2, 12.2, 0.06, 0x5a8f9a, 0, 0.32, 0, 40));
-  st.push(cyl(13.2, 13.4, 0.5, STONE, 0, 0.25, 0, 40), cyl(11.6, 11.6, 0.2, 0xb9b2a0, 0, 0.12, 0, 40), cyl(7.6, 7.8, 0.55, STONE, 0, 0.28, 0, 32));
-  for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; st.push(box(1.6, 0.04, 0.05, 0xa8a18f, Math.cos(a) * 14.3, 0.02, Math.sin(a) * 14.3, -a)); }
-  for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + 0.17; bushes.push({ x: Math.cos(a) * 14.9, y: 0, z: Math.sin(a) * 14.9, s: 0.8, ry: i }); }
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, x = Math.cos(a) * 12.6, z = Math.sin(a) * 12.6; st.push(cyl(0.12, 0.16, 3.6, 0x2a2e34, x, 1.8, z, 10), ball(0.3, 0xfff3cf, x, 3.7, z, 1)); }
-  // steps, granite base, the long pedestal with a raised band, a stepped cap
-  for (let k = 0; k < 3; k++) st.push(box(9.6 - k * 0.9, 0.3, 9.6 - k * 0.9, GRAN, 0, 0.6 + k * 0.3, 0));
-  st.push(box(6.8, 1.6, 6.8, 0x4a4845, 0, 2.3, 0));
-  st.push(box(4.6, 10.5, 4.6, TERRA, 0, 8.35, 0), box(5.1, 0.5, 5.1, TERRA2, 0, 5.0, 0), box(5.1, 0.5, 5.1, TERRA2, 0, 12.2, 0), box(5.5, 0.6, 5.5, 0x8a4c2e, 0, 13.6, 0), box(4.6, 0.6, 4.6, GRAN, 0, 14.2, 0));
-  for (const s of [-1, 1]) st.push(box(0.12, 6.2, 2.8, 0x9a5a38, s * 2.35, 8.3, 0), box(2.8, 6.2, 0.12, 0x9a5a38, 0, 8.3, s * 2.35));
-  // the figure, 4.8 m, standing with one arm out toward the river (+x)
-  const B = 0x5a4b36, B2 = 0x6f5d44, y0 = 14.5;
-  bronze.push(box(0.5, 1.6, 0.6, B, 0.1, y0 + 0.8, 0.4), box(0.5, 1.6, 0.6, B, -0.15, y0 + 0.8, -0.4), cyl(0.9, 1.3, 2.1, B2, 0, y0 + 2.5, 0, 12), cyl(0.95, 0.9, 0.7, B, 0, y0 + 3.6, 0, 12), ball(0.42, B2, 0.05, y0 + 4.4, 0, 2), cyl(0.5, 0.6, 0.26, B, 0.05, y0 + 4.78, 0, 10), box(0.25, 0.3, 0.1, B, 0.1, y0 + 4.5, 0.3));
-  bronze.push(rod(v3(0.3, y0 + 3.7, 0.5), v3(1.7, y0 + 4.2, 0.8), 0.17, 0.12, B2, 8), rod(v3(0.1, y0 + 3.6, -0.6), v3(0.6, y0 + 2.7, -0.7), 0.15, 0.12, B2, 8), box(0.18, 2.1, 0.5, 0x7a6a50, 0.9, y0 + 2.6, -0.8, 0, 0, -0.1));
-  g.add(mesh(merge(st.map(clean)), std({ roughness: 0.8 })), mesh(merge(bronze.map(clean)), std({ roughness: 0.45, metalness: 0.45 })), new THREE.Mesh(merge(water.map(clean)), std({ roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.9 })));
+  const st = [], dark = [], bronze = [], hedge = [], urns = [], bushes = [];
+  const GRAN = 0x4b4a47, TAN = 0xc9a876, TAN2 = 0xd9c39a, CAP = 0xcdbf9f, RED = 0x7a3b2e;
+  // the square: pale brick paving, then two stepped stone-clad terraces with clipped hedge boxes, gaps on the four axes for paths
+  const pav = new THREE.Mesh(new THREE.PlaneGeometry(44, 44).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.9, map: canvasTexture(64, 64, (c, w, h) => { c.fillStyle = '#c8b698'; c.fillRect(0, 0, w, h); c.fillStyle = '#b8a584'; for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if ((x + y) % 2) c.fillRect(x * 16, y * 16, 16, 16); c.strokeStyle = 'rgba(90,76,56,0.45)'; c.lineWidth = 1; for (let i = 0; i <= 4; i++) { c.beginPath(); c.moveTo(i * 16, 0); c.lineTo(i * 16, h); c.moveTo(0, i * 16); c.lineTo(w, i * 16); c.stroke(); } }) }));
+  pav.material.map.repeat.set(22, 22); pav.position.y = 0.04;
+  const ring = (half, h, hedgeH, hedgeW) => {          // a square wall ring with four 4.4 m gaps and a hedge box behind it
+    for (const s of [-1, 1]) for (const side of [0, 1]) for (const k of [-1, 1]) {
+      const len = half - 2.2, mid = 2.2 + len / 2;
+      const [w, d, x, z] = side ? [len, 0.7, k * mid, s * half] : [0.7, len, s * half, k * mid];
+      dark.push(box(w, h, d, GRAN, x, h / 2, z)); st.push(box(side ? w : w + 0.2, 0.14, side ? d + 0.2 : d, CAP, x, h + 0.07, z));
+      const hw = side ? w : hedgeW, hd = side ? hedgeW : d, off = (0.35 + hedgeW / 2) * -s;
+      hedge.push(box(side ? w : hedgeW, hedgeH, side ? hedgeW : d, 0x2f7a2a, x + (side ? 0 : off), h + hedgeH / 2, z + (side ? off : 0)));
+    }
+  };
+  ring(11.5, 0.7, 0.9, 1.3); ring(7.2, 1.2, 0.9, 1.2);
+  // stone urns with clipped shrubs on the outer wall and corner pillars
+  for (let t = -10.5; t <= 10.5; t += 3.5) for (const [x, z] of [[t, 11.5], [t, -11.5], [11.5, t], [-11.5, t]]) { if (Math.abs(t) < 2.4) continue; urns.push(cyl(0.38, 0.28, 0.5, 0xb9a98a, x, 0.95, z, 10), cyl(0.45, 0.38, 0.14, 0xcdbf9f, x, 1.27, z, 10)); bushes.push({ x, y: 1.3, z, s: 0.33, ry: x + z }); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) st.push(box(1.0, 3.0, 1.0, TAN2, sx * 11.9, 1.5, sz * 11.9), box(1.3, 0.25, 1.3, CAP, sx * 11.9, 3.1, sz * 11.9), box(0.6, 0.4, 0.6, 0xb9a98a, sx * 11.9, 3.4, sz * 11.9));
+  // four dark lamp poles at the diagonals
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, x = Math.cos(a) * 17, z = Math.sin(a) * 17; dark.push(cyl(0.1, 0.16, 5.2, 0x2a2e34, x, 2.6, z, 10)); st.push(ball(0.34, 0xfff3cf, x, 5.3, z, 1)); }
+  // steps, granite plinth, the tall sandstone shaft with two recessed red panels a face, a banded cap
+  for (let k = 0; k < 3; k++) dark.push(box(8.8 - k * 0.9, 0.3, 8.8 - k * 0.9, GRAN, 0, 1.35 + k * 0.3, 0));
+  dark.push(box(6.2, 1.8, 6.2, GRAN, 0, 2.7, 0));
+  st.push(box(5.4, 0.4, 5.4, TAN2, 0, 3.8, 0), box(4.4, 10.2, 4.4, TAN, 0, 9.0, 0), box(5.0, 0.5, 5.0, TAN2, 0, 14.3, 0), box(5.4, 0.35, 5.4, 0xb08a5a, 0, 14.75, 0));
+  for (let f = 0; f < 4; f++) {
+    const a = f * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
+    for (const o of [-1.0, 1.0]) { const px = c * 2.23 - s * o, pz = s * 2.23 + c * o; dark.push(box(c ? 0.1 : 1.5, 4.2, c ? 1.5 : 0.1, RED, px, 6.0, pz)); st.push(box(c ? 0.06 : 1.75, 4.5, c ? 1.75 : 0.06, TAN2, c * 2.21 - s * o, 6.0, s * 2.21 + c * o)); }
+  }
+  const lettering = new THREE.MeshStandardMaterial({ roughness: 0.7, transparent: true, map: canvasTexture(256, 64, (c, w, h) => { c.fillStyle = '#6b4a2a'; c.font = '700 25px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TRẦN HƯNG ĐẠO', w / 2, h / 2); }, { repeat: false }) });
+  for (let f = 0; f < 4; f++) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9), lettering); pl.rotation.y = -f * Math.PI / 2 + Math.PI / 2; pl.position.set(Math.cos(f * Math.PI / 2) * 2.24, 11.2, Math.sin(f * Math.PI / 2) * 2.24); g.add(pl); }
+  // the figure, 5.2 m: armoured warrior in a cone helmet with a plume, short cape, right arm pointing out over the river (+x), left hand on the sword
+  const B = 0x5a4b36, B2 = 0x6f5d44, B3 = 0x4a3d2b, y0 = 15.1;
+  bronze.push(box(0.55, 1.7, 0.62, B, 0.15, y0 + 0.85, 0.42), box(0.55, 1.7, 0.62, B, -0.2, y0 + 0.85, -0.42), box(0.8, 0.28, 0.9, B3, 0.3, y0 + 0.14, 0.42), box(0.8, 0.28, 0.9, B3, -0.1, y0 + 0.14, -0.42));
+  bronze.push(cyl(0.95, 1.35, 1.2, B2, 0, y0 + 2.1, 0, 12), box(1.5, 0.2, 1.7, B3, 0, y0 + 1.5, 0), box(1.3, 0.2, 1.5, B3, 0, y0 + 1.72, 0), cyl(0.9, 0.95, 1.3, B, 0, y0 + 3.3, 0, 12), box(0.5, 1.1, 1.8, B3, 0, y0 + 3.4, 0));
+  bronze.push(box(0.5, 0.35, 0.8, B2, 0, y0 + 3.9, 1.05), box(0.5, 0.35, 0.8, B2, 0, y0 + 3.9, -1.05), box(0.3, 2.6, 1.9, B3, -0.7, y0 + 2.7, 0, 0, 0, 0.14));
+  bronze.push(ball(0.42, B2, 0.05, y0 + 4.2, 0, 2), cyl(0.04, 0.62, 0.8, B, 0.05, y0 + 4.85, 0, 10), box(0.1, 0.5, 0.1, B3, 0.05, y0 + 5.4, 0), cyl(0.5, 0.52, 0.12, B3, 0.05, y0 + 4.5, 0, 12));
+  bronze.push(rod(v3(0.2, y0 + 3.85, 1.0), v3(1.9, y0 + 4.5, 1.35), 0.2, 0.14, B2, 8), ball(0.17, B2, 2.0, y0 + 4.55, 1.37, 1), rod(v3(0.05, y0 + 3.7, -1.0), v3(0.5, y0 + 2.7, -0.7), 0.18, 0.14, B2, 8), box(0.14, 2.4, 0.4, 0x8a7a5e, 0.6, y0 + 2.0, -0.7, 0, 0, -0.18), box(0.4, 0.14, 0.14, 0x8a7a5e, 0.6, y0 + 3.1, -0.7));
+  g.add(pav, mesh(merge(st.map(clean)), std({ roughness: 0.75 })), mesh(merge(dark.map(clean)), std({ roughness: 0.9 })), mesh(merge(urns.map(clean)), std({ roughness: 0.8 })), mesh(merge(hedge.map(clean)), std({ roughness: 1 })), mesh(merge(bronze.map(clean)), std({ roughness: 0.45, metalness: 0.45 })));
   g.add(instances(shrub(77, [0x3f8a2a, 0x58a522]), leafMaterial, bushes));
   g.position.set(STATUE.x, 0, STATUE.z);
   return g;
