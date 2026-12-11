@@ -116,7 +116,7 @@ function wharf(g) {
 // on round white columns, a lit fascia with the name, paper lanterns in orange, red and pink under the ceiling, strings of small warm lights along
 // the beams, teal-and-yellow ticket counters set back against a glazed back wall, queue stanchions with blue tape, kiosks and brochure racks,
 // granite paving. South of it the small green-roofed pavilion (satellite).
-const HALL = { x0: -25, x1: -13, z0: -7, z1: 15, h: 4.6 };   // satellite: the long flat-roofed block stands 10 m off the open forecourt, west face about 1 m inside the old road line
+const HALL = { x0: -25, x1: -13, z0: 4, z1: 26, h: 4.6 };   // satellite: the long flat-roofed block stands 10 m off the open forecourt, west face about 1 m inside the old road line
 function hall(g) {
   const parts = [], glass = [], glow = [];
   const { x0: X0, x1: X1, z0: Z0, z1: Z1, h: RY } = HALL, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2, W = X1 - X0, D = Z1 - Z0;
@@ -202,8 +202,8 @@ function dock(g) {
 function gate(g) {
   const GX = -26, GZ = -2, GAP = [-29.6, -21.8], fenceZ = [], white = [], hedge = [], dark = [], barrier = [], booth = [], lamp = [], glow = [];
   // paving: grey bricks with white dashes
-  const pave = new THREE.Mesh(new THREE.PlaneGeometry(18, 24).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 3 ? '#74767a' : '#66686c'; c.fillRect(x * 32 + (y % 2) * 16, y * 16, 31, 15); } c.fillStyle = '#d4d4d0'; for (let y = 0; y < 4; y++) c.fillRect(20 + (y % 2) * 40, 8 + y * 32, 14, 5); }) }));
-  pave.material.map.repeat.set(3, 3.6); pave.position.set(GX - 9, 0.07, 10);
+  const pave = new THREE.Mesh(new THREE.PlaneGeometry(18, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 3 ? '#74767a' : '#66686c'; c.fillRect(x * 32 + (y % 2) * 16, y * 16, 31, 15); } c.fillStyle = '#d4d4d0'; for (let y = 0; y < 4; y++) c.fillRect(20 + (y % 2) * 40, 8 + y * 32, 14, 5); }) }));
+  pave.material.map.repeat.set(3, 4.5); pave.position.set(GX - 9, 0.07, 13);
   g.add(pave);
   // hedge wall either side of the gap where the arcade comes in (GX is the hedge line, GZ the middle of the road forecourt)
   { // north of the gap: the loose yellow-flowering fence on a low brick planter, up to the pillar
@@ -567,7 +567,7 @@ export function bachDang(crowd) {
     crowd.add(lookFor(seed++, extra), () => ({ matrix, phase: seed }));
   };
   [[19, -20], [19.6, -18.4], [19, -6], [19.8, 2], [19.2, 4.4], [19.6, 18]].forEach(([x, z], i) => stand(x, DOCK, z, Math.PI / 2 + (i % 2 ? 0.4 : -0.2), { pose: i % 3 === 1 ? 'phone' : 'stand' }));
-  [[-13.4, 2], [-12.4, 3.4], [-8, -5], [3, -14], [5, 8], [-3, 14]].forEach(([x, z], i) => stand(x, G + 0.12, z, i % 2 ? Math.PI / 2 : -Math.PI / 2, { pose: i % 3 === 2 ? 'phone' : 'stand' }));
+  [[-13.4, 13], [-12.4, 14.4], [-8, 6], [3, -14], [5, 8], [-3, 14]].forEach(([x, z], i) => stand(x, G + 0.12, z, i % 2 ? Math.PI / 2 : -Math.PI / 2, { pose: i % 3 === 2 ? 'phone' : 'stand' }));
   [[-2.4 - 0.7, -22], [-2.4 + 0.7, -22], [-2.4 - 0.7, -15.2], [-2.4 + 0.7, -8.4]].forEach(([x, z], i) => stand(x, G + 0.12, z, i % 2 ? Math.PI / 2 : -Math.PI / 2, { pose: 'sit', backpack: false, hat: null }));
   return group;
 }
