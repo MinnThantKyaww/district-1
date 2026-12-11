@@ -296,7 +296,7 @@ export function southRow() {
   }
 
   // the footway in front of the whole row, with a bus stop on the plaza between The Landmark and the museum
-  P.wall.push(box(4.2, 0.36, 160, 0xcfc9bb, FX + 2, 0.19, 124), box(4.2, 0.36, 120, 0xcfc9bb, FX + 2, 0.19, 264));
+  P.wall.push(box(4.2, 0.36, 160, 0xcfc9bb, FX + 2, 0.19, 124), box(4.2, 0.36, 117.2, 0xcfc9bb, FX + 2, 0.19, 262.6));   // ends at the lot's kerb instead of running on over the road
   P.trim.push(box(4.2, 0.12, 1.6, 0x4d6f86, FX + 2.4, 2.7, 160), box(0.1, 2.6, 1.5, 0x9db6c4, FX + 1.7, 1.5, 160), box(0.1, 2.6, 1.5, 0x9db6c4, FX + 3.1, 1.5, 160));
 
   G.add(mesh(merge(P.wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.12)), mesh(merge(P.trim), std({ roughness: 0.8 })),
