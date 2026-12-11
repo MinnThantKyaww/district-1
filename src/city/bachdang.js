@@ -505,6 +505,13 @@ function gate(g) {
     const lz = (t) => { const u = 1 - t, f = (k) => u * u * u * LP[0][k] + 3 * u * u * t * LP[1][k] + 3 * u * t * t * LP[2][k] + t * t * t * LP[3][k], d = (k) => 3 * u * u * (LP[1][k] - LP[0][k]) + 6 * u * t * (LP[2][k] - LP[1][k]) + 3 * t * t * (LP[3][k] - LP[2][k]); return { x: f(0), z: f(1), ry: Math.atan2(d(0), d(1)) }; };
     for (let i = 0, N = 10; i < N; i++) { const a = lz(i / N), b = lz((i + 1) / N), m = lz((i + 0.5) / N), len = Math.hypot(b.x - a.x, b.z - a.z) + 0.15; lb.push(box(2.8, 0.05, len, i % 2 ? 0x95979a : 0x88898c, m.x, 0.2, m.z, m.ry)); if (i % 2 === 0) ld.push(box(0.5, 0.012, 0.22, 0xdfe2e3, m.x - 0.4, 0.23, m.z, m.ry), box(0.5, 0.012, 0.22, 0xdfe2e3, m.x + 0.5, 0.23, m.z + 0.3, m.ry)); }
     for (let i = 0; i < 5; i++) { const m = lz(0.1 + i * 0.2); ld.push(cyl(0.1, 0.1, 0.9, 0x20242a, m.x + 1.9, 0.55, m.z - 0.4, 8)); }
+    // path polish: pale concrete edging both sides, brick joints across every segment, bollard caps, and a flowering border with clipped shrubs along the outer edge
+    for (let i = 0, N = 10; i < N; i++) { const m = lz((i + 0.5) / N), a2 = lz(i / N), b2 = lz((i + 1) / N), len = Math.hypot(b2.x - a2.x, b2.z - a2.z) + 0.15, cx = Math.cos(m.ry), sz = -Math.sin(m.ry);
+      for (const k of [-1.45, 1.45]) ld.push(box(0.16, 0.1, len, 0xc9c6bd, m.x + cx * k, 0.21, m.z + sz * k, m.ry));
+      for (let j = -1; j <= 1; j++) lb.push(box(2.8, 0.008, 0.04, 0x707174, m.x, 0.226, m.z + j * len / 3.2, m.ry)); }
+    for (let i = 0; i < 5; i++) { const m = lz(0.1 + i * 0.2); ld.push(cyl(0.12, 0.12, 0.05, 0x474c52, m.x + 1.9, 1.02, m.z - 0.4, 8), cyl(0.05, 0.05, 0.03, 0xfff0c8, m.x + 1.9, 1.05, m.z - 0.4, 8)); }
+    { const bs = [], bf = [], bg = []; for (let i = 0; i < 16; i++) { const m = lz(i / 15); const o = 2.7 + (i % 2) * 0.4; bf.push({ x: m.x - Math.cos(m.ry) * o, y: 0.12, z: m.z + Math.sin(m.ry) * o, s: 0.6 + (i % 3) * 0.1, ry: i }); bs.push({ x: m.x - Math.cos(m.ry) * (o + 0.8), y: 0.12, z: m.z + Math.sin(m.ry) * (o + 0.8), s: 0.75, ry: i * 2 }); }
+      g.add(instances(flowerClump(591, 0xf2c230), leafMaterial, bf.filter((_, i) => i % 2 === 0)), instances(flowerClump(592, 0xd8355a), leafMaterial, bf.filter((_, i) => i % 2 === 1)), instances(shrub(593, [0x3f8a2e, 0x57a23a]), leafMaterial, bs)); }
     // white gazebo canopy with four poles on the plaza edge
     const gx = GX + 9, gz = 3;
     for (const [dx, dz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) ld.push(cyl(0.06, 0.06, 2.8, 0xe6e6e1, gx + dx, 1.4, gz + dz, 6));
