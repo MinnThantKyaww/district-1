@@ -548,18 +548,6 @@ function katinat(g) {
 // the motorbike lot (bãi gửi xe) south of the café lawn: painted bays in three rows, a barrier arm and booth, a blue sign, a low hedge, shade trees.
 // It starts at z 33 so it stays clear of the café's tables, palms and lamps; the bikes are drawn by life.js from BD_BIKES.
 export const BD_BIKES = [];
-function southGarden(g) {
-  // the car park is gone: the land south of Katinat (x -23..-9, z 49..57) is a quiet lawn with a kerb, a pale path from Katinat to the park, low shrubs and shade trees
-  const X0 = -23, X1 = -9, Z0 = 49, Z1 = 57, parts = [], bushes = [];
-  const lawn = [box(X1 - X0, 0.12, Z1 - Z0, 0x69b238, (X0 + X1) / 2, 0.08, (Z0 + Z1) / 2)];
-  parts.push(box(X1 - X0 + 0.4, 0.06, 0.22, 0xaaaba6, (X0 + X1) / 2, 0.1, Z0 - 0.1), box(X1 - X0 + 0.4, 0.06, 0.22, 0xaaaba6, (X0 + X1) / 2, 0.1, Z1 + 0.1), box(0.22, 0.06, Z1 - Z0, 0xaaaba6, X0 - 0.1, 0.1, (Z0 + Z1) / 2));
-  for (let i = 0; i < 9; i++) parts.push(box(1.7, 0.05, 1.0, i % 2 ? 0x95979a : 0x88898c, X0 + 1.5 + i * 1.55, 0.17, 53 + Math.sin(i * 0.7) * 0.5));
-  for (let x = X0; x <= X1; x += 1.4) bushes.push({ x, y: 0.1, z: Z1 + 0.7, s: 0.8, ry: x });
-  for (let z = Z0 + 2; z <= Z1; z += 1.6) bushes.push({ x: X0 - 0.6, y: 0.1, z, s: 0.8, ry: z });
-  g.add(mesh(merge(lawn.map(clean)), grassMat()), mesh(merge(parts.map(clean))));
-  g.add(instances(shrub(41, [0x4a9a2a, 0x62ad34]), leafMaterial, bushes));
-  g.add(plant(shadeTree(71, [0x4a9a20, 0x62ad24]), [[X0 + 1.5, Z0 + 2], [(X0 + X1) / 2, 55.5], [X1 - 1.5, Z0 + 3]].map(([x, z], i) => ({ x, y: 0, z, s: 0.7, ry: i * 2 }))));
-}
 
 // ---------------------------------------------------------------- north of the station: car park and green-roofed block, the road verge
 
@@ -726,7 +714,7 @@ export function bachDang(crowd) {
   const group = new THREE.Group();
   const land = new THREE.Group();
   land.position.set(BD.x, 0, BD.z);
-  wharf(land); hall(land); dock(land); terrace(land); katinat(land); southGarden(land); gate(land);
+  wharf(land); hall(land); dock(land); terrace(land); katinat(land); gate(land);
   group.add(land);
   const boats = [-13, 12, 30].map((z) => {
     const b = riverTaxi({ docked: true });
