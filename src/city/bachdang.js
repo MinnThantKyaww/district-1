@@ -753,7 +753,7 @@ function northBlock() {
     slab(3.6, 40, -247.8, 469.5, 3, 14);
     // the bank between the end of the riverside walk and the bike park was bare map ground: a real lawn, a setts promenade along the railing with a kerb, two benches, shrubs and a flame tree, so the corner reads as a finished riverside park with no road into the lot
     g.add(mesh(merge([box(12.0, 0.1, 4.7, 0x69b238, -272.2, 0.06, 447.55), box(20.4, 0.1, 2.6, 0x69b238, -256.0, 0.06, 448.6)].map(clean)), grassMat(), false));
-    slab(20.4, 2.0, -256.0, 446.3, 9, 1);
+    g.add(mesh(merge([box(20.4, 0.1, 2.0, 0x69b238, -256.0, 0.06, 446.3)].map(clean)), grassMat(), false));   // grass where the brick (setts) cover was
     // (the walk stops here: no path continues into the lot; the lawn runs up to the straight black bank fence)
     { // closing the corner: the same black fence turns north to meet the end of the walk's balustrade, and the bare map ground in the gap is covered with lawn
       g.add(mesh(merge([box(2.6, 0.1, 8.6, 0x69b238, -279.7, 0.06, 445.7)].map(clean)), grassMat(), false));
@@ -791,7 +791,7 @@ function northBlock() {
     for (const y of [0.45, 0.8, 1.1]) steel.push(box(21.0, 0.04, 0.04, 0x2f3438, -256.2, y + 0.12, 445.3), box(0.04, 0.04, 4.3, 0x2f3438, fx, y + 0.12, 447.4));
     steel.push(box(21.0, 0.04, 0.07, 0x23272a, -256.2, 1.28, 445.3), box(0.07, 0.04, 4.3, 0x23272a, fx, 1.28, 447.4));
     for (const z of [455, 464.5, 475.5, 485]) { wood.push(box(0.5, 0.07, 1.8, 0x8a5a34, -247.4, 0.55, z), box(0.07, 0.5, 1.8, 0x8a5a34, -247.68, 0.82, z, 0, 0, -0.12)); steel.push(box(0.46, 0.5, 0.06, 0x2f3438, -247.4, 0.27, z - 0.8), box(0.46, 0.5, 0.06, 0x2f3438, -247.4, 0.27, z + 0.8)); }
-    for (const z of [452.5, 462, 477, 487]) globeLamp(pole, glow, -249.8, z);
+    for (const z of [456.5, 466, 477, 487]) globeLamp(pole, glow, -249.8, z);   // the first lamp used to stand against the attendant's booth
     g.add(mesh(merge(parts.map(clean))), mesh(merge(steel.map(clean)), std({ roughness: 0.4, metalness: 0.5 })), mesh(merge(wood.map(clean)), std({ roughness: 0.8 })), mesh(merge(pole.map(clean))), mesh(merge(glow.map(clean)), warmGlow()));
     // the rest of the lawn is a motorbike park: a paved lot, four rows of bikes nose to the aisles, a sign and an attendant's booth, trees and a low hedge round it
     const lot = [], lw = [];
@@ -801,7 +801,7 @@ function northBlock() {
     lot.push(cyl(0.06, 0.06, 3.4, 0x3a3d42, -262.6, 1.7, 449.6, 8), cyl(0.06, 0.06, 3.4, 0x3a3d42, -258.2, 1.7, 449.6, 8), box(4.8, 1.1, 0.1, 0x1f5aa6, -260.4, 3.2, 449.6));
     g.add(mesh(merge(lot.map(clean))));
     const sg = lettering(4.6, 1.0, 'BÃI GỬI XE MÁY', '#ffffff', '#1f5aa6'); sg.position.set(-260.4, 3.2, 449.66); g.add(sg);
-    const bk = rng(6161); [[-262.4, 0, 0], [-258.2, Math.PI, 1], [-255.2, 0, 0], [-251.2, Math.PI, 1]].forEach(([x, ry, k]) => { for (let z = 451.2; z <= 488; z += 1.15) if (bk() < 0.86) BD_BIKES.push({ x, y: 0.09, z, ry, base: k ? -Math.PI / 2 : Math.PI / 2 }); });
+    const bk = rng(6161); [[-262.4, 0, 0], [-258.2, Math.PI, 1], [-255.2, 0, 0], [-251.2, Math.PI, 1]].forEach(([x, ry, k]) => { for (let z = 451.2; z <= 488; z += 1.15) if (bk() < 0.86 && !(x > -253 && z < 454)) BD_BIKES.push({ x, y: 0.09, z, ry, base: k ? -Math.PI / 2 : Math.PI / 2 }); });
     const hb = []; for (let z = 450; z <= 489; z += 1.6) hb.push({ x: -264.9, y: 0, z, s: 0.8, ry: z });
     g.add(instances(shrub(41, [0x4a9a2a, 0x62ad34]), leafMaterial, hb));
     g.add(plant(shadeTree(83, [0x4a9a20, 0x62ad24]), [[-248.8, 491], [-262, 491], [-256, 491.5]].map(([x, z], i) => ({ x, y: 0, z, ry: i * 1.7, s: 0.7 + (i % 3) * 0.08 }))));
