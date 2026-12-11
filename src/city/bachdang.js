@@ -141,10 +141,12 @@ function hall(g) {
   parts.push(box(0.35, 1.2, D + 1.9, WHITE, X1 + 2.35, RY + 0.15, cz), box(W + 2.7, 0.75, 0.3, WHITE, cx + 0.9, RY + 0.3, Z0 - 0.95), box(W + 2.7, 0.75, 0.3, WHITE, cx + 0.9, RY + 0.3, Z1 + 0.95), box(0.3, 0.75, D + 1.9, WHITE, X0 - 0.45, RY + 0.3, cz));
   for (let z = Z0 + D / 4; z < Z1; z += D / 4) parts.push(box(W + 2.2, 0.3, 0.25, 0xe9e7e0, cx + 0.9, RY - 0.13, z));      // beams under the soffit
   // glazed back wall (road side) and a short glazed return on the north side, white mullions
-  glass.push(box(0.08, RY - 0.1, D, 0x9fc4cf, X0 + 0.1, RY / 2, cz), box(4.2, RY - 0.1, 0.08, 0x9fc4cf, X0 + 2.2, RY / 2, Z0 + 0.1));
-  for (let z = Z0 + 2.2; z < Z1; z += 2.2) parts.push(box(0.1, RY, 0.1, WHITE, X0 + 0.12, RY / 2, z));
+  glass.push(box(0.08, RY - 0.1, 2.6, 0x9fc4cf, X0 + 0.1, RY / 2, Z1 - 1.3), box(4.2, RY - 0.1, 0.08, 0x9fc4cf, X0 + 2.2, RY / 2, Z0 + 0.1));
+  // Street View: the road side is open, so the counters show from the forecourt; a dark slanted blade panel stands at the north end
+  parts.push(box(0.3, RY - 0.2, 3.2, 0x4b4e53, X0 + 0.1, RY / 2, Z0 + 1.7, 0, 0, 0), box(0.08, RY - 0.4, 0.5, 0x7a7d82, X0 - 0.1, RY / 2 - 0.1, Z0 + 3.5, 0, 0, 0));
+  for (const z of [Z1 - 2.6, Z1]) parts.push(box(0.1, RY, 0.1, WHITE, X0 + 0.12, RY / 2, z));
   // teal-and-yellow ticket counters set back against the glass, queue stanchions with blue tape in front
-  for (const z of [-1, 6]) {
+  for (const z of [Z0 + 4.6, Z0 + 11.4]) {
     parts.push(box(1.1, 1.05, 4.2, 0x1f8a8c, X0 + 2.2, 0.6, z), box(1.2, 0.08, 4.4, 0xf2c230, X0 + 2.2, 1.17, z), box(0.04, 0.22, 4.2, 0xf2c230, X0 + 2.77, 0.95, z));
     for (const dz of [-1.3, 1.3]) {
       for (let k = 0; k < 3; k++) parts.push(cyl(0.04, 0.04, 0.95, 0xcfd3d6, X0 + 4 + k * 1.8, 0.6, z + dz, 6), cyl(0.16, 0.16, 0.04, 0x3a3d42, X0 + 4 + k * 1.8, 0.14, z + dz, 10));
@@ -152,14 +154,14 @@ function hall(g) {
     }
   }
   // free-standing kiosks and brochure racks
-  for (const z of [-5.2, 12.6]) parts.push(box(0.6, 1.6, 0.5, 0x3a3d42, X1 - 2.6, 0.9, z), box(0.04, 0.7, 0.38, 0x5aa9d6, X1 - 2.28, 1.25, z), box(0.4, 1.3, 1.0, 0xd9d9d6, X1 - 4.2, 0.75, z), box(0.05, 0.9, 0.9, 0xd8732b, X1 - 3.98, 0.85, z));
+  for (const z of [Z0 + 1.4, Z1 - 1.4]) parts.push(box(0.6, 1.6, 0.5, 0x3a3d42, X1 - 2.6, 0.9, z), box(0.04, 0.7, 0.38, 0x5aa9d6, X1 - 2.28, 1.25, z), box(0.4, 1.3, 1.0, 0xd9d9d6, X1 - 4.2, 0.75, z), box(0.05, 0.9, 0.9, 0xd8732b, X1 - 3.98, 0.85, z));
   // waiting benches near the open front
-  for (const z of [-4.2, 2.4, 9]) { parts.push(soft(0.5, 0.1, 2.6, 0.03, 0xb98452, X1 - 1.4, 0.52, z), soft(0.1, 0.5, 2.6, 0.03, 0xb98452, X1 - 1.7, 0.88, z)); for (const dz of [-1, 1]) parts.push(box(0.4, 0.46, 0.08, DARK, X1 - 1.4, 0.27, z + dz)); }
+  for (const z of [Z0 + 2.6, Z0 + 8.0, Z0 + 13.4]) { parts.push(soft(0.5, 0.1, 2.6, 0.03, 0xb98452, X1 - 1.4, 0.52, z), soft(0.1, 0.5, 2.6, 0.03, 0xb98452, X1 - 1.7, 0.88, z)); for (const dz of [-1, 1]) parts.push(box(0.4, 0.46, 0.08, DARK, X1 - 1.4, 0.27, z + dz)); }
   // paper lanterns under the ceiling, hung at a few heights, and strings of small warm lights along the beams
-  const rnd = rng(919), LANTERN = [0xf28a2e, 0xd8352b, 0xef6f9a, 0xf2b630];
+  const rnd = rng(919), LANTERN = [0xf28a2e, 0xd8352b, 0xef6f9a, 0xf2b630, 0x1f8a8c, 0x2f6fb0];
   for (let x = X0 + 1.4; x < X1 + 1.8; x += 1.45) for (let z = Z0 + 0.8; z < Z1 - 0.4; z += 1.55) {
-    const y = RY - 0.75 - rnd() * 0.55, c = LANTERN[Math.floor(rnd() * 4)];
-    glow.push(ball(0.19, c, x, y, z, 1), cyl(0.05, 0.05, 0.09, 0x3a3326, x, y + 0.2, z, 6));
+    const y = RY - 0.8 - rnd() * 0.55, c = LANTERN[Math.floor(rnd() * LANTERN.length)];
+    glow.push(box(0.42, 0.42, 0.42, c, x, y, z, rnd() * 1.5, 0.3, 0.3), cyl(0.012, 0.012, 0.55, 0x3a3326, x, y + 0.42, z, 4));
   }
   for (let z = Z0 + D / 4; z < Z1; z += D / 4) for (let x = X0 + 0.6; x < X1 + 2.2; x += 1.0) glow.push(ball(0.05, 0xffe9b8, x, RY - 0.3 - 0.08 * Math.sin((x - X0) * 1.3) ** 2, z, 0));
   // the name on the lit river-side fascia (generic wording only)
@@ -168,9 +170,15 @@ function hall(g) {
   boostAtNight(sign.material, 0.12, 0.2);
   g.add(sign);
   // the same name standing on the roof, facing the road (Street View, both ends of the forecourt)
-  const roadSign = lettering(10, 1.1, 'Bến tàu BẠCH ĐẰNG', '#f2f2ee', '#7d8590');
-  roadSign.position.set(X0 + 0.4, RY + 1.2, cz); roadSign.rotation.y = -Math.PI / 2;
+  const roadSign = lettering(10, 1.3, 'Bến tàu BẠCH ĐẰNG', '#d9d9d5', null); roadSign.material.side = THREE.DoubleSide;
+  roadSign.position.set(X0 + 0.4, RY + 1.35, cz); roadSign.rotation.y = -Math.PI / 2;
   g.add(roadSign);
+  // the standing-letter frame, the big warm-orange globe at its south end, the flagpole with its flag and red-and-yellow bunting along the roofline (reference photo)
+  for (let z = cz - 4.6; z <= cz + 4.7; z += 2.3) parts.push(box(0.08, 0.7, 0.08, WHITE, X0 + 0.4, RY + 0.85, z));
+  parts.push(box(0.1, 0.1, 10.2, WHITE, X0 + 0.4, RY + 0.78, cz), ball(1.05, 0xf0a52a, X0 + 0.4, RY + 1.9, cz + 5.9, 2), ball(0.85, 0xe58a1c, X0 + 0.28, RY + 1.9, cz + 5.9, 2));
+  parts.push(cyl(0.05, 0.08, 9.5, 0xe8e8e4, X0 - 0.7, 4.75, Z0 + 0.8, 8), box(0.03, 1.2, 1.9, 0xd8251d, X0 - 0.7, 9.0, Z0 + 1.85), box(0.04, 0.45, 0.45, 0xf2c230, X0 - 0.74, 9.0, Z0 + 1.85, 0, 0, Math.PI / 4));
+  for (let z = Z0 - 0.6; z < 34.6; z += 0.55) { const sag = Math.sin(((z - Z0) % 6) / 6 * Math.PI) * 0.35; parts.push(box(0.02, 0.34, 0.34, Math.round(z / 0.55) % 2 ? 0xd8352b : 0xf2c230, X0 - 0.55, RY - 0.12 - sag, z, 0, 0, Math.PI / 4)); }
+  for (const z of [Z0 + 7.6, Z0 + 12.4]) parts.push(box(0.5, 1.7, 0.42, 0xcfd3d6, X0 + 4.3, 0.85, z), box(0.04, 0.34, 0.36, 0xd8732b, X0 + 4.04, 1.5, z), box(0.04, 0.34, 0.36, 0x2f8ac0, X0 + 4.04, 1.1, z), box(0.04, 0.34, 0.36, 0xe8c030, X0 + 4.04, 0.7, z));
   // the small teal café (no lettering) joined to the hall's south end in one long row (Street View, Mar 2026); Katinat stands just south of it
   const P = { x0: -25, x1: -14, z0: 26, z1: 34, h: 4.6 }, pcx = (P.x0 + P.x1) / 2, pcz = (P.z0 + P.z1) / 2;
   parts.push(box(P.x1 - P.x0 + 0.4, 0.14, P.z1 - P.z0, 0xdedcd4, pcx, G + 0.05, pcz));
