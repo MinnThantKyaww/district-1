@@ -228,16 +228,24 @@ function katinat(g) {
   // outside tables and chairs along the front
   for (let z = Z0 + 1.5; z < Z1; z += 2.6) for (const x of [X0 - 1.8, X0 - 3.4]) { chairs.push(cyl(0.4, 0.4, 0.05, 0xcfd3d6, x, 0.78, z, 8), cyl(0.04, 0.04, 0.75, 0x8d959c, x, 0.4, z, 6)); for (const o of [-0.8, 0.8]) chairs.push(box(0.4, 0.45, 0.4, 0xe4e6e7, x, 0.25, z + o)); }
   // planter bowl with a clipped bonsai
-  dark.push(cyl(1.5, 0.9, 0.9, 0xa0463a, X0 - 2.5, 0.55, Z1 + 3.2, 14), cyl(0.5, 0.7, 0.6, 0x8a3a30, X0 - 2.5, 0.1, Z1 + 3.2, 10));
+  stone.push(cyl(1.5, 0.9, 0.9, 0xb85a44, X0 - 2.5, 0.55, Z0 - 3.5, 14), cyl(0.5, 0.7, 0.6, 0x9a4a38, X0 - 2.5, 0.1, Z0 - 3.5, 10));
   for (let i = 0; i < 6; i++) dark.push(cyl(0.11, 0.11, 0.95, 0x20242a, X0 - 6, 0.55, Z0 + 1 + i * 3, 8));
   for (const lz of [Z0 + 2, Z1 - 2]) { const lx = X0 - 7.2; lamp.push(cyl(0.1, 0.15, 4.6, 0x2e4a3a, lx, 2.3, lz, 8), cyl(0.22, 0.22, 0.35, 0x2e4a3a, lx, 0.2, lz, 8), box(0.1, 0.08, 1.0, 0x2e4a3a, lx, 4.55, lz)); for (const o of [-0.5, 0.5]) glow.push(ball(0.26, 0xfff2d0, lx, 4.35, lz + o, 1)); }
   g.add(mesh(merge(stone.map(clean))), new THREE.Mesh(merge(glass.map(clean)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.5 })), mesh(merge(timber.map(clean))), mesh(merge(dark.map(clean))), mesh(merge(lamp.map(clean))), mesh(merge(chairs.map(clean))));
   g.add(new THREE.Mesh(merge(glow.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)));
-  g.add(instances(shrub(141, [0x2f7a2a, 0x3f8a32]), leafMaterial, [{ x: X0 - 2.5, y: 0.9, z: Z1 + 3.2, s: 0.8, ry: 1 }, { x: X0 - 2.5, y: 1.3, z: Z1 + 3.2, s: 0.55, ry: 2 }]));
+  g.add(instances(shrub(141, [0x2f7a2a, 0x3f8a32]), leafMaterial, [{ x: X0 - 2.5, y: 0.9, z: Z0 - 3.5, s: 0.8, ry: 1 }, { x: X0 - 2.5, y: 1.3, z: Z0 - 3.5, s: 0.55, ry: 2 }]));
   g.add(plant(palm(142), [0, 1, 2, 3, 4].map((i) => ({ x: X0 - 5, y: 0, z: Z0 + 1.5 + i * 3.4, ry: i * 1.3, s: 1.35 + (i % 2) * 0.15 }))));
   // the lawn between the café and the road, two halves round a curving brick path with white dashes
-  const lawn = [box(8, 0.12, 12, 0x69b238, X0 - 11, 0.08, (Z0 + Z1) / 2 - 3)];
-  g.add(mesh(merge(lawn.map(clean))));
+  const lawn = [box(9, 0.12, 19, 0x69b238, -10.5, 0.08, 17.5), box(9.6, 0.08, 19.6, 0x9a9a92, -10.5, 0.05, 17.5)], brick = [], dash = [];
+  const bez = (t) => { const u = 1 - t; return [u * u * u * -13.2 + 3 * u * u * t * -10 + 3 * u * t * t * -9 + t * t * t * -7.6, u * u * u * 8.5 + 3 * u * u * t * 14 + 3 * u * t * t * 19 + t * t * t * 26]; };
+  const SEG = 16;
+  for (let i = 0; i < SEG; i++) {
+    const a = bez(i / SEG), b = bez((i + 1) / SEG), dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), w = 2.1 + 1.5 * (i / SEG);
+    const ry = Math.atan2(dx, dz), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+    brick.push(box(w, 0.05, len + 0.12, i % 2 ? 0x95979a : 0x88898c, mx, 0.17, mz, ry));
+    if (i % 2 === 0) dash.push(box(0.5, 0.012, 0.22, 0xdfe2e3, mx - 0.3, 0.2, mz, ry), box(0.5, 0.012, 0.22, 0xdfe2e3, mx + 0.4, 0.2, mz + 0.3, ry));
+  }
+  g.add(mesh(merge(brick.map(clean))), mesh(merge(dash.map(clean))), mesh(merge(lawn.map(clean))));
 }
 
 function lot(g) {
