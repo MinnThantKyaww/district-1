@@ -1514,3 +1514,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Gate forecourt approach path (bachdang.js, gate()): the curved dashed path now has pale concrete edging on both sides, brick joints across each segment, caps with a small light on the black bollards, and a flowering border (yellow and red clumps with clipped shrubs behind) along its outer edge. Checked day, no console errors. Arcade, hedge and the flower-arch sculpture unchanged; not checked at sunset/night.
 
 - Corner gap closed (user: "close this, confirm understanding"): the black bank fence now turns north at the lawn's west corner and meets the end of the walk's balustrade, and the bare map ground in that gap is covered with a lawn strip (bachdang.js, northBlock). Checked day from the road side, no console errors.
+
+- Hedge opening closed (user: "close the green fence, confirm"): the clipped road-side hedge along the lawn (x -279.4) started at z 449, leaving a 4 m opening to the black fence at z 445. It now runs from z 444.6 to 498 so the lawn is closed on the road side. Checked day from the road side.

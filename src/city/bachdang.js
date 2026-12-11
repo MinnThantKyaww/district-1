@@ -744,7 +744,7 @@ function cornerGarden() {
 function northBlock() {
   const g = new THREE.Group(), hedge = [];
   const random = rng(207), cols = [0xe9e9e6, 0x2a2e34, 0xb7bcc2, 0x9c2a22, 0x2f4f7a, 0xd8d3c4, 0x4a4f55];
-  hedge.push(box(1.2, 1.0, 49, 0x3f7a2e, -279.4, 0.5, 473.5), box(1.25, 0.12, 49, 0x4f8f3a, -279.4, 1.05, 473.5));
+  hedge.push(box(1.2, 1.0, 53.4, 0x3f7a2e, -279.4, 0.5, 471.3), box(1.25, 0.12, 53.4, 0x4f8f3a, -279.4, 1.05, 471.3));   // runs on north to the black fence at z 445, so there is no opening into the lawn
   // the white block over the water and the car park were removed at the user's request: this strip is lawn with trees, shrubs and flower beds
   { // the lawn where the block stood, dressed as a riverside park: setts promenade and kerb along the bank, black steel railing, benches facing the water, globe lamps, a path from the car park, shade trees and flower borders
     const sett = canvasTexture(256, 256, (c) => { const r = rng(616); c.fillStyle = '#6f7274'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) for (let x = ((y / 16) % 2) * 8; x < 256; x += 16) { const v = 122 + Math.floor(r() * 34); c.fillStyle = `rgb(${v},${v + 2},${v + 4})`; c.fillRect(x + 1, y + 1, 14, 14); } }, { repeat: true, srgb: true });
