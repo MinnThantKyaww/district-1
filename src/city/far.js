@@ -18,6 +18,7 @@ import { marina } from './marina.js';
 import { nexus, inNexusBlock, roadside, waterfront, inWaterfront, merRoadClear, lotteRoadClear } from './nexus.js';
 import { southRow, inSouthRow } from './tdtrow.js';
 import { inBachDang } from './bachdang.js';
+import { BANK } from './riverwalk.js';
 import { circleTowers, inCircleTowers, inMeLinh, STATUE } from './circletowers.js';
 import { riverWalk, inRiverWalk, inBankSouth } from './riverwalk.js';
 
@@ -73,6 +74,15 @@ export async function buildFar(map) {
   g.userData.bounds = ground;
   riverRing = map.river[0];
   const inSlab = (x, z) => !outside(x, z);
+  // the map's river edge pokes land blocks out past the riverwalk's balustrade here and there: pull every river vertex that lies 0.3 to 4.5 m on the water side of the walk back to the walk's edge
+  for (const ring of [...map.river, ...map.green]) for (const pt of ring) {   // (the green polygons too, so no grass hangs over the water)
+    let best = null;
+    for (let i = 0; i < BANK.length - 1; i++) {
+      const [ax, az] = BANK[i], [bx, bz] = BANK[i + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((pt[0] - ax) * dx + (pt[1] - az) * dz) / l2)), qx = ax + dx * t, qz = az + dz * t, d = Math.hypot(pt[0] - qx, pt[1] - qz);
+      if (!best || d < best.d) best = { d, qx, qz, wx: -dz / Math.sqrt(l2), wz: dx / Math.sqrt(l2), t, i };
+    }
+    if (best && best.d > 0.3 && best.d < 9 && best.t > 0.02 && best.t < 0.98 && ((pt[0] - best.qx) * best.wx + (pt[1] - best.qz) * best.wz) > 0 && !inBachDang(best.qx, best.qz)) { pt[0] = best.qx + best.wx * 0.25; pt[1] = best.qz + best.wz * 0.25; }
+  }
   const land = new THREE.Shape([[bx0 - M, bz0 - M], [bx1 + M, bz0 - M], [bx1 + M, bz1 + M], [bx0 - M, bz1 + M]].map(([x, z]) => new THREE.Vector2(x, z)));
   for (const ring of map.river) land.holes.push(new THREE.Path(ring.map(([x, z]) => new THREE.Vector2(x, z))));
   const slab = new THREE.ExtrudeGeometry(land, { depth: 6, bevelEnabled: false });
