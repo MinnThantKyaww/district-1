@@ -32,7 +32,7 @@ export function riverWalk() {
     const [ax, az] = BANK[i], [bx, bz] = BANK[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
     if (inBachDang((ax + bx) / 2, (az + bz) / 2) || inBachDang(ax, az) || inBachDang(bx, bz)) { run += len; prev = null; continue; }   // the stations build their own quays
     // the walk used to turn along the bank here and stop dead in the grass (user: no road here, close it): that last diagonal keeps its balustrade on the bank but has no path, verge, trees, lamps or benches
-    const fenceOnly = ax === -266 && az === 446 && bx === -278 && bz === 441, keep = !fenceOnly;
+    const fenceOnly = (ax === -266 && az === 446 && bx === -278 && bz === 441) || (ax === -247 && az === 458 && bx === -255 && bz === 451) || (ax === -255 && az === 451 && bx === -266 && bz === 446), keep = !fenceOnly;   // the walk stops at the bike-park promenade: no turning path round the lawn's north corner
     const nx = uz, nz = -ux, ang = Math.atan2(dx, dz);                       // nx < 0: points inland (west)
     const at = (t, o) => [ax + ux * t + nx * o, az + uz * t + nz * o];
     const strip = (list, w, h, y, color, o, ext = 0.3) => { if (fenceOnly && o !== 0.25) return; const [x, z] = at(len / 2, o); list.push(box(w, h, len + ext, color, x, y, z, ang)); };

@@ -240,6 +240,17 @@ function hall(g) {
   parts.push(box(0.2, P.h - 0.3, P.z1 - P.z0 - 0.6, 0x1d5e50, P.x0 + 0.2, P.h / 2, pcz), box(P.x1 - P.x0 - 0.6, 1.0, P.z1 - P.z0 - 0.6, 0xe9e7df, pcx, 0.5, pcz));
   parts.push(box(P.x1 - P.x0 + 1.2, 0.4, P.z1 - P.z0 + 1.2, WHITE, pcx, P.h + 0.2, pcz), box(P.x1 - P.x0 + 0.8, 0.18, P.z1 - P.z0 + 0.8, 0x5a8f3a, pcx, P.h + 0.48, pcz));
   glass.push(box(0.06, P.h - 1.2, P.z1 - P.z0 - 0.8, 0x9fc4cf, P.x1 - 0.3, 1.0 + (P.h - 1.2) / 2, pcz));
+  // green roof: sedum patches in a loose patchwork, a low coping ring, stepping stones, two rooflights, a vent and scuppers, with small shrubs and flowers rooted in the bed
+  { const top = P.h + 0.57, rw = P.x1 - P.x0 + 0.8, rd = P.z1 - P.z0 + 0.8, rr = rng(4141), SED = [0x6f9a45, 0x84a64c, 0x93a85a, 0x5e8a3e, 0xa5ae64, 0xb58a5a, 0x7fa056, 0x9fb06a];
+    for (let ix = 0; ix < 8; ix++) for (let iz = 0; iz < 6; iz++) { const w = rw / 8, d = rd / 6; parts.push(box(w - 0.12, 0.02, d - 0.12, SED[Math.floor(rr() * SED.length)], pcx - rw / 2 + w * (ix + 0.5), top + 0.01, pcz - rd / 2 + d * (iz + 0.5))); }
+    for (const [cx2, cz2, w, d] of [[pcx, pcz - rd / 2 + 0.1, rw, 0.22], [pcx, pcz + rd / 2 - 0.1, rw, 0.22], [pcx - rw / 2 + 0.1, pcz, 0.22, rd], [pcx + rw / 2 - 0.1, pcz, 0.22, rd]]) parts.push(box(w, 0.26, d, 0xeeece5, cx2, top + 0.11, cz2), box(w + 0.06, 0.04, d + 0.06, 0xd0cec6, cx2, top + 0.25, cz2));
+    for (let k = 0; k < 6; k++) parts.push(box(0.8, 0.05, 0.8, 0xc9c6bd, pcx - 3.2 + k * 1.3, top + 0.04, pcz + 0.9 * Math.sin(k * 0.7)));
+    for (const dx of [-2.6, 2.4]) parts.push(box(1.2, 0.3, 0.9, 0xdadcdc, pcx + dx, top + 0.17, pcz - 1.9), box(1.0, 0.04, 0.7, 0x52707e, pcx + dx, top + 0.34, pcz - 1.9));
+    parts.push(cyl(0.16, 0.16, 0.5, 0xb7bcc0, pcx + 3.6, top + 0.3, pcz + 1.9, 10), cyl(0.24, 0.24, 0.05, 0x8d9296, pcx + 3.6, top + 0.57, pcz + 1.9, 10));
+    for (let z = P.z0 + 1.2; z < P.z1; z += 2.6) parts.push(box(0.3, 0.1, 0.32, 0x7f858a, P.x1 + 0.45, top + 0.03, z), box(0.12, 0.3, 0.12, 0x7f858a, P.x1 + 0.55, top - 0.1, z));
+    const bed = [], bloom = []; for (let i = 0; i < 26; i++) (i % 3 ? bed : bloom).push({ x: pcx - rw / 2 + 0.5 + rr() * (rw - 1.0), y: top + 0.02, z: pcz - rd / 2 + 0.5 + rr() * (rd - 1.0), ry: rr() * 6, s: 0.35 + rr() * 0.25 });
+    g.add(instances(shrub(461, [0x5a8f3a, 0x6fa24a, 0x8aa95a]), leafMaterial, bed), instances(flowerClump(462, 0xf2c230), leafMaterial, bloom)); }
+
   // ---- road face of the teal café, built from the close Street View (Mar 2026); no name, no logo, no mascot ----
   // u runs north -> south along the wall (z), v runs top -> bottom (y 4.3 -> 0.3), 128 px per metre
   const SW = [[P.z0 + 3.5, 3.05], [P.z0 + 5.0, 3.05], [P.z0 + 5.4, 0.25], [P.z0 + 7.6, 0.25]];   // the swoosh: level under the header, then a sweep down to the ground
