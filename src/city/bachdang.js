@@ -754,6 +754,14 @@ function northBlock() {
     // the bank between the end of the riverside walk and the bike park was bare map ground: a real lawn, a setts promenade along the railing with a kerb, two benches, shrubs and a flame tree, so the corner reads as a finished riverside park with no road into the lot
     g.add(mesh(merge([box(12.0, 0.1, 4.7, 0x69b238, -272.2, 0.06, 447.55), box(20.4, 0.1, 2.6, 0x69b238, -256.0, 0.06, 448.6)].map(clean)), grassMat(), false));
     slab(20.4, 2.0, -256.0, 446.3, 9, 1);
+    // the road side: one straight brick pavement and a pale kerb laid along the real road edge (sampled: x = -284.4 at z 410 to -291.9 at z 449), tying the walk's grass strip to the road
+    { const brick = canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#b9a98a'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const v = 196 + ((x * 5 + y * 11) % 5) * 6; c.fillStyle = `rgb(${v},${v - 18},${v - 48})`; c.fillRect(x * 32 + (y % 2) * 16 + 1, y * 16 + 1, 30, 14); } }, { repeat: true, srgb: true });
+      const x0 = -283.3, z0 = 410, x1 = -290.8, z1 = 448, L = Math.hypot(x1 - x0, z1 - z0), ang = Math.atan2(x1 - x0, z1 - z0);
+      brick.repeat.set(1.2, L / 2.6);
+      const pm = new THREE.Mesh(new THREE.PlaneGeometry(2.4, L).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: brick, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      pm.position.set((x0 + x1) / 2, 0.36, (z0 + z1) / 2); pm.rotation.y = ang; pm.receiveShadow = true; g.add(pm);
+      const kb = []; for (const k of [-1.3, 1.3]) kb.push(box(0.22, 0.14, L, 0xd6d1c6, (x0 + x1) / 2 + Math.cos(ang) * k, 0.33, (z0 + z1) / 2 - Math.sin(ang) * k, ang));
+      g.add(mesh(merge(kb.map(clean)))); }
     // (the walk stops here: no path continues into the lot; the lawn runs up to the straight black bank fence)
     { // closing the corner: the same black fence turns north to meet the end of the walk's balustrade, and the bare map ground in the gap is covered with lawn
       g.add(mesh(merge([box(2.6, 0.1, 8.6, 0x69b238, -279.7, 0.06, 445.7)].map(clean)), grassMat(), false));
