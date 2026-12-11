@@ -1482,3 +1482,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Hall roof lettering ("Bến tàu BẠCH ĐẰNG", both faces) changed from pale grey (almost invisible on the white roof) to the sign blue #27558f. Checked day from the road side; sunset/night not checked.
 
 - Night check of the Katinat terrace edge, filled bank and planters: no stray fairy lights, bank continuous, railing and planting read correctly. Sunset still not checked for these.
+
+- Katinat south-west corner: closed the last 2.9 x 1.1 m pocket of water (x -277.2..-274.3, z 576.8..577.9) with turf so the terrace rail, filled bank and balustrade meet without a hole. Street check (user: "check and update the street"): surveyed Tôn Đức Thắng from the north and south; it already has a yellow dashed centre line, white edge lines and turn arrows, trees, kerbs and the brick footpath, so nothing was changed there. (I tried adding extra lane markings in far.js, saw they doubled the existing lines, and reverted that.) Checked day.

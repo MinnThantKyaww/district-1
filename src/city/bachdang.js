@@ -709,7 +709,7 @@ function northBlock() {
   }
   g.add(mesh(merge(hedge.map(clean)), std({ roughness: 1 })));
   // a slit of open water where the lawn south of Katinat meets the end of the riverwalk (x -280.5..-277, z 576.4..578): filled with turf so the bank is continuous
-  g.add(mesh(merge([box(3.6, 0.7, 1.75, 0x6fa23c, -278.7, -0.1, 577.2), box(1.2, 0.7, 1.75, 0x6fa23c, -281.1, -0.1, 577.2)].map(clean)), std({ roughness: 1 })));
+  g.add(mesh(merge([box(3.6, 0.7, 1.75, 0x6fa23c, -278.7, -0.1, 577.2), box(1.2, 0.7, 1.75, 0x6fa23c, -281.1, -0.1, 577.2), box(2.9, 0.7, 1.1, 0x6fa23c, -275.75, -0.1, 577.35)].map(clean)), std({ roughness: 1 })));
   { // the freed strip (x -278.5 to -265, z 450 to 490): shade trees, shrub clumps and flower beds on the lawn
     const rt = rng(7007), trees = [], shr = [], fl = [];
     for (let z = 454; z <= 488; z += 6.5) trees.push({ x: -272.5 + (rt() - 0.5) * 4.5, y: 0, z: z + (rt() - 0.5) * 2, ry: z, s: 0.75 + rt() * 0.25 });
