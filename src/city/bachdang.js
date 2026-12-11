@@ -170,9 +170,10 @@ function hall(g) {
   boostAtNight(sign.material, 0.12, 0.2);
   g.add(sign);
   // the same name standing on the roof, facing the road (Street View, both ends of the forecourt)
-  const roadSign = lettering(10, 1.3, 'Bến tàu BẠCH ĐẰNG', '#d9d9d5', null); roadSign.material.side = THREE.DoubleSide;
+  const roadSign = lettering(10, 1.3, 'Bến tàu BẠCH ĐẰNG', '#d9d9d5', null); 
   roadSign.position.set(X0 + 0.4, RY + 1.35, cz); roadSign.rotation.y = -Math.PI / 2;
   g.add(roadSign);
+  { const rb = lettering(10, 1.3, 'Bến tàu BẠCH ĐẰNG', '#d9d9d5', null); rb.position.set(X0 + 0.46, RY + 1.35, cz); rb.rotation.y = Math.PI / 2; g.add(rb); }
   // the standing-letter frame, the big warm-orange globe at its south end, the flagpole with its flag and red-and-yellow bunting along the roofline (reference photo)
   for (let z = cz - 4.6; z <= cz + 4.7; z += 2.3) parts.push(box(0.08, 0.7, 0.08, WHITE, X0 + 0.4, RY + 0.85, z));
   parts.push(box(0.1, 0.1, 10.2, WHITE, X0 + 0.4, RY + 0.78, cz));
@@ -207,6 +208,7 @@ function hall(g) {
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(P.z1 - P.z0, 4.0), new THREE.MeshStandardMaterial({ map: lace, roughness: 0.82, metalness: 0.02 }));
     wall.position.set(P.x0 + 0.06, 2.3, pcz); wall.rotation.y = -Math.PI / 2; g.add(wall);
     // the south end is closed in the same green lace (it faces the terrace and Katinat)
+    const east = new THREE.Mesh(new THREE.PlaneGeometry(P.z1 - P.z0, 4.0), wall.material); east.position.set(P.x1 - 0.1, 2.3, pcz); east.rotation.y = Math.PI / 2; g.add(east);
     const endw = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0 - 0.4, 4.0), wall.material); endw.position.set(pcx, 2.3, P.z1 + 0.02); g.add(endw);
     // the projecting header box over the shopfront: dark green, a band of light leaves along its top (the name is left off)
     const head = canvasTexture(512, 192, (c) => { const leaves = leafy(c, 11); c.fillStyle = '#0e4536'; c.fillRect(0, 0, 512, 192); leaves(1400, '#3f8e78', 0, 512, 0, 60, 1.1); leaves(500, '#1b5c4b', 0, 512, 0, 70);
@@ -260,6 +262,11 @@ function hall(g) {
     parts.push(cyl(0.035, 0.035, 2.5, 0x2a2e32, ux, 1.25, uz, 6), cyl(0.1, 1.45, 0.38, 0x1d2023, ux, 2.6, uz, 4, 0, 0, Math.PI / 4), cyl(0.05, 0.05, 0.12, 0x1d2023, ux, 2.85, uz, 6), cyl(0.42, 0.42, 0.04, 0x9aa0a4, ux, 0.74, uz, 12), cyl(0.04, 0.04, 0.7, 0x5e6468, ux, 0.36, uz, 6));
     for (const [cx, cz] of [[-0.85, 0], [0.85, 0]]) parts.push(box(0.42, 0.04, 0.42, 0x8c9296, ux + cx, 0.46, uz + cz), box(0.04, 0.4, 0.42, 0x8c9296, ux + cx + Math.sign(cx) * 0.2, 0.68, uz + cz), box(0.03, 0.46, 0.03, 0x5e6468, ux + cx, 0.23, uz + cz));
   }
+  // the back of the teal café (river side): a grey service door with a kick plate and a vent, two condensers on a rack, a green wheelie bin, a pipe run, a low planter
+  parts.push(box(0.1, 2.1, 1.0, 0x6b7378, P.x1 + 0.04, 1.05, pcz - 1.7), box(0.12, 0.3, 1.0, 0x4a5156, P.x1 + 0.05, 0.2, pcz - 1.7), box(0.06, 0.14, 0.3, 0xc5c9cc, P.x1 + 0.1, 1.05, pcz - 1.3), box(0.08, 0.5, 0.9, 0x555c61, P.x1 + 0.04, 3.0, pcz - 1.7));
+  for (let k = 0; k < 6; k++) parts.push(box(0.04, 0.04, 0.8, 0x2d3236, P.x1 + 0.1, 2.88 + k * 0.07, pcz - 1.7));
+  for (const dz of [0.6, 1.8]) parts.push(box(0.5, 0.7, 0.8, 0xc4c8ca, P.x1 + 0.45, 0.75, pcz + dz), cyl(0.28, 0.28, 0.05, 0x2a2d30, P.x1 + 0.45, 1.13, pcz + dz, 12));
+  parts.push(box(0.1, 0.06, 3.0, 0x7f868a, P.x1 + 0.2, 0.36, pcz + 1.2), box(0.5, 0.9, 0.55, 0x2f7a44, P.x1 + 0.5, 0.45, pcz - 0.15), box(0.52, 0.08, 0.57, 0x266237, P.x1 + 0.5, 0.92, pcz - 0.15), cyl(0.05, 0.05, P.h - 1.4, 0xe9e9e4, P.x1 + 0.12, 2.2, P.z1 - 0.6, 8), box(0.8, 0.5, 2.6, 0xc9c5ba, P.x1 + 0.7, 0.3, P.z0 + 1.0), ball(0.4, 0x4a8a3a, P.x1 + 0.7, 0.8, P.z0 + 0.4, 1), ball(0.36, 0x3d7a30, P.x1 + 0.7, 0.8, P.z0 + 1.4, 1), ball(0.34, 0x5a9a44, P.x1 + 0.7, 0.8, P.z0 + 2.2, 1));
   // the terrace edge: long timber planters with big tropical leaves and a slatted timber screen (towards Katinat)
   const tropic = (x, y, z, n, seed) => { for (let k = 0; k < n; k++) { const a2 = k / n * Math.PI * 2 + seed, lh = 0.8 + ((k * 7 + seed * 3) % 5) * 0.18, lean = 0.45 + (k % 3) * 0.15; parts.push(box(0.05, lh, 0.34, k % 3 ? 0x3d8a3c : 0x2c6f30, x + Math.cos(a2) * lh * 0.25, y + lh * 0.42, z + Math.sin(a2) * lh * 0.25, -a2, 0, lean), box(0.02, lh * 0.9, 0.03, 0x7fb070, x + Math.cos(a2) * lh * 0.25, y + lh * 0.43, z + Math.sin(a2) * lh * 0.25, -a2, 0, lean)); } };
   for (const [qx, qz, qw, qd] of [[P.x0 - 3.0, P.z1 + 1.4, 2.6, 0.7], [P.x0 - 5.8, P.z1 + 1.4, 2.6, 0.7]]) {
@@ -488,8 +495,8 @@ function katinat(g) {
       [[0.07, 0], [0.31, 1], [0.52, 0], [0.74, 1], [0.93, 0]].forEach(([u, t]) => (t ? bean(u * 2048, 70) : leaf(u * 2048, 70, -0.3)));
     }, { repeat: false, srgb: true });
     const em = new THREE.Mesh(new THREE.PlaneGeometry(D, 1.3), new THREE.MeshStandardMaterial({ map: embl, roughness: 0.7 })); em.position.set(X0 - 1.87, 4.35, cz); em.rotation.y = -Math.PI / 2; g.add(em);
-    const kn = lettering(4.6, 1.15, 'KATINAT', '#e8dcc0', null); kn.material.side = THREE.DoubleSide; kn.position.set(X0 - 1.4, 6.3, Z0 + 5.8); kn.rotation.y = -Math.PI / 2; g.add(kn); boostAtNight(kn.material, 0.12, 0.25);
-    const ks = lettering(4.6, 1.15, 'KATINAT', '#3d2e1e', null); ks.material.side = THREE.DoubleSide; ks.position.set(X0 - 1.34, 6.25, Z0 + 5.84); ks.rotation.y = -Math.PI / 2; g.add(ks);
+    const kn = lettering(4.6, 1.15, 'KATINAT', '#e8dcc0', null); kn.position.set(X0 - 1.4, 6.3, Z0 + 5.8); kn.rotation.y = -Math.PI / 2; g.add(kn); { const kb = lettering(4.6, 1.15, 'KATINAT', '#e8dcc0', null); kb.position.set(X0 - 1.32, 6.3, Z0 + 5.8); kb.rotation.y = Math.PI / 2; g.add(kb); boostAtNight(kb.material, 0.12, 0.25); } boostAtNight(kn.material, 0.12, 0.25);
+    const ks = lettering(4.6, 1.15, 'KATINAT', '#3d2e1e', null); ks.position.set(X0 - 1.34, 6.25, Z0 + 5.84); ks.rotation.y = -Math.PI / 2; g.add(ks);
     const tp = lettering(2.9, 0.42, 'COFFEE & TEA HOUSE', '#6c5a3a', '#e3d9bd'); tp.position.set(X0 - 1.45, 5.55, Z0 + 5.8); tp.rotation.y = -Math.PI / 2; g.add(tp);
     timber.push(box(0.06, 0.8, 0.06, 0x4a4f54, X0 - 1.42, 5.6, Z0 + 3.9), box(0.06, 0.8, 0.06, 0x4a4f54, X0 - 1.42, 5.6, Z0 + 7.7));
     const poster = canvasTexture(256, 420, (c) => { const gr = c.createLinearGradient(0, 0, 0, 420); gr.addColorStop(0, '#6fb84a'); gr.addColorStop(1, '#2f7a34'); c.fillStyle = gr; c.fillRect(0, 0, 256, 420);
@@ -535,6 +542,28 @@ function katinat(g) {
       for (const y of [0.35, 0.7, 1.0]) rail.push(box(0.04, 0.04, L, 0x2f3438, (xa + xb) / 2, y + 0.1, (za + zb) / 2, ry)); rail.push(box(0.07, 0.04, L, 0x23272a, (xa + xb) / 2, 1.16, (za + zb) / 2, ry)); };
     fence(X0 - 14.4, Z1 + 0.62, X0 + 0.1, Z1 + 0.62);
     g.add(mesh(merge(edge.map(clean)), std({ roughness: 0.75 })), mesh(merge(fl.map(clean)), std({ roughness: 0.8 })), mesh(merge(rail.map(clean)), std({ roughness: 0.4, metalness: 0.5 })));
+  }
+  { // river face: lit glazing (interior silhouettes, pendant glow, double doors), khaki fascia, timber mullions, tables and chairs on the plaza
+    const cz = (Z0 + Z1) / 2, D = Z1 - Z0, tan = 0xa28b57;
+    const fac = canvasTexture(1024, 256, (c) => {
+      const gr = c.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2b3b44'); gr.addColorStop(1, '#17222a'); c.fillStyle = gr; c.fillRect(0, 0, 1024, 256);
+      const r = rng(323); c.fillStyle = 'rgba(255,214,150,0.30)'; c.fillRect(0, 0, 1024, 90);
+      for (let x = 30; x < 1024; x += 78) { c.fillStyle = 'rgba(255,224,170,0.85)'; c.beginPath(); c.arc(x + r() * 20, 50 + r() * 22, 7, 0, 6.3); c.fill(); }
+      for (let x = 20; x < 1020; x += 96) { c.fillStyle = 'rgba(8,12,15,0.8)'; c.fillRect(x, 168, 50, 6); c.fillRect(x + 22, 174, 5, 60); const h = r(); if (h < 0.6) { c.fillStyle = ['#5a4638', '#2a3a52', '#8a4a40', '#d9d3c4'][Math.floor(r() * 4)]; c.fillRect(x + 6, 112 + r() * 8, 36, 56); c.beginPath(); c.arc(x + 24, 100 + r() * 6, 12, 0, 6.3); c.fillStyle = '#c99a78'; c.fill(); } }
+      c.fillStyle = '#4a3426'; for (let x = 0; x <= 1024; x += 1024 / 5) c.fillRect(x - 5, 0, 10, 256);
+      c.fillStyle = 'rgba(255,255,255,0.10)'; c.fillRect(0, 0, 1024, 14);
+    }, { repeat: false, srgb: true });
+    const fm = new THREE.MeshStandardMaterial({ map: fac, roughness: 0.2, metalness: 0.2, emissive: 0xffffff, emissiveMap: fac, emissiveIntensity: 0.02 });
+    boostAtNight(fm, 0.02, 0.65);
+    const fp = new THREE.Mesh(new THREE.PlaneGeometry(D - 0.4, 2.9), fm); fp.position.set(X1 - 0.27, 2.6, cz); fp.rotation.y = Math.PI / 2; g.add(fp);
+    timber.push(box(0.5, 1.3, D + 3.2, tan, X1 + 1.6, 4.35, cz), box(0.55, 0.12, D + 3.3, 0x6b5a38, X1 + 1.6, 3.7, cz));
+    for (let z = Z0 - 1.3; z <= Z1 + 1.4; z += 4.35) timber.push(cyl(0.07, 0.08, 3.7, 0xcdb98a, X1 + 1.6, 1.85, z, 7));
+    for (let z = Z0 + 0.3; z <= Z1; z += 2.6) timber.push(box(0.16, 3.2, 0.16, 0x4a3426, X1 - 0.28, 2.0, z));
+    for (const dz of [-0.55, 0.55]) timber.push(box(0.08, 2.2, 1.0, 0x1f2a30, X1 - 0.26, 1.2, cz + 2.0 + dz * 1.0), box(0.06, 0.05, 0.3, 0xc9ccce, X1 - 0.22, 1.1, cz + 2.0 + dz * 0.2));
+    glow.push(box(0.04, 0.12, D - 1.0, 0xfff0c8, X1 - 0.3, 3.9, cz));
+    for (let z = Z0 + 2.0; z < Z1 - 0.5; z += 2.6) for (const x of [X1 + 1.3, X1 + 3.2]) { chairs.push(cyl(0.38, 0.38, 0.05, 0xb9bfc3, x, 0.78, z, 10), cyl(0.04, 0.04, 0.75, 0x8d959c, x, 0.4, z, 6)); for (const o of [-0.75, 0.75]) { const sg = Math.sign(o); chairs.push(box(0.4, 0.05, 0.4, 0xaab0b5, x, 0.48, z + o), box(0.4, 0.38, 0.04, 0xaab0b5, x, 0.7, z + o + sg * 0.19)); for (const [lx, lz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) chairs.push(box(0.03, 0.45, 0.03, 0x8d959c, x + lx, 0.23, z + o + lz)); } }
+    stone.push(box(0.7, 0.55, D - 1.5, 0xb9b6ac, X1 + 0.5, 0.28, cz));
+    for (let z = Z0 + 0.6; z < Z1 - 0.6; z += 0.55) dark.push(ball(0.26 + (z * 7 % 3) * 0.04, z * 5 % 2 ? 0x3f7a34 : 0x5a9a44, X1 + 0.5 + (z % 0.3 - 0.15), 0.85, z, 1));
   }
   // planter bowl with a clipped bonsai
   const BOWL = { x: X1 + 1.8, z: Z1 - 1 };   // at the café's river end, as in the photo
