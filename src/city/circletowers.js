@@ -121,6 +121,9 @@ function statue() {
       hedge.push(box(side ? w : hedgeW, hedgeH, side ? hedgeW : d, 0x2f7a2a, x + (side ? 0 : off), h + hedgeH / 2, z + (side ? off : 0)));
     }
   };
+  // aerial photos: the whole square is round, a green ring round a paved ring round a big terracotta disc under the statue
+  hedge.push(cyl(21.6, 21.6, 0.1, 0x4f8f3a, 0, 0.05, 0, 56));
+  st.push(cyl(20.2, 20.2, 0.12, 0xdcd2bd, 0, 0.07, 0, 56), cyl(13.4, 13.4, 0.14, 0xd9805a, 0, 0.1, 0, 48), cyl(13.7, 13.7, 0.12, 0xb9a98a, 0, 0.09, 0, 48));
   ring(11.5, 0.7, 0.9, 1.3); ring(7.2, 1.2, 0.9, 1.2);
   // stone urns with clipped shrubs on the outer wall and corner pillars
   for (let t = -10.5; t <= 10.5; t += 3.5) for (const [x, z] of [[t, 11.5], [t, -11.5], [11.5, t], [-11.5, t]]) { if (Math.abs(t) < 2.4) continue; urns.push(cyl(0.38, 0.28, 0.5, 0xb9a98a, x, 0.95, z, 10), cyl(0.45, 0.38, 0.14, 0xcdbf9f, x, 1.27, z, 10)); bushes.push({ x, y: 1.3, z, s: 0.33, ry: x + z }); }

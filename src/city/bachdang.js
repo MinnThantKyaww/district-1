@@ -15,11 +15,12 @@ import { lookFor } from './people.js';
 import { lightPools } from './glow.js';
 
 export const BD = { x: -253, z: 528 };      // OSM "Cầu tàu số 1" is at (-254, 522)
+export const PIER2 = { x: -285, z: 742 };   // the second Bạch Đằng wharf, on the curve of the bank opposite the Majestic park (aerial photos)
 export const PIER3 = { x: -312, z: 910 };   // OSM "Cầu tàu số 3" is at (-298, 910); the bank there is x -312
 export const bdAt = (x, z) => [BD.x + x, BD.z + z];
 export const MAJ = { x0: -381, x1: -357, z0: 790, z1: 872 };   // Công viên Majestic Hotel, OSM polygon
 export const BDP = { x0: -327, x1: -314, z0: 853, z1: 903 };   // Công viên Bến Bạch Đằng, OSM polygon (a strip behind the riverside walk)
-export const inBachDang = (x, z) => (x > BDP.x0 - 1 && x < BDP.x1 && z > BDP.z0 && z < BDP.z1) || (x > MAJ.x0 - 1 && x < MAJ.x1 + 1 && z > MAJ.z0 && z < MAJ.z1) || (x > BD.x - 27 && x < BD.x + 4 && z > BD.z - 30 && z < BD.z + 50) || (x > PIER3.x - 14 && x < PIER3.x + 4 && z > PIER3.z - 24 && z < PIER3.z + 24);
+export const inBachDang = (x, z) => (x > BDP.x0 - 1 && x < BDP.x1 && z > BDP.z0 && z < BDP.z1) || (x > MAJ.x0 - 1 && x < MAJ.x1 + 1 && z > MAJ.z0 && z < MAJ.z1) || (x > BD.x - 27 && x < BD.x + 4 && z > BD.z - 30 && z < BD.z + 50) || (x > PIER3.x - 14 && x < PIER3.x + 4 && z > PIER3.z - 24 && z < PIER3.z + 24) || (x > PIER2.x - 14 && x < PIER2.x + 4 && z > PIER2.z - 24 && z < PIER2.z + 24);
 
 const WATER = -2.5, G = 0.0, DOCK = -1.5;
 const WHITE = 0xf4f3ee, STEEL = 0x8d959c, DARK = 0x2a2e34, SLAB = 0xc9c6bd, YELLOW = 0xe3ad2c;
@@ -198,7 +199,7 @@ function cruiseBoat() {
 }
 
 // pier no. 3 beside Bitexco: a gangway and a floating pontoon on the bank at (-312, 910), with a cruise boat alongside
-function pier3() {
+function pier3(P = PIER3, small = false) {
   const g = new THREE.Group(), parts = [], plaza = [];
   plaza.push(box(16, 0.12, 34, 0xc6c3ba, -8, 0, 0), box(0.7, 0.3, 34, 0xc7bba3, 0.2, 0.15, 0));
   for (const z of [-15, 15]) rail(parts, [[0.1, 0.3, z], [0.1, 0.3, z * 0.12]]);
@@ -217,10 +218,15 @@ function pier3() {
   for (const z of [-15, -9, -3]) for (const x of [X0 + 1.2, X1 - 1.5]) parts.push(cyl(0.07, 0.07, 2.8, WHITE, x, DOCK + 1.4, z, 10));
   parts.push(soft(5.0, 0.16, 14, 0.08, WHITE, mid - 0.2, DOCK + 2.9, -9), box(5.02, 0.26, 14.02, 0x2f6fb0, mid - 0.2, DOCK + 2.7, -9));
   g.add(mesh(merge(plaza.map(clean))), mesh(merge(parts.map(clean))));
-  const boat = cruiseBoat();
-  boat.position.set(X1 + 3.7, WATER, 4);
-  g.add(boat);
-  g.position.set(PIER3.x, 0, PIER3.z);
+  if (small) {   // the second wharf: a little ticket pavilion on the plaza and two small white sightseeing boats nosed in
+    parts.push(box(7, 3.2, 5, 0xefece4, -6, 1.6, -9), box(7.6, 0.3, 5.6, 0x8a4a34, -6, 3.35, -9), box(6.8, 1.4, 0.1, 0x2f4452, -6, 1.8, -6.45), box(7.6, 0.3, 5.6, 0x8a4a34, -6, 3.35, -9));
+    for (const z of [-12, 5]) { const b = cruiseBoat(); b.scale.setScalar(0.62); b.rotation.y = 0; b.position.set(X1 + 2.6, WATER, z); g.add(b); }
+  } else {
+    const boat = cruiseBoat();
+    boat.position.set(X1 + 3.7, WATER, 4);
+    g.add(boat);
+  }
+  g.position.set(P.x, 0, P.z);
   return g;
 }
 
@@ -300,9 +306,9 @@ export function bachDang(crowd) {
     b.updateMatrix();
     return b;
   });
-  group.add(...boats, pier3(), flagpole(), majesticPark(), riversidePark());
+  group.add(...boats, pier3(), pier3(PIER2, true), flagpole(), majesticPark(), riversidePark());
   // night light for pier 3 and the flagpole: pools on the pontoon and plaza, a glow along the cruise boat's glass, a lit plinth
-  group.add(lightPools([...[-12, 0, 12].map((z) => ({ x: PIER3.x + 16, y: 0.2, z: PIER3.z + z, r: 7, halo: 0.5, hy: 3.2 })), { x: PIER3.x - 6, y: 0.3, z: PIER3.z, r: 12, halo: 0.45, hy: 4 }, { x: PIER3.x + 22.7, y: 1.4, z: PIER3.z + 4, r: 10, halo: 0.5, hy: 4.6 }, { x: -311, y: 0.6, z: 952, r: 9, halo: 0.5, hy: 5 }], { power: 1, color: 0xffe0a8 }));
+  group.add(lightPools([...[-12, 0, 12].map((z) => ({ x: PIER3.x + 16, y: 0.2, z: PIER3.z + z, r: 7, halo: 0.5, hy: 3.2 })), { x: PIER3.x - 6, y: 0.3, z: PIER3.z, r: 12, halo: 0.45, hy: 4 }, { x: PIER3.x + 22.7, y: 1.4, z: PIER3.z + 4, r: 10, halo: 0.5, hy: 4.6 }, { x: -311, y: 0.6, z: 952, r: 9, halo: 0.5, hy: 5 }, ...[-12, 0, 12].map((z) => ({ x: PIER2.x + 16, y: 0.2, z: PIER2.z + z, r: 6, halo: 0.45, hy: 3.2 })), { x: PIER2.x - 6, y: 0.3, z: PIER2.z, r: 10, halo: 0.4, hy: 4 }], { power: 1, color: 0xffe0a8 }));
   group.add(lightPools([...[-24, -8, 8, 24].map((z) => ({ x: BD.x + 9.6, y: 0.2, z: BD.z + z, r: 7, halo: 0.5, hy: 4.6 })), { x: BD.x - 14, y: 0.3, z: BD.z + 5, r: 13, halo: 0.5, hy: 4.2 }, { x: BD.x - 14, y: 0.3, z: BD.z + 21, r: 8, halo: 0.5, hy: 6 }], { power: 0.55, color: 0xffd9a0 }));
   let seed = 7700;
   const stand = (lx, y, lz, face, extra) => {
