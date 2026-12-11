@@ -1480,3 +1480,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - The hall flag was a flat red box with a yellow bar (user: "this flag also"). Replaced by a proper national flag: red field with a gold five-point star on a canvas texture, on a rippling cloth mesh (amplitude grows toward the free end, zero at the pole), a rope at the hoist and a gold finial on the pole (katinat-side hall(), bachdang.js). Also rebuilt the queue gates as boarding pedestals (white soft-edged bodies, steel tops, card readers, lit green arrows, glass flaps, small overhead number plates). Checked day, no console errors; sunset/night not checked for these two.
 
 - Hall roof lettering ("Bến tàu BẠCH ĐẰNG", both faces) changed from pale grey (almost invisible on the white roof) to the sign blue #27558f. Checked day from the road side; sunset/night not checked.
+
+- Night check of the Katinat terrace edge, filled bank and planters: no stray fairy lights, bank continuous, railing and planting read correctly. Sunset still not checked for these.
