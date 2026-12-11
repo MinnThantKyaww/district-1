@@ -208,8 +208,13 @@ function hall(g) {
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(P.z1 - P.z0, 4.0), new THREE.MeshStandardMaterial({ map: lace, roughness: 0.82, metalness: 0.02 }));
     wall.position.set(P.x0 + 0.06, 2.3, pcz); wall.rotation.y = -Math.PI / 2; g.add(wall);
     // the south end is closed in the same green lace (it faces the terrace and Katinat)
-    const east = new THREE.Mesh(new THREE.PlaneGeometry(P.z1 - P.z0, 4.0), wall.material); east.position.set(P.x1 - 0.1, 2.3, pcz); east.rotation.y = Math.PI / 2; g.add(east);
-    const endw = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0 - 0.4, 4.0), wall.material); endw.position.set(pcx, 2.3, P.z1 + 0.02); g.add(endw);
+    // the back and south walls get their own calm leaf lace (no swoosh panel, bigger leaves, low contrast: the fine speckle shimmered at distance)
+    const backLace = canvasTexture(512, 256, (c) => { const leaves = leafy(c, 23); c.fillStyle = '#134a3c'; c.fillRect(0, 0, 512, 256);
+      leaves(420, '#1b5c4b', 0, 512, 0, 256, 3.2); leaves(260, '#0f3f33', 0, 512, 0, 256, 3.2); leaves(160, '#2a7a64', 0, 512, 0, 256, 3.4); leaves(300, '#2f7f68', 0, 512, 0, 40, 3.0); }, { repeat: true, srgb: true });
+    backLace.repeat.set(1.5, 1.5); backLace.anisotropy = 8;
+    const backMat = new THREE.MeshStandardMaterial({ map: backLace, roughness: 0.9 });
+    const east = new THREE.Mesh(new THREE.PlaneGeometry(P.z1 - P.z0, 4.0), backMat); east.position.set(P.x1 + 0.02, 2.3, pcz); east.rotation.y = Math.PI / 2; g.add(east);
+    const endw = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0 - 0.4, 4.0), backMat); endw.position.set(pcx, 2.3, P.z1 + 0.02); g.add(endw);
     // the projecting header box over the shopfront: dark green, a band of light leaves along its top (the name is left off)
     const head = canvasTexture(512, 192, (c) => { const leaves = leafy(c, 11); c.fillStyle = '#0e4536'; c.fillRect(0, 0, 512, 192); leaves(1400, '#3f8e78', 0, 512, 0, 60, 1.1); leaves(500, '#1b5c4b', 0, 512, 0, 70);
       c.fillStyle = '#f4f3ec'; c.textAlign = 'center'; c.textBaseline = 'middle'; let fs = 104; c.font = `800 ${fs}px "Helvetica Neue", Arial, sans-serif`; fs *= Math.min(1, 440 / c.measureText('STARBUCKS').width); c.font = `800 ${fs}px "Helvetica Neue", Arial, sans-serif`; c.fillText('STARBUCKS', 256, 112); }, { repeat: false, srgb: true });
