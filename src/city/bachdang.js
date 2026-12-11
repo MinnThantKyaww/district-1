@@ -386,6 +386,31 @@ function dock(g) {
 
 // ---------------------------------------------------------------- road gate, arcade and forecourt
 
+// a clipped leaf hedge as a real 3D block: dense small-leaf texture with a matching bump map (the same one the gate's south hedge uses), shared across the hedges
+let LEAF = null;
+function leafHedge(w, h, len, x, y, z) {
+  if (!LEAF) {
+    const mk = (bump) => canvasTexture(256, 256, (c, tw, th) => {
+      const r = rng(bump ? 91 : 90), pal = bump ? ['#555', '#777', '#999', '#bbb', '#ddd'] : ['#1f4a1d', '#2a5f26', '#357a2e', '#4a9440', '#6aad52'];
+      c.fillStyle = bump ? '#222' : '#173a16'; c.fillRect(0, 0, tw, th);
+      for (let n = 0; n < 1500; n++) {
+        const lx = r() * tw, ly = r() * th, a = r() * Math.PI, lw = 7 + r() * 6, lh = 3.2 + r() * 2.4, k = Math.floor(r() * r() * 5 + (ly / th) * 0.6);
+        for (const [ox, oy] of [[0, 0], [-tw, 0], [tw, 0], [0, -th], [0, th]]) {
+          c.save(); c.translate(lx + ox, ly + oy); c.rotate(a); c.fillStyle = pal[Math.min(4, k)]; c.beginPath(); c.ellipse(0, 0, lw, lh, 0, 0, Math.PI * 2); c.fill();
+          if (!bump) { c.strokeStyle = 'rgba(15,40,14,0.55)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-lw, 0); c.lineTo(lw, 0); c.stroke(); }
+          c.restore();
+        }
+      }
+    }, { srgb: !bump });
+    LEAF = { map: mk(false), bump: mk(true) };
+  }
+  const map = LEAF.map.clone(), bump = LEAF.bump.clone(); map.needsUpdate = bump.needsUpdate = true;
+  for (const t of [map, bump]) t.repeat.set(len / 1.7, Math.max(0.6, h / 1.7));
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, len), new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 3.2, roughness: 0.97 }));
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
 // the street gate, from Street View (2018-2026): a fence of loose yellow-flowering hedge on a low brick planter along the road side with a gap, and the real entrance, a long
 // CURVED white steel arcade (slatted roof, clear panel, slim white posts, ticket counters with blue boards, concrete planters, granite apron) that
 // bends in from the road forecourt into that gap; a small white guard booth with yellow trim just inside. Outside: grey brick paving with white
@@ -399,7 +424,8 @@ function gate(g) {
   // hedge wall either side of the gap where the arcade comes in (GX is the hedge line, GZ the middle of the road forecourt)
   { // north of the gap: the loose yellow-flowering fence on a low brick planter, up to the pillar
     const z0 = GAP[0] - 6, z1 = GAP[0], len = z1 - z0, zc = (z0 + z1) / 2;
-    hedge.push(box(1.4, 2.9, len, 0x3f7a2e, GX + 0.4, 1.45, zc), box(1.0, 0.4, len, 0x4f8f3a, GX + 0.5, 3.0, zc), box(0.9, 0.6, len, 0x8a5a44, GX - 0.75, 0.3, zc), box(0.6, 1.3, len, 0x468a36, GX - 0.5, 1.25, zc)); fenceZ.push([z0, z1]);
+    g.add(leafHedge(1.4, 2.9, len, GX + 0.4, 1.45, zc), leafHedge(1.0, 0.4, len, GX + 0.5, 3.1, zc), leafHedge(0.6, 1.3, len, GX - 0.5, 1.25, zc));
+    hedge.push(box(0.9, 0.6, len, 0x8a5a44, GX - 0.75, 0.3, zc)); fenceZ.push([z0, z1]);
   }
   { // south of the gap (Street View, Mar 2026): a tall dense clipped hedge on a low grey stone-clad wall
     const z0 = GAP[1], z1 = -2, len = z1 - z0, zc = (z0 + z1) / 2;
@@ -771,7 +797,7 @@ function cornerGarden() {
 function northBlock() {
   const g = new THREE.Group(), hedge = [];
   const random = rng(207), cols = [0xe9e9e6, 0x2a2e34, 0xb7bcc2, 0x9c2a22, 0x2f4f7a, 0xd8d3c4, 0x4a4f55];
-  hedge.push(box(1.2, 1.0, 53.4, 0x3f7a2e, -279.4, 0.5, 471.3), box(1.25, 0.12, 53.4, 0x4f8f3a, -279.4, 1.05, 471.3));   // runs on north to the black fence at z 445, so there is no opening into the lawn
+  g.add(leafHedge(1.2, 1.0, 53.4, -279.4, 0.5, 471.3), leafHedge(1.25, 0.14, 53.4, -279.4, 1.07, 471.3));   // runs on north to the black fence at z 445, so there is no opening into the lawn
   // the white block over the water and the car park were removed at the user's request: this strip is lawn with trees, shrubs and flower beds
   { // the lawn where the block stood, dressed as a riverside park: setts promenade and kerb along the bank, black steel railing, benches facing the water, globe lamps, a path from the car park, shade trees and flower borders
     const sett = canvasTexture(256, 256, (c) => { const r = rng(616); c.fillStyle = '#6f7274'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) for (let x = ((y / 16) % 2) * 8; x < 256; x += 16) { const v = 122 + Math.floor(r() * 34); c.fillStyle = `rgb(${v},${v + 2},${v + 4})`; c.fillRect(x + 1, y + 1, 14, 14); } }, { repeat: true, srgb: true });
@@ -833,7 +859,7 @@ function northBlock() {
     g.add(instances(shrub(41, [0x4a9a2a, 0x62ad34]), leafMaterial, hb));
     g.add(plant(shadeTree(83, [0x4a9a20, 0x62ad24]), [[-248.8, 491], [-262, 491], [-256, 491.5]].map(([x, z], i) => ({ x, y: 0, z, ry: i * 1.7, s: 0.7 + (i % 3) * 0.08 }))));
   }
-  g.add(mesh(merge(hedge.map(clean)), std({ roughness: 1 })));
+  if (hedge.length) g.add(mesh(merge(hedge.map(clean)), std({ roughness: 1 })));
   // the ground under the freed car park is still the map's road texture: lay a real lawn over it (x -278.5 to -265, z 450 to 490) so the trees stand on grass, not asphalt
   g.add(mesh(merge([box(13.5, 0.1, 40, 0x69b238, -271.75, 0.06, 470), box(13.5, 0.06, 0.5, 0x8a8f90, -271.75, 0.05, 449.9)].map(clean)), grassMat(), false));
   // a slit of open water where the lawn south of Katinat meets the end of the riverwalk (x -280.5..-277, z 576.4..578): filled with turf so the bank is continuous
