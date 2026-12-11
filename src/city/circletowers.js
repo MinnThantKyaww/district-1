@@ -133,20 +133,27 @@ function statue() {
   // steps, granite plinth, the tall sandstone shaft with two recessed red panels a face, a banded cap
   for (let k = 0; k < 3; k++) dark.push(box(8.8 - k * 0.9, 0.3, 8.8 - k * 0.9, GRAN, 0, 1.35 + k * 0.3, 0));
   dark.push(box(6.2, 1.8, 6.2, GRAN, 0, 2.7, 0));
-  st.push(box(5.4, 0.4, 5.4, TAN2, 0, 3.8, 0), box(4.4, 10.2, 4.4, TAN, 0, 9.0, 0), box(5.0, 0.5, 5.0, TAN2, 0, 14.3, 0), box(5.4, 0.35, 5.4, 0xb08a5a, 0, 14.75, 0));
+  st.push(box(5.4, 0.4, 5.4, TAN2, 0, 3.8, 0), box(4.4, 7.6, 4.4, TAN, 0, 7.7, 0), box(4.9, 2.8, 4.9, 0xc99a45, 0, 12.9, 0), box(5.1, 0.25, 5.1, 0xb08a5a, 0, 11.45, 0), box(5.0, 0.5, 5.0, TAN2, 0, 14.3, 0), box(5.4, 0.35, 5.4, 0xb08a5a, 0, 14.75, 0));
   for (let f = 0; f < 4; f++) {
     const a = f * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
     for (const o of [-1.0, 1.0]) { const px = c * 2.23 - s * o, pz = s * 2.23 + c * o; dark.push(box(c ? 0.1 : 1.5, 4.2, c ? 1.5 : 0.1, RED, px, 6.0, pz)); st.push(box(c ? 0.06 : 1.75, 4.5, c ? 1.75 : 0.06, TAN2, c * 2.21 - s * o, 6.0, s * 2.21 + c * o)); }
   }
-  const lettering = new THREE.MeshStandardMaterial({ roughness: 0.7, transparent: true, map: canvasTexture(256, 64, (c, w, h) => { c.fillStyle = '#6b4a2a'; c.font = '700 25px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TRẦN HƯNG ĐẠO', w / 2, h / 2); }, { repeat: false }) });
-  for (let f = 0; f < 4; f++) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9), lettering); pl.rotation.y = -f * Math.PI / 2 + Math.PI / 2; pl.position.set(Math.cos(f * Math.PI / 2) * 2.24, 11.2, Math.sin(f * Math.PI / 2) * 2.24); g.add(pl); }
-  // the figure, 5.2 m: armoured warrior in a cone helmet with a plume, short cape, right arm pointing out over the river (+x), left hand on the sword
-  const B = 0x5a4b36, B2 = 0x6f5d44, B3 = 0x4a3d2b, y0 = 15.1;
-  bronze.push(box(0.55, 1.7, 0.62, B, 0.15, y0 + 0.85, 0.42), box(0.55, 1.7, 0.62, B, -0.2, y0 + 0.85, -0.42), box(0.8, 0.28, 0.9, B3, 0.3, y0 + 0.14, 0.42), box(0.8, 0.28, 0.9, B3, -0.1, y0 + 0.14, -0.42));
-  bronze.push(cyl(0.95, 1.35, 1.2, B2, 0, y0 + 2.1, 0, 12), box(1.5, 0.2, 1.7, B3, 0, y0 + 1.5, 0), box(1.3, 0.2, 1.5, B3, 0, y0 + 1.72, 0), cyl(0.9, 0.95, 1.3, B, 0, y0 + 3.3, 0, 12), box(0.5, 1.1, 1.8, B3, 0, y0 + 3.4, 0));
-  bronze.push(box(0.5, 0.35, 0.8, B2, 0, y0 + 3.9, 1.05), box(0.5, 0.35, 0.8, B2, 0, y0 + 3.9, -1.05), box(0.3, 2.6, 1.9, B3, -0.7, y0 + 2.7, 0, 0, 0, 0.14));
-  bronze.push(ball(0.42, B2, 0.05, y0 + 4.2, 0, 2), cyl(0.04, 0.62, 0.8, B, 0.05, y0 + 4.85, 0, 10), box(0.1, 0.5, 0.1, B3, 0.05, y0 + 5.4, 0), cyl(0.5, 0.52, 0.12, B3, 0.05, y0 + 4.5, 0, 12));
-  bronze.push(rod(v3(0.2, y0 + 3.85, 1.0), v3(1.9, y0 + 4.5, 1.35), 0.2, 0.14, B2, 8), ball(0.17, B2, 2.0, y0 + 4.55, 1.37, 1), rod(v3(0.05, y0 + 3.7, -1.0), v3(0.5, y0 + 2.7, -0.7), 0.18, 0.14, B2, 8), box(0.14, 2.4, 0.4, 0x8a7a5e, 0.6, y0 + 2.0, -0.7, 0, 0, -0.18), box(0.4, 0.14, 0.14, 0x8a7a5e, 0.6, y0 + 3.1, -0.7));
+  const lettering = new THREE.MeshStandardMaterial({ roughness: 0.6, transparent: true, map: canvasTexture(512, 256, (c, w, h) => { c.fillStyle = '#f4f1e8'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 44px Arial, sans-serif'; c.fillText('ĐỨC THÁNH', w / 2, h * 0.28); c.font = '700 58px Arial, sans-serif'; c.fillText('TRẦN HƯNG ĐẠO', w / 2, h * 0.64); }, { repeat: false }) });
+  for (let f = 0; f < 4; f++) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 2.25), lettering); pl.rotation.y = -f * Math.PI / 2 + Math.PI / 2; pl.position.set(Math.cos(f * Math.PI / 2) * 2.47, 12.9, Math.sin(f * Math.PI / 2) * 2.47); g.add(pl); }
+  // the figure (about 5.4 m) after the photo: wide stance, right arm thrust out over the river (+x) with a pointing finger, left hand gripping a sword at the belt,
+  // layered armour with pauldrons, scaled chest plate and hip plates, a flaring coat, a pointed helmet with ear flaps, a beard, and tall boots
+  const B = 0x5a4b36, B2 = 0x6f5d44, B3 = 0x4a3d2b, HI = 0x8a7650, y0 = 15.1;
+  bronze.push(box(1.1, 0.5, 0.5, B3, 1.0, y0 + 0.25, -0.45), box(0.7, 0.3, 0.45, B3, 1.5, y0 + 0.15, -0.45), box(1.0, 0.46, 0.5, B3, -1.0, y0 + 0.23, 0.5));            // boots
+  bronze.push(rod(v3(1.0, y0 + 0.4, -0.45), v3(0.9, y0 + 1.5, -0.4), 0.3, 0.27, B, 8), rod(v3(0.9, y0 + 1.5, -0.4), v3(0.4, y0 + 2.2, -0.3), 0.27, 0.3, B, 8));            // front leg, straight
+  bronze.push(rod(v3(-1.0, y0 + 0.4, 0.5), v3(-0.6, y0 + 1.3, 0.45), 0.28, 0.26, B, 8), rod(v3(-0.6, y0 + 1.3, 0.45), v3(-0.1, y0 + 2.2, 0.3), 0.26, 0.3, B, 8));         // rear leg, bent
+  bronze.push(cyl(0.8, 1.45, 1.5, B2, 0, y0 + 2.5, 0, 14), box(0.95, 0.12, 0.2, B3, 0.2, y0 + 1.7, 0), box(0.55, 1.0, 0.1, HI, 0.3, y0 + 2.0, -1.2, 0, 0, -0.2), box(0.55, 1.0, 0.1, HI, 0.3, y0 + 2.0, 1.2, 0, 0, 0.2), box(0.1, 1.0, 0.55, HI, 1.25, y0 + 2.0, 0.1, 0, 0, -0.1), box(0.1, 1.0, 0.55, B3, -1.25, y0 + 2.0, 0.1));   // flaring coat and hip plates
+  bronze.push(box(0.2, 2.6, 1.7, B3, -1.0, y0 + 2.5, 0, 0, 0, 0.22));                                                                                                   // cape / coat tail behind
+  bronze.push(cyl(0.88, 0.95, 1.5, B, 0, y0 + 3.7, 0, 14), box(0.2, 1.2, 1.2, HI, 0.8, y0 + 3.7, 0), cyl(0.94, 0.94, 0.16, B3, 0, y0 + 2.95, 0, 14), cyl(0.7, 0.85, 0.35, HI, 0, y0 + 4.38, 0, 14));  // torso, chest plate, belt, collar
+  for (const sz of [-1, 1]) bronze.push(ball(0.5, HI, 0, y0 + 4.2, sz * 1.0, 1, 1, 0.7, 1.1), ball(0.42, B3, 0, y0 + 4.0, sz * 1.08, 1, 1, 0.6, 1));                     // pauldrons
+  bronze.push(ball(0.4, B2, 0.08, y0 + 4.95, 0, 2), ball(0.28, B, 0.28, y0 + 4.7, 0, 1, 0.9, 1.1, 0.9), cyl(0.06, 0.48, 0.75, B3, 0.08, y0 + 5.55, 0, 12), cyl(0.52, 0.52, 0.16, B3, 0.08, y0 + 5.15, 0, 12), ball(0.1, HI, 0.08, y0 + 5.98, 0, 1), box(0.08, 0.5, 0.4, B3, -0.28, y0 + 4.9, 0), box(0.08, 0.5, 0.4, B3, 0.44, y0 + 4.9, 0));  // head, beard, helmet, flaps
+  bronze.push(rod(v3(0.1, y0 + 4.2, -1.0), v3(1.0, y0 + 4.3, -1.5), 0.26, 0.22, B2, 8), rod(v3(1.0, y0 + 4.3, -1.5), v3(2.3, y0 + 4.5, -1.7), 0.21, 0.17, B, 8), ball(0.2, B2, 2.4, y0 + 4.55, -1.72, 1), rod(v3(2.45, y0 + 4.58, -1.73), v3(3.05, y0 + 4.65, -1.75), 0.06, 0.04, B2, 6), box(0.4, 0.14, 0.3, HI, 1.0, y0 + 4.4, -1.5));   // pointing arm
+  bronze.push(rod(v3(0.1, y0 + 4.2, 1.0), v3(0.15, y0 + 3.2, 1.45), 0.25, 0.21, B2, 8), rod(v3(0.15, y0 + 3.2, 1.45), v3(0.6, y0 + 2.95, 0.75), 0.2, 0.16, B, 8), ball(0.2, B2, 0.65, y0 + 2.95, 0.7, 1));   // sword arm
+  bronze.push(rod(v3(0.6, y0 + 3.15, 0.65), v3(0.4, y0 + 3.35, 0.7), 0.06, 0.06, B3, 6), rod(v3(0.6, y0 + 2.9, 0.75), v3(-1.6, y0 + 0.9, 1.3), 0.075, 0.07, 0x8a8a7a, 6), box(0.1, 0.1, 0.55, B3, 0.7, y0 + 2.85, 0.7));  // sword
   g.add(pav, mesh(merge(st.map(clean)), std({ roughness: 0.75 })), mesh(merge(dark.map(clean)), std({ roughness: 0.9 })), mesh(merge(urns.map(clean)), std({ roughness: 0.8 })), mesh(merge(hedge.map(clean)), std({ roughness: 1 })), mesh(merge(bronze.map(clean)), std({ roughness: 0.45, metalness: 0.45 })));
   g.add(instances(shrub(77, [0x3f8a2a, 0x58a522]), leafMaterial, bushes));
   g.position.set(STATUE.x, 0, STATUE.z);
