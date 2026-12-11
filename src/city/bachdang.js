@@ -116,7 +116,7 @@ function wharf(g) {
 // on round white columns, a lit fascia with the name, paper lanterns in orange, red and pink under the ceiling, strings of small warm lights along
 // the beams, teal-and-yellow ticket counters set back against a glazed back wall, queue stanchions with blue tape, kiosks and brochure racks,
 // granite paving. South of it the small green-roofed pavilion (satellite).
-const HALL = { x0: -25, x1: -13, z0: 10, z1: 32, h: 4.6 };   // satellite: the long flat-roofed block stands 10 m off the open forecourt, west face about 1 m inside the old road line
+const HALL = { x0: -25, x1: -13, z0: -7, z1: 15, h: 4.6 };   // north of the open forecourt; Katinat and its lawn face the road across it (Street View)   // satellite: the long flat-roofed block stands 10 m off the open forecourt, west face about 1 m inside the old road line
 function hall(g) {
   const parts = [], glass = [], glow = [];
   const { x0: X0, x1: X1, z0: Z0, z1: Z1, h: RY } = HALL, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2, W = X1 - X0, D = Z1 - Z0;
@@ -156,6 +156,10 @@ function hall(g) {
   sign.position.set(X1 + 2.54, RY + 0.15, cz); sign.rotation.y = Math.PI / 2;
   boostAtNight(sign.material, 0.12, 0.2);
   g.add(sign);
+  // the same name standing on the roof, facing the road (Street View, both ends of the forecourt)
+  const roadSign = lettering(10, 1.1, 'Bến tàu BẠCH ĐẰNG', '#f2f2ee', '#7d8590');
+  roadSign.position.set(X0 + 0.4, RY + 1.2, cz); roadSign.rotation.y = -Math.PI / 2;
+  g.add(roadSign);
   // the small green-roofed pavilion at the hall's south end
   const P = { x0: -21, x1: -15.5, z0: 15.8, z1: 25.6, h: 4 }, pcx = (P.x0 + P.x1) / 2, pcz = (P.z0 + P.z1) / 2;
   parts.push(box(P.x1 - P.x0 + 0.4, 0.14, P.z1 - P.z0, 0xdedcd4, pcx, G + 0.05, pcz));
@@ -202,8 +206,8 @@ function dock(g) {
 function gate(g) {
   const GX = -26, GZ = -2, GAP = [-23.6, -15.8], fenceZ = [], white = [], hedge = [], dark = [], barrier = [], booth = [], lamp = [], glow = [];
   // paving: grey bricks with white dashes
-  const pave = new THREE.Mesh(new THREE.PlaneGeometry(18, 36).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 3 ? '#74767a' : '#66686c'; c.fillRect(x * 32 + (y % 2) * 16, y * 16, 31, 15); } c.fillStyle = '#d4d4d0'; for (let y = 0; y < 4; y++) c.fillRect(20 + (y % 2) * 40, 8 + y * 32, 14, 5); }) }));
-  pave.material.map.repeat.set(3, 5.4); pave.position.set(GX - 9, 0.07, 16);
+  const pave = new THREE.Mesh(new THREE.PlaneGeometry(18, 24).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 3 ? '#74767a' : '#66686c'; c.fillRect(x * 32 + (y % 2) * 16, y * 16, 31, 15); } c.fillStyle = '#d4d4d0'; for (let y = 0; y < 4; y++) c.fillRect(20 + (y % 2) * 40, 8 + y * 32, 14, 5); }) }));
+  pave.material.map.repeat.set(3, 3.6); pave.position.set(GX - 9, 0.07, 10);
   g.add(pave);
   // hedge wall either side of the gap where the arcade comes in (GX is the hedge line, GZ the middle of the road forecourt)
   { // north of the gap: the loose yellow-flowering fence on a low brick planter, up to the pillar
@@ -236,7 +240,7 @@ function gate(g) {
   for (const [x, z] of [[GX - 12, -6], [GX - 4, 16], [GX - 16, 30]]) palmsV.push({ x, y: 0, z, ry: z, s: 0.9 });
   g.add(plant(palm(134), palmsV));
   // the open forecourt (satellite + Street View): a row of fan palms along the hall's west side and a few cars parked nose-in on the grey brick
-  const fan = []; for (let z = 18; z <= 40; z += 4.6) fan.push({ x: GX - 3.2 + (z % 2) * 0.5, y: 0, z, ry: z, s: 0.55 + ((z * 3) % 4) * 0.03 });
+  const fan = []; for (let z = 6; z <= 15; z += 3.2) fan.push({ x: GX - 3.2 + (z % 2) * 0.5, y: 0, z, ry: z, s: 0.55 + ((z * 3) % 4) * 0.03 });
   g.add(plant(palm(136), fan));
   // four tall oil palms in a loose row between the hedge end and the forecourt (Street View, both panoramas)
   g.add(plant(palm(138), [[-6.5, -3.4], [-2.6, -4.1], [1.0, -3.6], [4.6, -4.2]].map(([z, dx], i) => ({ x: GX + dx, y: 0, z, ry: i * 1.7, s: 0.95 + (i % 2) * 0.12 }))));
@@ -259,7 +263,7 @@ function gate(g) {
   for (const cz of [5, 12.5, 20]) steel.push(cyl(0.05, 0.2, 0.62, 0xe8661a, GX - 15.4, 0.34, cz, 8), box(0.4, 0.04, 0.4, 0xe8661a, GX - 15.4, 0.04, cz));
   g.add(mesh(merge(steel.map(clean)), std({ roughness: 0.45, metalness: 0.5 })));
   { const cb = [], cc = [], cw = [0xe9e9e6, 0xf3f3f0, 0x2a2e34, 0xb7bcc2];
-    [[-6.8, 5.5], [-6.8, 10.8], [-6.2, 16.5], [-9.5, 23.5]].forEach(([dx, z], i) => { const x = GX + dx - 1; cb.push(box(4.4, 0.75, 1.9, cw[i % 4], x, 0.62, z), box(4.2, 0.14, 1.8, 0x20242a, x, 0.2, z)); cc.push(box(2.3, 0.6, 1.7, 0x2b3a46, x - 0.2, 1.3, z)); });
+    [[-6.8, 5.5], [-6.8, 10.8], [-6.2, 16.5], [-9.5, 20.5]].forEach(([dx, z], i) => { const x = GX + dx - 1; cb.push(box(4.4, 0.75, 1.9, cw[i % 4], x, 0.62, z), box(4.2, 0.14, 1.8, 0x20242a, x, 0.2, z)); cc.push(box(2.3, 0.6, 1.7, 0x2b3a46, x - 0.2, 1.3, z)); });
     g.add(mesh(merge(cb.map(clean)), std({ roughness: 0.35, metalness: 0.4 })), mesh(merge(cc.map(clean)), std({ roughness: 0.1, metalness: 0.5 })));
   }
   // the small white guard booth with yellow trim, just inside the gap on its south side
@@ -337,14 +341,14 @@ function katinat(g) {
   g.add(plant(palm(142), [0, 1, 2, 3, 4].map((i) => ({ x: X0 - 5, y: 0, z: Z0 + 1.5 + i * 3.4, ry: i * 1.3, s: 1.35 + (i % 2) * 0.15 }))));
   // the lawn in front of the café (south of the ticket hall and the green pavilion, west to the hedge line), with a curving brick path with
   // white dashes from the hall's south end to the café tables
-  const lawn = [box(6.4, 0.12, 22, 0x69b238, -9.4, 0.08, 21.5), box(7.0, 0.08, 22.6, 0x9a9a92, -9.4, 0.05, 21.5)], brick = [], dash = [];   // the strip between the pavilion's east wall and the café
-  const BP = [[-11.8, 11.5], [-10.2, 16], [-8.4, 21], [-8.0, 29]];
+  const lawn = [box(9, 0.12, 10.5, 0x69b238, -10.5, 0.08, 20.75), box(9.6, 0.08, 11, 0x9a9a92, -10.5, 0.05, 20.75), box(19, 0.12, 6.6, 0x69b238, -15.5, 0.08, 29.3), box(19.6, 0.08, 7.1, 0x9a9a92, -15.5, 0.05, 29.3)], brick = [], dash = [];
+  const BP = [[-13.4, 16], [-11.2, 18.5], [-9.6, 22], [-7.6, 26]];
   const bez = (t) => { const u = 1 - t, f = (k) => u * u * u * BP[0][k] + 3 * u * u * t * BP[1][k] + 3 * u * t * t * BP[2][k] + t * t * t * BP[3][k]; return [f(0), f(1)]; };
   const SEG = 12;
   for (let i = 0; i < SEG; i++) {
     const a = bez(i / SEG), b = bez((i + 1) / SEG), dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), w = 2.1 + 1.5 * (i / SEG);
     const ry = Math.atan2(dx, dz), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
-    brick.push(box(Math.min(w, 2.6), 0.05, len + 0.12, i % 2 ? 0x95979a : 0x88898c, mx, 0.17, mz, ry));
+    brick.push(box(w, 0.05, len + 0.12, i % 2 ? 0x95979a : 0x88898c, mx, 0.17, mz, ry));
     if (i % 2 === 0) dash.push(box(0.5, 0.012, 0.22, 0xdfe2e3, mx - 0.3, 0.2, mz, ry), box(0.5, 0.012, 0.22, 0xdfe2e3, mx + 0.4, 0.2, mz + 0.3, ry));
   }
   g.add(mesh(merge(brick.map(clean))), mesh(merge(dash.map(clean))), mesh(merge(lawn.map(clean))));
@@ -567,7 +571,7 @@ export function bachDang(crowd) {
     crowd.add(lookFor(seed++, extra), () => ({ matrix, phase: seed }));
   };
   [[19, -20], [19.6, -18.4], [19, -6], [19.8, 2], [19.2, 4.4], [19.6, 18]].forEach(([x, z], i) => stand(x, DOCK, z, Math.PI / 2 + (i % 2 ? 0.4 : -0.2), { pose: i % 3 === 1 ? 'phone' : 'stand' }));
-  [[-13.4, 19], [-12.4, 20.4], [-8, 12], [3, -14], [5, 8], [-3, 14]].forEach(([x, z], i) => stand(x, G + 0.12, z, i % 2 ? Math.PI / 2 : -Math.PI / 2, { pose: i % 3 === 2 ? 'phone' : 'stand' }));
+  [[-13.4, 2], [-12.4, 3.4], [-8, -5], [3, -14], [5, 8], [-3, 14]].forEach(([x, z], i) => stand(x, G + 0.12, z, i % 2 ? Math.PI / 2 : -Math.PI / 2, { pose: i % 3 === 2 ? 'phone' : 'stand' }));
   [[-2.4 - 0.7, -22], [-2.4 + 0.7, -22], [-2.4 - 0.7, -15.2], [-2.4 + 0.7, -8.4]].forEach(([x, z], i) => stand(x, G + 0.12, z, i % 2 ? Math.PI / 2 : -Math.PI / 2, { pose: 'sit', backpack: false, hat: null }));
   return group;
 }
