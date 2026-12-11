@@ -580,7 +580,7 @@ function katinat(g) {
   g.add(new THREE.Mesh(merge(glow.map(clean)), warmGlow()));
   g.add(instances(shrub(141, [0x2f7a2a, 0x3f8a32]), leafMaterial, [{ x: BOWL.x, y: 0.9, z: BOWL.z, s: 0.8, ry: 1 }, { x: BOWL.x, y: 1.3, z: BOWL.z, s: 0.55, ry: 2 }]));
   g.add(plant(oilPalm(142), [0, 1, 2, 3].map((i) => ({ x: X0 - 5, y: 0.2, z: Z0 + 1.5 + i * 3.1, ry: i * 1.3, s: 1.05 + (i % 2) * 0.14 }))));
-  { const fb = []; for (let i = 0; i < 5; i++) for (let k = 0; k < 90; k++) { const t = k / 90, a = t * Math.PI * 2 * 11 + i; fb.push(ball(0.02, 0xfff1d0, X0 - 5 + Math.cos(a) * 0.42, 0.25 + t * 3.1, Z0 + 1.5 + i * 3.1 + Math.sin(a) * 0.42, 0)); }
+  { const fb = []; for (let i = 0; i < 4; i++) for (let k = 0; k < 90; k++) { const t = k / 90, a = t * Math.PI * 2 * 11 + i; fb.push(ball(0.02, 0xfff1d0, X0 - 5 + Math.cos(a) * 0.42, 0.25 + t * 3.1, Z0 + 1.5 + i * 3.1 + Math.sin(a) * 0.42, 0)); }
     g.add(new THREE.Mesh(merge(fb.map(clean)), tintedGlow(1.4))); }
   // the lawn in front of the café (south of the ticket hall and the green pavilion, west to the hedge line), with a curving brick path with
   // white dashes from the hall's south end to the café tables
@@ -670,6 +670,8 @@ function northBlock() {
     g.add(plant(shadeTree(83, [0x4a9a20, 0x62ad24]), [[-248.8, 491], [-262, 491], [-256, 491.5]].map(([x, z], i) => ({ x, y: 0, z, ry: i * 1.7, s: 0.7 + (i % 3) * 0.08 }))));
   }
   g.add(mesh(merge(hedge.map(clean)), std({ roughness: 1 })));
+  // a slit of open water where the lawn south of Katinat meets the end of the riverwalk (x -280.5..-277, z 576.4..578): filled with turf so the bank is continuous
+  g.add(mesh(merge([box(3.6, 0.7, 1.75, 0x6fa23c, -278.7, -0.1, 577.2), box(1.2, 0.7, 1.75, 0x6fa23c, -281.1, -0.1, 577.2)].map(clean)), std({ roughness: 1 })));
   { // the freed strip (x -278.5 to -265, z 450 to 490): shade trees, shrub clumps and flower beds on the lawn
     const rt = rng(7007), trees = [], shr = [], fl = [];
     for (let z = 454; z <= 488; z += 6.5) trees.push({ x: -272.5 + (rt() - 0.5) * 4.5, y: 0, z: z + (rt() - 0.5) * 2, ry: z, s: 0.75 + rt() * 0.25 });
