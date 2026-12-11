@@ -708,13 +708,15 @@ function northBlock() {
     g.add(plant(shadeTree(83, [0x4a9a20, 0x62ad24]), [[-248.8, 491], [-262, 491], [-256, 491.5]].map(([x, z], i) => ({ x, y: 0, z, ry: i * 1.7, s: 0.7 + (i % 3) * 0.08 }))));
   }
   g.add(mesh(merge(hedge.map(clean)), std({ roughness: 1 })));
+  // the ground under the freed car park is still the map's road texture: lay a real lawn over it (x -278.5 to -265, z 450 to 490) so the trees stand on grass, not asphalt
+  g.add(mesh(merge([box(13.5, 0.1, 40, 0x69b238, -271.75, 0.06, 470), box(13.5, 0.06, 0.5, 0x8a8f90, -271.75, 0.05, 449.9)].map(clean)), grassMat(), false));
   // a slit of open water where the lawn south of Katinat meets the end of the riverwalk (x -280.5..-277, z 576.4..578): filled with turf so the bank is continuous
   g.add(mesh(merge([box(4.2, 0.7, 1.5, 0x6fa23c, -279.7, -0.1, 577.15)].map(clean)), std({ roughness: 1 })));   // stops at the bank line (x -277.6): the river stays open east of it
   { // the freed strip (x -278.5 to -265, z 450 to 490): shade trees, shrub clumps and flower beds on the lawn
     const rt = rng(7007), trees = [], shr = [], fl = [];
-    for (let z = 454; z <= 488; z += 6.5) trees.push({ x: -272.5 + (rt() - 0.5) * 4.5, y: 0, z: z + (rt() - 0.5) * 2, ry: z, s: 0.75 + rt() * 0.25 });
-    for (let z = 452; z <= 489; z += 2.4) shr.push({ x: -277.6 + (rt() - 0.5) * 0.8, y: 0, z, s: 0.8 + rt() * 0.3, ry: z });
-    for (let z = 451; z <= 489; z += 1.3) fl.push({ x: -266.4 + (rt() - 0.5) * 0.6, y: 0, z, s: 0.8, ry: z });
+    for (let z = 454; z <= 488; z += 6.5) trees.push({ x: -272.5 + (rt() - 0.5) * 4.5, y: 0.1, z: z + (rt() - 0.5) * 2, ry: z, s: 0.75 + rt() * 0.25 });
+    for (let z = 452; z <= 489; z += 2.4) shr.push({ x: -277.6 + (rt() - 0.5) * 0.8, y: 0.1, z, s: 0.8 + rt() * 0.3, ry: z });
+    for (let z = 451; z <= 489; z += 1.3) fl.push({ x: -266.4 + (rt() - 0.5) * 0.6, y: 0.1, z, s: 0.8, ry: z });
     g.add(plant(shadeTree(91, [0x4a9a20, 0x62ad24]), trees), instances(shrub(92, [0x4a9a2a, 0x62ad34, 0xe8c22a]), leafMaterial, shr));
     g.add(instances(flowerClump(93, 0xe8392b), leafMaterial, fl.filter((_, i) => i % 3 === 0)), instances(flowerClump(94, 0xf29a1f), leafMaterial, fl.filter((_, i) => i % 3 === 1)), instances(flowerClump(95, 0xf2c230), leafMaterial, fl.filter((_, i) => i % 3 === 2)));
   }
