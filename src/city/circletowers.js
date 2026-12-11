@@ -223,6 +223,16 @@ function bitexco() {
       steel.push(rod(v3(Math.cos(a + tw * i) * (r0 + 0.25), y0, Math.sin(a + tw * i) * (r0 + 0.25)), v3(Math.cos(a + tw * (i + 1)) * (r1 + 0.25), y1, Math.sin(a + tw * (i + 1)) * (r1 + 0.25)), 0.22, 0.2, PALE, 5));
     }
   }
+  // the lotus "petal": a curved glass shell with a white steel diagonal frame that sweeps up the helipad side of the bud, standing off the façade
+  const R = (y) => { for (let i = 0; i < prof.length - 1; i++) if (y <= prof[i + 1][1]) return prof[i][0] + (prof[i + 1][0] - prof[i][0]) * Math.max(0, (y - prof[i][1])) / (prof[i + 1][1] - prof[i][1]); return 5; };
+  const A0 = -1.0, A1 = 1.0, NA = 16, Y0 = 10, Y1 = 200, NYs = 20, pos = [], idx = [];
+  const pt = (a, y) => { const u = (a - A0) / (A1 - A0), t = (y - Y0) / (Y1 - Y0), r = R(y) + 0.5 + 3.4 * Math.sin(Math.PI * u) * Math.pow(1 - t, 0.8); return v3(Math.cos(a) * r, y, Math.sin(a) * r); };
+  for (let j = 0; j <= NYs; j++) for (let i = 0; i <= NA; i++) { const p = pt(A0 + (A1 - A0) * i / NA, Y0 + (Y1 - Y0) * j / NYs); pos.push(p.x, p.y, p.z); }
+  for (let j = 0; j < NYs; j++) for (let i = 0; i < NA; i++) { const k = j * (NA + 1) + i; idx.push(k, k + NA + 1, k + 1, k + 1, k + NA + 1, k + NA + 2); }
+  const shell = new THREE.BufferGeometry(); shell.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); shell.setIndex(idx); shell.computeVertexNormals();
+  g.add(new THREE.Mesh(shell, new THREE.MeshStandardMaterial({ color: 0x9ccbe0, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })));
+  for (let i = 0; i <= NA; i += 2) for (let j = 0; j < NYs; j++) steel.push(rod(pt(A0 + (A1 - A0) * i / NA, Y0 + (Y1 - Y0) * j / NYs), pt(A0 + (A1 - A0) * (i + (j % 2 ? 2 : 0)) / NA, Y0 + (Y1 - Y0) * (j + 1) / NYs), 0.1, 0.1, PALE, 4));
+  for (let j = 0; j <= NYs; j += 2) for (let i = 0; i < NA; i += 2) steel.push(rod(pt(A0 + (A1 - A0) * i / NA, Y0 + (Y1 - Y0) * j / NYs), pt(A0 + (A1 - A0) * (i + 2) / NA, Y0 + (Y1 - Y0) * j / NYs), 0.1, 0.1, PALE, 4));
   // floor bands
   for (let y = 18; y < 250; y += 18) { const r = (() => { for (let i = 0; i < prof.length - 1; i++) if (y <= prof[i + 1][1]) return prof[i][0] + (prof[i + 1][0] - prof[i][0]) * (y - prof[i][1]) / (prof[i + 1][1] - prof[i][1]); return 5; })(); stone.push(cyl(r + 0.3, r + 0.3, 0.4, PALE, 0, y, 0, 40)); }
   // the helipad: a round white deck with a yellow ring and an H, cantilevered on three inclined braces and a glass skirt under it
