@@ -206,11 +206,32 @@ function hall(g) {
     // the south end is closed in the same green lace (it faces the terrace and Katinat)
     const endw = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0 - 0.4, 4.0), wall.material); endw.position.set(pcx, 2.3, P.z1 + 0.02); g.add(endw);
     // the projecting header box over the shopfront: dark green, a band of light leaves along its top (the name is left off)
-    const head = canvasTexture(512, 192, (c) => { const leaves = leafy(c, 11); c.fillStyle = '#0e4536'; c.fillRect(0, 0, 512, 192); leaves(1400, '#3f8e78', 0, 512, 0, 60, 1.1); leaves(500, '#1b5c4b', 0, 512, 0, 70); }, { repeat: false, srgb: true });
+    const head = canvasTexture(512, 192, (c) => { const leaves = leafy(c, 11); c.fillStyle = '#0e4536'; c.fillRect(0, 0, 512, 192); leaves(1400, '#3f8e78', 0, 512, 0, 60, 1.1); leaves(500, '#1b5c4b', 0, 512, 0, 70);
+      c.fillStyle = '#f4f3ec'; c.textAlign = 'center'; c.textBaseline = 'middle'; let fs = 104; c.font = `800 ${fs}px "Helvetica Neue", Arial, sans-serif`; fs *= Math.min(1, 440 / c.measureText('STARBUCKS').width); c.font = `800 ${fs}px "Helvetica Neue", Arial, sans-serif`; c.fillText('STARBUCKS', 256, 112); }, { repeat: false, srgb: true });
     const hd = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.3), new THREE.MeshStandardMaterial({ map: head, roughness: 0.6 }));
     hd.position.set(P.x0 - 0.92, 3.65, P.z0 + 1.8); hd.rotation.y = -Math.PI / 2; g.add(hd);
   }
   parts.push(box(0.9, 1.3, 3.6, 0x0e4536, P.x0 - 0.45, 3.65, P.z0 + 1.8));
+  { // the round logo on the wall (a simplified roundel: green ring with the name, a white centre with a crowned long-haired figure)
+    const logo = canvasTexture(256, 256, (c) => {
+      c.translate(128, 128); c.fillStyle = '#0c6249'; c.beginPath(); c.arc(0, 0, 126, 0, 6.3); c.fill();
+      c.strokeStyle = '#eef4ee'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 113, 0, 6.3); c.stroke(); c.beginPath(); c.arc(0, 0, 84, 0, 6.3); c.stroke();
+      const ring = (txt, R, top) => { c.font = '700 25px "Helvetica Neue", Arial, sans-serif'; c.fillStyle = '#f4f7f2'; c.textAlign = 'center'; c.textBaseline = 'middle'; const n = txt.length, st = 0.205;
+        for (let k = 0; k < n; k++) { const ph = top ? -Math.PI / 2 + (k - (n - 1) / 2) * st : Math.PI / 2 + ((n - 1) / 2 - k) * st; c.save(); c.rotate(ph + (top ? Math.PI / 2 : -Math.PI / 2)); c.translate(0, top ? -R : R); c.fillText(txt[k], 0, 0); c.restore(); } };
+      ring('STARBUCKS', 98, true); ring('COFFEE', 98, false);
+      c.fillStyle = '#eef4ee'; c.beginPath(); c.arc(-100, 0, 4, 0, 6.3); c.arc(100, 0, 4, 0, 6.3); c.fill();
+      c.fillStyle = '#f3f6f0'; c.beginPath(); c.arc(0, 0, 80, 0, 6.3); c.fill();
+      c.fillStyle = '#0c6249'; c.strokeStyle = '#0c6249'; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(-22, -42); c.lineTo(-14, -62); c.lineTo(-6, -48); c.lineTo(0, -66); c.lineTo(6, -48); c.lineTo(14, -62); c.lineTo(22, -42); c.closePath(); c.fill();
+      c.beginPath(); c.ellipse(0, -28, 17, 21, 0, 0, 6.3); c.fillStyle = '#f3f6f0'; c.fill(); c.lineWidth = 5; c.stroke();
+      c.fillStyle = '#0c6249'; for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(sg * 14, -44); c.bezierCurveTo(sg * 50, -40, sg * 58, 0, sg * 36, 28); c.bezierCurveTo(sg * 46, 0, sg * 38, -26, sg * 17, -30); c.closePath(); c.fill(); }
+      c.lineWidth = 11; c.lineCap = 'round'; for (const sg of [-1, 1]) { c.lineWidth = 11; c.beginPath(); c.moveTo(0, 8); c.bezierCurveTo(sg * 6, 34, sg * 40, 40, sg * 56, 56); c.stroke(); c.lineWidth = 7; c.beginPath(); c.moveTo(sg * 56, 56); c.bezierCurveTo(sg * 60, 36, sg * 44, 30, sg * 34, 46); c.stroke(); }
+      c.lineWidth = 8; c.beginPath(); c.moveTo(-14, 6); c.quadraticCurveTo(0, 34, 14, 6); c.stroke();
+    }, { repeat: false, srgb: true });
+    const lm = new THREE.MeshStandardMaterial({ map: logo, roughness: 0.5, transparent: true, alphaTest: 0.4, emissive: 0xffffff, emissiveMap: logo, emissiveIntensity: 0.1 });
+    const roundel = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 1.55), lm); roundel.position.set(P.x0 - 0.1, 3.35, P.z0 + 6.4); roundel.rotation.y = -Math.PI / 2; g.add(roundel);
+    boostAtNight(lm, 0.1, 0.2);
+  }
   parts.push(box(P.x1 - P.x0 - 0.4, P.h - 0.3, 0.16, 0x10463a, pcx, P.h / 2, P.z1 - 0.08));
   // the raised swoosh: a solid dark-green band standing 12 cm proud of the lace, with a thin lighter lip
   { const bz = (t) => { const u = 1 - t; return [0, 1].map((k) => u * u * u * SW[0][k] + 3 * u * u * t * SW[1][k] + 3 * u * t * t * SW[2][k] + t * t * t * SW[3][k]); };
@@ -438,23 +459,46 @@ function katinat(g) {
   glass.push(box(X1 - X0 - 0.6, 2.8, Z1 - Z0 - 0.6, 0x2c3b46, (X0 + X1) / 2, 2.6, (Z0 + Z1) / 2));
   for (let z = Z0 + 0.3; z <= Z1; z += 2.6) timber.push(box(0.14, 3.1, 0.14, 0x4a3426, X0 + 0.1, 2.75, z), box(0.14, 3.1, 0.14, 0x4a3426, X1 - 0.1, 2.75, z));
   const roof = box(X1 - X0 + 3.4, 0.5, Z1 - Z0 + 3.2, 0x8a6a46, (X0 + X1) / 2, 4.75, (Z0 + Z1) / 2); timber.push(roof);
-  { // a low gable of timber shingles over the flat soffit, with a ridge beam and rafter tails showing under the eaves
-    const cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2, half = (X1 - X0 + 3.0) / 2, tilt = 0.11, len = half / Math.cos(tilt), D = Z1 - Z0 + 2.8;
-    timber.push(box(len, 0.14, D, 0xb8935f, cx - half / 2, 5.02 + half / 2 * Math.tan(tilt), cz, 0, 0, tilt), box(len, 0.14, D, 0xa88450, cx + half / 2, 5.02 + half / 2 * Math.tan(tilt), cz, 0, 0, -tilt), box(0.3, 0.2, D + 0.2, 0x6b4a2e, cx, 5.02 + half * Math.tan(tilt) + 0.05, cz));
-    for (let z = Z0 - 1.3; z <= Z1 + 1.3; z += 0.8) timber.push(box(0.5, 0.16, 0.12, 0x5a3e28, X0 - 1.9, 4.45, z), box(0.5, 0.16, 0.12, 0x5a3e28, X1 + 1.9, 4.45, z));
-    // the curved timber arch over the entrance, built from short beams round a half circle
-    const az = (Z0 + Z1) / 2;
-    for (let i = 0; i < 14; i++) { const a = (i + 0.5) / 14 * Math.PI, y = 1.3 + Math.sin(a) * 1.7, zz = az - Math.cos(a) * 2.0; timber.push(box(0.22, 0.3, 0.55, 0x6b4a2e, X0 - 0.05, y, zz, 0, Math.cos(a) * 0.0, 0)); }
+  {
+    const cz = (Z0 + Z1) / 2, D = Z1 - Z0 + 3.2, tan = 0xa28b57;
+    timber.push(box(0.5, 1.3, D, tan, X0 - 1.6, 4.35, cz), box(X1 - X0 + 3.4, 1.3, 0.5, tan, (X0 + X1) / 2, 4.35, Z0 - 1.6), box(0.55, 0.12, D + 0.1, 0x6b5a38, X0 - 1.6, 3.7, cz));
+    const tilt = 0.109, sx = X0 + 1.2;
+    for (let z = Z0 - 1.5; z <= Z1 + 1.5; z += 0.17) timber.push(box(6.5, 0.05, 0.075, 0x8a6740, sx, 5.55, z, 0, 0, tilt));
+    for (const x of [X0 - 1.6, X0 + 0.5, X0 + 2.6]) timber.push(box(0.1, 0.12, D, 0x4a3426, x, 5.55 + (x - sx) * Math.tan(tilt) - 0.08, cz));
+    for (let z = Z0 - 1.2; z <= Z1 + 1.3; z += 2.2) timber.push(box(0.1, 0.34, 0.1, 0x4a3426, X0 - 1.6, 5.15, z));
+    for (let k = 0; k < 4; k++) timber.push(box(0.55, 3.9, 0.17, k % 2 ? 0xa56d3a : 0xb4784a, X0 - 0.3, 1.95, Z0 + 0.1 + k * 0.17));
+    const Zc = Z0 + 7.3, ry = 1.75, rx = 2.0, N = 16, pt = (a) => [Zc + Math.cos(a) * rx, 1.3 + Math.sin(a) * ry];
+    for (let n = 0; n < N; n++) { const [z1, y1] = pt(n / N * Math.PI), [z2, y2] = pt((n + 1) / N * Math.PI), L = Math.hypot(z2 - z1, y2 - y1) + 0.06; timber.push(box(0.34, 0.3, L, 0x8e5d32, X0 - 0.38, (y1 + y2) / 2, (z1 + z2) / 2, 0, Math.atan2(-(y2 - y1), z2 - z1))); }
+    for (const dz of [-2.0, 2.0]) timber.push(box(0.34, 1.3, 0.3, 0x8e5d32, X0 - 0.38, 0.65, Zc + dz));
+    glass.push(box(0.06, 2.5, 3.9, 0x7fa0a6, X0 - 0.12, 2.0, Zc));
+    timber.push(box(0.55, 0.1, 3.9, 0x7a4f2a, X0 - 0.5, 1.05, Zc), box(0.55, 0.55, 3.9, 0x6d675e, X0 - 0.5, 0.38, Zc));
+    glow.push(box(0.04, 0.42, 0.55, 0x8fe0c4, X0 - 0.14, 1.55, Zc - 1.1), box(0.04, 0.42, 0.55, 0x8fe0c4, X0 - 0.14, 1.55, Zc - 0.4), box(0.04, 0.42, 0.55, 0x8fe0c4, X0 - 0.14, 1.55, Zc + 0.3), box(0.04, 0.35, 0.5, 0xffe9b8, X0 - 0.14, 2.6, Zc + 1.2));
+    for (let k = 0; k < 8; k++) dark.push(ball(0.3 + (k % 3) * 0.05, k % 2 ? 0x3f8a3a : 0x2f6f32, X0 - 0.6, 0.78 + (k % 2) * 0.12, Zc - 1.75 + k * 0.5, 1));
+    const embl = canvasTexture(2048, 160, (c) => { c.fillStyle = '#a28b57'; c.fillRect(0, 0, 2048, 160);
+      c.fillStyle = 'rgba(255,248,224,0.08)'; for (let y = 0; y < 160; y += 5) c.fillRect(0, y, 2048, 1);
+      const leaf = (x, y, a) => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#eee6cf'; c.beginPath(); c.ellipse(-10, 0, 28, 11, -0.5, 0, 6.3); c.fill(); c.beginPath(); c.ellipse(12, -6, 24, 9, 0.3, 0, 6.3); c.fill(); c.restore(); };
+      const bean = (x, y) => { c.fillStyle = '#d9cfa8'; c.beginPath(); c.arc(x, y, 22, 0, 6.3); c.fill(); c.strokeStyle = '#a28b57'; c.lineWidth = 4; c.beginPath(); c.moveTo(x - 10, y + 14); c.quadraticCurveTo(x + 6, y, x + 10, y - 14); c.stroke(); };
+      [[0.07, 0], [0.31, 1], [0.52, 0], [0.74, 1], [0.93, 0]].forEach(([u, t]) => (t ? bean(u * 2048, 70) : leaf(u * 2048, 70, -0.3)));
+    }, { repeat: false, srgb: true });
+    const em = new THREE.Mesh(new THREE.PlaneGeometry(D, 1.3), new THREE.MeshStandardMaterial({ map: embl, roughness: 0.7 })); em.position.set(X0 - 1.87, 4.35, cz); em.rotation.y = -Math.PI / 2; g.add(em);
+    const kn = lettering(4.6, 1.15, 'KATINAT', '#e8dcc0', null); kn.material.side = THREE.DoubleSide; kn.position.set(X0 - 1.4, 6.3, Z0 + 3.2); kn.rotation.y = -Math.PI / 2; g.add(kn); boostAtNight(kn.material, 0.12, 0.25);
+    const ks = lettering(4.6, 1.15, 'KATINAT', '#3d2e1e', null); ks.material.side = THREE.DoubleSide; ks.position.set(X0 - 1.34, 6.25, Z0 + 3.24); ks.rotation.y = -Math.PI / 2; g.add(ks);
+    const tp = lettering(2.3, 0.4, 'TEA HOUSE', '#6c5a3a', '#e9e1cf'); tp.position.set(X0 - 1.45, 5.55, Z0 + 3.2); tp.rotation.y = -Math.PI / 2; g.add(tp);
+    timber.push(box(0.06, 0.8, 0.06, 0x4a4f54, X0 - 1.42, 5.6, Z0 + 1.2), box(0.06, 0.8, 0.06, 0x4a4f54, X0 - 1.42, 5.6, Z0 + 5.2));
+    const poster = canvasTexture(256, 420, (c) => { const gr = c.createLinearGradient(0, 0, 0, 420); gr.addColorStop(0, '#6fb84a'); gr.addColorStop(1, '#2f7a34'); c.fillStyle = gr; c.fillRect(0, 0, 256, 420);
+      c.fillStyle = '#fbf3da'; c.font = 'italic 700 58px Georgia, serif'; c.textAlign = 'center'; c.fillText('Matcha', 128, 70); c.fillText('Bắp-bì', 128, 132);
+      c.fillStyle = '#d9a43a'; c.fillRect(100, 170, 56, 150); c.fillStyle = '#e7c76a'; c.fillRect(106, 150, 44, 40); c.fillStyle = '#b8e07a'; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(60 + k * 12, 400); c.quadraticCurveTo(80 + k * 30, 250, 36 + k * 60, 190); c.lineTo(52 + k * 60, 192); c.quadraticCurveTo(96 + k * 22, 270, 76 + k * 12, 400); c.fill(); } }, { repeat: false, srgb: true });
+    const bd = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.4), new THREE.MeshStandardMaterial({ map: poster, roughness: 0.6 })); bd.position.set(X0 - 3.0, 0.82, Z0 + 9.2); bd.rotation.y = -Math.PI / 2; g.add(bd);
+    timber.push(box(0.07, 1.5, 0.96, 0x474b4f, X0 - 2.95, 0.8, Z0 + 9.2));
   }
-  timber.push(box(0.5, 0.9, Z1 - Z0 + 3.2, 0x7a5a3a, X0 - 1.6, 4.6, (Z0 + Z1) / 2), box(X1 - X0 + 3.4, 0.9, 0.5, 0x7a5a3a, (X0 + X1) / 2, 4.6, Z0 - 1.6));
-  for (let i = 0; i < 9; i++) timber.push(box(0.1, 0.3, 0.3, 0xd9c9a4, X0 - 1.87, 4.65, Z0 + 1.2 + i * 1.7));
-  for (let i = 0; i < 16; i++) glow.push(ball(0.09, 0xfff0c8, X0 - 1.95, 4.0 - 0.12 * Math.sin(i * Math.PI / 4) ** 2, Z0 - 1.2 + i * 1.15, 1));   // pale leaf marks on the fascia
   // the real stone cladding: irregular tan ashlar on the road face of the base, with a darker plinth
   { const stoneMat = new THREE.MeshStandardMaterial({ roughness: 0.92, map: canvasTexture(256, 128, (c, w, h) => { const r = rng(808); c.fillStyle = '#6f5f48'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) { let x = -r() * 30; while (x < w) { const bw = 26 + r() * 34; const t = 150 + r() * 50; c.fillStyle = `rgb(${t},${t - 18},${t - 52})`; c.fillRect(x + 1, y + 1, bw - 2, 14); x += bw; } } }) });
     stoneMat.map.repeat.set(5, 1);
-    const w = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.5, Z1 - Z0), stoneMat); w.position.set(X0 - 0.12, 0.75, (Z0 + Z1) / 2); g.add(w); }
+    const w = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.5, Z1 - Z0), stoneMat); w.position.set(X0 - 0.12, 0.75, (Z0 + Z1) / 2); g.add(w);
+    const tg = new THREE.BoxGeometry(0.4, 3.7, 5.6), uv = tg.attributes.uv; for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) * 0.43, uv.getY(q) * 2.85);
+    const tw = new THREE.Mesh(tg, stoneMat); tw.position.set(X0 - 0.15, 1.85, Z0 + 2.8); g.add(tw); }
   // outside tables and chairs along the front
-  for (let z = Z0 + 1.5; z < Z1; z += 2.6) for (const x of [X0 - 1.8, X0 - 3.4]) { chairs.push(cyl(0.4, 0.4, 0.05, 0xcfd3d6, x, 0.78, z, 8), cyl(0.04, 0.04, 0.75, 0x8d959c, x, 0.4, z, 6)); for (const o of [-0.8, 0.8]) { const cz = z + o, sg = Math.sign(o); chairs.push(box(0.42, 0.05, 0.42, 0xe4e6e7, x, 0.48, cz), box(0.42, 0.4, 0.05, 0xe4e6e7, x, 0.72, cz + sg * 0.2)); for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) chairs.push(box(0.035, 0.46, 0.035, 0x8d959c, x + lx, 0.23, cz + lz)); } }
+  for (let z = Z0 + 1.5; z < Z1; z += 2.6) for (const x of [X0 - 1.8, X0 - 3.4]) { chairs.push(cyl(0.4, 0.4, 0.05, 0xcfd3d6, x, 0.78, z, 8), cyl(0.04, 0.04, 0.75, 0x8d959c, x, 0.4, z, 6)); for (const o of [-0.8, 0.8]) { const cz = z + o, sg = Math.sign(o); chairs.push(box(0.42, 0.05, 0.42, 0xb4babf, x, 0.48, cz), box(0.42, 0.4, 0.05, 0xaab0b5, x, 0.72, cz + sg * 0.2)); for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) chairs.push(box(0.035, 0.46, 0.035, 0x8d959c, x + lx, 0.23, cz + lz)); } }
   // planter bowl with a clipped bonsai
   const BOWL = { x: X1 + 1.8, z: Z1 - 1 };   // at the café's river end, as in the photo
   stone.push(cyl(1.5, 0.9, 0.9, 0xb85a44, BOWL.x, 0.55, BOWL.z, 14), cyl(0.5, 0.7, 0.6, 0x9a4a38, BOWL.x, 0.1, BOWL.z, 10));
@@ -464,6 +508,8 @@ function katinat(g) {
   g.add(new THREE.Mesh(merge(glow.map(clean)), warmGlow()));
   g.add(instances(shrub(141, [0x2f7a2a, 0x3f8a32]), leafMaterial, [{ x: BOWL.x, y: 0.9, z: BOWL.z, s: 0.8, ry: 1 }, { x: BOWL.x, y: 1.3, z: BOWL.z, s: 0.55, ry: 2 }]));
   g.add(plant(oilPalm(142), [0, 1, 2, 3, 4].map((i) => ({ x: X0 - 5, y: 0, z: Z0 + 1.5 + i * 3.1, ry: i * 1.3, s: 1.05 + (i % 2) * 0.14 }))));
+  { const fb = []; for (let i = 0; i < 5; i++) for (let k = 0; k < 90; k++) { const t = k / 90, a = t * Math.PI * 2 * 11 + i; fb.push(ball(0.02, 0xfff1d0, X0 - 5 + Math.cos(a) * 0.42, 0.25 + t * 3.1, Z0 + 1.5 + i * 3.1 + Math.sin(a) * 0.42, 0)); }
+    g.add(new THREE.Mesh(merge(fb.map(clean)), tintedGlow(1.4))); }
   // the lawn in front of the café (south of the ticket hall and the green pavilion, west to the hedge line), with a curving brick path with
   // white dashes from the hall's south end to the café tables
   const lawn = [box(10, 0.12, 13, 0x69b238, -28, 0.08, 41.5), box(10.6, 0.08, 13.6, 0x9a9a92, -28, 0.05, 41.5)], brick = [], dash = [];
