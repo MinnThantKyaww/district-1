@@ -633,13 +633,10 @@ function cornerGarden() {
 
 // north of the station (satellite): a surface car park with about thirty cars along the road side, a long hedge wall, and the big flat-roofed block over the water edge with a green roof
 function northBlock() {
-  const g = new THREE.Group(), asphalt = [], line = [], body = [], cab = [], wall = [], roof = [], hedge = [];
+  const g = new THREE.Group(), hedge = [];
   const random = rng(207), cols = [0xe9e9e6, 0x2a2e34, 0xb7bcc2, 0x9c2a22, 0x2f4f7a, 0xd8d3c4, 0x4a4f55];
-  asphalt.push(box(13.5, 0.08, 40, 0x4a4d52, -271.75, 0.05, 470));   // stops at the block's west wall (x -265)
-  for (let z = 451.5; z <= 489.5; z += 2.6) line.push(box(5.4, 0.02, 0.1, 0xe9e9e6, -274, 0.1, z), box(5.4, 0.02, 0.1, 0xe9e9e6, -268, 0.1, z));
-  for (const cx of [-274, -268]) for (let z = 452.8; z < 489; z += 2.6) if (random() < 0.86) { const c = cols[Math.floor(random() * cols.length)]; body.push(box(4.3, 0.7, 1.8, c, cx, 0.5, z), box(4.0, 0.14, 1.6, 0x20242a, cx, 0.17, z)); cab.push(box(2.2, 0.55, 1.5, 0x2b3a46, cx - (cx < -271 ? -0.15 : 0.15), 1.1, z)); } // cars lie along the painted bays (length along x); they used to be turned the other way and overlapped into one slab
   hedge.push(box(1.2, 1.0, 49, 0x3f7a2e, -279.4, 0.5, 473.5), box(1.25, 0.12, 49, 0x4f8f3a, -279.4, 1.05, 473.5));
-  // the white block over the water was removed at the user's request; the car park stays
+  // the white block over the water and the car park were removed at the user's request: this strip is lawn with trees, shrubs and flower beds
   { // the lawn where the block stood, dressed as a riverside park: setts promenade and kerb along the bank, black steel railing, benches facing the water, globe lamps, a path from the car park, shade trees and flower borders
     const sett = canvasTexture(256, 256, (c) => { const r = rng(616); c.fillStyle = '#6f7274'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) for (let x = ((y / 16) % 2) * 8; x < 256; x += 16) { const v = 122 + Math.floor(r() * 34); c.fillStyle = `rgb(${v},${v + 2},${v + 4})`; c.fillRect(x + 1, y + 1, 14, 14); } }, { repeat: true, srgb: true });
     const sm = new THREE.MeshStandardMaterial({ map: sett, roughness: 0.9 });
@@ -671,7 +668,15 @@ function northBlock() {
     g.add(instances(shrub(41, [0x4a9a2a, 0x62ad34]), leafMaterial, hb));
     g.add(plant(shadeTree(83, [0x4a9a20, 0x62ad24]), [[-248.8, 491], [-262, 491], [-256, 491.5]].map(([x, z], i) => ({ x, y: 0, z, ry: i * 1.7, s: 0.7 + (i % 3) * 0.08 }))));
   }
-  g.add(mesh(merge(asphalt.map(clean))), mesh(merge(line.map(clean))), mesh(merge(body.map(clean)), std({ roughness: 0.35, metalness: 0.4 })), mesh(merge(cab.map(clean)), std({ roughness: 0.1, metalness: 0.5 })), mesh(merge(hedge.map(clean)), std({ roughness: 1 })));
+  g.add(mesh(merge(hedge.map(clean)), std({ roughness: 1 })));
+  { // the freed strip (x -278.5 to -265, z 450 to 490): shade trees, shrub clumps and flower beds on the lawn
+    const rt = rng(7007), trees = [], shr = [], fl = [];
+    for (let z = 454; z <= 488; z += 6.5) trees.push({ x: -272.5 + (rt() - 0.5) * 4.5, y: 0, z: z + (rt() - 0.5) * 2, ry: z, s: 0.75 + rt() * 0.25 });
+    for (let z = 452; z <= 489; z += 2.4) shr.push({ x: -277.6 + (rt() - 0.5) * 0.8, y: 0, z, s: 0.8 + rt() * 0.3, ry: z });
+    for (let z = 451; z <= 489; z += 1.3) fl.push({ x: -266.4 + (rt() - 0.5) * 0.6, y: 0, z, s: 0.8, ry: z });
+    g.add(plant(shadeTree(91, [0x4a9a20, 0x62ad24]), trees), instances(shrub(92, [0x4a9a2a, 0x62ad34, 0xe8c22a]), leafMaterial, shr));
+    g.add(instances(flowerClump(93, 0xe8392b), leafMaterial, fl.filter((_, i) => i % 3 === 0)), instances(flowerClump(94, 0xf29a1f), leafMaterial, fl.filter((_, i) => i % 3 === 1)), instances(flowerClump(95, 0xf2c230), leafMaterial, fl.filter((_, i) => i % 3 === 2)));
+  }
   return g;
 }
 
