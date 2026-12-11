@@ -27,10 +27,10 @@ export function inRiverWalk(x, z) {
 export function riverWalk() {
   const g = new THREE.Group();
   const grass = [], path = [], kerb = [], rail = [], grate = [], pole = [], trees = [], tufts = [], lamp = [], lampG = [];
-  let run = 0;
+  let run = 0, prev = null;
   for (let i = 0; i < BANK.length - 1; i++) {
     const [ax, az] = BANK[i], [bx, bz] = BANK[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
-    if (inBachDang((ax + bx) / 2, (az + bz) / 2) || inBachDang(ax, az) || inBachDang(bx, bz)) { run += len; continue; }   // the stations build their own quays
+    if (inBachDang((ax + bx) / 2, (az + bz) / 2) || inBachDang(ax, az) || inBachDang(bx, bz)) { run += len; prev = null; continue; }   // the stations build their own quays
     // the walk used to turn along the bank here and stop dead in the grass (user: no road here, close it): that last diagonal keeps its balustrade on the bank but has no path, verge, trees, lamps or benches
     const fenceOnly = ax === -266 && az === 446 && bx === -278 && bz === 441, keep = !fenceOnly;
     const nx = uz, nz = -ux, ang = Math.atan2(dx, dz);                       // nx < 0: points inland (west)
@@ -62,6 +62,20 @@ export function riverWalk() {
     if (keep) for (let t = 8; t < len - 2; t += 28) { const [x, z] = at(t, 6.0);                                                                    // dark green double-globe lamp posts
       lamp.push(cyl(0.1, 0.14, 4.2, 0x2e4a3a, x, 2.4, z, 8), cyl(0.2, 0.2, 0.3, 0x2e4a3a, x, 0.45, z, 8), box(0.9, 0.08, 0.08, 0x2e4a3a, x, 4.35, z, ang + Math.PI / 2));
       for (const o of [-0.45, 0.45]) { const [gx, gz] = [x + Math.cos(ang) * o, z - Math.sin(ang) * o]; lampG.push(ball(0.24, 0xfff2d0, gx, 4.2, gz, 1), cyl(0.26, 0.04, 0.22, 0x2e4a3a, gx, 4.5, gz, 8)); } }
+    // fill the wedge where this segment turns away from the last one: for every strip, a quad joining the previous segment's end edge to this segment's start edge at the shared vertex
+    if (prev && !fenceOnly && Math.abs(prev.ux * uz - prev.uz * ux) > 0.02) {
+      const joint = (list, w, y, color, o) => {
+        const P = [[prev.nx, prev.nz, o - w / 2], [prev.nx, prev.nz, o + w / 2], [nx, nz, o + w / 2], [nx, nz, o - w / 2]].map(([qx, qz, d]) => [ax + qx * d, y, az + qz * d]);
+        const g2 = new THREE.BufferGeometry();
+        g2.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3));
+        g2.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+        g2.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+        g2.setIndex([0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]);
+        list.push(paint(g2, color));
+      };
+      joint(grass, 2.6, 0.322, 0x78a846, 1.8); joint(path, 3.2, 0.342, 0xa7a9a6, 4.7); joint(grass, 1.9, 0.322, 0x6fa23c, 7.2); joint(kerb, 0.4, 0.422, 0x5a5d61, 8.25); joint(path, 0.6, 0.422, 0xaaa79c, 0.25); joint(grate, 0.55, 0.347, 0xb2a574, 4.7);
+    }
+    prev = { ux, uz, nx, nz };
     run += len;
   }
   // the floating restaurant that stood here was removed at the user's request
