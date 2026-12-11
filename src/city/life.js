@@ -531,7 +531,7 @@ export function buildLife(bridge, seats) {
     crowd.add(lookFor(7300 + k, { model: 'grab1', pose: 'nap', hat: null, backpack: false, mask: null, shades: false, scale: 1 }), () => ({ matrix: nap, phase: 0 }));
   });
   group.add(parkedBikes(bike, parked, bikeColors, random));
-  group.add(parkedBikes(bike, BD_BIKES, bikeColors, random));   // the Bạch Đằng station car park
+  if (BD_BIKES.length) group.add(parkedBikes(bike, BD_BIKES, bikeColors, random));   // the Bạch Đằng station car park (removed; guarded because an empty list cannot be merged)
 
   // a camera spot beside the waiting Grab bike
   const at = street.at(stop.start, stop.lane), turn = Math.atan2(at.dx, at.dz);

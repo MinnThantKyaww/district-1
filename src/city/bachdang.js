@@ -548,33 +548,17 @@ function katinat(g) {
 // the motorbike lot (bãi gửi xe) south of the café lawn: painted bays in three rows, a barrier arm and booth, a blue sign, a low hedge, shade trees.
 // It starts at z 33 so it stays clear of the café's tables, palms and lamps; the bikes are drawn by life.js from BD_BIKES.
 export const BD_BIKES = [];
-const LOT_ROWS = [51.4, 55.2];
-function lot(g) {
-  const parts = [], bushes = [];
-  const X0 = -23, X1 = -9, Z0 = 49, Z1 = 57;
-  parts.push(box(X1 - X0, 0.08, Z1 - Z0, 0x4b4e53, (X0 + X1) / 2, 0.0, (Z0 + Z1) / 2), box(X1 - X0 + 0.5, 0.06, 0.25, 0xcfc9bb, (X0 + X1) / 2, 0.02, Z0 - 0.05), box(X1 - X0 + 0.5, 0.06, 0.25, 0xcfc9bb, (X0 + X1) / 2, 0.02, Z1 + 0.05));
-  for (const rz of LOT_ROWS) for (let x = X0 + 1; x <= X1 - 0.5; x += 1.15) parts.push(box(0.05, 0.012, 2.0, 0xf2f2ee, x, 0.045, rz));
-  for (const rz of [53.3]) parts.push(box(X1 - X0 - 1, 0.012, 0.08, 0xf2d24a, (X0 + X1) / 2, 0.046, rz));
-  // entrance barrier with a red and white arm on the east side, and the attendant's booth just inside
-  parts.push(box(0.3, 1.0, 0.3, 0x3a3d42, X1 + 0.2, 0.5, Z0 + 2.6), box(0.14, 0.14, 4.0, 0xd8352b, X1 + 0.2, 1.0, Z0 + 4.7));
-  for (let k = 0; k < 4; k++) parts.push(box(0.15, 0.15, 0.5, 0xf4f3ee, X1 + 0.2, 1.0, Z0 + 3.0 + k * 1.0));
-  parts.push(box(2.0, 2.4, 2.2, WHITE, X1 - 1.2, 1.2, Z0 + 1.1), soft(2.5, 0.16, 2.7, 0.06, 0x2f6fb0, X1 - 1.2, 2.5, Z0 + 1.1), box(0.06, 1.0, 1.4, 0x9fd0e4, X1 - 0.18, 1.5, Z0 + 1.1));
-  // sign board on two posts
-  parts.push(cyl(0.06, 0.06, 3.4, 0x3a3d42, X0 + 0.4, 1.7, Z0 + 0.4, 8), cyl(0.06, 0.06, 3.4, 0x3a3d42, X0 + 4.4, 1.7, Z0 + 0.4, 8), box(4.5, 1.1, 0.1, 0x1f5aa6, X0 + 2.4, 3.2, Z0 + 0.4));
-  const sign = lettering(4.3, 1.0, 'BÃI GỬI XE', '#ffffff', '#1f5aa6');
-  sign.position.set(X0 + 2.4, 3.2, Z0 + 0.46);
-  g.add(sign);
-  // low hedge round the lot and shade trees on the road side
-  for (let x = X0; x <= X1; x += 1.6) bushes.push({ x, y: 0.05, z: Z1 + 0.7, s: 0.8, ry: x });
-  for (let z = Z0 + 4; z <= Z1; z += 1.8) bushes.push({ x: X0 - 0.6, y: 0.05, z, s: 0.8, ry: z });
+function southGarden(g) {
+  // the car park is gone: the land south of Katinat (x -23..-9, z 49..57) is a quiet lawn with a kerb, a pale path from Katinat to the park, low shrubs and shade trees
+  const X0 = -23, X1 = -9, Z0 = 49, Z1 = 57, parts = [], bushes = [];
+  const lawn = [box(X1 - X0, 0.12, Z1 - Z0, 0x69b238, (X0 + X1) / 2, 0.08, (Z0 + Z1) / 2)];
+  parts.push(box(X1 - X0 + 0.4, 0.06, 0.22, 0xaaaba6, (X0 + X1) / 2, 0.1, Z0 - 0.1), box(X1 - X0 + 0.4, 0.06, 0.22, 0xaaaba6, (X0 + X1) / 2, 0.1, Z1 + 0.1), box(0.22, 0.06, Z1 - Z0, 0xaaaba6, X0 - 0.1, 0.1, (Z0 + Z1) / 2));
+  for (let i = 0; i < 9; i++) parts.push(box(1.7, 0.05, 1.0, i % 2 ? 0x95979a : 0x88898c, X0 + 1.5 + i * 1.55, 0.17, 53 + Math.sin(i * 0.7) * 0.5));
+  for (let x = X0; x <= X1; x += 1.4) bushes.push({ x, y: 0.1, z: Z1 + 0.7, s: 0.8, ry: x });
+  for (let z = Z0 + 2; z <= Z1; z += 1.6) bushes.push({ x: X0 - 0.6, y: 0.1, z, s: 0.8, ry: z });
+  g.add(mesh(merge(lawn.map(clean)), grassMat()), mesh(merge(parts.map(clean))));
   g.add(instances(shrub(41, [0x4a9a2a, 0x62ad34]), leafMaterial, bushes));
-  g.add(plant(shadeTree(71, [0x4a9a20, 0x62ad24]), [[X0 - 1.5, Z0 + 5], [X0 - 1.5, Z0 + 15], [X0 - 1.5, Z1 - 1], [X1 + 1.2, Z1 + 1]].map(([x, z], i) => ({ x, y: 0, z, s: 0.62, ry: i * 2 }))));
-  g.add(mesh(merge(parts.map(clean))));
-  // the motorbikes, nose out, three rows
-  const rnd = rng(6161);
-  LOT_ROWS.forEach((rz, r) => {
-    for (let x = X0 + 1.6; x <= X1 - 1; x += 1.15) if (rnd() < 0.86) BD_BIKES.push({ x: BD.x + x, y: 0.08, z: BD.z + rz + 0.2, ry: Math.PI / 2 * (r % 2 ? -1 : 1) + (r === 1 ? Math.PI : 0), base: 0 });
-  });
+  g.add(plant(shadeTree(71, [0x4a9a20, 0x62ad24]), [[X0 + 1.5, Z0 + 2], [(X0 + X1) / 2, 55.5], [X1 - 1.5, Z0 + 3]].map(([x, z], i) => ({ x, y: 0, z, s: 0.7, ry: i * 2 }))));
 }
 
 // ---------------------------------------------------------------- north of the station: car park and green-roofed block, the road verge
@@ -744,7 +728,7 @@ export function bachDang(crowd) {
   const group = new THREE.Group();
   const land = new THREE.Group();
   land.position.set(BD.x, 0, BD.z);
-  wharf(land); hall(land); dock(land); terrace(land); katinat(land); lot(land); gate(land);
+  wharf(land); hall(land); dock(land); terrace(land); katinat(land); southGarden(land); gate(land);
   group.add(land);
   const boats = [-13, 12, 30].map((z) => {
     const b = riverTaxi({ docked: true });
