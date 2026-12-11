@@ -9,7 +9,7 @@
 // Local frame: origin on the quay edge at world (BD.x, BD.z); +x points at the river (east), +z runs south along the bank;
 // the road-side hedge wall is at local x -26 (world -279).
 import * as THREE from 'three';
-import { v3, box, cyl, rod, ball, merge, mesh, instances, canvasTexture, rng } from './kit.js';
+import { v3, box, cyl, rod, ball, merge, mesh, instances, canvasTexture, rng, paint } from './kit.js';
 import { soft, orb } from './shape3d.js';
 import { shrub, shadeTree, palm, oilPalm, fanPalm, plant, leafMaterial, flowerClump } from './plants.js';
 import { glowAtNight, boostAtNight } from './paint.js';
@@ -361,8 +361,21 @@ function dock(g) {
   rail(parts, [[X0 - 0.1, DOCK, 1.5], [X0 - 0.1, DOCK, L / 2 - 0.2]]);
   rail(parts, [[X0 - 0.1, DOCK, -1.5], [X0 - 0.1, DOCK, -L / 2 + 0.2]]);
   for (let z = -L / 2 + 2; z <= L / 2 - 2; z += 4.5) {
-    parts.push(tyre(X1 + 0.02, DOCK - 0.45, z), cyl(0.13, 0.16, 0.34, YELLOW, X1 - 0.8, DOCK + 0.19, z + 1.6, 10));
+    parts.push(tyre(X1 + 0.02, DOCK - 0.45, z));
+    // horn cleat: base plate, a short stem and two upswept horns, a rope coil beside it
+    const cx2 = X1 - 0.8, cz2 = z + 1.6;
+    parts.push(box(0.5, 0.04, 0.22, 0x8d959c, cx2, DOCK + 0.03, cz2), box(0.1, 0.12, 0.1, 0x6f777c, cx2, DOCK + 0.11, cz2), box(0.46, 0.06, 0.1, 0x6f777c, cx2, DOCK + 0.19, cz2), box(0.1, 0.1, 0.1, 0x6f777c, cx2, DOCK + 0.24, cz2 - 0.2), box(0.1, 0.1, 0.1, 0x6f777c, cx2, DOCK + 0.24, cz2 + 0.2));
+    const coil = new THREE.TorusGeometry(0.2, 0.045, 6, 14); coil.rotateX(Math.PI / 2); coil.translate(cx2 - 0.55, DOCK + 0.07, cz2 + 0.1); parts.push(paint(coil, 0xcdbf9e));
+    const coil2 = new THREE.TorusGeometry(0.13, 0.04, 6, 12); coil2.rotateX(Math.PI / 2); coil2.translate(cx2 - 0.55, DOCK + 0.14, cz2 + 0.1); parts.push(paint(coil2, 0xc2b28d));
   }
+  // low LED bollards along the water edge, a boarding ladder at each end and number boards on the first posts
+  for (let z = -L / 2 + 5; z <= L / 2 - 4; z += 8) parts.push(cyl(0.08, 0.1, 0.55, 0x2f3438, X1 - 0.12, DOCK + 0.3, z, 8), box(0.14, 0.05, 0.14, 0xfff0c8, X1 - 0.12, DOCK + 0.6, z));
+  for (const z of [-L / 2 + 0.6, L / 2 - 0.6]) { for (const dz of [-0.25, 0.25]) parts.push(box(0.05, 1.3, 0.05, 0xc3c8cb, X1 + 0.1, DOCK - 0.2, z + dz)); for (let k = 0; k < 5; k++) parts.push(box(0.05, 0.04, 0.5, 0xc3c8cb, X1 + 0.1, DOCK - 0.5 - k * 0.25 + 0.5, z)); }
+  { // anti-slip treads and side skirts on the gangway, in the ramp's own frame
+    const fr = (p) => p.rotateZ(-Math.atan2(drop, run)).translate((top + foot) / 2, (G + DOCK) / 2 - 0.1, 0);
+    for (let i = 0; i < 18; i++) parts.push(fr(box(0.09, 0.025, 2.35, 0x4a4f55, -Math.hypot(run, drop) / 2 + 0.35 + i * (Math.hypot(run, drop) - 0.7) / 17, 0.1, 0)));
+    for (const dz of [-1.3, 1.3]) parts.push(fr(box(Math.hypot(run, drop), 0.14, 0.05, 0x6f777c, 0, 0.12, dz)));
+    parts.push(box(0.5, 0.06, 2.7, 0x8d959c, foot + 0.15, DOCK + 0.0, 0)); }
   for (const z of [-L / 2 - 1, L / 2 + 1]) parts.push(cyl(0.32, 0.32, 6, 0xd8d2c2, mid + 1, WATER + 1.4, z, 14), cyl(0.36, 0.36, 0.5, 0xd8352b, mid + 1, WATER + 4.5, z, 14));
   for (const z of [-5, 9, -19]) {
     parts.push(cyl(0.05, 0.05, 1.5, STEEL, X1 - 1.0, DOCK + 0.75, z, 8));
@@ -730,7 +743,18 @@ function northBlock() {
     const sett = canvasTexture(256, 256, (c) => { const r = rng(616); c.fillStyle = '#6f7274'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) for (let x = ((y / 16) % 2) * 8; x < 256; x += 16) { const v = 122 + Math.floor(r() * 34); c.fillStyle = `rgb(${v},${v + 2},${v + 4})`; c.fillRect(x + 1, y + 1, 14, 14); } }, { repeat: true, srgb: true });
     const sm = new THREE.MeshStandardMaterial({ map: sett, roughness: 0.9 });
     const slab = (w, d, x, z, ru, rv) => { const t = sett.clone(); t.needsUpdate = true; t.repeat.set(ru, rv); const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); m.position.set(x, 0.05, z); m.receiveShadow = true; g.add(m); };
-    slab(3.6, 40, -247.8, 469.5, 3, 14); // (no walk here: the riverside walk ends at the road and the bank is closed by the railing)
+    slab(3.6, 40, -247.8, 469.5, 3, 14);
+    // the bank between the end of the riverside walk and the bike park was bare map ground: a real lawn, a setts promenade along the railing with a kerb, two benches, shrubs and a flame tree, so the corner reads as a finished riverside park with no road into the lot
+    g.add(mesh(merge([box(12.0, 0.1, 4.7, 0x69b238, -272.2, 0.06, 447.55), box(20.4, 0.1, 2.6, 0x69b238, -256.0, 0.06, 448.6)].map(clean)), grassMat(), false));
+    slab(20.4, 2.0, -256.0, 446.3, 9, 1);
+    { const pk = [], bn = [], wd = [];
+      pk.push(box(20.4, 0.14, 0.2, 0xaaaba6, -256.0, 0.1, 447.4), box(20.4, 0.1, 0.16, 0x8a8f90, -256.0, 0.08, 445.35));
+      for (const x of [-262.5, -252.0]) { wd.push(box(1.8, 0.07, 0.5, 0x8a5a34, x, 0.55, 446.5), box(1.8, 0.4, 0.07, 0x8a5a34, x, 0.82, 446.25, 0, -0.1)); bn.push(box(0.07, 0.5, 0.5, 0x2f3438, x - 0.8, 0.27, 446.5), box(0.07, 0.5, 0.5, 0x2f3438, x + 0.8, 0.27, 446.5)); }
+      g.add(mesh(merge(pk.map(clean))), mesh(merge(wd.map(clean)), std({ roughness: 0.8 })), mesh(merge(bn.map(clean)), std({ roughness: 0.4, metalness: 0.5 })));
+      const sb = [], fl = []; for (let i = 0; i < 12; i++) sb.push({ x: -277 + i * 1.7 + (i % 2) * 0.3, y: 0.1, z: 448.9 + (i % 3) * 0.3, s: 0.7 + (i % 3) * 0.12, ry: i });
+      for (let i = 0; i < 9; i++) fl.push({ x: -264.2 + i * 2.1, y: 0.1, z: 448.9, s: 0.5, ry: i * 0.9 });
+      g.add(instances(shrub(471, [0x4a9a2a, 0x62ad34]), leafMaterial, sb), instances(flowerClump(472, 0xf2c230), leafMaterial, fl), plant(shadeTree(473), [{ x: -270.5, y: 0.1, z: 447.6, ry: 1, s: 0.8 }])); }
+ // (no walk here: the riverside walk ends at the road and the bank is closed by the railing)
     const fx = -245.7, parts = [], pole = [], glow = [], wood = [], steel = [];
     parts.push(box(0.3, 0.25, 40, 0xc9c5b8, fx - 0.1, 0.12, 469.5));
     for (let z = 449.5; z <= 489.5; z += 1.6) steel.push(cyl(0.035, 0.035, 1.1, 0x2f3438, fx, 0.7, z, 6));
