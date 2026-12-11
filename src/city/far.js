@@ -28,6 +28,7 @@ const ROAD_WIDTH = {
   primary_link: 8, secondary_link: 8, tertiary_link: 7, living_street: 5, service: 4.5,
   pedestrian: 5, footway: 2.2, path: 2, cycleway: 2, steps: 2, construction: 8,
 };
+const nearBank = (p) => { let m = 1e9; for (let i = 0; i < BANK.length - 1; i++) { const [ax, az] = BANK[i], [bx, bz] = BANK[i + 1], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / (dx * dx + dz * dz))); m = Math.min(m, Math.hypot(p[0] - ax - dx * t, p[1] - az - dz * t)); } return m < 15; };
 const SOFT = new Set(['pedestrian', 'footway', 'path', 'cycleway', 'steps']);
 // the visible ground: a crop of the map data. Outside it nothing is built or drawn.
 let crop = null, ground = null;   // crop: where things are built; ground: the visible slab, a little wider so the drone view never sees the cut
@@ -102,6 +103,7 @@ export async function buildFar(map) {
     for (let i = 1; i < r.pts.length; i++) {
       const seg = [r.pts[i - 1], r.pts[i]];
       if (merRoadClear((seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2) || lotteRoadClear((seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2) || detailed([(seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2]) || ri in STREET_WAYS || outside(seg[0][0], seg[0][1])) continue; // the main streets are drawn in streets.js
+      if (SOFT.has(r.kind) && nearBank(seg[0]) && nearBank(seg[1])) continue;   // pale footway strips running alongside the riverwalk's kerb (they tapered into wedges); the walk has its own pavement
       if (SOFT.has(r.kind) && (seg[0][0] + seg[1][0]) / 2 > -300 && (seg[0][0] + seg[1][0]) / 2 < -268 && (seg[0][1] + seg[1][1]) / 2 > 388 && (seg[0][1] + seg[1][1]) / 2 < 452) continue;   // loose map footways beside the walk: bachdang.js lays one straight brick pavement along the road edge instead
       if (ri === 954 || ri === 953) continue;   // the diagonal brick branches that zigzagged to the bank and into the lawn: only the straight footway along the road (937) stays
       if (ri === 951 || ri === 952) continue;   // the little service loop that turned off the main road into the Bạch Đằng lawn at z 468 is closed: the lawn is not open to traffic
