@@ -177,7 +177,7 @@ function hall(g) {
   for (let z = cz - 4.6; z <= cz + 4.7; z += 2.3) parts.push(box(0.08, 0.7, 0.08, WHITE, X0 + 0.4, RY + 0.85, z));
   parts.push(box(0.1, 0.1, 10.2, WHITE, X0 + 0.4, RY + 0.78, cz), ball(1.05, 0xf0a52a, X0 + 0.4, RY + 1.9, cz + 5.9, 2), ball(0.85, 0xe58a1c, X0 + 0.28, RY + 1.9, cz + 5.9, 2));
   parts.push(cyl(0.05, 0.08, 9.5, 0xe8e8e4, X0 - 0.7, 4.75, Z0 + 0.8, 8), box(0.03, 1.2, 1.9, 0xd8251d, X0 - 0.7, 9.0, Z0 + 1.85), box(0.04, 0.45, 0.45, 0xf2c230, X0 - 0.74, 9.0, Z0 + 1.85, 0, 0, Math.PI / 4));
-  for (let z = Z0 - 0.6; z < 34.6; z += 0.55) { const sag = Math.sin(((z - Z0) % 6) / 6 * Math.PI) * 0.35; parts.push(box(0.02, 0.34, 0.34, Math.round(z / 0.55) % 2 ? 0xd8352b : 0xf2c230, X0 - 0.55, RY - 0.12 - sag, z, 0, 0, Math.PI / 4)); }
+  for (let z = Z0 - 0.6; z < 34.6; z += 0.42) { const sag = Math.sin(((z - Z0) % 6) / 6 * Math.PI) * 0.35; parts.push(cyl(0.13, 0.13, 0.015, 0xd8251d, X0 - 1.05, RY - 0.14 - sag, z, 3, Math.PI / 2, Math.PI / 2), box(0.01, 0.045, 0.045, 0xf6d02a, X0 - 1.065, RY - 0.11 - sag, z, 0, Math.PI / 4)); }
   for (const z of [Z0 + 7.6, Z0 + 12.4]) parts.push(box(0.5, 1.7, 0.42, 0xcfd3d6, X0 + 4.3, 0.85, z), box(0.04, 0.34, 0.36, 0xd8732b, X0 + 4.04, 1.5, z), box(0.04, 0.34, 0.36, 0x2f8ac0, X0 + 4.04, 1.1, z), box(0.04, 0.34, 0.36, 0xe8c030, X0 + 4.04, 0.7, z));
   // the small teal café (no lettering) joined to the hall's south end in one long row (Street View, Mar 2026); Katinat stands just south of it
   const P = { x0: -25, x1: -14, z0: 26, z1: 34, h: 4.6 }, pcx = (P.x0 + P.x1) / 2, pcz = (P.z0 + P.z1) / 2;
@@ -186,38 +186,64 @@ function hall(g) {
   parts.push(box(0.2, P.h - 0.3, P.z1 - P.z0 - 0.6, 0x1d5e50, P.x0 + 0.2, P.h / 2, pcz), box(P.x1 - P.x0 - 0.6, 1.0, P.z1 - P.z0 - 0.6, 0xe9e7df, pcx, 0.5, pcz));
   parts.push(box(P.x1 - P.x0 + 1.2, 0.4, P.z1 - P.z0 + 1.2, WHITE, pcx, P.h + 0.2, pcz), box(P.x1 - P.x0 + 0.8, 0.18, P.z1 - P.z0 + 0.8, 0x5a8f3a, pcx, P.h + 0.48, pcz));
   glass.push(box(0.06, P.h - 1.2, P.z1 - P.z0 - 0.8, 0x9fc4cf, P.x1 - 0.3, 1.0 + (P.h - 1.2) / 2, pcz));
-  // road wall of the teal café: a lighter leaf-pattern in diagonal rows, a lit glazed shopfront with a step, black umbrellas with tables on the forecourt and planters
-  { // the road wall: dark green laser-cut leaf lace with a sweeping diagonal band (Street View, Mar 2026); no lettering, no logo
-    const lace = canvasTexture(1024, 512, (c) => {
-      c.fillStyle = '#12493a'; c.fillRect(0, 0, 1024, 512);
-      let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-      const leaves = (n, col, x0, x1, y0, y1) => { c.fillStyle = col; for (let k = 0; k < n; k++) { c.save(); c.translate(x0 + r() * (x1 - x0), y0 + r() * (y1 - y0)); c.rotate(r() * 6.3); c.beginPath(); c.ellipse(0, 0, 2 + r() * 3.2, 0.8 + r() * 1.0, 0, 0, 6.3); c.fill(); c.restore(); } };
-      leaves(7000, '#1f6652', 0, 1024, 0, 512); leaves(2500, '#0c3a2d', 0, 1024, 0, 512);
-      // the sweeping band: lighter lace, running from the upper left of the wall down to the right, with a thin raised edge
-      c.save(); c.beginPath(); c.moveTo(250, 130); c.lineTo(560, 130); c.lineTo(900, 512); c.lineTo(560, 512); c.closePath(); c.clip();
-      c.fillStyle = '#2a7a64'; c.fillRect(0, 0, 1024, 512); leaves(6000, '#58b09a', 200, 900, 100, 512); leaves(1500, '#1a5a49', 200, 900, 100, 512); c.restore();
-      c.strokeStyle = '#06241b'; c.lineWidth = 8; c.beginPath(); c.moveTo(250, 130); c.lineTo(560, 512); c.moveTo(560, 130); c.lineTo(900, 512); c.stroke();
-      // a plain lace-free header band above the shopfront
-      c.fillStyle = '#0f4234'; c.fillRect(0, 0, 330, 125); leaves(700, '#2c7b65', 0, 330, 0, 125);
-      c.fillStyle = '#0a3328'; c.fillRect(0, 118, 330, 8);
+  // ---- road face of the teal café, built from the close Street View (Mar 2026); no name, no logo, no mascot ----
+  // u runs north -> south along the wall (z), v runs top -> bottom (y 4.3 -> 0.3), 128 px per metre
+  const SW = [[P.z0 + 3.5, 3.05], [P.z0 + 5.0, 3.05], [P.z0 + 5.4, 0.25], [P.z0 + 7.6, 0.25]];   // the swoosh: level under the header, then a sweep down to the ground
+  const px = ([z, y]) => [(z - P.z0) * 128, (4.3 - y) * 128];
+  const leafy = (c, seed) => { let sd = seed; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    return (n, col, x0, x1, y0, y1, big = 1) => { c.fillStyle = col; for (let k = 0; k < n; k++) { c.save(); c.translate(x0 + r() * (x1 - x0), y0 + r() * (y1 - y0)); c.rotate(r() * 6.3); c.beginPath(); c.ellipse(0, 0, (2 + r() * 3.2) * big, (0.8 + r() * 1.0) * big, 0, 0, 6.3); c.fill(); c.restore(); } }; };
+  { const lace = canvasTexture(1024, 512, (c) => {
+      const leaves = leafy(c, 7);
+      c.fillStyle = '#10463a'; c.fillRect(0, 0, 1024, 512);
+      leaves(6500, '#1c6150', 0, 1024, 0, 512); leaves(2200, '#0b382c', 0, 1024, 0, 512);
+      leaves(2600, '#3f8e78', 0, 1024, 0, 70, 1.2);                       // the lighter leaf frieze along the top
+      const [a0, a1, a2, a3] = SW.map(px), off = 120;                       // the lighter lace panel running beside the swoosh
+      c.save(); c.beginPath(); c.moveTo(...a0); c.bezierCurveTo(...a1, ...a2, ...a3); c.lineTo(a3[0] + off, a3[1]); c.bezierCurveTo(a2[0] + off, a2[1], a1[0] + off, a1[1], a0[0] + off, a0[1]); c.closePath(); c.clip();
+      c.fillStyle = '#1d6553'; c.fillRect(0, 0, 1024, 512); leaves(5000, '#4ea38c', 300, 1024, 100, 512); leaves(1200, '#16574a', 300, 1024, 100, 512); c.restore();
     }, { repeat: false, srgb: true });
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(P.z1 - P.z0, 4.0), new THREE.MeshStandardMaterial({ map: lace, roughness: 0.82, metalness: 0.02 }));
     wall.position.set(P.x0 + 0.06, 2.3, pcz); wall.rotation.y = -Math.PI / 2; g.add(wall);
+    // the south end is closed in the same green lace (it faces the terrace and Katinat)
+    const endw = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0 - 0.4, 4.0), wall.material); endw.position.set(pcx, 2.3, P.z1 + 0.02); g.add(endw);
+    // the projecting header box over the shopfront: dark green, a band of light leaves along its top (the name is left off)
+    const head = canvasTexture(512, 192, (c) => { const leaves = leafy(c, 11); c.fillStyle = '#0e4536'; c.fillRect(0, 0, 512, 192); leaves(1400, '#3f8e78', 0, 512, 0, 60, 1.1); leaves(500, '#1b5c4b', 0, 512, 0, 70); }, { repeat: false, srgb: true });
+    const hd = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.3), new THREE.MeshStandardMaterial({ map: head, roughness: 0.6 }));
+    hd.position.set(P.x0 - 0.92, 3.65, P.z0 + 1.8); hd.rotation.y = -Math.PI / 2; g.add(hd);
   }
-  // glazed corner shopfront at the north end, black frames, a cream panel inside, a dark step
-  glass.push(box(0.05, 2.6, 3.4, 0x8fb8c0, P.x0 - 0.04, 1.5, P.z0 + 1.9));
-  for (const dz of [0.2, 1.1, 2.2, 3.6]) parts.push(box(0.09, 2.7, 0.07, 0x15181a, P.x0 - 0.06, 1.55, P.z0 + dz));
-  parts.push(box(0.09, 0.07, 3.5, 0x15181a, P.x0 - 0.06, 2.88, P.z0 + 1.9), box(0.09, 0.07, 3.5, 0x15181a, P.x0 - 0.06, 0.2, P.z0 + 1.9), box(0.12, 1.15, 1.9, 0xcfdcc0, P.x0 + 0.5, 1.0, P.z0 + 2.6), box(0.5, 0.18, 3.4, 0x2a2d30, P.x0 - 0.45, 0.1, P.z0 + 1.9), box(0.4, 0.12, 0.45, 0xb83a2c, P.x0 - 0.0, 0.85, P.z0 + 3.3));
-  glow.push(box(0.04, 2.0, 2.6, 0xffe0a8, P.x0 + 0.1, 1.6, P.z0 + 1.6), box(0.05, 0.1, 3.3, 0xfff0c8, P.x0 - 0.1, 3.02, P.z0 + 1.9));
-  // two low sandwich boards (blank dark faces) near the shopfront and the tables
-  for (const bz of [P.z0 + 3.9]) parts.push(box(0.07, 1.15, 0.7, 0x1c2124, P.x0 - 1.3, 0.62, bz, 0.1), box(0.05, 0.9, 0.55, 0x2c3a3e, P.x0 - 1.34, 0.64, bz, 0.1), box(0.04, 0.5, 0.04, 0x15181a, P.x0 - 1.3, 0.25, bz - 0.28, 0.1), box(0.04, 0.5, 0.04, 0x15181a, P.x0 - 1.3, 0.25, bz + 0.28, 0.1));
-  for (const uz of [P.z0 + 4.3, P.z0 + 6.2, P.z0 + 8.1]) {
-    const ux = P.x0 - 2.4;
-    parts.push(cyl(0.04, 0.04, 2.4, 0x2a2e32, ux, 1.2, uz, 6), cyl(0.12, 1.25, 0.42, 0x23272b, ux, 2.55, uz, 10), cyl(0.45, 0.45, 0.04, 0x2a2e32, ux, 0.74, uz, 10), cyl(0.04, 0.04, 0.7, 0x2a2e32, ux, 0.36, uz, 6));
-    for (const [cx, cz] of [[-0.95, 0], [0.95, 0], [0, 0.95]]) parts.push(box(0.4, 0.04, 0.4, 0x6d7378, ux + cx, 0.46, uz + cz), box(0.4, 0.36, 0.04, 0x6d7378, ux + cx, 0.68, uz + cz + (cz ? 0.2 : 0)), box(0.04, 0.44, 0.04, 0x4a4f54, ux + cx, 0.22, uz + cz));
+  parts.push(box(0.9, 1.3, 3.6, 0x0e4536, P.x0 - 0.45, 3.65, P.z0 + 1.8));
+  parts.push(box(P.x1 - P.x0 - 0.4, P.h - 0.3, 0.16, 0x10463a, pcx, P.h / 2, P.z1 - 0.08));
+  // the raised swoosh: a solid dark-green band standing 12 cm proud of the lace, with a thin lighter lip
+  { const bz = (t) => { const u = 1 - t; return [0, 1].map((k) => u * u * u * SW[0][k] + 3 * u * u * t * SW[1][k] + 3 * u * t * t * SW[2][k] + t * t * t * SW[3][k]); };
+    for (let i = 0, N = 22; i < N; i++) { const A = bz(i / N), B = bz((i + 1) / N), dz = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dz, dy) + 0.06, th = Math.atan2(-dy, dz);
+      parts.push(box(0.14, 0.34, L, 0x0b3b2f, P.x0 - 0.05, (A[1] + B[1]) / 2 - 0.16 * Math.cos(th), (A[0] + B[0]) / 2 - 0.16 * Math.sin(th), 0, th), box(0.16, 0.04, L, 0x2b7a64, P.x0 - 0.06, (A[1] + B[1]) / 2, (A[0] + B[0]) / 2, 0, th)); } }
+  // the projecting glass shopfront: black frames, door, transom, a cream panel and a lit counter inside, a red extinguisher box, a black step
+  glass.push(box(0.05, 2.75, 3.5, 0x8fb8c0, P.x0 - 0.88, 1.6, P.z0 + 1.8), box(0.85, 2.75, 0.05, 0x8fb8c0, P.x0 - 0.45, 1.6, P.z0 + 3.55));
+  for (const dz of [0.08, 0.75, 1.75, 2.6, 3.52]) parts.push(box(0.08, 2.8, 0.07, 0x15181a, P.x0 - 0.9, 1.6, P.z0 + dz));
+  parts.push(box(0.08, 0.07, 3.55, 0x15181a, P.x0 - 0.9, 2.65, P.z0 + 1.8), box(0.08, 0.1, 3.55, 0x15181a, P.x0 - 0.9, 0.25, P.z0 + 1.8), box(0.06, 0.3, 0.03, 0xbfc4c8, P.x0 - 0.95, 1.2, P.z0 + 1.65));
+  parts.push(box(0.1, 1.3, 1.6, 0xcfdcc0, P.x0 - 0.6, 0.95, P.z0 + 2.7), box(0.32, 0.95, 2.2, 0x2a2420, P.x0 - 0.22, 0.5, P.z0 + 1.3), box(0.25, 0.42, 0.32, 0xc0392b, P.x0 - 0.62, 0.45, P.z0 + 1.0), box(0.8, 0.16, 1.6, 0x1e2124, P.x0 - 1.3, 0.08, P.z0 + 1.25));
+  glow.push(box(0.03, 2.3, 3.3, 0xd8b98c, P.x0 - 0.03, 1.5, P.z0 + 1.8), box(0.3, 0.05, 2.2, 0xfff0c8, P.x0 - 0.22, 1.0, P.z0 + 1.3), box(0.03, 0.5, 2.0, 0x6f8f6a, P.x0 - 0.05, 2.1, P.z0 + 1.3), box(0.7, 0.04, 3.2, 0xfff2d6, P.x0 - 0.45, 2.98, P.z0 + 1.8));
+  // the white steel column and downpipe in front of the lace, and a white beam along the road edge of the roof
+  parts.push(box(0.34, P.h + 0.2, 0.34, WHITE, P.x0 - 1.0, (P.h + 0.2) / 2, P.z0 + 3.95), cyl(0.06, 0.06, P.h - 0.6, 0xf2f2ee, P.x0 - 0.75, (P.h - 0.6) / 2 + 0.2, P.z0 + 4.25, 8), box(0.4, 0.4, P.z1 - P.z0 + 0.4, WHITE, P.x0 - 1.0, P.h + 0.1, pcz), box(0.5, 0.14, 0.3, 0xf2f2ee, P.x0 - 0.75, 0.22, P.z0 + 4.25));
+  // a blank dark sandwich board by the tables
+  { const bz2 = P.z0 + 5.6, bx = P.x0 - 1.4; parts.push(box(0.07, 1.2, 0.7, 0x1c2124, bx, 0.65, bz2, 0, 0, 0.12), box(0.05, 0.95, 0.56, 0x2c3a3e, bx - 0.05, 0.68, bz2, 0, 0, 0.12), box(0.05, 0.12, 0.56, 0xe8e6de, bx - 0.06, 1.05, bz2, 0, 0, 0.12)); }
+  // round metal tables with grey slat chairs against the wall, and three black square umbrellas towards the terrace
+  for (const [tz, tx] of [[P.z0 + 6.4, P.x0 - 0.9], [P.z0 + 7.6, P.x0 - 0.9]]) {
+    parts.push(cyl(0.38, 0.38, 0.04, 0x9aa0a4, tx, 0.75, tz, 14), cyl(0.03, 0.03, 0.72, 0x5e6468, tx, 0.38, tz, 6), cyl(0.22, 0.22, 0.03, 0x5e6468, tx, 0.03, tz, 10));
+    for (const s2 of [-1, 1]) { const cz = tz + s2 * 0.6; parts.push(box(0.42, 0.04, 0.42, 0x8c9296, tx, 0.46, cz)); for (let k = 0; k < 4; k++) parts.push(box(0.42, 0.05, 0.03, 0x8c9296, tx, 0.62 + k * 0.1, cz + s2 * 0.2)); for (const lx of [-0.18, 0.18]) for (const lz of [-0.18, 0.18]) parts.push(box(0.03, 0.46, 0.03, 0x5e6468, tx + lx, 0.23, cz + lz)); }
   }
-  for (const pz of [P.z1 - 0.6]) { parts.push(box(0.8, 0.55, 2.0, 0x8a6a48, P.x0 - 0.7, 0.28, pz), box(0.7, 0.45, 1.9, 0x6d7378, P.x0 - 0.75, 0.3, pz - 0.1));
-    for (let k = 0; k < 9; k++) { const a2 = k / 9 * Math.PI * 2, lh = 0.9 + (k % 3) * 0.35; parts.push(box(0.08, lh, 0.36, k % 2 ? 0x3f8a3a : 0x2f7a32, P.x0 - 0.7 + Math.cos(a2) * 0.28, 0.55 + lh / 2, pz + Math.sin(a2) * 0.6, a2, Math.cos(a2) * 0.5, Math.sin(a2) * 0.5)); } }
+  for (const uz of [P.z0 + 4.8, P.z0 + 6.6, P.z0 + 8.4]) {
+    const ux = P.x0 - 2.6;
+    parts.push(cyl(0.035, 0.035, 2.5, 0x2a2e32, ux, 1.25, uz, 6), cyl(0.1, 1.45, 0.38, 0x1d2023, ux, 2.6, uz, 4, 0, 0, Math.PI / 4), cyl(0.05, 0.05, 0.12, 0x1d2023, ux, 2.85, uz, 6), cyl(0.42, 0.42, 0.04, 0x9aa0a4, ux, 0.74, uz, 12), cyl(0.04, 0.04, 0.7, 0x5e6468, ux, 0.36, uz, 6));
+    for (const [cx, cz] of [[-0.85, 0], [0.85, 0]]) parts.push(box(0.42, 0.04, 0.42, 0x8c9296, ux + cx, 0.46, uz + cz), box(0.04, 0.4, 0.42, 0x8c9296, ux + cx + Math.sign(cx) * 0.2, 0.68, uz + cz), box(0.03, 0.46, 0.03, 0x5e6468, ux + cx, 0.23, uz + cz));
+  }
+  // the terrace edge: long timber planters with big tropical leaves and a slatted timber screen (towards Katinat)
+  const tropic = (x, y, z, n, seed) => { for (let k = 0; k < n; k++) { const a2 = k / n * Math.PI * 2 + seed, lh = 0.8 + ((k * 7 + seed * 3) % 5) * 0.18, lean = 0.45 + (k % 3) * 0.15; parts.push(box(0.05, lh, 0.34, k % 3 ? 0x3d8a3c : 0x2c6f30, x + Math.cos(a2) * lh * 0.25, y + lh * 0.42, z + Math.sin(a2) * lh * 0.25, -a2, 0, lean), box(0.02, lh * 0.9, 0.03, 0x7fb070, x + Math.cos(a2) * lh * 0.25, y + lh * 0.43, z + Math.sin(a2) * lh * 0.25, -a2, 0, lean)); } };
+  for (const [qx, qz, qw, qd] of [[P.x0 - 3.0, P.z1 + 1.4, 2.6, 0.7], [P.x0 - 5.8, P.z1 + 1.4, 2.6, 0.7]]) {
+    parts.push(box(qw, 0.6, qd, 0x8a6a48, qx, 0.3, qz), box(qw + 0.06, 0.05, qd + 0.06, 0x6e5238, qx, 0.62, qz));
+    for (let k = 0; k < Math.max(qw, qd) / 0.9; k++) tropic(qx + (qw > qd ? (k - (qw / 0.9 - 1) / 2) * 0.9 : 0), 0.6, qz + (qd > qw ? (k - (qd / 0.9 - 1) / 2) * 0.9 : 0), 7, k * 1.3 + qx);
+  }
+  for (let x = P.x0 - 7.0; x < P.x0 - 1.6; x += 0.16) parts.push(box(0.09, 1.5, 0.05, 0x7a5a3c, x, 0.75, P.z1 + 1.85));
+  parts.push(box(5.4, 0.06, 0.08, 0x5e4430, P.x0 - 4.3, 1.48, P.z1 + 1.85));
   g.add(mesh(merge(parts.map(clean))));
   g.add(new THREE.Mesh(merge(glass.map(clean)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.4, depthWrite: false })));
   g.add(new THREE.Mesh(merge(glow.map(clean)), tintedGlow(1.3)));
@@ -293,6 +319,8 @@ function gate(g) {
   // the open forecourt (satellite + Street View): a row of fan palms along the hall's west side and a few cars parked nose-in on the grey brick
   const fan = []; for (let z = 13; z <= 32; z += 3.8) fan.push({ x: GX - 3.2 + (z % 2) * 0.5, y: 0, z, ry: z, s: 0.55 + ((z * 3) % 4) * 0.03 });
   g.add(plant(fanPalm(136), fan));
+  { const bulbs = []; for (const f of fan) for (let k = 0; k < 70; k++) { const t = k / 70, a = t * Math.PI * 2 * 9, y = 0.35 + t * 2.4; bulbs.push(ball(0.018, 0xfff4d8, f.x + Math.cos(a) * 0.17, y, f.z + Math.sin(a) * 0.17, 0)); }
+    g.add(new THREE.Mesh(merge(bulbs.map(clean)), tintedGlow(1.4))); }
   // four tall oil palms in a loose row between the hedge end and the forecourt (Street View, both panoramas)
   g.add(plant(oilPalm(138), [[-6.5, -3.4], [-2.6, -4.1], [1.0, -3.6], [4.6, -4.2]].map(([z, dx], i) => ({ x: GX + dx, y: 0, z, ry: i * 1.7, s: 1.0 + (i % 2) * 0.12 }))));
   // two tall blue-and-white flower totems (a blue plate, a fan of white rods, pink blossoms, a plain yellow disc, no lettering) on green plinths
