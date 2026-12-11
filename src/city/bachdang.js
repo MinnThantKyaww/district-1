@@ -747,13 +747,13 @@ function northBlock() {
     // the bank between the end of the riverside walk and the bike park was bare map ground: a real lawn, a setts promenade along the railing with a kerb, two benches, shrubs and a flame tree, so the corner reads as a finished riverside park with no road into the lot
     g.add(mesh(merge([box(12.0, 0.1, 4.7, 0x69b238, -272.2, 0.06, 447.55), box(20.4, 0.1, 2.6, 0x69b238, -256.0, 0.06, 448.6)].map(clean)), grassMat(), false));
     slab(20.4, 2.0, -256.0, 446.3, 9, 1);
-    // the end of the riverside walk continues as a simple curved grey-brick path with white dashes (Street View), inside the bank railing, down to the promenade; a flowering border, a stone utility pillar and a double-globe lamp beside it
-    { const brick = canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#9a9c9f'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const v = 150 + ((x * 7 + y * 13) % 5) * 5; c.fillStyle = `rgb(${v},${v + 1},${v + 4})`; c.fillRect(x * 32 + (y % 2) * 16 + 1, y * 16 + 1, 30, 14); } c.fillStyle = '#e8e6df'; for (let x = 0; x < 2; x++) c.fillRect(x * 64 + 24, 62, 12, 5); }, { repeat: true, srgb: true });
-      brick.repeat.set(6, 1.2);
-      const pathM = new THREE.Mesh(new THREE.PlaneGeometry(13.4, 2.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: brick, roughness: 0.92 }));
-      pathM.material.polygonOffset = true; pathM.material.polygonOffsetFactor = -2; pathM.material.polygonOffsetUnits = -2; pathM.position.set(-270.9, 0.15, 446.5); pathM.rotation.y = -0.395; pathM.receiveShadow = true; g.add(pathM);
-      const ed = []; for (const k of [-1.28, 1.28]) ed.push(box(13.4, 0.1, 0.14, 0x9a9d9a, -270.9 + Math.sin(0.395) * k, 0.13, 446.5 + Math.cos(0.395) * k, -0.395));
-      ed.forEach((m) => g.add(mesh(merge([clean(m)]))));
+    // (the walk stops here: no path continues into the lot; the lawn runs up to the straight black bank fence)
+    { // the lawn's north edge: a straight black steel fence continuing the lot's railing west to the corner
+      const ax = -266.6, az = 445.3, bx = -278.4, bz = 445.3, L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az), bf = [];
+      for (let t = 0; t <= L + 0.01; t += 2.0) { const k = Math.min(t, L) / L; bf.push(box(0.07, 1.25, 0.07, 0x23272a, ax + (bx - ax) * k, 0.75, az + (bz - az) * k)); }
+      for (const y of [0.45, 0.85, 1.22]) bf.push(box(0.04, 0.04, L, 0x2f3438, (ax + bx) / 2, y + 0.12, (az + bz) / 2, ang)); bf.push(box(0.07, 0.04, L, 0x23272a, (ax + bx) / 2, 1.4, (az + bz) / 2, ang));
+      g.add(mesh(merge(bf.map(clean)), std({ roughness: 0.4, metalness: 0.5 }))); }
+    {
       const pil = [], gl = [], pl = [];
       pil.push(box(0.9, 0.5, 0.9, 0x70747a, -274.6, 0.35, 448.2), box(0.7, 1.5, 0.7, 0x8c9096, -274.6, 1.35, 448.2), box(1.0, 0.25, 1.0, 0x6b6f75, -274.6, 2.2, 448.2), box(0.5, 0.35, 0.04, 0xcfd3d6, -274.6, 1.5, 447.82));
       globeLamp(pl, gl, -267.6, 448.6);
