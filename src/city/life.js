@@ -325,15 +325,16 @@ function sampan() {
 
 function boats() {
   const group = new THREE.Group();
-  // routes follow the river, which runs from north-east to south-south-west here
-  const route = path([[420, -420], [190, -190], [90, 0], [20, 150], [-120, 300], [-188, 420], [-185, 560]].map(([x, z]) => ({ x, y: WATER_Y, z })));
+  // routes follow the river, which runs from north-east to south-south-west here. The route stops north of the Bạch Đằng harbour (z 420): past it the lanes crossed
+  // the station's lawns, pontoon and docked taxis. Lanes (side offsets) were picked by raycasting each one down the whole route for land and piers.
+  const route = path([[420, -420], [190, -190], [90, 0], [20, 150], [-120, 300], [-188, 420]].map(([x, z]) => ({ x, y: WATER_Y, z })));
   const wakeMat = new THREE.MeshBasicMaterial({ color: 0xe8e4d4, transparent: true, opacity: 0.28, depthWrite: false });
   const fleet = [
     // sides 24 to 85 are the open water between the tower footing and the first pier
-    { taxi: true, start: 655, speed: 5, side: 34, dir: 1 }, // the one the River taxi view rides beside
-    { taxi: true, start: 330, speed: 7, side: 48, dir: 1 },
-    { taxi: true, start: 800, speed: 7, side: 62, dir: -1 },
-    { geo: sampan(), start: 470, speed: 1.6, side: 78, dir: -1 },
+    { taxi: true, start: 655, speed: 5, side: 56, dir: 1 }, // the one the River taxi view rides beside
+    { taxi: true, start: 330, speed: 7, side: 68, dir: 1 },
+    { taxi: true, start: 800, speed: 7, side: 80, dir: -1 },
+    { geo: sampan(), start: 470, speed: 1.6, side: 76, dir: -1 },
     { geo: sampan(), start: 560, speed: 1.3, side: 72, dir: 1 },
   ].map((b) => {
     const boat = b.taxi ? riverTaxi() : new THREE.Group();

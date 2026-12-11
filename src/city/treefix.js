@@ -1,0 +1,26 @@
+// Trees and palms that were planted under a floor slab, balcony or canopy, so the trunk stands below it and the crown pokes up through it.
+// Found by a raycast scan of every tall instanced plant (any slab 2.3 m or more above the ground and more than 0.5 m below the crown top);
+// each spot is switched off here, in every instanced mesh that has a plant standing on it. Re-run the scan if buildings or planting move.
+const SPOTS = [[-437.35, 506.03], [-124.67, -253.1], [-140.9, -204.54], [-158.64, -213.18], [-155.22, -213.89], [-164.43, -211.12], [-138.93, -216.06], [-127.53, -251.8], [-130.21, -227.13], [-160.64, -202.74], [-144.57, -220.86], [-129.8, -211.99], [-122.57, -258.12], [-155.86, -219.4], [-141.62, -229.07], [169.65, 403.33], [190.38, 409.44], [191.45, 411.72], [195.4, 416.5], [192.97, 408.44], [195.07, 411.58], [197.05, 410.25], [191.8, 412.02], [192.32, 409.55], [187.32, 409.98], [-99.15, -177.82], [-103.83, -146.1], [-140.97, -89.94], [-142.76, -89.36], [-146.15, -91.88], [-274.94, 99.8], [-281.2, 121.72], [-304.85, 163.01], [-294.85, 165.87], [-284.85, 168.73], [-270.24, 174.36], [-266.83, 174.81], [-268.66, 217.83], [-277.92, 253.65], [-287.19, 289.48], [289.8, 242.03], [306.57, 213.55], [309.39, 206.41], [327.54, 212.66], [329.75, 214.02], [314.26, 205.12], [161.66, 162.51], [150.41, 158.71], [152.2, 146.96], [157.93, 138.22], [178.43, 169.92], [-366.37, 795.47], [-379.8, 794], [-324.87, 876.42], [-325.12, 877.78], [-325.5, 879]];
+
+export function removeTreesUnderSlabs(root) {
+  const grid = new Map(), key = (x, z) => Math.round(x / 2) + ',' + Math.round(z / 2);
+  for (const [x, z] of SPOTS) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = Math.round(x / 2) + i + ',' + (Math.round(z / 2) + j); (grid.get(k) || grid.set(k, []).get(k)).push([x, z]); }
+  root.updateMatrixWorld(true);
+  const world = new root.matrixWorld.constructor(), local = new root.matrixWorld.constructor(), zero = new root.matrixWorld.constructor().makeScale(0, 0, 0);
+  root.traverse((o) => {
+    if (!o.isInstancedMesh) return;
+    o.geometry.computeBoundingBox();
+    if (o.geometry.boundingBox.max.y - o.geometry.boundingBox.min.y < 1.5) return;
+    let hit = false;
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, local);
+      world.multiplyMatrices(o.matrixWorld, local);
+      const e = world.elements;
+      if (e[13] > 1.5 || e[13] < -1) continue;
+      const near = grid.get(key(e[12], e[14]));
+      if (near && near.some(([x, z]) => Math.abs(x - e[12]) < 0.5 && Math.abs(z - e[14]) < 0.5)) { o.setMatrixAt(i, zero); hit = true; }
+    }
+    if (hit) o.instanceMatrix.needsUpdate = true;
+  });
+}
