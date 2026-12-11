@@ -454,7 +454,7 @@ function terrace(g) {
   parts.push(box(dw, 0.7, dd, 0x6f757a, dx, -0.4, dz), box(dw + 0.2, 0.12, dd + 0.2, 0xc9c5b8, dx, -0.02, dz));
   for (let i = 0; i <= 5; i++) parts.push(box(0.04, 0.02, dd, 0xa9a69b, -3 + i * 2.6, 0.05, dz));
   rail(parts, [[11.8, G + 0.05, DECK.z0], [11.8, G + 0.05, DECK.z1 - 0.1], [0.2, G + 0.05, DECK.z1 - 0.1]]);
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 9; i++) { // three rows only: a fourth row stood past the deck's south edge, over the water
     const x = -1 + (i % 3) * 4.6 + (rnd() - 0.5) * 1.2, z = 36 + Math.floor(i / 3) * 5.4 + (rnd() - 0.5) * 1.2;
     parts.push(cyl(0.05, 0.05, 2.4, 0xcfd3d6, x, 1.2, z, 6), cyl(0.25, 2.0, 0.55, 0xf1ead8, x, 2.5, z, 14), cyl(0.5, 0.5, 0.05, 0xf1ead8, x, 0.74, z, 10), cyl(0.05, 0.05, 0.7, 0x5a5a5a, x, 0.36, z, 6));
     for (let k = 0; k < 3; k++) { const a = k * 2.1 + i; parts.push(box(0.4, 0.4, 0.4, 0x7a5a3a, x + Math.cos(a) * 0.95, 0.35, z + Math.sin(a) * 0.95)); }
