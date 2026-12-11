@@ -471,6 +471,7 @@ function katinat(g) {
   stone.push(box(X1 - X0, 1.2, Z1 - Z0, 0xb59f7e, (X0 + X1) / 2, 0.6, (Z0 + Z1) / 2));
   for (let z = Z0 + 1; z < Z1; z += 1.6) stone.push(box(0.1, 0.4, 0.7, 0x9a8663, X0 - 0.03, 0.5 + (z % 3) * 0.12, z));
   glass.push(box(X1 - X0 - 0.6, 2.8, Z1 - Z0 - 0.6, 0x2c3b46, (X0 + X1) / 2, 2.6, (Z0 + Z1) / 2));
+  stone.push(box(X1 - X0 - 0.3, 3.1, 0.14, 0x8a7352, (X0 + X1) / 2, 2.75, Z1 - 0.12), box(X1 - X0 - 0.3, 0.12, 0.2, 0x5f4c33, (X0 + X1) / 2, 4.3, Z1 - 0.1)); for (let x = X0 + 0.9; x < X1 - 0.5; x += 0.55) timber.push(box(0.05, 3.1, 0.06, 0x6b5638, x, 2.75, Z1 - 0.03)); // closed plank south wall, so the glowing glass core is not bare at night
   for (let z = Z0 + 0.3; z <= Z1; z += 2.6) timber.push(box(0.14, 3.1, 0.14, 0x4a3426, X0 + 0.1, 2.75, z), box(0.14, 3.1, 0.14, 0x4a3426, X1 - 0.1, 2.75, z));
   const roof = box(X1 - X0 + 3.4, 0.5, Z1 - Z0 + 3.2, 0x8a6a46, (X0 + X1) / 2, 4.75, (Z0 + Z1) / 2); timber.push(roof);
   {
@@ -554,7 +555,7 @@ function katinat(g) {
       c.fillStyle = 'rgba(255,255,255,0.10)'; c.fillRect(0, 0, 1024, 14);
     }, { repeat: false, srgb: true });
     const fm = new THREE.MeshStandardMaterial({ map: fac, roughness: 0.2, metalness: 0.2, emissive: 0xffffff, emissiveMap: fac, emissiveIntensity: 0.02 });
-    boostAtNight(fm, 0.02, 0.65);
+    boostAtNight(fm, 0.02, 0.2);
     const fp = new THREE.Mesh(new THREE.PlaneGeometry(D - 0.4, 2.9), fm); fp.position.set(X1 - 0.27, 2.6, cz); fp.rotation.y = Math.PI / 2; g.add(fp);
     timber.push(box(0.5, 1.3, D + 3.2, tan, X1 + 1.6, 4.35, cz), box(0.55, 0.12, D + 3.3, 0x6b5a38, X1 + 1.6, 3.7, cz));
     for (let z = Z0 - 1.3; z <= Z1 + 1.4; z += 4.35) timber.push(cyl(0.07, 0.08, 3.7, 0xcdb98a, X1 + 1.6, 1.85, z, 7));
