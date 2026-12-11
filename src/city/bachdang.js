@@ -171,12 +171,30 @@ function gate(g) {
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.35), word); sign.rotation.y = -Math.PI / 2; sign.position.set(GX - 0.35, 5.4, PZ); g.add(sign);
   // the main entrance from the road (Street View, Tôn Đức Thắng): a long flat white canopy beam on slim white posts over open ticket counters, the name along its top,
   // blue information boards beside it, and a red, orange and yellow flower strip on the grass verge along the street
-  const CZ0 = 9, CZ1 = 26, CX = GX - 1.5;
-  white.push(box(5.2, 0.45, CZ1 - CZ0, 0xf4f3ee, CX, 4.4, (CZ0 + CZ1) / 2), box(5.4, 0.12, CZ1 - CZ0 + 0.2, 0xdfe3e5, CX, 4.7, (CZ0 + CZ1) / 2));
-  for (let z = CZ0 + 0.5; z <= CZ1; z += 4.2) white.push(box(0.26, 4.2, 0.26, 0xf4f3ee, CX - 2.4, 2.1, z), box(0.26, 4.2, 0.26, 0xf4f3ee, CX + 2.4, 2.1, z));
-  for (let z = CZ0 + 2; z < CZ1 - 2; z += 5.4) booth.push(box(1.0, 1.05, 2.6, 0xe9e7df, CX + 1.4, 0.52, z + 1), box(1.05, 0.08, 2.7, 0x7d8590, CX + 1.4, 1.1, z + 1), box(0.1, 1.4, 2.2, 0x2f6fb0, CX + 1.9, 1.8, z + 1));
-  booth.push(box(0.12, 2.6, 4.2, 0x2f7fc4, CX - 2.9, 1.3, CZ0 + 3), box(0.12, 2.6, 4.2, 0x2f7fc4, CX - 2.9, 1.3, CZ0 + 8.5));
-  const word2 = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 1.5), word); word2.rotation.y = -Math.PI / 2; word2.position.set(CX - 2.7, 5.5, (CZ0 + CZ1) / 2); g.add(word2);
+  // a long arcade that CURVES in toward the gate: two lines of slim white posts, a white steel edge beam either side, a slatted roof, ticket counters under it and the name on its outer beam
+  const B = [[GX - 7.5, 30], [GX - 7.5, 19], [GX - 3.5, 13], [GX - 0.2, 6.5]];
+  const bz = (t, off = 0) => {
+    const u = 1 - t, f = (k) => u * u * u * B[0][k] + 3 * u * u * t * B[1][k] + 3 * u * t * t * B[2][k] + t * t * t * B[3][k];
+    const d = (k) => 3 * u * u * (B[1][k] - B[0][k]) + 6 * u * t * (B[2][k] - B[1][k]) + 3 * t * t * (B[3][k] - B[2][k]);
+    const dx = d(0), dz = d(1), l = Math.hypot(dx, dz);
+    return { x: f(0) + (dz / l) * off, z: f(1) - (dx / l) * off, ry: Math.atan2(dx, dz) };
+  };
+  const N = 14, W2 = 2.6;
+  for (let i = 0; i < N; i++) {
+    const a = bz(i / N), b = bz((i + 1) / N), mid = bz((i + 0.5) / N), len = Math.hypot(b.x - a.x, b.z - a.z) + 0.1;
+    for (const sd of [-W2, W2]) { const e = bz((i + 0.5) / N, sd); white.push(box(0.3, 0.42, len, 0xf4f3ee, e.x, 4.35, e.z, mid.ry), box(0.12, 0.12, len, 0xdfe3e5, e.x, 4.1, e.z, mid.ry)); }
+    for (let k = -2; k <= 2; k++) { const e = bz((i + 0.5) / N, k * 1.0); white.push(box(0.09, 0.1, len, 0xfaf9f4, e.x, 4.52, e.z, mid.ry)); }
+    white.push(box(2 * W2 - 0.2, 0.05, len, 0xbfdde8, mid.x, 4.42, mid.z, mid.ry));
+    for (const sd of [-W2, W2]) { const e = bz((i + 0.5) / N, sd); white.push(box(0.22, 0.7, len, 0xf4f3ee, e.x, 4.55, e.z, mid.ry)); }
+    if (i % 2 === 0) for (const sd of [-W2, W2]) { const q = bz(i / N, sd); white.push(box(0.26, 4.2, 0.26, 0xf4f3ee, q.x, 2.1, q.z)); }
+    if (i % 3 === 1) { const q = bz((i + 0.5) / N, W2 - 1.1); booth.push(box(1.0, 1.05, 2.6, 0xe9e7df, q.x, 0.52, q.z, mid.ry), box(1.05, 0.08, 2.7, 0x7d8590, q.x, 1.1, q.z, mid.ry)); const bd = bz((i + 0.5) / N, W2 - 0.5); booth.push(box(0.1, 1.4, 2.2, 0x2f6fb0, bd.x, 1.8, bd.z, mid.ry)); }
+  }
+  const m0 = bz(0.45, -W2 - 0.3);
+  booth.push(box(0.12, 1.8, 3.0, 0x2f7fc4, m0.x - 0.4, 1.0, m0.z - 2.5, 0), box(0.12, 1.8, 3.0, 0x2f7fc4, m0.x - 0.4, 1.0, m0.z + 3, 0));
+  const mm = bz(0.5, -W2 - 0.2), word2 = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 1.5), word); word2.rotation.y = mm.ry - Math.PI / 2; word2.position.set(mm.x, 5.5, mm.z); g.add(word2);
+  // low concrete planters with clipped shrubs along the outer side, and the granite apron under the arcade
+  for (let i = 0; i < 6; i++) { const q = bz((i + 0.5) / 6, -W2 - 1.6); hedge.push(box(1.2, 0.5, 3.2, 0xb9b6ac, q.x, 0.25, q.z, q.ry), box(0.9, 0.7, 3.0, 0x3f8a32, q.x, 0.8, q.z, q.ry)); }
+  for (let i = 0; i < N; i++) { const a = bz(i / N), b = bz((i + 1) / N), mid = bz((i + 0.5) / N); dark.push(box(2 * W2 + 0.6, 0.06, Math.hypot(b.x - a.x, b.z - a.z) + 0.15, i % 2 ? 0x9d9ea0 : 0x94959a, mid.x, 0.1, mid.z, mid.ry)); }
   dark.push(box(1.9, 0.16, 56, 0x5a9a30, GX - 18.5, 0.12, 0));
   const strip = [], palmsV = [];
   for (let z = -27; z < 27; z += 1.2) strip.push({ x: GX - 17.6 + (z * 7 % 3) * 0.2, y: 0.12, z, ry: z, s: 0.75 + ((z * 13) % 5) * 0.06 });
