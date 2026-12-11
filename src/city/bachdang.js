@@ -499,6 +499,14 @@ function katinat(g) {
     const tw = new THREE.Mesh(tg, stoneMat); tw.position.set(X0 - 0.15, 1.85, Z0 + 2.8); g.add(tw); }
   // outside tables and chairs along the front
   for (let z = Z0 + 1.5; z < Z1; z += 2.6) for (const x of [X0 - 1.8, X0 - 3.4]) { chairs.push(cyl(0.4, 0.4, 0.05, 0xcfd3d6, x, 0.78, z, 8), cyl(0.04, 0.04, 0.75, 0x8d959c, x, 0.4, z, 6)); for (const o of [-0.8, 0.8]) { const cz = z + o, sg = Math.sign(o); chairs.push(box(0.42, 0.05, 0.42, 0xb4babf, x, 0.48, cz), box(0.42, 0.4, 0.05, 0xaab0b5, x, 0.72, cz + sg * 0.2)); for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) chairs.push(box(0.035, 0.46, 0.035, 0x8d959c, x + lx, 0.23, cz + lz)); } }
+  // inside, behind the glass: rows of pendant lamps and tables with chairs, a long bench along the back wall
+  for (let z = Z0 + 5.2; z < Z1 - 0.6; z += 2.1) for (const x of [X0 + 2.6, X0 + 5.2, X0 + 7.6]) {
+    glow.push(ball(0.2, 0xffd08a, x, 3.55, z, 1)); dark.push(cyl(0.012, 0.012, 0.8, 0x2a2a2a, x, 4.1, z, 4));
+    chairs.push(cyl(0.34, 0.34, 0.04, 0xb9bfc3, x, 0.75, z, 10), cyl(0.04, 0.04, 0.72, 0x8d959c, x, 0.38, z, 6));
+    for (const o of [-0.7, 0.7]) { const sg = Math.sign(o); chairs.push(box(0.4, 0.05, 0.4, 0xaab0b5, x, 0.47, z + o), box(0.4, 0.38, 0.04, 0xaab0b5, x, 0.7, z + o + sg * 0.19)); for (const [lx, lz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) chairs.push(box(0.03, 0.45, 0.03, 0x8d959c, x + lx, 0.23, z + o + lz)); }
+  }
+  glow.push(box(0.04, 0.18, Z1 - Z0 - 5.6, 0xfff0c8, X1 - 0.5, 3.4, (Z0 + Z1) / 2 + 2.4), box(0.04, 0.18, Z1 - Z0 - 5.6, 0xfff0c8, X0 + 1.2, 3.5, (Z0 + Z1) / 2 + 2.4));
+  chairs.push(box(0.5, 0.45, Z1 - Z0 - 5.6, 0x6d5a3e, X1 - 0.8, 0.23, (Z0 + Z1) / 2 + 2.4), box(0.12, 0.5, Z1 - Z0 - 5.6, 0x8a7550, X1 - 0.55, 0.72, (Z0 + Z1) / 2 + 2.4));
   // planter bowl with a clipped bonsai
   const BOWL = { x: X1 + 1.8, z: Z1 - 1 };   // at the café's river end, as in the photo
   stone.push(cyl(1.5, 0.9, 0.9, 0xb85a44, BOWL.x, 0.55, BOWL.z, 14), cyl(0.5, 0.7, 0.6, 0x9a4a38, BOWL.x, 0.1, BOWL.z, 10));
@@ -749,5 +757,12 @@ export function bachDang(crowd) {
   [[19, -20], [19.6, -18.4], [19, -6], [19.8, 2], [19.2, 4.4], [19.6, 18]].forEach(([x, z], i) => stand(x, DOCK, z, Math.PI / 2 + (i % 2 ? 0.4 : -0.2), { pose: i % 3 === 1 ? 'phone' : 'stand' }));
   [[-13.4, 2], [-12.4, 3.4], [-8, -5], [3, -14], [5, 8], [-3, 14]].forEach(([x, z], i) => stand(x, G + 0.12, z, i % 2 ? Math.PI / 2 : -Math.PI / 2, { pose: i % 3 === 2 ? 'phone' : 'stand' }));
   [[-2.4 - 0.7, -22], [-2.4 + 0.7, -22], [-2.4 - 0.7, -15.2], [-2.4 + 0.7, -8.4]].forEach(([x, z], i) => stand(x, G + 0.12, z, i % 2 ? Math.PI / 2 : -Math.PI / 2, { pose: 'sit', backpack: false, hat: null }));
+  // the terraces: guests seated at Katinat's steel tables (they face the table), two at the order window, a short queue and diners at the teal café
+  { const K0 = 35, KX = [-20.8, -22.4];
+    [[1, -1, 0], [1, 1, 1], [2, -1, 0], [3, 1, 1], [3, -1, 0], [4, -1, 0], [0, 1, 0], [2, 1, 1]].forEach(([k, o, xi]) => stand(KX[xi], G + 0.12, K0 + 1.5 + k * 2.6 + o * 0.8, o < 0 ? 0 : Math.PI, { pose: 'sit', backpack: false, hat: null }));
+    [[-19.6, 42.1], [-19.6, 43.1]].forEach(([x, z], i) => stand(x, G + 0.12, z, Math.PI / 2, { pose: i ? 'phone' : 'stand', backpack: false }));
+    [[-27.6, 27.2], [-27.7, 28.5]].forEach(([x, z], i) => stand(x, G + 0.12, z, Math.PI / 2, { pose: i ? 'stand' : 'phone', backpack: false }));
+    [[-27.4 - 0.85, 32.6, Math.PI / 2], [-27.4 + 0.85, 30.8, -Math.PI / 2], [-27.4 - 0.85, 34.4, Math.PI / 2]].forEach(([x, z, f]) => stand(x, G + 0.12, z, f, { pose: 'sit', backpack: false, hat: null }));
+  }
   return group;
 }
