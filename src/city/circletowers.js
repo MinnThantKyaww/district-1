@@ -155,6 +155,14 @@ function tower({ x, z, ry }, { w, d, h, wall, glass: gc, band, podium = 12, crow
   st.push(box(w + 3, podium, d + 3, band, 0, podium / 2, 0), box(w + 3.6, 0.8, d + 3.6, 0xf1ece0, 0, podium + 0.2, 0));
   for (let a = -w / 2 - 1; a <= w / 2 + 1; a += 4.2) for (const sz of [-1, 1]) st.push(box(1.0, podium, 1.0, 0xe9e1d0, a, podium / 2, sz * (d / 2 + 1.5)));
   gl.push(box(w + 1.6, podium - 3, d + 1.6, 0x3a4a52, 0, podium / 2 + 1, 0));
+  // podium fronts: a glazed ground-floor shopfront under a projecting canopy, a string course, then an upper glazed band between the pilasters
+  const face = [[0, 1, w + 2.6, 0.1], [0, -1, w + 2.6, 0.1], [1, 0, 0.1, d + 2.6], [-1, 0, 0.1, d + 2.6]];
+  for (const [fx, fz, sx, sz] of face) {
+    const px = fx * (w / 2 + 1.55), pz = fz * (d / 2 + 1.55);
+    gl.push(box(sx, 4.0, sz, 0x3a4a52, px, 2.6, pz), box(sx, 3.4, sz, 0x4a6676, px, 8.5, pz));
+  }
+  st.push(box(w + 4.8, 0.28, d + 4.8, 0xd8d0be, 0, 4.9, 0), box(w + 3.8, 0.45, d + 3.8, 0xf1ece0, 0, 6.5, 0), box(w + 3.8, 0.35, d + 3.8, 0xf1ece0, 0, 10.6, 0));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) st.push(box(0.9, 4.8, 0.9, 0xe9e1d0, sx * (w / 2 + 1.5), 2.4, sz * (d / 2 + 1.5)));
   gl.push(box(w, h - podium, d, wall, 0, podium + (h - podium) / 2, 0));
   for (let y = podium + 9; y < h - 4; y += 9) st.push(box(w + 0.5, 0.5, d + 0.5, band, 0, y, 0));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) st.push(box(1.1, h - podium, 1.1, post ?? band, sx * (w / 2), podium + (h - podium) / 2, sz * (d / 2)));

@@ -181,7 +181,7 @@ export function facades(group, list) {
         const at = (y, color) => ({ x, y, z, ry, sx: width / 3, sy: 1, sz: 1, color });
         tile.shop.push(at(0, random() < 0.7 ? shopColour : random.pick(SHOPS)));
         for (let y = SHOP; y + FLOOR <= height + 0.4; y += FLOOR) {
-          const shade = new THREE.Color(glassColour).multiplyScalar(random.range(tall ? 0.82 : 0.9, tall ? 1.18 : 1.15) * (1 + (tall ? 0.07 : 0) * Math.sin(y * 0.9 + look * 2.1)));
+          const shade = new THREE.Color(glassColour).multiplyScalar(random.range(tall ? 0.95 : 0.9, tall ? 1.05 : 1.15) * (1 + (tall ? 0.05 : 0) * Math.sin(y * 0.9 + look * 2.1)));
           if (!tall && random() < 0.07) shade.set(0xb89a6a); // a drawn curtain
           tile[style].push(at(y, shade.getHex()));
           if (!tall && random() < 0.14) tile.unit.push({ x: x + nx * 0.05 + (dx / length) * width * 0.28, y: y + 0.45, z: z + nz * 0.05 + (dz / length) * width * 0.28, ry });

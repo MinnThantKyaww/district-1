@@ -3,7 +3,7 @@ import { meadow } from './textures.js';
 import { grainGround, texture } from './textures.js';
 import { facades, showNear } from './facades.js';
 import * as THREE from 'three';
-import { v3, rng, box, cyl, merge, mesh, solid, inside, distToLine, walkLine, canvasTexture } from './kit.js';
+import { v3, rng, box, cyl, merge, mesh, solid, inside, distToLine, walkLine, canvasTexture, paint } from './kit.js';
 import { flatPolygons, ribbons } from './shapes.js';
 import { parkForest } from './plants.js';
 import { lightWindows, NOISE } from './paint.js';
@@ -42,7 +42,13 @@ function keepInside(m) {
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(m, sh, r);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKeep;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKeep = (modelMatrix * vec4(position, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKeep;').replace('void main() {', `void main() {\n if (vKeep.x > ${c.x1.toFixed(1)} || vKeep.x < ${c.x0.toFixed(1)} || vKeep.z > ${c.z1.toFixed(1)} || vKeep.z < ${c.z0.toFixed(1)}) discard;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKeep;').replace('void main() {', `void main() {\n if (vKeep.x > ${c.x1.toFixed(1)} || vKeep.x < ${c.x0.toFixed(1)} || vKeep.z > ${c.z1.toFixed(1)} || vKeep.z < ${c.z0.toFixed(1)}) discard;`)
+      // the ground melts into the haze over its last 450 m, so the world has no hard edge against the sky
+      .replace('#include <fog_fragment>', `#ifdef USE_FOG
+        { float edge = min(min(vKeep.x - ${c.x0.toFixed(1)}, ${c.x1.toFixed(1)} - vKeep.x), min(vKeep.z - ${c.z0.toFixed(1)}, ${c.z1.toFixed(1)} - vKeep.z));
+          gl_FragColor.rgb = mix(fogColor, gl_FragColor.rgb, smoothstep(0.0, 450.0, edge)); }
+        #endif
+        #include <fog_fragment>`);
   };
   m.customProgramCacheKey = () => prevKey + 'keep' + [c.x0, c.x1, c.z0, c.z1].map(Math.round).join('_');
   return m;
@@ -109,6 +115,9 @@ export async function buildFar(map) {
   const detailed = ([x, z]) => inside(ZONE, x, z);
   const clear = (ring) => !ring.some(detailed);
 
+  // the map data stops at z = 1400 and cuts the river off square there; carry the channel on, bending east, out to the haze
+  { const ring = map.river[0], i = ring.findIndex((p, k) => p[1] >= 1399 && ring[(k + 1) % ring.length][1] >= 1399 && p[0] > 0);
+    if (i >= 0) ring.splice(i + 1, 0, [215, 1560], [300, 1760], [410, 1960], [70, 1960], [-40, 1760], [-120, 1560]); }
   // land with the river cut out, so the banks are real walls
   const L = LAND;
   // the ground is cropped to the area that holds any map data (plus a margin) instead of a 4400 m square,
@@ -224,7 +233,7 @@ function buildings(g, map, random, clear) {
   // roof coverings: pale concrete, weathered grey, soft terracotta tile, green-grey membrane, whitewashed
   const roofs = [0xc9c3b4, 0x9a968c, 0xc4876a, 0x7f9a90, 0xe2dccb, 0x6d7076].map(flat);
   const byStyle = styles.map(() => []);
-  const tops = [], clutter = [];
+  const tops = [], clutter = [], trims = [];
   const extrude = (ring, height) => {
     const shape = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
     const geo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
@@ -255,7 +264,16 @@ function buildings(g, map, random, clear) {
     // the District 1 riverfront (Tôn Đức Thắng to Ba Son) is 800-1,100 m out but faces the promenade and the river views: real fronts there too
     const d1River = cx > -700 && cx < -150 && cz > 400 && cz < 1150;
     if (Math.hypot(cx - 60, cz - 60) < 850 || d1River) detailed3d.push({ ring, height, look: style });
-    else byStyle[style].push(extrude(ring, height));
+    else {
+      byStyle[style].push(extrude(ring, height));
+      // distant blocks are no longer bare boxes: a darker stone base, a cornice band under the roof and a parapet lip (grown 0.2-0.35 m past the wall)
+      const grow = (m) => { const gx = ring.reduce((a, p) => a + p[0], 0) / ring.length, gz = ring.reduce((a, p) => a + p[1], 0) / ring.length; return ring.map(([x, z]) => { const d = Math.hypot(x - gx, z - gz) || 1; return [x + ((x - gx) / d) * m, z + ((z - gz) / d) * m]; }); };
+      const slab = (r, y0, h, c) => { const e = extrude(r, h); e.translate(0, y0, 0); trims.push(paint(e, c)); };
+      slab(grow(0.22), 0, 3.4, 0x9a9283);
+      slab(grow(0.3), 3.4, 0.25, 0xd9d2c1);
+      if (height > 8) slab(grow(0.3), height - 0.6, 0.6, 0xe6dfcf);
+      slab(grow(0.18), height, 0.5, 0xcfc8b6);
+    }
     tops.push({ ring, height, roof: Math.floor(random() * roofs.length) });
     for (let k = 0; k < (size > 200 ? 3 : 1); k++) {
       const x = cx + random.range(-4, 4), z = cz + random.range(-4, 4);
@@ -279,6 +297,7 @@ function buildings(g, map, random, clear) {
     g.add(flatPolygons(mine.map((t) => t.ring), mine.map((t) => t.height + 0.15), mat));
   });
   if (clutter.length) g.add(mesh(merge(clutter)));
+  if (trims.length) g.add(mesh(merge(trims)));
 
   return facades(g, detailed3d);
 }

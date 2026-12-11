@@ -1783,3 +1783,27 @@ Same Poly Haven `granite_wall` scan, via `grain3d` (world triplanar, colour only
 - Surveyed quay, walk, d1wall, stage, park and bridge in day: all fine apart from the points below.
 - The detailed-facade walls used large `mossy_rock` grain (scale 7), which made blue walls look like marbled paint. Now a fine plaster grain (scale 1.6, strength 0.12). Checked quay, d1north and d1bank in day and night: no errors.
 - Still weak: distant blocks drawn with the painted-window texture in `far.js buildings()` (e.g. the blue cube behind the Thủ Thiêm bank in the quay view) are still plain boxes with no roof or base detail. The ribbon style was checked in day only. Not committed.
+
+## 2026-12-12 — Distant blocks get a base, cornice and parapet
+- `far.js buildings()`: distant generic blocks (the ones outside the detailed-facade zone) now carry, merged into one mesh: a darker stone base (3.4 m), a thin string course above it, a cornice band under the roof and a parapet lip. Each ring is grown 0.18–0.3 m outward from its centroid (rough on concave footprints).
+- Checked: quay, drone, bird in day; street, drone, river in day, sunset and night. No console errors, triangles about +0.1M.
+- Not done: the painted-window texture on those distant blocks is unchanged (one window style per block). The effect is subtle in these views because few generic blocks are in frame; bird and top views show more. Not committed.
+
+## 2026-12-12 — Detail polish pass (threejs-hifi-polish): glass calm-down and tower podiums
+- Reference: none new; this pass fixes flaws seen in the d1bank screenshot (the view used as the benchmark). Podium look (glazed ground floor, canopy, upper glazed band) is a generic guess, not copied from Renaissance Riverside, Mê Linh Point or Times Square.
+- `facades.js`: curtain-wall tone variation cut from ±18% to ±5% (per bay) plus a gentle per-floor wave. The tall blue blocks no longer look like a patchwork of squares.
+- `circletowers.js tower()`: podiums were flat cream slabs. Now each face has a glazed ground-floor shopfront under a projecting canopy, a string course, an upper glazed band between pilasters, and corner piers. The glass uses the curtain-wall shader, so it shows mullions and lights up at night. Applies to Renaissance, Mê Linh Point and Times Square.
+- Checked: d1bank, street, drone in day and night; d1bank, d1north, drone in day and night after the glass change. No console errors; triangles +~0.1M. Sunset not re-checked for the podiums.
+- Scores (my own, d1bank day): construction 7, materials 7, colour 7, lighting 7, beauty 7. Still weak: the lawn beyond the fence is a flat green with no texture or furniture; the road beyond has no markings or kerb detail; the far-right glass towers are still smooth boxes. Not committed (this entry, the distant-block trims and the glass/podium work are all uncommitted).
+
+## 2026-12-12 — Horizon fade (the user's aerial view of the river bend)
+- Problem (user screenshot, camera ~[260,330,-320] looking at [-150,0,560]): the cropped ground ends in a hard straight edge against a pale sky band.
+- `far.js keepInside()`: the ground, river wall and meadow materials now mix to the fog/haze colour over the last 450 m before the crop edge, so the land melts into the sky in day, sunset and night.
+- Checked: drone, bird, top in day, sunset and night, plus the user's own angle in day. No console errors; triangles unchanged.
+- Still weak from this angle: the river visibly ends in a rounded point in the distance (the map data stops there; the water mesh ends too); the Thủ Thiêm land on the left is flat meadow with sparse blocks; the far glass towers are still smooth boxes. Not committed (with the earlier uncommitted glass, podium and distant-block work).
+
+## 2026-12-12 — The river runs on to the horizon
+- Problem: the map's river outline stops square at z = 1400 (the data boundary), so from the aerial view the river ended in a lake-like tip with solid land beyond.
+- `far.js`: before the land is cut, the south end of `map.river[0]` is spliced to continue as a 340 m wide channel bending east to z ≈ 1960 (points [215,1560], [300,1760], [410,1960], [70,1960], [-40,1760], [-120,1560]). The ground fade from the previous entry hides the far end in haze. **The channel is invented**; the real Saigon River bends toward the south-east here, but its exact line is not from the map data.
+- Checked: drone, bird, river, top, quay, d1wall in day, sunset and night, plus the user's angle in day. No console errors; triangles about the same.
+- Still weak: the extended river has no embankment walls or boats; the flat Thủ Thiêm meadow on the left is sparse; the far glass towers are smooth boxes. Not committed (with the earlier glass, podium, distant-block and horizon work).
