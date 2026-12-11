@@ -200,7 +200,7 @@ function dock(g) {
 // bends in from the road forecourt into that gap; a small white guard booth with yellow trim just inside. Outside: grey brick paving with white
 // dashes south of the gap (grass runs up to the gap on the north side), dark-green double-globe lamps, a red/orange/yellow flower strip, palms and shade trees.
 function gate(g) {
-  const GX = -26, GZ = -2, GAP = [-29.6, -21.8], fenceZ = [], white = [], hedge = [], dark = [], barrier = [], booth = [], lamp = [], glow = [];
+  const GX = -26, GZ = -2, GAP = [-23.6, -15.8], fenceZ = [], white = [], hedge = [], dark = [], barrier = [], booth = [], lamp = [], glow = [];
   // paving: grey bricks with white dashes
   const pave = new THREE.Mesh(new THREE.PlaneGeometry(18, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 3 ? '#74767a' : '#66686c'; c.fillRect(x * 32 + (y % 2) * 16, y * 16, 31, 15); } c.fillStyle = '#d4d4d0'; for (let y = 0; y < 4; y++) c.fillRect(20 + (y % 2) * 40, 8 + y * 32, 14, 5); }) }));
   pave.material.map.repeat.set(3, 4.5); pave.position.set(GX - 9, 0.07, 13);
@@ -395,10 +395,10 @@ function cornerGarden() {
   pv.material.map.repeat.set(1, 14); pv.position.set(-285.2, 0.175, (Z0 + Z1) / 2); g.add(pv);
   g.add(mesh(merge([box(X1 - X0 - 1, 0.1, Z1 - Z0 + 1, 0x69b238, (X0 + X1) / 2 - 0.5, 0.11, (Z0 + Z1) / 2)].map(clean))));
   // the yellow-flowering fence itself is built by gate() from z 498 to the gap; north of it the car park has a low clipped hedge
-  for (let z = Z0 + 4; z < 488; z += 9) shrubs.push({ x: -281.6, y: 0.05, z, ry: z, s: 0.9 });
+  for (let z = Z0 + 4; z < 494; z += 9) shrubs.push({ x: -281.6, y: 0.05, z, ry: z, s: 0.9 });
   for (const [x, z] of [[-297.5, 482], [-297.5, 466], [-297.5, 454], [-297.5, 496]]) trees.push({ x, y: 0, z, ry: x, s: 0.62 });
   // grey utility pillar with its cabinet and louvres on top
-  stone.push(box(1.6, 3.6, 1.6, 0x7d8388, -282.3, 1.8, 494), box(2.0, 0.35, 2.0, 0x6b7176, -282.3, 3.75, 494), box(1.5, 1.2, 1.4, 0xc9c6bd, -282.3, 4.5, 494), box(2.1, 0.9, 1.9, 0x7d8388, -282.3, 5.55, 494), box(0.5, 0.5, 0.3, 0x9ea3a6, -283.2, 2.8, 494));
+  stone.push(box(1.6, 3.6, 1.6, 0x7d8388, -282.3, 1.8, 500), box(2.0, 0.35, 2.0, 0x6b7176, -282.3, 3.75, 500), box(1.5, 1.2, 1.4, 0xc9c6bd, -282.3, 4.5, 500), box(2.1, 0.9, 1.9, 0x7d8388, -282.3, 5.55, 500), box(0.5, 0.5, 0.3, 0x9ea3a6, -283.2, 2.8, 500));
   // black bollard lights along the path and the double-globe lamps
   for (let z = Z0 + 2; z < Z1 - 1; z += 6) dark.push(cyl(0.11, 0.11, 0.95, 0x20242a, -283.2, 0.55, z, 8), cyl(0.11, 0.11, 0.95, 0x20242a, -287.3, 0.55, z + 3, 8));
   for (const lz of [462, 480, 512]) globeLamp(lamp, glow, -288.2, lz);
@@ -416,7 +416,7 @@ function northBlock() {
   asphalt.push(box(13.5, 0.08, 40, 0x4a4d52, -271.75, 0.05, 470));   // stops at the block's west wall (x -265)
   for (let z = 451.5; z <= 489.5; z += 2.6) line.push(box(5.4, 0.02, 0.1, 0xe9e9e6, -274, 0.1, z), box(5.4, 0.02, 0.1, 0xe9e9e6, -268, 0.1, z));
   for (const cx of [-275.2, -266.8]) for (let z = 452.8; z < 489; z += 2.6) if (random() < 0.86) { const c = cols[Math.floor(random() * cols.length)]; body.push(box(1.8, 0.7, 4.3, c, cx, 0.5, z), box(1.6, 0.14, 4.0, 0x20242a, cx, 0.17, z)); cab.push(box(1.5, 0.55, 2.2, 0x2b3a46, cx, 1.1, z - 0.15)); }
-  hedge.push(box(1.2, 1.0, 43, 0x3f7a2e, -279.4, 0.5, 470.5), box(1.25, 0.12, 43, 0x4f8f3a, -279.4, 1.05, 470.5));
+  hedge.push(box(1.2, 1.0, 49, 0x3f7a2e, -279.4, 0.5, 473.5), box(1.25, 0.12, 49, 0x4f8f3a, -279.4, 1.05, 473.5));
   // the block: white walls, a dark glass band, a roof garden with a clipped hedge parapet, rooftop plant
   wall.push(box(19, 6, 27, 0xe7e3d8, -255.5, 3.0, 465), box(19.2, 1.5, 27.2, 0x2f4452, -255.5, 2.2, 465), box(19.4, 0.3, 27.4, 0xcfd3d6, -255.5, 6.1, 465));
   roof.push(box(18, 0.25, 26, 0x5a8f3a, -255.5, 6.4, 465), box(18, 0.7, 0.6, 0x2f6a2a, -255.5, 6.8, 452.2), box(18, 0.7, 0.6, 0x2f6a2a, -255.5, 6.8, 477.8), box(0.6, 0.7, 26, 0x2f6a2a, -264.2, 6.8, 465), box(0.6, 0.7, 26, 0x2f6a2a, -246.8, 6.8, 465), box(5, 2.2, 4, 0x9ea3a6, -258, 7.6, 462), box(2, 1.4, 2, 0x8d9296, -252, 7.2, 470));
