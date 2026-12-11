@@ -187,15 +187,37 @@ function hall(g) {
   parts.push(box(P.x1 - P.x0 + 1.2, 0.4, P.z1 - P.z0 + 1.2, WHITE, pcx, P.h + 0.2, pcz), box(P.x1 - P.x0 + 0.8, 0.18, P.z1 - P.z0 + 0.8, 0x5a8f3a, pcx, P.h + 0.48, pcz));
   glass.push(box(0.06, P.h - 1.2, P.z1 - P.z0 - 0.8, 0x9fc4cf, P.x1 - 0.3, 1.0 + (P.h - 1.2) / 2, pcz));
   // road wall of the teal café: a lighter leaf-pattern in diagonal rows, a lit glazed shopfront with a step, black umbrellas with tables on the forecourt and planters
-  for (let row = 0; row < 6; row++) for (let z = P.z0 + 0.9 + (row % 2) * 0.45; z < P.z1 - 0.7; z += 0.9) parts.push(box(0.04, 0.3, 0.3, row % 2 ? 0x2c7b69 : 0x24695a, P.x0 + 0.08, 1.35 + row * 0.42, z, 0, 0, Math.PI / 4));
-  parts.push(box(0.14, 2.7, 3.6, 0x1a1f22, P.x0 + 0.05, 1.5, P.z0 + 3.4), box(0.5, 0.18, 3.8, 0xdedcd4, P.x0 - 0.25, 0.12, P.z0 + 3.4));
-  glow.push(box(0.05, 2.1, 3.0, 0xffd9a0, P.x0 - 0.04, 1.55, P.z0 + 3.4), box(0.05, 0.14, 7.0, 0xfff0c8, P.x0 - 0.04, 3.6, pcz));
-  for (const uz of [P.z0 + 1.6, P.z0 + 5.4]) {
-    const ux = P.x0 - 2.6;
-    parts.push(cyl(0.04, 0.04, 2.4, 0x2a2e32, ux, 1.2, uz, 6), cyl(0.12, 1.5, 0.45, 0x23272b, ux, 2.55, uz, 10), cyl(0.45, 0.45, 0.04, 0x2a2e32, ux, 0.74, uz, 10), cyl(0.04, 0.04, 0.7, 0x2a2e32, ux, 0.36, uz, 6));
+  { // the road wall: dark green laser-cut leaf lace with a sweeping diagonal band (Street View, Mar 2026); no lettering, no logo
+    const lace = canvasTexture(1024, 512, (c) => {
+      c.fillStyle = '#12493a'; c.fillRect(0, 0, 1024, 512);
+      let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const leaves = (n, col, x0, x1, y0, y1) => { c.fillStyle = col; for (let k = 0; k < n; k++) { c.save(); c.translate(x0 + r() * (x1 - x0), y0 + r() * (y1 - y0)); c.rotate(r() * 6.3); c.beginPath(); c.ellipse(0, 0, 2 + r() * 3.2, 0.8 + r() * 1.0, 0, 0, 6.3); c.fill(); c.restore(); } };
+      leaves(7000, '#1f6652', 0, 1024, 0, 512); leaves(2500, '#0c3a2d', 0, 1024, 0, 512);
+      // the sweeping band: lighter lace, running from the upper left of the wall down to the right, with a thin raised edge
+      c.save(); c.beginPath(); c.moveTo(250, 130); c.lineTo(560, 130); c.lineTo(900, 512); c.lineTo(560, 512); c.closePath(); c.clip();
+      c.fillStyle = '#2a7a64'; c.fillRect(0, 0, 1024, 512); leaves(6000, '#58b09a', 200, 900, 100, 512); leaves(1500, '#1a5a49', 200, 900, 100, 512); c.restore();
+      c.strokeStyle = '#06241b'; c.lineWidth = 8; c.beginPath(); c.moveTo(250, 130); c.lineTo(560, 512); c.moveTo(560, 130); c.lineTo(900, 512); c.stroke();
+      // a plain lace-free header band above the shopfront
+      c.fillStyle = '#0f4234'; c.fillRect(0, 0, 330, 125); leaves(700, '#2c7b65', 0, 330, 0, 125);
+      c.fillStyle = '#0a3328'; c.fillRect(0, 118, 330, 8);
+    }, { repeat: false, srgb: true });
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(P.z1 - P.z0, 4.0), new THREE.MeshStandardMaterial({ map: lace, roughness: 0.82, metalness: 0.02 }));
+    wall.position.set(P.x0 + 0.06, 2.3, pcz); wall.rotation.y = -Math.PI / 2; g.add(wall);
+  }
+  // glazed corner shopfront at the north end, black frames, a cream panel inside, a dark step
+  glass.push(box(0.05, 2.6, 3.4, 0x8fb8c0, P.x0 - 0.04, 1.5, P.z0 + 1.9));
+  for (const dz of [0.2, 1.1, 2.2, 3.6]) parts.push(box(0.09, 2.7, 0.07, 0x15181a, P.x0 - 0.06, 1.55, P.z0 + dz));
+  parts.push(box(0.09, 0.07, 3.5, 0x15181a, P.x0 - 0.06, 2.88, P.z0 + 1.9), box(0.09, 0.07, 3.5, 0x15181a, P.x0 - 0.06, 0.2, P.z0 + 1.9), box(0.12, 1.15, 1.9, 0xcfdcc0, P.x0 + 0.5, 1.0, P.z0 + 2.6), box(0.5, 0.18, 3.4, 0x2a2d30, P.x0 - 0.45, 0.1, P.z0 + 1.9), box(0.4, 0.12, 0.45, 0xb83a2c, P.x0 - 0.0, 0.85, P.z0 + 3.3));
+  glow.push(box(0.04, 2.0, 2.6, 0xffe0a8, P.x0 + 0.1, 1.6, P.z0 + 1.6), box(0.05, 0.1, 3.3, 0xfff0c8, P.x0 - 0.1, 3.02, P.z0 + 1.9));
+  // two low sandwich boards (blank dark faces) near the shopfront and the tables
+  for (const bz of [P.z0 + 3.9]) parts.push(box(0.07, 1.15, 0.7, 0x1c2124, P.x0 - 1.3, 0.62, bz, 0.1), box(0.05, 0.9, 0.55, 0x2c3a3e, P.x0 - 1.34, 0.64, bz, 0.1), box(0.04, 0.5, 0.04, 0x15181a, P.x0 - 1.3, 0.25, bz - 0.28, 0.1), box(0.04, 0.5, 0.04, 0x15181a, P.x0 - 1.3, 0.25, bz + 0.28, 0.1));
+  for (const uz of [P.z0 + 4.3, P.z0 + 6.2, P.z0 + 8.1]) {
+    const ux = P.x0 - 2.4;
+    parts.push(cyl(0.04, 0.04, 2.4, 0x2a2e32, ux, 1.2, uz, 6), cyl(0.12, 1.25, 0.42, 0x23272b, ux, 2.55, uz, 10), cyl(0.45, 0.45, 0.04, 0x2a2e32, ux, 0.74, uz, 10), cyl(0.04, 0.04, 0.7, 0x2a2e32, ux, 0.36, uz, 6));
     for (const [cx, cz] of [[-0.95, 0], [0.95, 0], [0, 0.95]]) parts.push(box(0.4, 0.04, 0.4, 0x6d7378, ux + cx, 0.46, uz + cz), box(0.4, 0.36, 0.04, 0x6d7378, ux + cx, 0.68, uz + cz + (cz ? 0.2 : 0)), box(0.04, 0.44, 0.04, 0x4a4f54, ux + cx, 0.22, uz + cz));
   }
-  for (const pz of [P.z1 - 1.2, P.z0 + 8.4]) parts.push(box(0.7, 0.55, 2.4, 0xd9d4c6, P.x0 - 0.6, 0.28, pz), ball(0.55, 0x3f7a2e, P.x0 - 0.6, 0.9, pz - 0.6, 1), ball(0.5, 0x4a8a34, P.x0 - 0.6, 0.95, pz + 0.6, 1));
+  for (const pz of [P.z1 - 0.6]) { parts.push(box(0.8, 0.55, 2.0, 0x8a6a48, P.x0 - 0.7, 0.28, pz), box(0.7, 0.45, 1.9, 0x6d7378, P.x0 - 0.75, 0.3, pz - 0.1));
+    for (let k = 0; k < 9; k++) { const a2 = k / 9 * Math.PI * 2, lh = 0.9 + (k % 3) * 0.35; parts.push(box(0.08, lh, 0.36, k % 2 ? 0x3f8a3a : 0x2f7a32, P.x0 - 0.7 + Math.cos(a2) * 0.28, 0.55 + lh / 2, pz + Math.sin(a2) * 0.6, a2, Math.cos(a2) * 0.5, Math.sin(a2) * 0.5)); } }
   g.add(mesh(merge(parts.map(clean))));
   g.add(new THREE.Mesh(merge(glass.map(clean)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.4, depthWrite: false })));
   g.add(new THREE.Mesh(merge(glow.map(clean)), tintedGlow(1.3)));
