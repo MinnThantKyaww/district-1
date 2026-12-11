@@ -366,7 +366,7 @@ export const BD_BIKES = [];
 const LOT_ROWS = [47.4, 51.8, 56.2];
 function lot(g) {
   const parts = [], bushes = [];
-  const X0 = -23, X1 = -5, Z0 = 44, Z1 = 58;
+  const X0 = -23, X1 = -9, Z0 = 44, Z1 = 57;
   parts.push(box(X1 - X0, 0.08, Z1 - Z0, 0x4b4e53, (X0 + X1) / 2, 0.0, (Z0 + Z1) / 2), box(X1 - X0 + 0.5, 0.06, 0.25, 0xcfc9bb, (X0 + X1) / 2, 0.02, Z0 - 0.05), box(X1 - X0 + 0.5, 0.06, 0.25, 0xcfc9bb, (X0 + X1) / 2, 0.02, Z1 + 0.05));
   for (const rz of LOT_ROWS) for (let x = X0 + 1; x <= X1 - 0.5; x += 1.15) parts.push(box(0.05, 0.012, 2.0, 0xf2f2ee, x, 0.045, rz));
   for (const rz of [49.6, 54]) parts.push(box(X1 - X0 - 1, 0.012, 0.08, 0xf2d24a, (X0 + X1) / 2, 0.046, rz));
