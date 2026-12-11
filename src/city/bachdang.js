@@ -596,10 +596,8 @@ function northBlock() {
   for (let z = 451.5; z <= 489.5; z += 2.6) line.push(box(5.4, 0.02, 0.1, 0xe9e9e6, -274, 0.1, z), box(5.4, 0.02, 0.1, 0xe9e9e6, -268, 0.1, z));
   for (const cx of [-275.2, -266.8]) for (let z = 452.8; z < 489; z += 2.6) if (random() < 0.86) { const c = cols[Math.floor(random() * cols.length)]; body.push(box(1.8, 0.7, 4.3, c, cx, 0.5, z), box(1.6, 0.14, 4.0, 0x20242a, cx, 0.17, z)); cab.push(box(1.5, 0.55, 2.2, 0x2b3a46, cx, 1.1, z - 0.15)); }
   hedge.push(box(1.2, 1.0, 49, 0x3f7a2e, -279.4, 0.5, 473.5), box(1.25, 0.12, 49, 0x4f8f3a, -279.4, 1.05, 473.5));
-  // the block: white walls, a dark glass band, a roof garden with a clipped hedge parapet, rooftop plant
-  wall.push(box(19, 6, 27, 0xe7e3d8, -255.5, 3.0, 465), box(19.2, 1.5, 27.2, 0x2f4452, -255.5, 2.2, 465), box(19.4, 0.3, 27.4, 0xcfd3d6, -255.5, 6.1, 465));
-  roof.push(box(18, 0.25, 26, 0x5a8f3a, -255.5, 6.4, 465), box(18, 0.7, 0.6, 0x2f6a2a, -255.5, 6.8, 452.2), box(18, 0.7, 0.6, 0x2f6a2a, -255.5, 6.8, 477.8), box(0.6, 0.7, 26, 0x2f6a2a, -264.2, 6.8, 465), box(0.6, 0.7, 26, 0x2f6a2a, -246.8, 6.8, 465), box(5, 2.2, 4, 0x9ea3a6, -258, 7.6, 462), box(2, 1.4, 2, 0x8d9296, -252, 7.2, 470));
-  g.add(mesh(merge(asphalt.map(clean))), mesh(merge(line.map(clean))), mesh(merge(body.map(clean)), std({ roughness: 0.35, metalness: 0.4 })), mesh(merge(cab.map(clean)), std({ roughness: 0.1, metalness: 0.5 })), mesh(merge(wall.map(clean))), mesh(merge(roof.map(clean))), mesh(merge(hedge.map(clean)), std({ roughness: 1 })));
+  // the white block over the water was removed at the user's request; the car park stays
+  g.add(mesh(merge(asphalt.map(clean))), mesh(merge(line.map(clean))), mesh(merge(body.map(clean)), std({ roughness: 0.35, metalness: 0.4 })), mesh(merge(cab.map(clean)), std({ roughness: 0.1, metalness: 0.5 })), mesh(merge(hedge.map(clean)), std({ roughness: 1 })));
   return g;
 }
 

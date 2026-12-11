@@ -62,22 +62,7 @@ export function riverWalk() {
       for (const o of [-0.45, 0.45]) { const [gx, gz] = [x + Math.cos(ang) * o, z - Math.sin(ang) * o]; lampG.push(ball(0.24, 0xfff2d0, gx, 4.2, gz, 1), cyl(0.26, 0.04, 0.22, 0x2e4a3a, gx, 4.5, gz, 8)); } }
     run += len;
   }
-  // the floating restaurant moored off the bank: a pontoon, a two-floor glazed cabin, a green roof garden and flower beds
-  {
-    const pw = [], pg = [], pgreen = [], pflow = [], prail = [];
-    const cx = -236.5, cz = 477, L = 24, W = 9.5;
-    pw.push(box(W, 0.6, L, 0xb9b6ac, cx, 0.0, cz), box(W - 1, 0.5, L - 1, 0x8a8f90, cx, -0.35, cz));
-    pw.push(box(W - 2.2, 6.2, L - 4, 0xd3cdbd, cx - 0.4, 3.5, cz - 0.5), box(W - 1.6, 0.35, L - 3.4, 0xe4dfd1, cx - 0.4, 6.7, cz - 0.5));
-    pg.push(box(0.12, 1.9, L - 6, 0x3d5a5e, cx - 4.12, 2.1, cz - 0.5), box(0.12, 1.9, L - 6, 0x3d5a5e, cx - 4.12, 4.7, cz - 0.5));
-    for (let z = cz - 9; z <= cz + 8; z += 3) pw.push(box(0.2, 5.8, 0.25, 0xe4dfd1, cx - 4.1, 3.4, z));
-    pgreen.push(box(W - 2.0, 0.5, L - 3.2, 0x5f9a3c, cx - 0.4, 7.1, cz - 0.5));
-    for (let k = 0; k < 14; k++) { const z = cz - 10 + k * 1.5, side = k % 2 ? 1 : -1; pgreen.push(ball(0.55, k % 3 ? 0x4f8c3a : 0x6aab4e, cx - 0.4 + side * 2.0, 7.7, z, 1)); pflow.push(ball(0.26, [0xf2c230, 0xe05a8c, 0xf08a30][k % 3], cx - 0.4 + side * 1.9, 8.1, z + 0.3, 1)); }
-    for (let k = 0; k < 8; k++) pgreen.push(box(0.12, 4.6 - (k % 3) * 0.6, 0.5, 0x5a9a3c, cx - 4.25, 3.8, cz - 8 + k * 2.2));        // climbers on the cabin front
-    for (let k = 0; k < 10; k++) pflow.push(ball(0.42, [0xf2c230, 0xe05a8c, 0xf2c230, 0xf08a30][k % 4], cx - 4.55, 0.7, cz - 9 + k * 1.9, 1));   // flower beds along the front deck
-    for (const sd of [W / 2 - 0.2, -W / 2 + 0.2]) { prail.push(box(0.08, 0.08, L, 0x7d8f95, cx + sd, 1.05, cz)); for (let z = cz - L / 2; z <= cz + L / 2 + 0.01; z += 2) prail.push(box(0.08, 0.8, 0.08, 0x7d8f95, cx + sd, 0.7, z)); }
-    pw.push(box(2.0, 0.2, 6, 0xaaa79c, -243.0, 0.15, cz), box(0.1, 0.8, 6, 0x7d8f95, -242.0, 0.6, cz - 3.2), box(0.1, 0.8, 6, 0x7d8f95, -244.0, 0.6, cz + 3.2));   // gangway
-    g.add(mesh(merge(pw), std({ roughness: 0.85 })), mesh(merge(pg), std({ roughness: 0.2, metalness: 0.3 })), mesh(merge(pgreen), std({ roughness: 0.95 })), mesh(merge(pflow), std({ roughness: 0.9 })), mesh(merge(prail), std({ roughness: 0.5, metalness: 0.3 })));
-  }
+  // the floating restaurant that stood here was removed at the user's request
   g.add(mesh(merge(grass), std()), mesh(merge(path), std({ roughness: 0.9 })), mesh(merge(kerb), std()), mesh(merge(grate), std()), mesh(merge(rail), std({ roughness: 0.5, metalness: 0.3 })), mesh(merge(pole), std({ roughness: 0.5, metalness: 0.4 })));
   g.add(mesh(merge(lamp), std({ roughness: 0.6, metalness: 0.3 })), mesh(merge(lampG), std({ roughness: 0.4 }))); g.add(plant(youngTree(73), trees), instances(shrub(77, [0x4f8c3a, 0x5f9f45, 0x6aab4e]), leafMaterial, tufts, false));
   return g;
