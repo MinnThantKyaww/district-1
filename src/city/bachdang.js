@@ -16,7 +16,7 @@ import { glowAtNight, boostAtNight } from './paint.js';
 import { riverTaxi } from './waterbus.js';
 import { lookFor } from './people.js';
 import { lightPools } from './glow.js';
-import { grainGround } from './textures.js';
+import { grainGround, grain3d } from './textures.js';
 
 // ---------------------------------------------------------------- shared constants and helpers
 export const BD = { x: -253, z: 528 };      // OSM "Cầu tàu số 1" is at (-254, 522)
@@ -1002,15 +1002,66 @@ function riversidePark() {
 }
 
 // Thủ Ngữ flagpole (French signal mast of 1865) where the Bến Nghé channel meets the river, OSM (-328, 952): a slim white mast
-// with three yard-arms and a flag, on a round stone plinth with a paved ring of posts
+// with three yard-arms and a flag. Saigoneer (Jan 2021): repaired, repainted and lit, set in a new 3,530 m2 park. No source describes
+// the base, so it is a guess in the city's granite park style: a paved round plaza with radial joints, a lawn ring with a flower border,
+// a two-step granite plinth with a bevelled drum, a dark iron ring rail on stone posts, granite benches and small uplights at the mast.
 function flagpole() {
-  const g = new THREE.Group(), st = [], wh = [], red = [];
-  st.push(cyl(7, 7.4, 0.35, 0xc9c3b4, 0, 0.17, 0, 28), cyl(5.2, 5.6, 0.5, 0x9fa39f, 0, 0.6, 0, 24), cyl(1.6, 2.0, 1.4, 0xd9d2c0, 0, 1.55, 0, 16));
-  wh.push(cyl(0.22, 0.42, 30, 0xf4f3ee, 0, 17, 0, 12), cyl(0.12, 0.2, 8, 0xf4f3ee, 0, 35, 0, 10));
-  for (const [y, w] of [[13, 7], [20, 5.4], [27, 4]]) wh.push(box(w, 0.2, 0.2, 0xf4f3ee, 0, y, 0), rod(v3(0, y - 3.2, 0), v3(w / 2, y, 0), 0.04, 0.04, 0xcfd3d6, 4), rod(v3(0, y - 3.2, 0), v3(-w / 2, y, 0), 0.04, 0.04, 0xcfd3d6, 4));
+  const g = new THREE.Group(), granite = [], pale = [], wh = [], red = [], iron = [], light = [];
+  const ring = (r0, r1, y, h, c, seg = 64) => {
+    // a flat annulus slab with a top and both faces
+    const sh = new THREE.Shape().absarc(0, 0, r1, 0, Math.PI * 2, false);
+    if (r0 > 0) sh.holes.push(new THREE.Path().absarc(0, 0, r0, 0, Math.PI * 2, true));
+    return paint(new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: seg }).rotateX(-Math.PI / 2).translate(0, y, 0), c);
+  };
+  // plaza: pale granite paving, a darker band, then the lawn ring and the outer kerb
+  pale.push(ring(0, 7.2, 0.0, 0.06, 0xd6d0c2), ring(7.2, 7.8, 0.0, 0.07, 0x8f8b82));
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; granite.push(box(0.05, 0.012, 5.2, 0x9c978c, Math.cos(a) * 4.6, 0.066, Math.sin(a) * 4.6, -a + Math.PI / 2)); }
+  granite.push(ring(4.6, 4.7, 0.06, 0.008, 0x9c978c), ring(11.6, 12.0, 0, 0.16, 0xb9b3a6));
+  // the plinth: two granite steps with nosings, a bevelled drum and a moulded cap
+  granite.push(cyl(3.9, 4.0, 0.32, 0xb7b1a3, 0, 0.22, 0, 40), cyl(4.02, 4.02, 0.05, 0xd2ccbe, 0, 0.385, 0, 40));
+  granite.push(cyl(3.1, 3.2, 0.32, 0xb7b1a3, 0, 0.54, 0, 40), cyl(3.22, 3.22, 0.05, 0xd2ccbe, 0, 0.705, 0, 40));
+  granite.push(cyl(1.75, 1.95, 0.25, 0xa9a396, 0, 0.85, 0, 32), cyl(1.6, 1.72, 1.1, 0xcfc8b8, 0, 1.52, 0, 32), cyl(1.8, 1.62, 0.18, 0xe0dacc, 0, 2.16, 0, 32), cyl(1.45, 1.7, 0.16, 0xd2ccbe, 0, 2.33, 0, 32));
+  // a bronze plaque on the drum, facing the road
+  iron.push(box(0.05, 0.5, 0.8, 0x6b5434, -1.66, 1.55, 0));
+  // mast: a tapered white shaft with a collar at its foot, three yard-arms with stays, a topmast and a ball finial
+  wh.push(cyl(0.5, 0.58, 0.4, 0xe6e4dc, 0, 2.6, 0, 16), cyl(0.22, 0.42, 30, 0xf4f3ee, 0, 17.2, 0, 16), cyl(0.12, 0.2, 8, 0xf4f3ee, 0, 35.2, 0, 12), ball(0.24, 0xf4f3ee, 0, 39.4, 0));
+  for (const [y, w] of [[13, 7], [20, 5.4], [27, 4]]) {
+    wh.push(box(w, 0.2, 0.2, 0xf4f3ee, 0, y, 0), box(0.5, 0.36, 0.36, 0xe6e4dc, 0, y, 0));
+    for (const sx of [-1, 1]) iron.push(rod(v3(0, y - 3.2, 0), v3(sx * w / 2, y, 0), 0.025, 0.025, 0x3a3c3e, 4), rod(v3(sx * w / 2, y, 0), v3(0, y + 2.2, 0), 0.02, 0.02, 0x3a3c3e, 4));
+  }
+  iron.push(rod(v3(0, 2.4, 0.4), v3(0, 38.6, 0.15), 0.012, 0.012, 0x2e3032, 3)); // halyard
   red.push(box(0.05, 1.4, 2.2, 0xd8352b, 0, 38.2, 1.2), box(0.06, 0.5, 0.5, 0xf2c230, 0, 38.2, 1.2));
-  for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; wh.push(cyl(0.12, 0.12, 0.9, 0xcfd3d6, Math.cos(a) * 5.6, 1.2, Math.sin(a) * 5.6, 6)); }
-  g.add(mesh(merge([...st, ...wh, ...red].map(clean))));
+  // the ring rail round the lawn edge: squat granite posts with caps and two dark iron bars between them
+  const n = 28, R = 7.5;
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2, x = Math.cos(a) * R, z = Math.sin(a) * R;
+    if (Math.abs(Math.cos(a) + 1) < 0.03) continue; // an opening facing the road (west)
+    granite.push(box(0.26, 0.72, 0.26, 0xc6c0b2, x, 0.36, z, -a), box(0.34, 0.08, 0.34, 0xdcd6c8, x, 0.76, z, -a));
+    const a2 = (i + 1) / n * Math.PI * 2, x2 = Math.cos(a2) * R, z2 = Math.sin(a2) * R;
+    if (Math.abs(Math.cos(a2) + 1) < 0.03) continue;
+    for (const y of [0.32, 0.62]) iron.push(rod(v3(x, y, z), v3(x2, y, z2), 0.022, 0.022, 0x2b2d2f, 5));
+  }
+  // uplights in the top step, aimed at the mast
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4; light.push(cyl(0.16, 0.16, 0.05, 0xfff2d8, Math.cos(a) * 3.55, 0.42, Math.sin(a) * 3.55, 12)); }
+  // granite benches on the plaza, facing the mast
+  for (const a of [0.9, 2.2, 4.1, 5.4]) {
+    const x = Math.cos(a) * 9.4, z = Math.sin(a) * 9.4;
+    granite.push(box(2.2, 0.08, 0.55, 0xd9d3c5, x, 0.46, z, -a + Math.PI / 2), box(0.4, 0.42, 0.45, 0xb0aa9d, x + Math.cos(a + Math.PI / 2) * 0.8, 0.21, z + Math.sin(a + Math.PI / 2) * 0.8, -a + Math.PI / 2), box(0.4, 0.42, 0.45, 0xb0aa9d, x - Math.cos(a + Math.PI / 2) * 0.8, 0.21, z - Math.sin(a + Math.PI / 2) * 0.8, -a + Math.PI / 2));
+  }
+  const stone = grain3d(std({ roughness: 0.82 }), 'granite_wall', 1.2, 0.5);
+  g.add(mesh(merge([...granite, ...pale].map(clean)), stone), mesh(merge([...wh, ...red].map(clean)), std({ roughness: 0.5 })), mesh(merge(iron.map(clean)), std({ roughness: 0.45, metalness: 0.6 })), mesh(merge(light.map(clean)), warmGlow()));
+  // the lawn ring between paving and rail, with a border of red and yellow flowers and clipped shrubs at the rail posts
+  const lg = new THREE.RingGeometry(7.8, 11.6, 64).rotateX(-Math.PI / 2).translate(0, 0.05, 0), lc = new THREE.Color(0x6f9a3c);
+  lg.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: lg.attributes.position.count }, () => [lc.r, lc.g, lc.b]).flat(), 3));
+  const uv = lg.attributes.uv, lp = lg.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, lp.getX(i) / 6, lp.getZ(i) / 6);   // metre-scaled, so the blades match the other lawns
+  const lawn = new THREE.Mesh(lg, grassMat());
+  lawn.receiveShadow = true;
+  g.add(lawn);
+  const random = rng(952), flowers = [[], []], bushes = [];
+  for (let i = 0; i < 70; i++) { const a = i / 70 * Math.PI * 2 + random.range(-0.02, 0.02), r = 8.3 + random.range(-0.15, 0.15); if (Math.abs(Math.cos(a) + 1) < 0.05) continue; flowers[i % 2].push({ x: Math.cos(a) * r, y: 0.05, z: Math.sin(a) * r, s: random.range(0.8, 1.1), ry: random() * 6 }); }
+  for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * Math.PI * 2; if (Math.abs(Math.cos(a) + 1) < 0.12) continue; bushes.push({ x: Math.cos(a) * 11, y: 0.05, z: Math.sin(a) * 11, s: random.range(0.9, 1.2), ry: random() * 6 }); }
+  g.add(instances(flowerClump(953, 0xd8352b), leafMaterial, flowers[0]), instances(flowerClump(954, 0xf2c230), leafMaterial, flowers[1]), instances(shrub(955, [0x3f8a2e, 0x57a23a]), leafMaterial, bushes));
   g.position.set(-311, 0, 952);
   return g;
 }

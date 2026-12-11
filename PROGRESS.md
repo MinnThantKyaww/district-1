@@ -1759,3 +1759,16 @@ Same Poly Haven `granite_wall` scan, via `grain3d` (world triplanar, colour only
 - `platform()`: the generic stone balustrade is replaced by a low old-red-brick wall (stretcher-bond canvas texture, bump) on three sides, open at the steps, with a lime-plaster coping.
 - Checked: garden in day, sunset and night; no console errors; triangles about the same (the tile tubes were heavier than the textured sheet).
 - Still weak: the brick wall's texture is stretched on the 0.24 m end faces; the tiles are a texture, so the roof silhouette is smooth apart from the eave edge.
+
+## 2026-12-12 — District 1 riverfront: building fronts, tower glass, Thủ Ngữ flagpole plaza
+- Picked by survey: the weakest riverside stretch was the District 1 side behind the promenade (d1bank, d1north, d1walk views).
+- **Buildings** (`far.js`): map blocks in the District 1 riverside corridor (x -700..-150, z 400..1150) now go through `facades()` too. They were textured boxes; now they have framed windows, balconies, shopfronts with awnings, AC units and roof tanks. 59 more buildings; triangles barely changed (drone ~27.7M).
+- **Tower glass** (`marina.js` `glassMaterial`, now also used by `far.js` skyline): curtain wall instead of the window mosaic. 1.3 m mullions, a dark spandrel at each floor, a small tone shift per floor, sky reflection stronger at glancing angles. Night window lights unchanged.
+- **Thủ Ngữ flagpole** (`bachdang.js` `flagpole()`): the three flat discs and white sticks are replaced.
+  - Paved round plaza with radial joints, a two-step granite plinth with nosings, a bevelled drum with cap and bronze plaque.
+  - Mast collar, yard-arm stays, halyard and ball finial.
+  - Granite-post ring rail with iron bars (opening to the road), lawn ring with a red/yellow flower border, clipped shrubs, granite benches, uplights.
+  - Scanned granite grain, mown-lawn texture.
+- Reference: Saigoneer (Jan 2021) only says it was repaired, repainted, lit and set in a new 3,530 m² park. **The base, rail, lawn and benches are guesses.**
+- Checked: d1north, d1walk, d1bank, river, bird, street, drone in day, sunset and night. No console errors. Headless fps was noisy (drone 25–44 across runs with the same triangle count).
+- Still weak: the mast itself is unchanged (real photos not checked); the generic facade buildings all share one window style; the d1walk paving at sunset looks pink-flat.

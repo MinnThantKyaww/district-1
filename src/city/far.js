@@ -14,7 +14,7 @@ import { residence } from './residence.js';
 import { galleria } from './galleria.js';
 import { streets, STREET_WAYS } from './streets.js';
 import { exhibition, EXHIBITION } from './exhibition.js';
-import { marina } from './marina.js';
+import { marina, glassMaterial } from './marina.js';
 import { nexus, inNexusBlock, roadside, waterfront, inWaterfront, merRoadClear, lotteRoadClear } from './nexus.js';
 import { southRow, inSouthRow } from './tdtrow.js';
 import { inBachDang } from './bachdang.js';
@@ -252,7 +252,9 @@ function buildings(g, map, random, clear) {
     else if (size > 350) height = random.range(14, 34);
     const style = height > 45 && random() < 0.7 ? 4 : Math.floor(random() * styles.length);
     // close enough to see: real windows and balconies
-    if (Math.hypot(cx - 60, cz - 60) < 850) detailed3d.push({ ring, height, look: style });
+    // the District 1 riverfront (Tôn Đức Thắng to Ba Son) is 800-1,100 m out but faces the promenade and the river views: real fronts there too
+    const d1River = cx > -700 && cx < -150 && cz > 400 && cz < 1150;
+    if (Math.hypot(cx - 60, cz - 60) < 850 || d1River) detailed3d.push({ ring, height, look: style });
     else byStyle[style].push(extrude(ring, height));
     tops.push({ ring, height, roof: Math.floor(random() * roofs.length) });
     for (let k = 0; k < (size > 200 ? 3 : 1); k++) {
@@ -440,20 +442,5 @@ function skyline(g, random, map) {
     }
   }
   parts.push(box(3, 75, 3, 0xd5dde2, lx, 425, lz));
-  const glazed = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
-  glazed.onBeforeCompile = (shader) => {
-    shader.vertexShader = 'varying vec3 vTall;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vTall = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    shader.fragmentShader = 'varying vec3 vTall;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      {
-        vec3 face = normalize(cross(dFdx(vTall), dFdy(vTall)));
-        float along = abs(face.x) > abs(face.z) ? vTall.z : vTall.x;
-        vec2 cell = vec2(along / 2.6, vTall.y / 3.4), f = fract(cell);
-        float pane = step(0.12, f.x) * step(0.24, f.y) * step(abs(face.y), 0.5);
-        float fade = 1.0 - smoothstep(0.2, 0.9, max(fwidth(cell.x), fwidth(cell.y)));
-        float lit = fract(sin(dot(floor(cell), vec2(12.99, 78.23))) * 43758.5);
-        vec3 glassy = diffuseColor.rgb * mix(vec3(0.42, 0.55, 0.72), vec3(0.95, 1.1, 1.25), lit * lit * 0.7 + 0.2 * f.y);
-        diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, 0.84, 1.0 - fade), glassy, pane * fade);
-      }`);
-  };
-  g.add(mesh(merge(parts), lightWindows(glazed, 2.6, 3.4), false));
+  g.add(mesh(merge(parts), glassMaterial(), false));   // the same curtain-wall glass as the landmark towers
 }

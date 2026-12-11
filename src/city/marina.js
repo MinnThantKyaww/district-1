@@ -28,21 +28,34 @@ const emissive = (color, glow, boost = 0) => {
 
 // the same window-grid glass the far skyline uses, so the new towers sit in it
 export function glassMaterial() {
-  const glazed = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1 });
+  // a curtain wall, not a mosaic: slim aluminium mullions every 1.3 m, a dark spandrel band at each floor slab,
+  // calm glass that shifts tone a little floor by floor, and sky reflected more strongly at glancing angles
+  const glazed = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25 });
   glazed.onBeforeCompile = (shader) => {
     shader.vertexShader = 'varying vec3 vTall;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vTall = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = 'varying vec3 vTall;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       {
         vec3 face = normalize(cross(dFdx(vTall), dFdy(vTall)));
         float along = abs(face.x) > abs(face.z) ? vTall.z : vTall.x;
-        vec2 cell = vec2(along / 2.6, vTall.y / 3.4), f = fract(cell);
-        float pane = step(0.12, f.x) * step(0.24, f.y) * step(abs(face.y), 0.5);
-        float fade = 1.0 - smoothstep(0.2, 0.9, max(fwidth(cell.x), fwidth(cell.y)));
-        float lit = fract(sin(dot(floor(cell), vec2(12.99, 78.23))) * 43758.5);
-        vec3 glassy = diffuseColor.rgb * mix(vec3(0.42, 0.55, 0.72), vec3(0.95, 1.1, 1.25), lit * lit * 0.7 + 0.2 * f.y);
-        diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, 0.84, 1.0 - fade), glassy, pane * fade);
+        vec2 cell = vec2(along / 1.3, vTall.y / 3.4), f = fract(cell);
+        float wall = step(abs(face.y), 0.5);
+        float fade = 1.0 - smoothstep(0.25, 0.9, max(fwidth(cell.x), fwidth(cell.y)));
+        float mull = 1.0 - smoothstep(0.035, 0.08, min(f.x, 1.0 - f.x));
+        float spand = 1.0 - smoothstep(0.15, 0.2, f.y);
+        float pane = fract(sin(dot(floor(cell), vec2(12.99, 78.23))) * 43758.5);
+        float storey = fract(sin(floor(cell.y) * 91.7 + floor(cell.x / 5.0) * 7.3) * 43758.5);
+        vec3 V = normalize(cameraPosition - vTall);
+        float fres = pow(1.0 - abs(dot(face, V)), 3.0);
+        vec3 base = diffuseColor.rgb;
+        vec3 sky = vec3(0.62, 0.74, 0.86) * (0.8 + 0.35 * smoothstep(0.0, 220.0, vTall.y));
+        vec3 glassy = base * (0.8 + 0.08 * pane + 0.14 * storey);
+        glassy = mix(glassy, sky, 0.22 + 0.5 * fres);
+        glassy = mix(glassy, base * 0.42, spand);
+        glassy = mix(glassy, vec3(0.8, 0.83, 0.85), mull * 0.8);
+        diffuseColor.rgb = mix(base * mix(1.0, 0.86, 1.0 - fade), mix(base, glassy, fade), wall);
       }`);
   };
+  glazed.customProgramCacheKey = () => 'curtain-wall';
   return lightWindows(glazed, 2.6, 3.4);
 }
 
