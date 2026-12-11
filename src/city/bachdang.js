@@ -134,8 +134,12 @@ function hall(g) {
   // granite floor with a joint grid
   parts.push(box(W + 1.6, 0.14, D + 1.2, 0xbab8b1, cx + 0.6, G + 0.05, cz));
   for (let x = X0 + 1.5; x < X1 + 1.2; x += 1.5) parts.push(box(0.04, 0.02, D + 1.2, 0x9c9a94, x, G + 0.13, cz));
+  for (let z = Z0 - 0.4; z < Z1 + 0.8; z += 1.5) parts.push(box(W + 1.6, 0.02, 0.04, 0x9c9a94, cx + 0.6, G + 0.13, z));
+  // inlaid walkway: a dark granite band down the middle of the hall with a pale border, and a brass line at its edges
+  parts.push(box(2.6, 0.02, D - 0.6, 0x8d9094, cx + 0.8, G + 0.14, cz), box(0.1, 0.022, D - 0.6, 0xc9a24a, cx - 0.55, G + 0.145, cz), box(0.1, 0.022, D - 0.6, 0xc9a24a, cx + 2.15, G + 0.145, cz));
   // round white columns: front row on the river side, back row along the glazed wall
   for (let z = Z0; z <= Z1 + 0.01; z += D / 4) for (const x of [X0 + 0.35, X1 - 0.3]) parts.push(cyl(0.22, 0.22, RY, WHITE, x, RY / 2, z, 12));
+  for (let z = Z0; z <= Z1 + 0.01; z += D / 4) for (const x of [X0 + 0.35, X1 - 0.3]) parts.push(box(0.62, 0.22, 0.62, 0xe9e7e0, x, 0.22, z), cyl(0.3, 0.3, 0.06, 0xd8d6cf, x, 0.36, z, 14), cyl(0.27, 0.27, 0.1, 0xe9e7e0, x, RY - 0.12, z, 14), box(0.6, 0.14, 0.6, 0xe9e7e0, x, RY - 0.04, z), cyl(0.235, 0.235, 0.03, 0xb7bcc0, x, 1.15, z, 14));   // plinth, base moulding, capital and a steel band on every column
   // flat roof: thick slab with a deep overhang to the front (the soffit), fascia band all round
   parts.push(box(W + 2.6, 0.45, D + 1.8, WHITE, cx + 0.9, RY + 0.22, cz));
   parts.push(box(0.35, 1.2, D + 1.9, WHITE, X1 + 2.35, RY + 0.15, cz), box(W + 2.7, 0.75, 0.3, WHITE, cx + 0.9, RY + 0.3, Z0 - 0.95), box(W + 2.7, 0.75, 0.3, WHITE, cx + 0.9, RY + 0.3, Z1 + 0.95), box(0.3, 0.75, D + 1.9, WHITE, X0 - 0.45, RY + 0.3, cz));
@@ -148,6 +152,12 @@ function hall(g) {
   // teal-and-yellow ticket counters set back against the glass, queue stanchions with blue tape in front
   for (const z of [Z0 + 4.6, Z0 + 11.4]) {
     parts.push(box(1.1, 1.05, 4.2, 0x1f8a8c, X0 + 2.2, 0.6, z), box(1.2, 0.08, 4.4, 0xf2c230, X0 + 2.2, 1.17, z), box(0.04, 0.22, 4.2, 0xf2c230, X0 + 2.77, 0.95, z));
+    // ticket counter detail: dark kick plinth, recessed front panels with brass handles, a glass screen with window slots, a monitor, a number plate and a pendant lamp over each window
+    parts.push(box(1.0, 0.12, 4.1, 0x16373a, X0 + 2.28, 0.18, z));
+    for (let k = -1; k <= 1; k++) parts.push(box(0.03, 0.62, 1.1, 0x167678, X0 + 2.78, 0.62, z + k * 1.3), box(0.02, 0.04, 0.4, 0xc9a24a, X0 + 2.8, 0.72, z + k * 1.3));
+    glass.push(box(0.04, 0.8, 4.2, 0xa9d3dc, X0 + 1.8, 1.62, z));
+    for (let k = -1; k <= 1; k++) parts.push(box(0.1, 0.9, 0.08, 0x2a2d30, X0 + 1.8, 1.6, z + k * 1.4 - 0.7), box(0.12, 0.05, 0.9, 0x2a2d30, X0 + 1.8, 1.24, z + k * 1.4), box(0.36, 0.24, 0.04, 0x1d2024, X0 + 2.0, 1.42, z + k * 1.4 + 0.5, 0.2), box(0.04, 0.16, 0.4, 0x25282c, X0 + 2.0, 1.28, z + k * 1.4 + 0.5), box(0.5, 0.18, 0.03, 0xf6f5f0, X0 + 2.8, 2.35, z + k * 1.4), box(0.02, 0.18, 0.05, 0x2f6fb0, X0 + 2.82, 2.35, z + k * 1.4 - 0.2));
+    for (let k = -1; k <= 1; k++) { parts.push(cyl(0.012, 0.012, 0.9, 0x3a3326, X0 + 2.5, RY - 0.55, z + k * 1.4, 4)); glow.push(orb(0.17, 0.12, 0.17, 0xfff0cc, X0 + 2.5, RY - 1.05, z + k * 1.4, 12)); }
     for (const dz of [-1.3, 1.3]) {
       for (let k = 0; k < 3; k++) parts.push(cyl(0.04, 0.04, 0.95, 0xcfd3d6, X0 + 4 + k * 1.8, 0.6, z + dz, 6), cyl(0.16, 0.16, 0.04, 0x3a3d42, X0 + 4 + k * 1.8, 0.14, z + dz, 10));
       parts.push(box(3.6, 0.06, 0.02, 0x2f6fb0, X0 + 5.8, 0.98, z + dz));
@@ -156,14 +166,21 @@ function hall(g) {
   // free-standing kiosks and brochure racks
   for (const z of [Z0 + 1.4, Z1 - 1.4]) parts.push(box(0.6, 1.6, 0.5, 0x3a3d42, X1 - 2.6, 0.9, z), box(0.04, 0.7, 0.38, 0x5aa9d6, X1 - 2.28, 1.25, z), box(0.4, 1.3, 1.0, 0xd9d9d6, X1 - 4.2, 0.75, z), box(0.05, 0.9, 0.9, 0xd8732b, X1 - 3.98, 0.85, z));
   // waiting benches near the open front
-  for (const z of [Z0 + 2.6, Z0 + 8.0, Z0 + 13.4]) { parts.push(soft(0.5, 0.1, 2.6, 0.03, 0xb98452, X1 - 1.4, 0.52, z), soft(0.1, 0.5, 2.6, 0.03, 0xb98452, X1 - 1.7, 0.88, z)); for (const dz of [-1, 1]) parts.push(box(0.4, 0.46, 0.08, DARK, X1 - 1.4, 0.27, z + dz)); }
+  for (const z of [Z0 + 2.6, Z0 + 8.0, Z0 + 13.4]) {
+    for (let k = 0; k < 4; k++) parts.push(soft(0.12, 0.05, 2.6, 0.015, k % 2 ? 0xb98452 : 0xc4905a, X1 - 1.15 + k * 0.14, 0.52, z));           // seat slats
+    for (let k = 0; k < 3; k++) parts.push(soft(0.04, 0.14, 2.6, 0.012, k % 2 ? 0xb98452 : 0xc4905a, X1 - 1.75, 0.72 + k * 0.17, z, 0, 0, 0.12));     // back slats, leaning back
+    for (const dz of [-1.2, 1.2]) parts.push(box(0.62, 0.05, 0.07, DARK, X1 - 1.4, 0.46, z + dz), box(0.06, 0.46, 0.07, DARK, X1 - 1.14, 0.25, z + dz), box(0.06, 0.46, 0.07, DARK, X1 - 1.7, 0.25, z + dz), box(0.06, 0.62, 0.07, DARK, X1 - 1.75, 0.8, z + dz, 0, 0, 0.12), box(0.45, 0.05, 0.07, DARK, X1 - 1.42, 0.78, z + dz), cyl(0.15, 0.15, 0.02, 0x4a4e53, X1 - 1.14, 0.03 + G, z + dz, 8));  // steel legs, arm rails and feet
+  }
   // paper lanterns under the ceiling, hung at a few heights, and strings of small warm lights along the beams
   const rnd = rng(919), LANTERN = [0xf28a2e, 0xd8352b, 0xef6f9a, 0xf2b630, 0x1f8a8c, 0x2f6fb0];
   for (let x = X0 + 1.4; x < X1 + 1.8; x += 1.45) for (let z = Z0 + 0.8; z < Z1 - 0.4; z += 1.55) {
-    const y = RY - 0.8 - rnd() * 0.55, c = LANTERN[Math.floor(rnd() * LANTERN.length)];
-    glow.push(box(0.42, 0.42, 0.42, c, x, y, z, rnd() * 1.5, 0.3, 0.3), cyl(0.012, 0.012, 0.55, 0x3a3326, x, y + 0.42, z, 4));
+    const y = RY - 0.8 - rnd() * 0.55, c = LANTERN[Math.floor(rnd() * LANTERN.length)], sc = 0.85 + rnd() * 0.3;
+    glow.push(orb(0.21 * sc, 0.27 * sc, 0.21 * sc, c, x, y, z, 14), cyl(0.012, 0.012, 0.6, 0x3a3326, x, y + 0.5, z, 4), cyl(0.09 * sc, 0.09 * sc, 0.035, 0xc9a24a, x, y + 0.27 * sc, z, 10), cyl(0.07 * sc, 0.07 * sc, 0.035, 0xc9a24a, x, y - 0.27 * sc, z, 10), cyl(0.008, 0.008, 0.2, 0xc9a24a, x, y - 0.4 * sc, z, 4), ball(0.025, 0xc9a24a, x, y - 0.5 * sc, z, 0));
+    for (const ry2 of [-0.12, 0.12]) glow.push(orb(0.215 * sc, 0.012, 0.215 * sc, 0x5a2a1a, x, y + ry2 * sc * 1.6, z, 14));   // dark ribs
   }
   for (let z = Z0 + D / 4; z < Z1; z += D / 4) for (let x = X0 + 0.6; x < X1 + 2.2; x += 1.0) glow.push(ball(0.05, 0xffe9b8, x, RY - 0.3 - 0.08 * Math.sin((x - X0) * 1.3) ** 2, z, 0));
+  // recessed light panels in the soffit between the beams
+  for (let z = Z0 + D / 8; z < Z1; z += D / 4) for (const x of [X0 + 3.0, cx + 0.9, X1 - 1.4]) glow.push(box(1.6, 0.03, 0.9, 0xfff3d6, x, RY - 0.27, z));
   // the name on the lit river-side fascia (generic wording only)
   const sign = lettering(13, 0.95, 'Bến tàu BẠCH ĐẰNG', '#1f4f8a', '#f6f5f0');
   sign.position.set(X1 + 2.54, RY + 0.15, cz); sign.rotation.y = Math.PI / 2;
