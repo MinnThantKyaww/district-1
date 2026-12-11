@@ -408,18 +408,19 @@ function cornerGarden() {
   const random = rng(113), shrubs = [], yellow = [], palms = [], trees = [];
   const X0 = -300, X1 = -281, Z0 = 452, Z1 = 497;
   const pathZ = 474;
-  const pv = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0 - 6, 2.6).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 32, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let x = 0; x < 8; x++) { c.fillStyle = x % 2 ? '#74767a' : '#66686c'; c.fillRect(x * 16, 0, 15, h); } c.fillStyle = '#d4d4d0'; for (let x = 0; x < 4; x++) c.fillRect(8 + x * 32, 13, 14, 5); }) }));
-  pv.material.map.repeat.set(5, 1); pv.position.set((X0 + X1) / 2 - 1, 0.07, pathZ); g.add(pv);
+  const pv = new THREE.Mesh(new THREE.PlaneGeometry(Z1 - Z0 - 2, 2.8).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 32, (c, w, h) => { c.fillStyle = '#8e9093'; c.fillRect(0, 0, w, h); for (let x = 0; x < 8; x++) { c.fillStyle = x % 2 ? '#9a9c9f' : '#85878a'; c.fillRect(x * 16, 0, 15, h); } c.fillStyle = '#d4d4d0'; for (let x = 0; x < 4; x++) c.fillRect(8 + x * 32, 13, 14, 5); }) }));
+  pv.material.map.repeat.set(1, 9); pv.position.set(-292, 0.09, (Z0 + Z1) / 2); g.add(pv);
+  g.add(mesh(merge([box(X1 - X0 - 2, 0.1, Z1 - Z0 + 1, 0x69b238, (X0 + X1) / 2 - 1, 0.04, (Z0 + Z1) / 2)].map(clean))));
   // yellow-flowering hedge masses behind the path, and mixed shrubs on the lawn
   for (let i = 0; i < 38; i++) { const x = X0 + 6 + random() * (X1 - X0 - 14), z = pathZ + 3 + random() * 6; (random() < 0.55 ? yellow : shrubs).push({ x, y: 0.05, z, ry: random() * 6, s: 1.0 + random() * 0.7 }); }
   for (let i = 0; i < 26; i++) { const x = X0 + 4 + random() * (X1 - X0 - 12), z = pathZ - 3 - random() * 9; (random() < 0.4 ? yellow : shrubs).push({ x, y: 0.05, z, ry: random() * 6, s: 0.6 + random() * 0.5 }); }
-  for (const [x, z] of [[-292, 466], [-286, 460], [-294, 489], [-285, 489], [-290, 482]]) palms.push({ x, y: 0.05, z, ry: x, s: 0.95 + random() * 0.2 });
-  for (const [x, z] of [[-297, 482], [-296, 456]]) trees.push({ x, y: 0, z, ry: x, s: 0.62 });
+  for (const [x, z] of [[-283.5, 462], [-283.5, 478], [-283.5, 490]]) palms.push({ x, y: 0.05, z, ry: x, s: 0.95 + random() * 0.2 });
+  for (const [x, z] of [[-297.5, 482], [-297.5, 466], [-297.5, 454], [-297.5, 492]]) trees.push({ x, y: 0, z, ry: x, s: 0.62 });
   // grey utility pillar with its cabinet and louvres on top
-  stone.push(box(1.5, 3.2, 1.5, 0x8d9296, -286, 1.6, 477), box(1.9, 0.3, 1.9, 0x6f757a, -286, 3.3, 477), box(2.0, 1.4, 1.8, 0x9ea3a6, -286, 4.1, 477), box(2.1, 0.2, 1.9, 0x6f757a, -286, 4.9, 477));
+  stone.push(box(1.6, 3.8, 1.6, 0x5f656c, -288, 1.9, 466), box(1.9, 0.3, 1.9, 0x4a4f56, -288, 3.95, 466), box(1.3, 0.9, 1.3, 0x80868d, -288, 4.55, 466), box(1.5, 0.12, 1.5, 0x4a4f56, -288, 5.05, 466));
   // black bollard lights along the path, double-globe lamps, a white rail seat
-  for (let x = X0 + 6; x < X1 - 4; x += 8) dark.push(cyl(0.11, 0.11, 0.95, 0x20242a, x, 0.55, pathZ - 2.0, 8));
-  for (const [lx, lz] of [[-296, pathZ + 2.2], [-283, pathZ + 2.2]]) { lamp.push(cyl(0.1, 0.15, 4.6, 0x2e4a3a, lx, 2.3, lz, 8), cyl(0.22, 0.22, 0.35, 0x2e4a3a, lx, 0.2, lz, 8), box(0.1, 0.08, 1.0, 0x2e4a3a, lx, 4.55, lz)); for (const o of [-0.5, 0.5]) glow.push(ball(0.26, 0xfff2d0, lx, 4.35, lz + o, 1)); }
+  for (let z = Z0 + 2; z < Z1 - 1; z += 6) dark.push(cyl(0.11, 0.11, 0.95, 0x20242a, -289.8, 0.55, z, 8));
+  for (const [lx, lz] of [[-294, 459], [-294, 473], [-294, 487]]) { lamp.push(cyl(0.1, 0.15, 4.6, 0x2e4a3a, lx, 2.3, lz, 8), cyl(0.22, 0.22, 0.35, 0x2e4a3a, lx, 0.2, lz, 8), box(0.1, 0.08, 1.0, 0x2e4a3a, lx, 4.55, lz)); for (const o of [-0.5, 0.5]) glow.push(ball(0.26, 0xfff2d0, lx, 4.35, lz + o, 1)); }
   
   g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.85 })), mesh(merge(dark.map(clean))), mesh(merge(lamp.map(clean))));
   g.add(new THREE.Mesh(merge(glow.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)));
