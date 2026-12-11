@@ -1516,3 +1516,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Corner gap closed (user: "close this, confirm understanding"): the black bank fence now turns north at the lawn's west corner and meets the end of the walk's balustrade, and the bare map ground in that gap is covered with a lawn strip (bachdang.js, northBlock). Checked day from the road side, no console errors.
 
 - Hedge opening closed (user: "close the green fence, confirm"): the clipped road-side hedge along the lawn (x -279.4) started at z 449, leaving a 4 m opening to the black fence at z 445. It now runs from z 444.6 to 498 so the lawn is closed on the road side. Checked day from the road side.
+
+- Road-side footway made straight (user: "one straight alone road"): the pale brick footway had two diagonal branches (map footways 953 and 954) that zigzagged to the bank and into the lawn, with a pointed grass wedge between them. Both are no longer drawn (far.js); only the straight footway along the road (937) remains. Checked day from above.
