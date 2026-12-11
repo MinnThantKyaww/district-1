@@ -204,48 +204,47 @@ function colonial({ x, z, ry }, { w, d, floors, wall = 0xe9d8a8, roof = 0xb5522e
 function bitexco() {
   const g = new THREE.Group();
   const glass = [], stone = [], steel = [], lights = [];
-  const GL = 0x4d7f9a, PALE = 0xdfe6ea;
-  const prof = [[19.5, 9], [21.2, 28], [22.4, 58], [21.9, 98], [20, 138], [17.2, 172], [14.6, 204], [11.8, 232], [8.6, 250], [4.6, 262]];
-  const lathe = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 56);
-  glass.push(paint(lathe, GL));
-  // podium: a three-floor stone base with a long dark glass band, and a sloped glass entrance leaning out on the river side
-  stone.push(box(52, 9, 40, 0xcfc8b8, 0, 4.5, 0), box(53, 0.8, 41, 0xefe9da, 0, 9.2, 0));
-  glass.push(box(52.4, 4.6, 40.4, 0x2f4452, 0, 3.4, 0));
-  for (let k = -5; k <= 5; k++) stone.push(box(1.0, 9, 1.0, 0xe6dfcf, k * 4.8, 4.5, 20.4), box(1.0, 9, 1.0, 0xe6dfcf, k * 4.8, 4.5, -20.4));
+  const GL = 0x2f5072, PALE = 0xdfe6ea, DARK = 0x16222f;
+  // body: a round dark-glass bud that swells then tapers to the stem under the helipad (about y 188)
+  const prof = [[20, 9], [22, 30], [22.6, 64], [21.4, 104], [18.8, 144], [15.6, 170], [12.6, 188]];
+  const R = (y) => { for (let i = 0; i < prof.length - 1; i++) if (y <= prof[i + 1][1]) return prof[i][0] + (prof[i + 1][0] - prof[i][0]) * Math.max(0, y - prof[i][1]) / (prof[i + 1][1] - prof[i][1]); return 12.6; };
+  glass.push(paint(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 56), GL));
+  // the petal: above the stem only the back half continues, a leaning blade that narrows to a sharp tip, closed by a flat slanted front face
+  const NY = 22, NA = 14, A0 = Math.PI * 0.56, A1 = Math.PI * 1.44, YB = 150, YT = 262, pos = [];
+  const bp = (i, j) => { const t = j / NY, y = YB + (YT - YB) * t, r = (R(y) + 0.5) * (1 - 0.9 * Math.pow(t, 1.8)) + 0.2, a = A0 + (A1 - A0) * i / NA, cx = -4.5 * t * t; return [cx + Math.cos(a) * r, y, Math.sin(a) * r]; };
+  const bl = [];
+  const quad = (p, q, r2, s) => bl.push(...p, ...q, ...r2, ...q, ...s, ...r2);
+  for (let j = 0; j < NY; j++) {
+    for (let i = 0; i < NA; i++) quad(bp(i, j), bp(i + 1, j), bp(i, j + 1), bp(i + 1, j + 1));
+    quad(bp(0, j), bp(NA, j), bp(0, j + 1), bp(NA, j + 1));
+  }
+  const bladeG = new THREE.BufferGeometry(); bladeG.setAttribute('position', new THREE.Float32BufferAttribute(bl, 3)); bladeG.computeVertexNormals();
+  glass.push(paint(bladeG, 0x5d8fbd));
+  // the spiral seam: a dark groove winding up from low on the left to the stem, with a pale lip beside it
+  let prev = null;
+  for (let k = 0; k <= 40; k++) {
+    const t = k / 40, y = 40 + 140 * t, a = Math.PI * (1.15 - 1.5 * Math.pow(t, 0.8)), r = R(y) + 0.35, p = v3(Math.cos(a) * r, y, Math.sin(a) * r);
+    if (prev) { steel.push(rod(prev, p, 0.34, 0.34, DARK, 5)); } prev = p;
+  }
+  // fine horizontal fins every few metres, like the real ribbed curtain wall
+  for (let y = 14; y < 188; y += 3.6) stone.push(cyl(R(y) + 0.18, R(y) + 0.18, 0.14, 0x8fb0c8, 0, y, 0, 48));
+  // (the blade is a smooth half-shell; no round fins above the stem)
+  // podium: grey metal-panel mall with a dark glass band and a sloped glass entrance on the river side
+  stone.push(box(52, 9, 40, 0xb9bfc4, 0, 4.5, 0), box(53, 0.8, 41, 0xdde1e4, 0, 9.2, 0), box(14, 6, 0.3, 0x3a4652, 24, 12, 0));
+  glass.push(box(52.4, 4.6, 40.4, 0x2c3b48, 0, 3.4, 0));
   const wedge = box(14, 0.5, 18, 0x9fc4d4, 0, 0, 0); wedge.rotateZ(0.5).translate(30, 5.4, 0);
   glass.push(wedge);
   for (const z of [-8, 0, 8]) steel.push(rod(v3(24, 0, z), v3(35, 8, z), 0.3, 0.25, PALE, 6));
-  // curved pale ribs: twelve of them climb the bud, following its profile a little outside it
-  for (let k = 0; k < 12; k++) {
-    const a = k / 12 * Math.PI * 2;
-    for (let i = 0; i < prof.length - 1; i++) {
-      const [r0, y0] = prof[i], [r1, y1] = prof[i + 1], tw = 0.18 * (i + 1) / prof.length;
-      steel.push(rod(v3(Math.cos(a + tw * i) * (r0 + 0.25), y0, Math.sin(a + tw * i) * (r0 + 0.25)), v3(Math.cos(a + tw * (i + 1)) * (r1 + 0.25), y1, Math.sin(a + tw * (i + 1)) * (r1 + 0.25)), 0.22, 0.2, PALE, 5));
-    }
-  }
-  // the lotus "petal": a curved glass shell with a white steel diagonal frame that sweeps up the helipad side of the bud, standing off the façade
-  const R = (y) => { for (let i = 0; i < prof.length - 1; i++) if (y <= prof[i + 1][1]) return prof[i][0] + (prof[i + 1][0] - prof[i][0]) * Math.max(0, (y - prof[i][1])) / (prof[i + 1][1] - prof[i][1]); return 5; };
-  const A0 = -1.0, A1 = 1.0, NA = 16, Y0 = 10, Y1 = 200, NYs = 20, pos = [], idx = [];
-  const pt = (a, y) => { const u = (a - A0) / (A1 - A0), t = (y - Y0) / (Y1 - Y0), r = R(y) + 0.5 + 3.4 * Math.sin(Math.PI * u) * Math.pow(1 - t, 0.8); return v3(Math.cos(a) * r, y, Math.sin(a) * r); };
-  for (let j = 0; j <= NYs; j++) for (let i = 0; i <= NA; i++) { const p = pt(A0 + (A1 - A0) * i / NA, Y0 + (Y1 - Y0) * j / NYs); pos.push(p.x, p.y, p.z); }
-  for (let j = 0; j < NYs; j++) for (let i = 0; i < NA; i++) { const k = j * (NA + 1) + i; idx.push(k, k + NA + 1, k + 1, k + 1, k + NA + 1, k + NA + 2); }
-  const shell = new THREE.BufferGeometry(); shell.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); shell.setIndex(idx); shell.computeVertexNormals();
-  g.add(new THREE.Mesh(shell, new THREE.MeshStandardMaterial({ color: 0x9ccbe0, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })));
-  for (let i = 0; i <= NA; i += 2) for (let j = 0; j < NYs; j++) steel.push(rod(pt(A0 + (A1 - A0) * i / NA, Y0 + (Y1 - Y0) * j / NYs), pt(A0 + (A1 - A0) * (i + (j % 2 ? 2 : 0)) / NA, Y0 + (Y1 - Y0) * (j + 1) / NYs), 0.1, 0.1, PALE, 4));
-  for (let j = 0; j <= NYs; j += 2) for (let i = 0; i < NA; i += 2) steel.push(rod(pt(A0 + (A1 - A0) * i / NA, Y0 + (Y1 - Y0) * j / NYs), pt(A0 + (A1 - A0) * (i + 2) / NA, Y0 + (Y1 - Y0) * j / NYs), 0.1, 0.1, PALE, 4));
-  // floor bands
-  for (let y = 18; y < 250; y += 18) { const r = (() => { for (let i = 0; i < prof.length - 1; i++) if (y <= prof[i + 1][1]) return prof[i][0] + (prof[i + 1][0] - prof[i][0]) * (y - prof[i][1]) / (prof[i + 1][1] - prof[i][1]); return 5; })(); stone.push(cyl(r + 0.3, r + 0.3, 0.4, PALE, 0, y, 0, 40)); }
-  // the helipad: a round white deck with a yellow ring and an H, cantilevered on three inclined braces and a glass skirt under it
-  const HY = 176, HX = 25;
-  stone.push(cyl(9.6, 9.6, 0.5, 0xf2f2ee, HX, HY, 0, 36), cyl(9.9, 9.9, 0.3, 0xd8352b, HX, HY - 0.2, 0, 36), cyl(8.2, 8.2, 0.06, 0xf2c230, HX, HY + 0.28, 0, 36), cyl(7.7, 7.7, 0.08, 0xf2f2ee, HX, HY + 0.3, 0, 36), cyl(1.1, 5.6, 4.4, 0xcfd6da, HX, HY - 2.3, 0, 24));
-  stone.push(box(0.7, 0.05, 5.2, 0xf2f2ee, HX, HY + 0.36, 0, 0), box(0.7, 0.05, 5.2, 0xf2f2ee, HX + 2.2, HY + 0.36, 0, 0), box(0.5, 0.05, 2.2, 0xf2f2ee, HX + 1.1, HY + 0.37, 0, Math.PI / 2));
-  for (const z of [-6, 0, 6]) steel.push(rod(v3(13, HY - 10, z * 0.6), v3(HX - 2, HY - 1, z), 0.4, 0.3, PALE, 6), rod(v3(17, HY + 1.6, z * 0.6), v3(HX + 4, HY + 0.2, z * 0.9), 0.12, 0.1, 0xcfd3d6, 5));
-  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; lights.push(box(0.4, 0.2, 0.4, 0xfff0d0, HX + Math.cos(a) * 9.5, HY + 0.4, Math.sin(a) * 9.5)); }
-  // crown lantern and mast
-  steel.push(cyl(2.3, 3.4, 6, 0xdfe6ea, 0, 264, 0, 16), cyl(0.16, 0.55, 14, 0xcfd3d6, 0, 274, 0, 8));
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff3b30 }), 0xff2a20, 2.6));
-  beacon.position.set(0, 281.5, 0);
-  g.add(mesh(merge(glass.map(clean)), glassMaterial()), mesh(merge(stone.map(clean)), std({ roughness: 0.6 })), mesh(merge(steel.map(clean)), std({ roughness: 0.4, metalness: 0.2 })), new THREE.Mesh(merge(lights.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)), beacon);
+  // the helipad: a wide round disc cantilevered from the stem at about 190 m, with a flared underside, a yellow ring and an H
+  const HY = 190, HX = 17;
+  stone.push(cyl(11.6, 11.6, 0.55, 0xdfe3e5, HX, HY, 0, 40), cyl(11.9, 11.9, 0.3, 0x8d959c, HX, HY - 0.35, 0, 40), cyl(9.2, 9.2, 0.06, 0xf2c230, HX, HY + 0.31, 0, 40), cyl(8.7, 8.7, 0.08, 0xdfe3e5, HX, HY + 0.33, 0, 40), cyl(12.2, 4.0, 5.2, 0xc9d0d5, HX - 1.5, HY - 3.0, 0, 28));
+  stone.push(box(0.8, 0.05, 5.6, 0xf2f2ee, HX - 1.4, HY + 0.4, 0), box(0.8, 0.05, 5.6, 0xf2f2ee, HX + 1.4, HY + 0.4, 0), box(0.6, 0.05, 2.8, 0xf2f2ee, HX, HY + 0.41, 0, Math.PI / 2));
+  for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; lights.push(box(0.4, 0.2, 0.4, 0xfff0d0, HX + Math.cos(a) * 11.2, HY + 0.4, Math.sin(a) * 11.2)); }
+  steel.push(cyl(0.1, 0.1, 5, 0xcfd3d6, HX + 10, HY + 2.5, 3, 6), box(0.05, 0.9, 1.4, 0xd8352b, HX + 10, HY + 4.6, 3.8));
+  steel.push(cyl(0.12, 0.45, 12, 0xcfd3d6, -4.5, 268, 0, 8));
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 8), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff3b30 }), 0xff2a20, 2.6));
+  beacon.position.set(-4.5, 274.6, 0);
+  g.add(mesh(merge(glass.map(clean)), glassMaterial()), mesh(merge(stone.map(clean)), std({ roughness: 0.55, metalness: 0.2 })), mesh(merge(steel.map(clean)), std({ roughness: 0.4, metalness: 0.2 })), new THREE.Mesh(merge(lights.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)), beacon);
   g.position.set(BITEXCO.x, 0, BITEXCO.z);
   g.rotation.y = 0.2;
   return g;
