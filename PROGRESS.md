@@ -1542,3 +1542,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Bike-park gate polish (user: bike and lamppost inside the booth; remove the brick cover I added): the 20.4 x 2 m setts (brick) promenade I added at the bike-park corner is now plain lawn (bachdang.js); the bike row at x -251.2 no longer starts inside the attendant's booth (nothing before z 454 there); the first globe lamp moved from z 452.5 to 456.5 so it no longer stands against the booth. Checked day from above, no console errors. The older grey setts strip along the railing (3.6 x 40 m) is untouched; still to look at: other places where props overlap buildings.
 
 - Grey setts strip beside the bike-park railing removed (user: yes): now lawn (bachdang.js, 3.6 x 40 m). Checked day from above; the two console 500s are from the earlier broken-build reload, none on this load.
+
+- Grey brick kerb removed (user: "I mean the grey brick from here"): the kerb I added round the red-building lot is gone again (far.js); the lot edge is plain grass up to the asphalt. The pavement end still stops at the old trimmed length. Checked day, no console errors.
