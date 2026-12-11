@@ -5,7 +5,39 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { lensPass } from './lens.js';
-import { NOISE, SUN_DIR, HAZE_NEAR, HAZE_FAR, MOOD, NIGHT_GLOW } from './paint.js';
+import { NOISE, SUN_DIR, SKY_SUN, HAZE_NEAR, HAZE_FAR, MOOD, NIGHT_GLOW } from './paint.js';
+
+// Exponential height fog (the Unreal Engine idea): haze sits thick over the river and streets and thins out up the towers,
+// so low distance melts away while skyline tops stay crisp. The linear near/far fog still sets how far the haze starts;
+// on top of that each pixel gets the fog density integrated along its ray through air that thins with height.
+THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth;\n varying float vFogY;\n#endif';
+THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogDepth = - mvPosition.z;\n vFogY = cameraPosition.y + dot(viewMatrix[1].xyz, mvPosition.xyz);\n#endif';
+THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG
+  uniform vec3 fogColor;
+  varying float vFogDepth;
+  varying float vFogY;
+  #ifdef FOG_EXP2
+    uniform float fogDensity;
+  #else
+    uniform float fogNear;
+    uniform float fogFar;
+  #endif
+#endif`;
+THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+  #ifdef FOG_EXP2
+    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
+  #else
+    float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
+  #endif
+  {
+    const float k = 1.0 / 70.0;                       // the haze halves about every 50 m of height
+    float ha = max(cameraPosition.y, 0.0), hb = max(vFogY, 0.0), dh = hb - ha;
+    float ea = exp(-k * ha), eb = exp(-k * hb);
+    float dens = abs(dh) < 0.5 ? ea : (ea - eb) / (k * dh);   // mean air density along the ray, 1 at the water
+    fogFactor *= clamp(0.4 + 0.85 * dens, 0.0, 1.0);
+  }
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+#endif`;
 
 const rgb = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
 // from -x is the west, over District 1
@@ -17,7 +49,7 @@ export const MOODS = {
     shade: rgb(0.34, 0.52, 0.80), cloud: rgb(0.92, 0.91, 0.88), glow: rgb(0.45, 0.36, 0.20),
   },
   sunset: {
-    from: [-0.86, 0.27, 0.36], sun: 0xff9448, power: 3.3, dome: 0xd2b4e6, ground: 0x8a6448, fill: 0.95, env: 0.5,
+    from: [-0.86, 0.27, 0.36], sky: [-0.86, 0.12, 0.36], sun: 0xff9448, power: 3.3, dome: 0xd2b4e6, ground: 0x8a6448, fill: 0.95, env: 0.5,
     haze: rgb(0.62, 0.27, 0.27), tint: rgb(1.05, 0.7, 0.55), night: 0.3, bloom: [0.42, 0.6, 0.82],
     low: rgb(1.0, 0.40, 0.12), mid: rgb(0.46, 0.17, 0.34), top: rgb(0.035, 0.06, 0.28),
     shade: rgb(0.24, 0.09, 0.25), cloud: rgb(1.0, 0.52, 0.30), glow: rgb(1.3, 0.55, 0.16),
@@ -34,7 +66,7 @@ const skyMaterial = new THREE.ShaderMaterial({
   side: THREE.BackSide,
   depthWrite: false,
   uniforms: {
-    uSun: { value: SUN_DIR }, uTime: { value: 0 }, uNight: MOOD.uNight,
+    uSun: { value: SKY_SUN }, uTime: { value: 0 }, uNight: MOOD.uNight,
     ...Object.fromEntries(['Low', 'Mid', 'Top', 'Shade', 'Cloud', 'Glow'].map((k) => [`u${k}`, { value: MOODS.day[k.toLowerCase()].clone() }])),
   },
   vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
@@ -92,6 +124,7 @@ export function setupSky(renderer, scene) {
   function setMood(name) {
     mood = MOODS[name];
     SUN_DIR.set(...mood.from).normalize();
+    SKY_SUN.set(...(mood.sky ?? mood.from)).normalize();
     dome.color.set(mood.dome);
     dome.groundColor.set(mood.ground);
     dome.intensity = mood.fill;
@@ -106,6 +139,8 @@ export function setupSky(renderer, scene) {
     scene.environmentIntensity = mood.env;
   }
   setMood('day');
+  const lightTurn = new THREE.Matrix4(), lightBack = new THREE.Matrix4(), snapped = new THREE.Vector3();
+  const ORIGIN = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   const gold = { sun: new THREE.Color(0xffc978), dome: new THREE.Color(0xe8e2c8), haze: new THREE.Color(0xd8d2a8) };
 
   return {
@@ -131,8 +166,15 @@ export function setupSky(renderer, scene) {
         sun.shadow.bias = -0.04 / (depth * 2);
         cam.updateProjectionMatrix();
       }
-      sun.target.position.copy(target);
-      sun.position.copy(target).addScaledVector(SUN_DIR, 900);
+      // move the shadow box only in whole shadow-map pixels, so shadow edges do not shimmer as the camera moves
+      const texel = (cam.right * 2) / sun.shadow.mapSize.x;
+      lightTurn.lookAt(SUN_DIR, ORIGIN, UP);
+      snapped.copy(target).applyMatrix4(lightBack.copy(lightTurn).transpose());
+      snapped.x = Math.round(snapped.x / texel) * texel;
+      snapped.y = Math.round(snapped.y / texel) * texel;
+      snapped.applyMatrix4(lightTurn);
+      sun.target.position.copy(snapped);
+      sun.position.copy(snapped).addScaledVector(SUN_DIR, 900);
     },
   };
 }

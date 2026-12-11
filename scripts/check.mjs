@@ -89,7 +89,7 @@ await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, dev
 await send('Page.navigate', { url: `${base}/?view=${VIEWS[0]}&light=${LIGHTS[0]}` });
 const started = Date.now();
 while (!(await run('!!(window.__w && window.__w.view)').catch(() => false))) {
-  if (Date.now() - started > 90000) throw new Error('scene did not load in 90 s (window.__w missing)');
+  if (Date.now() - started > 90000) { for (const q of problems) console.error(`  ${q.kind}: ${q.text}`); chrome.kill(); server?.kill(); throw new Error('scene did not load in 90 s (window.__w missing)'); }
   await sleep(500);
 }
 await sleep(10000); // models, textures and plants arrive after the scene object

@@ -1,12 +1,12 @@
 // Everything around the detailed area: simpler land, buildings, trees, skyline.
 import { meadow } from './textures.js';
-import { grainGround } from './textures.js';
+import { grainGround, texture } from './textures.js';
 import { facades, showNear } from './facades.js';
 import * as THREE from 'three';
 import { v3, rng, box, cyl, merge, mesh, solid, inside, distToLine, walkLine, canvasTexture } from './kit.js';
 import { flatPolygons, ribbons } from './shapes.js';
 import { parkForest } from './plants.js';
-import { lightWindows } from './paint.js';
+import { lightWindows, NOISE } from './paint.js';
 import { ZONE, EDGE, inGalleria, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild } from './layout.js';
 import { skyled } from './skyled.js';
 import { stagePark } from './stage.js';
@@ -21,9 +21,10 @@ import { inBachDang } from './bachdang.js';
 import { BANK } from './riverwalk.js';
 import { circleTowers, inCircleTowers, inMeLinh, STATUE } from './circletowers.js';
 import { riverWalk, inRiverWalk, inBankSouth } from './riverwalk.js';
+import { quayWall } from './quaywall.js';
 
 const LAND = 2200;
-const ROAD_WIDTH = {
+export const ROAD_WIDTH = {
   trunk: 18, primary: 18, secondary: 14, tertiary: 11, residential: 7, unclassified: 7,
   primary_link: 8, secondary_link: 8, tertiary_link: 7, living_street: 5, service: 4.5,
   pedestrian: 5, footway: 2.2, path: 2, cycleway: 2, steps: 2, construction: 8,
@@ -44,6 +45,57 @@ function keepInside(m) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKeep;').replace('void main() {', `void main() {\n if (vKeep.x > ${c.x1.toFixed(1)} || vKeep.x < ${c.x0.toFixed(1)} || vKeep.z > ${c.z1.toFixed(1)} || vKeep.z < ${c.z0.toFixed(1)}) discard;`);
   };
   m.customProgramCacheKey = () => prevKey + 'keep' + [c.x0, c.x1, c.z0, c.z1].map(Math.round).join('_');
+  return m;
+}
+// the river wall (the side of the land slab): granite courses with joints, rain stains from the coping,
+// a pale coping band, and a dark wet band with green algae at the waterline (Glass House method: no flat colour)
+function riverWall(m) {
+  // scanned granite (Poly Haven granite_wall, CC0) for the stone grain, bumps and shine, laid on in world space along the wall
+  const col = texture('granite_wall'), nor = texture('granite_wall', 'normal'), rough = texture('granite_wall', 'rough');
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWallCol = { value: col }; sh.uniforms.uWallNor = { value: nor }; sh.uniforms.uWallRough = { value: rough };
+    sh.vertexShader = 'varying vec3 vWallP; varying vec3 vWallN;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWallP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWallN = mat3(modelMatrix) * objectNormal;');
+    sh.fragmentShader = 'varying vec3 vWallP; varying vec3 vWallN;\nuniform sampler2D uWallCol, uWallNor, uWallRough;\n' + NOISE + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float wallWet = 0.0; vec2 wallUV = vec2(0.0);
+      {
+        vec3 P = vWallP, N = normalize(vWallN);
+        float u = abs(N.x) > abs(N.z) ? P.z : P.x, y = P.y;
+        wallUV = vec2(u, y) / 3.2;
+        float row = floor(y / 0.62);
+        float uu = u / 1.3 + 0.5 * mod(row, 2.0);
+        vec2 id = vec2(floor(uu), row), f = vec2(fract(uu), fract(y / 0.62));
+        float edge = min(min(f.x, 1.0 - f.x) * 1.3, min(f.y, 1.0 - f.y) * 0.62);
+        float joint = 1.0 - smoothstep(0.008, 0.022, edge);
+        float h = fract(sin(dot(id, vec2(12.99, 78.23))) * 43758.5);
+        vec3 c = vec3(0.60, 0.58, 0.53) * (0.84 + 0.26 * h) * (0.88 + 0.24 * noise(P * 5.0));
+        vec3 scan = texture2D(uWallCol, wallUV).rgb / max(textureLod(uWallCol, wallUV, 12.0).rgb, vec3(0.05));
+        scan = mix(vec3(dot(scan, vec3(0.3, 0.55, 0.15))), scan, 0.35);   // keep the grain, lose the scan's green cast
+        c = vec3(0.60, 0.58, 0.53) * (0.9 + 0.12 * h) * (0.92 + 0.16 * noise(P * 5.0)) * scan;   // the scan's own courses are the joints
+        // rain stains running down from the coping, in uneven streaks
+        float streak = noise(vec3(u * 1.7, 0.0, 3.0)) * noise(vec3(u * 0.31, 1.0, 7.0));
+        c *= 1.0 - 0.4 * smoothstep(0.06, 0.26, streak) * smoothstep(-1.6, -0.3, y);
+        // the coping: a pale concrete band along the top
+        c = mix(c, vec3(0.80, 0.78, 0.73) * (0.93 + 0.1 * noise(P * 3.0)) * mix(vec3(1.0), scan, 0.7), step(-0.38, y));
+        // wet and dark below the high-tide line (the river rises 2-3 m), green algae just above the water
+        float tide = -1.3 + 0.12 * sin(u * 0.23) + 0.05 * sin(u * 1.1 + 2.0);
+        float wetMask = clamp((tide + 0.15 - y) / 0.35, 0.0, 1.0); wallWet = wetMask;
+        float slimeMask = clamp((-1.95 - y + 0.08 * sin(u * 1.7)) / 0.35, 0.0, 1.0);
+        vec3 wall = c * mix(vec3(1.0), vec3(0.2, 0.23, 0.17), wetMask);
+        wall = mix(wall, vec3(0.05, 0.09, 0.03), slimeMask * 0.8);
+        diffuseColor.rgb = wall;
+      }`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = mix(0.55 + 0.45 * texture2D(uWallRough, wallUV).r, 0.32, wallWet);   // wet stone shines
+      `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {
+        vec3 Nw = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+        if (abs(Nw.y) < 0.5) {
+          vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), Nw));
+          vec3 tn = texture2D(uWallNor, wallUV).xyz * 2.0 - 1.0; tn.xy *= 1.3;
+          normal = normalize((viewMatrix * vec4(normalize(T * tn.x + vec3(0.0, 1.0, 0.0) * tn.y + Nw * tn.z), 0.0)).xyz);
+        }
+      }`);
+  };
+  m.customProgramCacheKey = () => 'river-wall';
   return m;
 }
 const flat = (color) => keepInside(grainGround(new THREE.MeshStandardMaterial({ color, roughness: 0.95 })));
@@ -90,13 +142,13 @@ export async function buildFar(map) {
   slab.rotateX(Math.PI / 2);
   const slabMesh = new THREE.Mesh(slab, [
     keepInside(meadow(new THREE.MeshStandardMaterial({ color: 0xc2c79a, roughness: 1, side: THREE.DoubleSide }))),
-    keepInside(new THREE.MeshStandardMaterial({ color: 0x8f8775, roughness: 1, side: THREE.DoubleSide })),
+    keepInside(riverWall(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide }))),
   ]);
   slabMesh.receiveShadow = true;
   g.add(slabMesh);
   await breathe();
 
-  g.add(flatPolygons(map.green.filter((r) => !r.every(detailed) && !outside(r[0][0], r[0][1])), 0.03, flat(0x52a62a)));
+  g.add(flatPolygons(map.green.filter((r) => !r.every(detailed) && !outside(r[0][0], r[0][1])), 0.03, flat(0x4c8226)));   // Glass House greens, not neon (was 0x52a62a)
   g.add(flatPolygons(map.water.filter((r) => clear(r) && !r.some(([x, z]) => inNexusBlock(x, z) || inSouthRow(x, z)) && !inCentral(r[0][0], r[0][1]) && !r.some(([x, z]) => Math.hypot(x - STATUE.x, z - STATUE.z) < 52) && r.every(([x, z]) => inSlab(x, z))), 0.25, new THREE.MeshStandardMaterial({ color: 0x2f8f94, roughness: 0.3 })));
   const roads = [], paths = [];
   for (const [ri, r] of map.roads.entries()) {
@@ -133,7 +185,7 @@ export async function buildFar(map) {
   const harbour = marina();
   g.add(harbour);
   g.userData.marina = harbour.userData.update;
-  g.add(nexus(), roadside(), waterfront(), southRow(), riverWalk());
+  g.add(nexus(), roadside(), waterfront(), southRow(), riverWalk(), quayWall(map.river));
   await breathe();
   skyline(g, random, map);
   return g;

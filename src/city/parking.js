@@ -1,7 +1,7 @@
 // Parked scooters that look parked by different people: each leans a little on its side stand, sits at its own angle,
 // some carry a helmet on the seat, a shopping bag on the handlebar or a top box on the carrier, and the bays are painted.
 import * as THREE from 'three';
-import { v3, box, cyl, rod, merge, solid } from './kit.js';
+import { v3, box, cyl, rod, merge, solid, farCopy } from './kit.js';
 import { soft, orb } from './shape3d.js';
 
 const UP = v3(0, 1, 0), FWD = v3(0, 0, 1);
@@ -38,7 +38,7 @@ export function parkedBikes(bike, spots, colors, random) {
     placed.forEach((p, i) => { im.setMatrixAt(i, p.matrix); if (tinted) im.setColorAt(i, c.set(p.color)); });
     im.castShadow = true; im.receiveShadow = true;
     if (mat.userData?.depth) im.customDepthMaterial = mat.userData.depth;
-    group.add(im);
+    group.add(farCopy(im, 0.2));
   }
   // things left on the bikes: each bike takes at most one
   let from = 0;

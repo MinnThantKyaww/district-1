@@ -2,7 +2,7 @@
 // scripts/make-nature.py. Drawn many times, and hidden when far away.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { rng, instances } from './kit.js';
+import { rng, instances, farCopy } from './kit.js';
 import { isOpen, ROAD, WALK, PARK_PATH } from './layout.js';
 import { walkLine } from './kit.js';
 import { flowerClump, shrub, grassTuft, leafMaterial, grassMaterial } from './plants.js';
@@ -45,9 +45,11 @@ export const nature = Promise.all(NAMES.map((name) => loader.loadAsync(`/models/
   return kinds;
 });
 
+// Heavy scanned plants (a tree is 60,000 triangles, a shrub 12,000) swap to a
+// lighter copy when the camera is far away (farCopy in kit.js).
 export function place(group, variant, items, cast = true) {
   if (!items.length) return;
-  for (const { geometry, material } of variant) group.add(instances(geometry, material, items, cast));
+  for (const { geometry, material } of variant) group.add(farCopy(instances(geometry, material, items, cast), 0.3, 3000));
 }
 
 // real plants and stones scattered through the park, in tiles that are only

@@ -1568,3 +1568,194 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - `.claude/settings.json`: after every Edit/Write of app code, `scripts/hook-build.sh` runs `vite build` and sends any error back to Claude.
 - `tmp` added to `.gitignore`.
 - First full run: 33 screenshots, no console errors. Per frame the scene draws 1,500–7,100 draw calls and 25–49 million triangles (shadow passes included); bird and drone views are the heaviest. That is the main speed problem to look at next.
+
+## Triangle count cut (2026-12-11)
+
+- New `npm run profile -- --view=<name>` (`scripts/profile.mjs`): lists the meshes that cost the most triangles in a view. `window.__w.THREE` added for it.
+- Found: every car was about 37,000 triangles and every motorbike about 6,300, at any distance; scanned trees 60,000 + 16,000 + 14,000, scanned shrubs 12,000.
+- `kit.js`: `lighterGeometry(geo, keep)` makes a lighter copy in the background with Three's SimplifyModifier (meshoptimizer, already in three, no new package). Flat-shaded parts are welded first, or nothing could collapse. `farCopy(im)` swaps a still InstancedMesh to its light copy beyond 80 m; `updateFarCopies` runs each frame (main.js).
+- `life.js` traffic: each road has a near set and a far set of instanced meshes; vehicles within 70 m of the camera use the full model, the rest a copy with 20% of the triangles. Colours and order are unchanged.
+- `nature.js` (scanned plants, also used by the garden) and `parking.js` (parked bikes) use `farCopy`.
+- Result, triangles drawn per frame (incl. shadows): drone 42.2M → 27.3M, bird 49.1M → 34.7M, bridge 45.9M → 31.6M, street 40.2M → 27.1M, opera 31.2M → 19.0M, meadow 24.9M → 13.1M. Drone view in the app browser: about 32 → 41 fps. Headless fps is noisy (back-to-back runs gave mostly higher fps, two cases slightly lower).
+- Checked: full `npm run check` (11 views × 3 lights, no console errors), screenshots of drone, bird, street and meadow; tour bus and motorbike full vs far copy side by side up close (livery, windows, wheels kept).
+- Still weak: draw calls are unchanged (1,500–7,100 per frame; bird view worst), now the likely main cost. The far tree copy was only judged from normal views, not side by side.
+
+## River water rebuilt with the harbour-water method (2026-12-11)
+
+- Source: Meng To's open skills (github.com/MengTo/Skills, MIT). Copied `3d-harbour-water`, `3d-sky-rays` and `3d-modular-buildings` into `.claude/skills/` (text and code only, no bundled three.js or preview images; each has a SOURCE.md).
+- `water.js` rewritten (same interface: `buildWater`, `update`, `stir`, `WATER_Y`):
+  - ripples from a small periodic slope texture at four sizes (34, 15, 5.6 and 2.6 m), each faded out once a pixel covers it, so the far river no longer turns to grain or a net pattern;
+  - long streaks along the current kept, so it reads as a river;
+  - the reflection is bent by the real distance to what it shows (depth texture on the Reflector): the pylon meets its own reflection, far towers and night lights break into moving facets;
+  - water body darker and greener (still the blue-green family the user liked), coloured mostly by what it reflects (Fresnel), with slow silt-green patches;
+  - silver sheen on the ripple backs by day, sun glitter with a broad and a sharp lobe; the old random sparkle dots removed;
+  - mouse ripples and the coloured night streaks from the far bank kept.
+- Checked: drone, river and bridge views in day, sunset and night; meadow by day. No console errors. Drone in the app browser 40 fps (41 before), so no real cost.
+- Still weak: the near water by day is still bluer than the real Saigon River (which is olive-brown); kept on purpose. Boats have no wake that follows their turns yet, and quay lamps do not yet make their own glints (the skill supports 8 lamps). Red bridge girders show as broken red bands far out at sunset.
+
+## Light tricks from open-3d-skills (2026-12-11)
+
+- Source: github.com/Moh4696/open-3d-skills (MIT), `threejs-scene` skill notes on light and performance. Nothing installed or copied; only ideas.
+- look.js: the sun's shadow box now moves only in whole shadow-map pixels (snapped in light space), so shadow edges should no longer shimmer when the camera moves.
+- look.js / paint.js / water.js: new `SKY_SUN`. At sunset the sun is painted low in the sky (about 7°) and its glitter on the river follows it, while the light on buildings stays at about 16°, so facades stay readable.
+- main.js: `renderer.compileAsync(scene, camera)` behind the loading screen before the view warm-up, so materials outside the warm-up views do not stutter on first sight.
+- Contact shadows: already in `lens.js` (screen-space AO up to 420 m), so GTAO was not added.
+- Checked: drone, river, street, bridge in day, sunset, night; no console errors; fps same as before. Not checked: shimmer in motion by eye (only still screenshots).
+
+## Glass House recipe and park lawns (2026-12-11)
+
+- Reference: the Glass House itself (user's screenshots of the dome garden), i.e. `glasshouse.js` + `garden.js`.
+- New skill `.claude/skills/glasshouse-recipe/SKILL.md`: what makes the Glass House look high-fidelity (built frame overhead, real leaf/blade shapes, shaped mossy ground, layers, warm light and life, motion, detail only near the camera) and a table of every piece inside it (banyan with aerial roots, arching tree, fallen trunk, mossy boulders, lotus pond with fish, tulip beds, stepping stones, pollen, butterflies, pavilion) with the function that builds it.
+- New `src/city/carpet.js`: real grass blade tufts (the Glass House `grassTuft` + `grassMaterial`) on the park lawns, one per 0.55 m cell within 30 m of the camera, sized by tall/mown patches, shrinking to nothing at the edge; rebuilt every 2 m of camera movement; off above 26 m. Wired in main.js.
+- bank.js park ground: base green `#4f9e26` (neon) -> `#4c7f24`, deeper speckles, broad moss hollows and small worn-soil patches (own rng(907), so tree placement is unchanged); yellow-green dry patches toned down.
+- textures.js lawn tone: deeper moss-to-sun range, broad 38 m shading, worn patches.
+- New view `lawn` (eye height in the park) for checking.
+- Checked: lawn, drone, meadow in day and sunset; no console errors; drone triangles unchanged (27.4M; blades are off at drone height); lawn view 18.5M.
+- Still weak: from the drone view the park is only a little less neon; park trees are simple (not the Glass House banyan method); the blades cover only the park ZONE, not the District 1 verges.
+
+## Riverside pass with the skills (2026-12-11)
+
+- Analysis at eye height (new views `walk`, `quay`, `d1walk` in main.js): worst were the Thủ Thiêm stone bank (flat-shaded twelve-sided grey blocks, no wet line, no growth) and the District 1 Pier 2 plaza (one flat grey slab, box kiosk). The Thủ Thiêm walk itself was fair.
+- Stone bank (bank.js `shore`, Glass House method): 2,650 rocks are now three lumpy, smooth-shaded boulder shapes (`shoreRock`, noise-displaced icosahedron, flattened base and one broken face) in the real `mossy_rock` texture (grain3d), pale and dry on top, dark and greenish at the waterline (by height), with grass tufts in the gaps of the top rows. `farCopy` for distance.
+- Pier 2 / Pier 3 plaza (bachdang.js `pier3`): paving now uses the shared ground shader (slabs, joints, stains). Pier 2's ticket pavilion rebuilt (modular-buildings method): stone plinth, slim white columns, glazed walls with mullions, ticket window with sill, thin overhanging roof with warm timber soffit and a blue edge band. Land side: five square planters with a shade tree and shrubs, benches between.
+- Checked: quay, drone, walk (day, night); d1walk, pier (day, night). No console errors. Drone triangles 27.4M -> 28.5M.
+- Still weak: the neon lawn polygons on the District 1 side (far.js green) with hard edges, no grass blades there; the shoreline rocks are a bit uniform and pale; shared tree model (`shadeTree`) not yet rebuilt the Glass House way; Thủ Thiêm walk grass strip still flat.
+
+## District 1 riverside lawns (2026-12-11)
+
+- far.js: map green polygons 0x52a62a (neon) -> 0x4c8226 (Glass House greens); ROAD_WIDTH exported.
+- carpet.js: grass blades now also grow on District 1 lawns from the map's green polygons within 60 m of the promenade (BANK), kept off map roads and paths (by width + 0.8 m), buildings, the Mê Linh square, the riverwalk corridor and the Bạch Đằng station areas; at Pier 2 / Pier 3 they grow round the plazas but not on them. Lookups are bucketed (32 m) and cached per cell. main.js passes `map` to buildCarpet.
+- New views `d1bank`, `d1north` (they sit at the 3 m camera floor, so they look from the water's edge).
+- Checked (day): d1walk (blades soften the plaza edge), pier, drone, bird, d1bank, d1north; no console errors; no blades seen through paving or paths. Not checked: sunset/night, every D1 lawn by eye.
+- Still weak: the flagpole plinth and bollards near Pier 3 are plain grey cylinders; the promenade's own grass strips (riverwalk.js) have no blades; the river wall below the D1 fence is one flat grey face.
+
+## District 1 river wall (2026-12-11)
+
+- Reference: Saigon river walls along Tôn Đức Thắng (from earlier Street View checks): pale granite blocks, a concrete coping, dark wet stone below the tide line, algae at the water.
+- far.js: the side of the land slab (the river wall) was one flat 0x8f8775 colour. New `riverWall()` shader in world space: 1.3 x 0.62 m block courses with running bond and joints, per-block tone, uneven rain streaks below the coping, a pale coping band, a wavy dark wet band below about -1.3 m, and green-black algae near the water. No new geometry, no extra draws.
+- main.js: new view `d1wall` (close on the wall).
+- Checked: d1wall, d1bank, river in day, sunset and night; no console errors.
+- Note: a 0.36 darkening barely showed after lighting and tone mapping; the wet band needed about 0.2.
+- Still weak: the wall is still a flat plane (no real stone depth, drain outlets, ladders or mooring rings); the promenade's own top wall course (riverwalk.js) is a separate mesh and is plain.
+
+## District 1 river wall details (2026-12-11)
+
+- Reference: Saigon quay walls on Tôn Đức Thắng: round drain outlets with run-off stains, steel access ladders, iron mooring rings. Exact spacing is a guess.
+- New src/city/quaywall.js (`quayWall(map.river)`, added in far.js), along BANK, skipping the Bạch Đằng stations:
+  - drain outlets every 24 m: concrete collar, dark mouth, run-off stain, moss
+  - steel ladders every 70 m: two stiles, rungs every 0.3 m, wall brackets, top hooks over the coping, running into the water
+  - mooring rings on plates every 16 m
+- Each detail is snapped to the real wall face by intersecting the river ring along the wall normal. The map edge sits up to about 0.5 m off BANK, and the first try hid the details inside the wall.
+- Two merged meshes (iron, stone).
+- main.js: d1wall view now aims at a ladder; fixed mixed-up view comments.
+- Checked: d1wall, d1bank, drone in day, sunset and night; no console errors; draws and triangles about the same.
+- Still weak: the stains are flat boxes, not soft decals; no rubber fenders or boat ties; the wall is still flat between blocks.
+
+## Unreal Engine ideas, part 1: height fog and soft decals (2026-12-11)
+
+- **Height fog** (look.js): like Unreal's Exponential Height Fog.
+  - Three's fog shader chunks are replaced globally.
+  - The old linear near/far fog is scaled by the mean air density along each pixel's ray. Density falls by e every 70 m of height, with a 0.4 floor so the drone view keeps its depth.
+  - Result: haze sits low over the river and streets, and tower tops stay crisp.
+  - Only built-in materials use fog in this project (grep found no custom fog chunks).
+- **Soft decals** (quaywall.js): the drain stain boxes are now streaky alpha decals from one canvas texture, in one merged mesh.
+  - New rust runs under the mooring rings and the ladder brackets.
+  - Polygon offset, no depth write.
+- Checked:
+  - drone, river, d1bank, street in day, sunset and night
+  - d1wall in all three lights
+  - no console errors; fps about the same
+- Not done:
+  - scanned textures (need a download OK)
+  - better ambient light (screen-space AO in lens.js already covers part of it)
+  - sun-coloured fog in-scatter
+
+## Unreal Engine ideas, part 2: scanned granite on the river wall (2026-12-11)
+
+- **Download** (user approved): Poly Haven `granite_wall` 1k, CC0, 3 files, about 2.4 MB, saved as:
+  - public/textures/granite_wall_color.jpg
+  - public/textures/granite_wall_normal.jpg
+  - public/textures/granite_wall_rough.jpg
+- **far.js `riverWall()`:** the scan is laid in world space along the wall (3.2 m tile).
+  - Colour: divided by its own mean, part-desaturated (the scan has a green cast).
+  - Bumps: the normal map uses a wall tangent frame built from the flipped view normal, so it works with DoubleSide.
+  - Shine: the roughness map, with wet stone below the tide line made shinier (roughness 0.32).
+  - The painted block joints are dropped, because the scan's own courses doubled them.
+- **Checked:** d1wall and d1bank in day, sunset and night (first pass) and day and night (final); no console errors.
+- **Still weak:**
+  - one tile repeats along long runs (no anti-repeat blend yet)
+  - the promenade's own top course (riverwalk.js) is still plain
+  - the Thủ Thiêm quay could use the same texture
+
+## Granite on both banks (2026-12-11)
+
+Same Poly Haven `granite_wall` scan, via `grain3d` (world triplanar, colour only):
+- **District 1:** the fence plinth along the promenade has its own mesh in riverwalk.js (was part of the plain path mesh). The river wall's pale top band in far.js now has the scan grain too.
+- **Thủ Thiêm:** the coping beam on top of the rock bank (bank.js `shore`) is now granite.
+
+**Checked:** d1wall, d1walk, quay, walk in day, sunset and night; no console errors; draws and triangles unchanged.
+
+**Still weak:**
+- the coping and plinth have grain only, with no normal-map bumps (instanced or merged boxes have stretched UVs)
+- the Thủ Thiêm coping is mostly hidden behind the rocks from the water
+
+## Trees rebuilt the Glass House way (2026-12-11)
+
+- Reference: the Glass House trees (garden.js `limb()`): one smooth curved tube per limb, with bark ridges.
+- plants.js:
+  - new `tube()`: a Catmull-Rom tube with ridges and a buttress flare. It uses no rng, so tree layouts and crowns stay where they were.
+  - new `curvedLimb()`: same path and random draws as `limb()`, built as one tube.
+  - new `trunkTube()`: a leaning, gently bent trunk with a flared foot.
+  - `shadeTree`: curved flared trunk; roots now arch out of the flare; the 6 heavy limbs are curved tubes. Small branches and twigs are still rods.
+  - `parkTree`: the near level gets a curved flared trunk; the far level is unchanged.
+  - `plant()`: trunks now get `farCopy` (skipped for kinds with no trunk geometry, which crashed the first try).
+- scripts/check.mjs: when the scene fails to load, it now prints the captured exceptions instead of only "did not load".
+- Checked: lawn, walk, street, drone (day); lawn, d1walk, drone (sunset, night); no console errors; drone triangles 28.5M -> 27.8M.
+- Still weak:
+  - young street trees, palms, rainTree and mangrove still use straight rods
+  - no aerial roots yet
+  - the crowns are the same leaf sprays as before
+
+## The rest of the trees, greener river, full check (2026-12-11)
+
+- plants.js:
+  - `youngTree`: curved trunk with a slight flare; its 9 limbs are curved tubes (stakes stay straight poles).
+  - `rainTree`: wide buttressed trunk; surface roots snake out; heavy limbs are curved tubes.
+  - `mangrove`: stems arch up out of the water; 3 curved stilt roots per stem (no rng, so layouts are unchanged).
+- water.js (user: "river water more green blue"):
+  - near colour 0.03/0.21/0.21 and 0.08/0.24/0.17 -> 0.02/0.30/0.26 and 0.05/0.33/0.21
+  - far colour -> 0.02/0.26/0.30
+  - reflection base 0.15 -> 0.10, so the body colour shows more
+- Checked, all 28 views; no console errors anywhere:
+  - day, sunset and night: drone, bird, street, river, bridge, opera, stage, park, temple, expo, meadow
+  - day and night: top, close, detail, garden, highlands, katinat, lar, lawn, walk, quay, d1walk, d1bank, d1north, d1wall, skyled, taxi, galleria
+- Watch:
+  - `garden` (Glass House interior) is the heaviest view: 47.9M tris, 14-18 fps headless
+  - the Glass House pavilion is still Chinese-style (red columns, painted eaves, lantern), against docs/ART_DIRECTION.md; flagged to the user again
+- Still weak: palms keep straight trunks (right for palms); no aerial roots on shade trees.
+
+## Glass House pavilion -> Vietnamese bell house (2026-12-11)
+
+- Reference: northern Vietnamese pagoda bell houses (gác chuông, e.g. Bút Tháp): dark ironwood (lim) columns on stone feet, plain timber beams and bẩy brackets, unglazed terracotta tiles, upturned đầu đao corners, lotus-bud (búp sen) finial; Hội An silk lanterns. From general knowledge, not measured photos (a guess in the details).
+- pavilion.js:
+  - red lacquer -> oiled ironwood (bark grain)
+  - painted blue/green/gold beams and brackets -> timber tones; beamArt() removed
+  - gilded column bands -> one aged-bronze ring at the foot
+  - glazed red/gold roof -> unglazed terracotta; the green hip ridges -> terracotta, and the corners curl up and out (đầu đao)
+  - gold spire -> terracotta lotus bud
+  - blue ceiling rafters -> timber
+  - red Chinese lanterns -> yellow Hội An silk lanterns with wooden caps and golden tassels
+  - the stone lamps' curved tōrō-style roofs -> square stone cap with a lotus bud
+  - the bronze bell is kept
+- Checked: garden in day, sunset and night; no console errors.
+- Still weak: the platform's stone rail is a generic balustrade (a Vietnamese pagoda would have lower brick or stone walls); the roof uses round barrel tiles where a real gác chuông often has flat fish-scale (vảy cá) tiles.
+
+## Bell house finished: fish-scale tiles and a brick wall (2026-12-11)
+
+- pavilion.js `roof()`:
+  - the round barrel-tile tubes are replaced by flat fish-scale tiles (ngói vảy cá): a canvas texture (staggered rounded tile ends, each row lying over the one below, with cast shadows) used as both colour and bump map
+  - the roof sheet's UVs are in metres, so the tiles keep one size as each face narrows
+  - a row of rounded tile ends (ngói mũi hài) along each eave gives a scalloped edge
+- `platform()`: the generic stone balustrade is replaced by a low old-red-brick wall (stretcher-bond canvas texture, bump) on three sides, open at the steps, with a lime-plaster coping.
+- Checked: garden in day, sunset and night; no console errors; triangles about the same (the tile tubes were heavier than the textured sheet).
+- Still weak: the brick wall's texture is stretched on the 0.24 m end faces; the tiles are a texture, so the roof silhouette is smooth apart from the eave edge.

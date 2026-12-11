@@ -1,5 +1,7 @@
-// A little bell house: red lacquer columns, painted beams and brackets, a
-// curved tiled roof, a bronze bell, hanging lanterns and two stone lamps.
+// A Vietnamese pagoda bell house (gác chuông, as at Bút Tháp and other northern pagodas): dark ironwood (gỗ lim)
+// columns on stone feet, plain carved timber beams and brackets, an unglazed terracotta tile roof whose corners curl
+// up into đầu đao, a terracotta lotus-bud finial, a bronze bell, Hội An silk lanterns and two stone lamps.
+// (It was a red-lacquer, gold and painted-bracket Chinese-style pavilion; the art rules ask for no Chinese motifs.)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { v3, rng, box, cyl, rod, mesh, paint, canvasTexture } from './kit.js';
@@ -10,12 +12,12 @@ export const PAVILION = { x: 9.2, z: 2.4, ry: -0.55, clear: 3.9 };
 
 const random = rng(777);
 const stone = grain3d(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 'mossy_rock', 1.6, 0.32);
-const lacquer = new THREE.MeshStandardMaterial({ color: 0xd41c0e, roughness: 0.22, metalness: 0.05, emissive: 0x3c0602 });
-const gold = new THREE.MeshStandardMaterial({ color: 0xe0ac3c, roughness: 0.28, metalness: 0.85 });
+const lacquer = grain3d(new THREE.MeshStandardMaterial({ color: 0x8a6448, roughness: 0.62 }), 'bark_brown_02', 2.4, 0.35);   // oiled ironwood
+const gold = new THREE.MeshStandardMaterial({ color: 0x6f5a34, roughness: 0.45, metalness: 0.75 });   // dark aged bronze, no gilding
 const bronze = new THREE.MeshStandardMaterial({ color: 0x8a6a2c, roughness: 0.3, metalness: 0.9 });
 const painted = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
-const glaze = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1 });
-const glow = new THREE.MeshStandardMaterial({ color: 0xffd58a, emissive: 0xffa63c, emissiveIntensity: 1.1, roughness: 0.6 });
+const glaze = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });   // unglazed terracotta
+const glow = new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffb44c, emissiveIntensity: 0.9, roughness: 0.6 });
 
 const lathe = (points, seg = 64) => new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), seg);
 const at = (geometry, material, x, y, z, cast = true) => {
@@ -24,73 +26,62 @@ const at = (geometry, material, x, y, z, cast = true) => {
   return m;
 };
 
-// the flowers and gold borders painted along every beam
-function beamArt() {
-  return canvasTexture(2048, 192, (ctx, w, h) => {
-    ctx.fillStyle = '#14346e';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#d8a63a';
-    for (const y of [4, h - 14]) ctx.fillRect(0, y, w, 10);
-    ctx.fillStyle = '#17705c';
-    for (const y of [18, h - 36]) ctx.fillRect(0, y, w, 18);
-    for (let x = 0; x < w; x += 512) {
-      ctx.strokeStyle = '#f0c456';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(x + 90, h / 2);
-      ctx.lineTo(x + 140, 44);
-      ctx.lineTo(x + 400, 44);
-      ctx.lineTo(x + 450, h / 2);
-      ctx.lineTo(x + 400, h - 44);
-      ctx.lineTo(x + 140, h - 44);
-      ctx.closePath();
-      ctx.fillStyle = '#8e1a14';
-      ctx.fill();
-      ctx.stroke();
-      for (let i = 0; i < 5; i++) {
-        const cx = x + 165 + i * 52, cy = h / 2 + (i % 2 ? 11 : -11);
-        for (let p = 0; p < 8; p++) {
-          const a = (p / 8) * Math.PI * 2;
-          ctx.fillStyle = i % 2 ? '#f6d776' : '#ef8a6a';
-          ctx.beginPath();
-          ctx.ellipse(cx + Math.cos(a) * 12, cy + Math.sin(a) * 12, 10, 5, a, 0, 7);
-          ctx.fill();
-        }
-        ctx.fillStyle = '#fff0c0';
-        ctx.beginPath();
-        ctx.arc(cx, cy, 6, 0, 7);
-        ctx.fill();
-      }
-      for (const r of [40, 26, 12]) {
-        ctx.strokeStyle = r === 26 ? '#4fb89a' : '#f0c456';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.arc(x, h / 2, r, 0, 7);
-        ctx.stroke();
-      }
-    }
-  });
-}
-
-// stone floor in two tiers, steps in front, a low carved rail round three sides
+// stone floor in two tiers, steps in front, a low brick wall round three sides
+// old red brick in stretcher bond, four courses and two bricks per repeat, lime mortar
+const bricks = canvasTexture(256, 128, (ctx, w, h) => {
+  ctx.fillStyle = '#b9a88a';
+  ctx.fillRect(0, 0, w, h);
+  const tone = ['#9a4a30', '#8c4229', '#a65436', '#7e3c26', '#a04e32'];
+  for (let r = 0; r < 4; r++) for (let c = -1; c < 3; c++) {
+    const x = c * 128 + (r % 2) * 64, y = r * 32;
+    ctx.fillStyle = tone[(r * 3 + c + 5) % tone.length];
+    ctx.fillRect(x + 3, y + 3, 122, 26);
+    ctx.fillStyle = 'rgba(40,20,10,0.18)';
+    ctx.fillRect(x + 3, y + 22, 122, 7);
+  }
+});
 function platform(g) {
   const parts = [
     box(4.6, 0.7, 4.6, 0xb9ad98, 0, -0.1, 0), box(4.75, 0.12, 4.75, 0xd2c8b2, 0, 0.31, 0),
     box(4.8, 0.18, 4.8, 0xa59a86, 0, -0.3, 0),
   ];
   for (let i = 0; i < 4; i++) parts.push(box(1.8, 0.1, 0.34, i % 2 ? 0xc9bea8 : 0xd8ceb8, 0, 0.32 - i * 0.12, 2.5 + i * 0.3), box(1.8, 0.4, 0.32, 0xa89d89, 0, 0.06 - i * 0.12, 2.49 + i * 0.3));
-  const posts = [];
-  for (const s of [-1, 1]) for (let z = -2.2; z <= 2.2; z += 0.88) posts.push([s * 2.22, z]);
-  for (let x = -1.32; x <= 1.32; x += 0.88) posts.push([x, -2.22]);
-  for (const x of [-1.2, 1.2]) posts.push([x, 2.22]);
-  for (const [x, z] of posts) {
-    parts.push(box(0.14, 0.56, 0.14, 0xd8cfbc, x, 0.65, z), box(0.19, 0.05, 0.19, 0xe6ddca, x, 0.95, z), orb(0.075, 0.1, 0.075, 0xe6ddca, x, 1.06, z, 20));
-  }
-  for (const y of [0.56, 0.86]) {
-    for (const s of [-1, 1]) parts.push(box(0.07, 0.07, 4.4, 0xcfc5b0, s * 2.22, y, 0), box(1.0, 0.07, 0.07, 0xcfc5b0, s * 1.72, y, 2.22));
-    parts.push(box(4.4, 0.07, 0.07, 0xcfc5b0, 0, y, -2.22));
+  // a low wall of old red brick round three sides, open at the steps, with a lime-plaster coping (as round a pagoda yard)
+  const walls = [[0.24, 4.68, -2.22, 0], [0.24, 4.68, 2.22, 0], [4.2, 0.24, 0, -2.22], [1.0, 0.24, -1.72, 2.22], [1.0, 0.24, 1.72, 2.22]];
+  for (const [sx, sz, x, z] of walls) {
+    const len = Math.max(sx, sz), brick = bricks.clone();
+    brick.repeat.set(len / 0.9, 0.62 / 0.36);
+    brick.needsUpdate = true;
+    const w = mesh(new THREE.BoxGeometry(sx, 0.62, sz), new THREE.MeshStandardMaterial({ map: brick, bumpMap: brick, bumpScale: 1.5, roughness: 0.92 }));
+    w.position.set(x, 0.68, z);
+    g.add(w);
+    parts.push(box(sx + 0.08, 0.07, sz + 0.08, 0xddd4c0, x, 1.02, z));   // plaster coping
   }
   g.add(mesh(mergeGeometries(parts), stone));
+}
+
+// flat fish-scale tiles (ngói vảy cá): each row's rounded ends lie over the row below
+function fishScales() {
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#5a2a18';
+    ctx.fillRect(0, 0, w, h);
+    const tone = ['#a65a3a', '#9a5034', '#b0653f', '#94502f', '#a85f3c'];
+    let k = 0;
+    for (let r = 3; r >= -1; r--) {             // from the eave (bottom of the picture) up: upper rows overlap lower ones
+      const top = r * 128, shift = (r & 1) * 64;
+      for (let x = -128 + shift; x < w + 128; x += 128) {
+        const cx = x + 64, cy = top + 128 - 58;
+        ctx.fillStyle = 'rgba(30,12,6,0.55)';   // the shadow the tile end casts on the row below
+        ctx.beginPath(); ctx.arc(cx, cy + 10, 60, 0, Math.PI); ctx.fill();
+        ctx.fillStyle = tone[(k++ * 7) % tone.length];
+        ctx.beginPath(); ctx.moveTo(cx - 60, top - 40); ctx.lineTo(cx + 60, top - 40); ctx.lineTo(cx + 60, cy); ctx.arc(cx, cy, 60, 0, Math.PI); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(60,24,12,0.6)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy, 59, 0, Math.PI); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,220,180,0.12)';  // worn lighter crown on each tile
+        ctx.beginPath(); ctx.ellipse(cx, cy - 20, 34, 26, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  });
 }
 
 const COL = 1.55, EAVE = 3.75;
@@ -101,12 +92,10 @@ function frame(g) {
   for (const x of [-COL, COL]) {
     for (const z of [-COL, COL]) {
       g.add(at(column, lacquer, x, 1.9, z), at(foot, stone, x, 0.37, z));
-      for (const y of [0.62, 0.7, 3.0, 3.34]) g.add(at(band, gold, x, y, z, false));
+      g.add(at(band, gold, x, 0.62, z, false));
     }
   }
-  const art = beamArt();
-  const face = new THREE.MeshStandardMaterial({ map: art, roughness: 0.45 });
-  const wood = new THREE.MeshStandardMaterial({ color: 0x6e1409, roughness: 0.5 });
+  const wood = lacquer, face = grain3d(new THREE.MeshStandardMaterial({ color: 0x9a7252, roughness: 0.6 }), 'bark_brown_02', 2.4, 0.35);
   const beam = new THREE.BoxGeometry(COL * 2 + 0.7, 0.3, 0.2);
   const small = new THREE.BoxGeometry(COL * 2 + 0.2, 0.14, 0.12);
   for (let side = 0; side < 4; side++) {
@@ -116,12 +105,11 @@ function frame(g) {
     // brackets stacked up to carry the eaves
     const blocks = [];
     for (let x = -COL; x <= COL + 0.01; x += COL / 3) {
-      blocks.push(box(0.16, 0.08, 0.2, 0x1c6b5a, x, 3.39, COL), box(0.32, 0.06, 0.1, 0xd8a63a, x, 3.46, COL));
-      blocks.push(box(0.1, 0.07, 0.46, 0x1c4a8e, x, 3.52, COL + 0.1), box(0.15, 0.06, 0.12, 0xd8a63a, x, 3.585, COL + 0.32));
-      blocks.push(box(0.42, 0.05, 0.09, 0x8e1a14, x, 3.585, COL));
-      for (const s of [-0.17, 0.17]) blocks.push(box(0.07, 0.05, 0.12, 0xf0c456, x + s, 3.64, COL));
+      blocks.push(box(0.16, 0.08, 0.2, 0x4a2e1c, x, 3.39, COL), box(0.32, 0.06, 0.1, 0x5c3a22, x, 3.46, COL));
+      blocks.push(box(0.1, 0.07, 0.46, 0x4a2e1c, x, 3.52, COL + 0.1), box(0.15, 0.06, 0.12, 0x5c3a22, x, 3.585, COL + 0.32));   // bẩy: the timber arm reaching out under the eave
+      blocks.push(box(0.42, 0.05, 0.09, 0x553420, x, 3.585, COL));
     }
-    blocks.push(box(COL * 2 + 0.9, 0.12, 0.16, 0x8e1a14, 0, 3.7, COL), box(COL * 2 + 0.9, 0.03, 0.2, 0xd8a63a, 0, 3.775, COL));
+    blocks.push(box(COL * 2 + 0.9, 0.12, 0.16, 0x4a2e1c, 0, 3.7, COL), box(COL * 2 + 0.9, 0.03, 0.2, 0x5c3a22, 0, 3.775, COL));
     turn.add(mesh(mergeGeometries(blocks), painted));
     g.add(turn);
   }
@@ -147,46 +135,50 @@ function roof(g) {
       idx.push(a, a + 1, b, a + 1, b + 1, b);
     }
   }
+  // the uv runs in metres: across the face and up the slope, so the tiles keep one size as the face narrows
+  const uvs = [];
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+    const v = i / N, half = OUT * Math.pow(1 - v, 0.92) + 0.12;
+    uvs.push((((j / N) * 2 - 1) * half) / 0.4, (v * 3.2) / 0.28);
+  }
   const sheet = new THREE.BufferGeometry();
   sheet.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  sheet.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  sheet.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   sheet.setIndex(idx);
   sheet.computeVertexNormals();
-  skin.push(paint(sheet, 0x6e2412));
-  // rows of round tiles running down the slope, with a gold cap at each end
-  for (let x = -OUT + 0.1; x <= OUT - 0.05; x += 0.17) {
-    const pts = [];
-    const reach = 1 - Math.pow((Math.abs(x) + 0.02) / (OUT + 0.12), 1 / 0.92);
-    if (reach < 0.04) continue;
-    for (let i = 0; i <= 18; i++) {
-      const v = (i / 18) * reach, half = OUT * Math.pow(1 - v, 0.92) + 0.12;
-      pts.push(roofPoint(THREE.MathUtils.clamp(x / half, -1, 1), v, 0.03));
-    }
-    const curve = new THREE.CatmullRomCurve3(pts);
-    const colour = random.pick([0xb4481c, 0xa63e18, 0xc05422]);
-    skin.push(paint(new THREE.TubeGeometry(curve, 36, 0.046, 10), colour));
-    const cap = new THREE.CylinderGeometry(0.055, 0.055, 0.04, 24).rotateX(Math.PI / 2).translate(pts[0].x, pts[0].y, pts[0].z + 0.01);
-    skin.push(paint(cap, 0xe2ae3e));
+  const scales = fishScales();
+  const tiles = new THREE.MeshStandardMaterial({ map: scales, bumpMap: scales, bumpScale: 2.5, roughness: 0.85 });
+  for (let side = 0; side < 4; side++) {
+    const m = mesh(sheet, tiles);
+    m.rotation.y = (side * Math.PI) / 2;
+    g.add(m);
+  }
+  // the eave edge: a row of rounded tile ends (ngói mũi hài) hanging over the fascia, for the scalloped silhouette
+  for (let x = -OUT + 0.1; x <= OUT - 0.1; x += 0.2) {
+    const p0 = roofPoint(x / (OUT + 0.12), 0, 0.02);
+    const end = new THREE.CircleGeometry(0.1, 10, Math.PI, Math.PI).rotateX(-0.35).translate(p0.x, p0.y + 0.02, p0.z + 0.03);
+    skin.push(paint(end, random.pick([0x9a5236, 0x8e4a30, 0xa65c3e])));
   }
   // ridge beam up each corner, ending in an upward hook
   const hip = [];
   for (let i = 0; i <= 20; i++) hip.push(roofPoint(1, i / 20, 0.08));
   const tip = hip[0].clone();
-  hip.unshift(tip.clone().add(v3(0.16, 0.09, 0.16)), tip.clone().add(v3(0.25, 0.3, 0.25)));
-  hip.splice(0, 2, hip[1], hip[0]); // outermost point first
-  skin.push(paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hip), 60, 0.085, 14), 0x2f6b52));
-  skin.push(orb(0.09, 0.09, 0.09, 0xe2ae3e, tip.x + 0.25, tip.y + 0.3, tip.z + 0.25, 24));
+  hip.unshift(tip.clone().add(v3(0.2, 0.1, 0.2)), tip.clone().add(v3(0.36, 0.3, 0.36)), tip.clone().add(v3(0.46, 0.55, 0.46)));
+  hip.splice(0, 3, hip[2], hip[1], hip[0]); // outermost point first: the đầu đao curls up like a flame
+  skin.push(paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hip), 60, 0.085, 14), 0x7a4a34));
+  skin.push(orb(0.09, 0.11, 0.09, 0x7a4a34, tip.x + 0.47, tip.y + 0.6, tip.z + 0.47, 20));
   const one = mergeGeometries(skin);
   for (let side = 0; side < 4; side++) {
     const m = mesh(one, glaze);
     m.rotation.y = (side * Math.PI) / 2;
     g.add(m);
   }
-  const finial = lathe([[0, 0], [0.3, 0], [0.32, 0.08], [0.18, 0.14], [0.14, 0.22], [0.24, 0.34], [0.23, 0.45], [0.08, 0.56], [0.06, 0.62], [0.13, 0.7], [0.11, 0.79], [0.02, 0.98], [0, 1]]);
-  g.add(at(finial, gold, 0, TOP - 0.05, 0));
+  // a terracotta lotus bud on a stepped base (búp sen), not a gilded spire
+  const finial = paint(lathe([[0, 0], [0.32, 0], [0.33, 0.1], [0.24, 0.14], [0.25, 0.22], [0.16, 0.26], [0.22, 0.36], [0.27, 0.48], [0.24, 0.62], [0.15, 0.76], [0.05, 0.9], [0, 0.96]], 32), 0x9a5a3c);
+  g.add(at(finial, glaze, 0, TOP - 0.05, 0));
   // dark ceiling with rafters
-  const under = [box(4, 0.05, 4, 0x4a1008, 0, 3.8, 0)];
-  for (let x = -1.8; x <= 1.8; x += 0.3) under.push(box(0.07, 0.07, 4, 0x1c4a8e, x, 3.75, 0));
+  const under = [box(4, 0.05, 4, 0x3a2416, 0, 3.8, 0)];
+  for (let x = -1.8; x <= 1.8; x += 0.3) under.push(box(0.07, 0.07, 4, 0x553420, x, 3.75, 0));
   g.add(mesh(mergeGeometries(under), painted, false));
 }
 
@@ -211,7 +203,7 @@ function bell(g) {
   // the wooden striker on two ropes
   const log = new THREE.Group();
   log.position.set(0.95, 3.72, 0);
-  log.add(mesh(cyl(0.075, 0.075, 0.85, 0x9c2412, 0, -1.25, 0, 32, 0, Math.PI / 2), painted));
+  log.add(mesh(cyl(0.075, 0.075, 0.85, 0x8a6a48, 0, -1.25, 0, 32, 0, Math.PI / 2), painted));
   for (const x of [-0.25, 0.25]) log.add(mesh(rod(v3(x, 0, 0), v3(x, -1.2, 0), 0.009, 0.009, 0xc9a56a), painted, false));
   g.add(log);
   return (t) => {
@@ -221,7 +213,9 @@ function bell(g) {
 }
 
 function hangingLanterns(g) {
-  const silk = new THREE.MeshStandardMaterial({ color: 0xff5a14, emissive: 0xd8360a, emissiveIntensity: 0.75, roughness: 0.55 });
+  // Hội An silk lanterns: warm yellow silk on bamboo ribs, wooden caps, a short golden tassel
+  const silk = new THREE.MeshStandardMaterial({ color: 0xffc04a, emissive: 0xe8902a, emissiveIntensity: 0.6, roughness: 0.6 });
+  const cap = new THREE.MeshStandardMaterial({ color: 0x5c3a22, roughness: 0.6 });
   const globe = new THREE.SphereGeometry(0.25, 96, 48);
   const p = globe.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -235,11 +229,11 @@ function hangingLanterns(g) {
     const lamp = new THREE.Group();
     lamp.position.set(x, 3.95, z);
     lamp.add(at(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 8), gold, 0, -0.25, 0, false));
-    lamp.add(at(globe, silk, 0, -0.72, 0), at(capGeo, gold, 0, -0.51, 0), at(capGeo, gold, 0, -0.93, 0));
+    lamp.add(at(globe, silk, 0, -0.72, 0), at(capGeo, cap, 0, -0.51, 0), at(capGeo, cap, 0, -0.93, 0));
     const tassel = [];
     for (let i = 0; i < 40; i++) {
       const a = random() * 6.3, r = random() * 0.03;
-      tassel.push(rod(v3(Math.cos(a) * r * 0.4, -1.03, Math.sin(a) * r * 0.4), v3(Math.cos(a) * r * 1.7, -1.38 - random() * 0.05, Math.sin(a) * r * 1.7), 0.004, 0.003, 0xd81c10, 4));
+      tassel.push(rod(v3(Math.cos(a) * r * 0.4, -1.03, Math.sin(a) * r * 0.4), v3(Math.cos(a) * r * 1.7, -1.38 - random() * 0.05, Math.sin(a) * r * 1.7), 0.004, 0.003, 0xc8922c, 4));
     }
     lamp.add(mesh(mergeGeometries(tassel), painted, false), at(new THREE.SphereGeometry(0.035, 20, 14), gold, 0, -1.01, 0, false));
     g.add(lamp);
@@ -255,10 +249,9 @@ function stoneLamp(g, x, z, y) {
     lathe([[0, 0.22], [0.13, 0.22], [0.16, 0.36], [0.1, 0.5], [0.09, 0.62], [0.14, 0.66], [0.1, 0.72], [0.15, 0.82], [0, 0.82]], 48),
     new THREE.CylinderGeometry(0.3, 0.2, 0.12, 8).translate(0, 0.87, 0),
     new THREE.CylinderGeometry(0.31, 0.31, 0.05, 8).translate(0, 0.955, 0),
-    // the roof of the lamp, curving up at its edge
-    lathe([[0, 1.31], [0.2, 1.31], [0.4, 1.34], [0.47, 1.42], [0.45, 1.44], [0.3, 1.44], [0.17, 1.52], [0.1, 1.6], [0, 1.62]], 8),
-    new THREE.SphereGeometry(0.085, 24, 16).translate(0, 1.69, 0),
-    new THREE.ConeGeometry(0.04, 0.09, 24).translate(0, 1.8, 0),
+    // a square stone cap carrying a lotus bud, as on Vietnamese pagoda lamp posts (not a curved lamp roof)
+    new THREE.BoxGeometry(0.42, 0.08, 0.42).translate(0, 1.35, 0),
+    lathe([[0, 1.39], [0.14, 1.39], [0.2, 1.44], [0.17, 1.53], [0.1, 1.62], [0.03, 1.7], [0, 1.72]], 24),
   ];
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;

@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 export { NOISE } from '../pond/common.js';
 export { SUN as SUN_DIR } from '../pond/common.js';
+// where the sun is painted in the sky (and glitters on the water). At sunset it sits lower than the
+// light itself, so the sky says sunset while building fronts still catch the light.
+export const SKY_SUN = new THREE.Vector3(-0.45, 0.78, 0.42).normalize();
 
 export const HAZE_COLOR = new THREE.Color().setRGB(0.19, 0.47, 0.80, THREE.LinearSRGBColorSpace);
 export const HAZE_NEAR = 420;

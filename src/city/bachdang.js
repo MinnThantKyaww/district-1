@@ -16,6 +16,7 @@ import { glowAtNight, boostAtNight } from './paint.js';
 import { riverTaxi } from './waterbus.js';
 import { lookFor } from './people.js';
 import { lightPools } from './glow.js';
+import { grainGround } from './textures.js';
 
 // ---------------------------------------------------------------- shared constants and helpers
 export const BD = { x: -253, z: 528 };      // OSM "Cầu tàu số 1" is at (-254, 522)
@@ -899,8 +900,9 @@ function cruiseBoat() {
 
 // a pier: plaza, gangway and floating pontoon with a canopy. Pier no. 3 beside Bitexco (-312, 910) has a cruise boat alongside; with `small`
 // it is the second wharf (PIER2) with a ticket pavilion and two small sightseeing boats
+const PAVING = grainGround(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
 function pier3(P = PIER3, small = false) {
-  const g = new THREE.Group(), parts = [], plaza = [];
+  const g = new THREE.Group(), parts = [], plaza = [], glazing = [], planted = [], shrubs = [];
   plaza.push(box(16, 0.12, 34, 0xc6c3ba, -8, 0, 0), box(0.7, 0.3, 34, 0xc7bba3, 0.2, 0.15, 0));
   for (const z of [-15, 15]) rail(parts, [[0.1, 0.3, z], [0.1, 0.3, z * 0.12]]);
   const top = 0.4, foot = 13, drop = G - DOCK, run = foot - top;
@@ -917,15 +919,34 @@ function pier3(P = PIER3, small = false) {
   // a light white canopy over the waiting end
   for (const z of [-15, -9, -3]) for (const x of [X0 + 1.2, X1 - 1.5]) parts.push(cyl(0.07, 0.07, 2.8, WHITE, x, DOCK + 1.4, z, 10));
   parts.push(soft(5.0, 0.16, 14, 0.08, WHITE, mid - 0.2, DOCK + 2.9, -9), box(5.02, 0.26, 14.02, 0x2f6fb0, mid - 0.2, DOCK + 2.7, -9));
-  if (small) {   // the second wharf: a little ticket pavilion on the plaza (it was pushed after the merge and never drawn) and two small sightseeing boats
-    parts.push(box(7, 3.2, 5, 0xefece4, -6, 1.6, -9), box(7.6, 0.3, 5.6, 0x8a4a34, -6, 3.35, -9), box(6.8, 1.4, 0.1, 0x2f4452, -6, 1.8, -6.45));
+  if (small) {   // the second wharf: a small glazed ticket pavilion on the plaza and two small sightseeing boats
+    // modular-buildings method: a stone plinth, slim columns, glass between mullions, a thin roof that overhangs with a warm timber soffit
+    const PX = -6, PZ = -9, W = 7, D = 5;
+    parts.push(box(W + 0.8, 0.22, D + 0.8, 0xb9b3a6, PX, 0.17, PZ));
+    for (const sx of [-1, 1]) for (const sz of [-1, 0, 1]) parts.push(cyl(0.12, 0.12, 2.9, 0xf2f1ec, PX + sx * W / 2, 1.73, PZ + sz * D / 2, 12));
+    for (const sz of [-1, 1]) for (let x = -W / 2 + 1.4; x < W / 2; x += 1.4) parts.push(box(0.06, 2.6, 0.08, 0xf2f1ec, PX + x, 1.6, PZ + sz * (D / 2 - 0.15)));
+    for (const sx of [-1, 1]) for (let z = -D / 2 + 1.25; z < D / 2; z += 1.25) parts.push(box(0.08, 2.6, 0.06, 0xf2f1ec, PX + sx * (W / 2 - 0.15), 1.6, PZ + z));
+    glazing.push(box(W - 0.3, 2.6, D - 0.3, 0x9fb8c4, PX, 1.6, PZ));
+    parts.push(box(1.8, 1.0, 0.12, 0x2f6fb0, PX - 1.2, 1.4, PZ + D / 2 - 0.05), box(2.0, 0.08, 0.45, 0xc9c3b4, PX - 1.2, 1.05, PZ + D / 2 + 0.1)); // ticket window and its sill
+    parts.push(box(W + 1.6, 0.16, D + 1.6, 0xf4f3ee, PX, 3.25, PZ), box(W + 1.5, 0.05, D + 1.5, 0x9a6a40, PX, 3.15, PZ), box(W + 1.62, 0.32, 0.06, 0x2f6fb0, PX, 3.3, PZ + D / 2 + 0.8));
+    // the land side of the plaza: square planters with a shade tree and shrubs, benches between them
+    for (let z = -14; z <= 14; z += 7) {
+      parts.push(box(2.2, 0.55, 2.2, 0xc9c3b4, -14.2, 0.3, z), box(1.9, 0.05, 1.9, 0x4a3424, -14.2, 0.58, z));
+      planted.push({ x: -14.2, y: 0.58, z, ry: z, s: 0.62 });
+      for (const o of [-0.55, 0.55]) shrubs.push({ x: -14.2 + o, y: 0.58, z: z + o, ry: z + o, s: 0.75 });
+      if (z < 14) parts.push(box(0.55, 0.08, 1.9, 0x9a7048, -14.4, 0.48, z + 3.5), box(0.08, 0.42, 1.9, 0x9a7048, -14.66, 0.74, z + 3.5), box(0.5, 0.44, 0.08, 0x3a3f44, -14.4, 0.22, z + 2.7), box(0.5, 0.44, 0.08, 0x3a3f44, -14.4, 0.22, z + 4.3));
+    }
     for (const z of [-12, 5]) { const b = cruiseBoat(); b.scale.setScalar(0.62); b.rotation.y = 0; b.position.set(X1 + 2.6, WATER, z); g.add(b); }
   } else {
     const boat = cruiseBoat();
     boat.position.set(X1 + 3.7, WATER, 4);
     g.add(boat);
   }
-  g.add(mesh(merge(plaza.map(clean))), mesh(merge(parts.map(clean))));
+  // laid paving: slabs, joints and stains from the shared ground shader, not one flat grey
+  g.add(new THREE.Mesh(merge(plaza.map(clean)), PAVING), mesh(merge(parts.map(clean))));
+  if (glazing.length) g.add(new THREE.Mesh(merge(glazing.map(clean)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.55 })));
+  if (planted.length) g.add(plant(shadeTree(97, [0x3f8a2a, 0x58a522]), planted), instances(shrub(98, [0x4a9a2a, 0x62ad34, 0xe8559b]), leafMaterial, shrubs));
+  g.children[0].receiveShadow = true;
   g.position.set(P.x, 0, P.z);
   return g;
 }

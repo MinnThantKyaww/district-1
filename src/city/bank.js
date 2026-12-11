@@ -1,7 +1,8 @@
 // The detailed Thủ Thiêm riverbank under the tower.
 import { parasol, tentRoof } from './parasol.js';
 import * as THREE from 'three';
-import { v3, rng, paint, box, cyl, ball, rod, merge, mesh, solid, instances, beams, inside, distToLine, walkLine, canvasTexture, speckle } from './kit.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { farCopy, v3, rng, paint, box, cyl, ball, rod, merge, mesh, solid, instances, beams, inside, distToLine, walkLine, canvasTexture, speckle } from './kit.js';
 import { funPark } from './playground.js';
 import { omNuong } from './omnuong.js';
 import { lightPools } from './glow.js';
@@ -10,7 +11,7 @@ import { sandWork } from './sandwork.js';
 import { glowAtNight } from './paint.js';
 import { MAT } from './materials.js';
 import { EDGE, ZONE, BOUNDS, WALK, ROAD, PARK_PATH, TENTS, YARD, RUIN, MARKET, LOT, PADS, padAt, inPads, CASTLE, inLot, isOpen, inDjoy, underBridge, BRIDGE_AT, SUNDAY, inCrescent } from './layout.js';
-import { grainGround } from './textures.js';
+import { grainGround, grain3d } from './textures.js';
 import { youngTree, shadeTree, mangrove, shrub, grassTuft, flowerClump, plant, leafMaterial, grassMaterial } from './plants.js';
 
 export function buildBank() {
@@ -165,10 +166,24 @@ function ground(random) {
     const all = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
     const rect = (r) => [[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1]];
 
-    poly(all, '#4f9e26');
-    specks(all, 90000, ['#66b52c', '#3d8a24', '#84c630', '#47932a'], 0.6);
+    // the Glass House greens (garden.js land): moss to sunny grass, broad darker hollows, a little worn soil
+    poly(all, '#4c7f24');
+    specks(all, 90000, ['#6a9e2c', '#41731f', '#86ac36', '#4d8124'], 0.6);
+    const moss = rng(907); // its own sequence, so the trees placed after this keep their spots
+    for (let i = 0; i < 180; i++) { // broad moss hollows
+      c.fillStyle = `rgba(52,84,26,${moss.range(0.15, 0.35)})`;
+      c.beginPath();
+      c.ellipse(moss.range(x0, x1), moss.range(z0, z1), moss.range(6, 18), moss.range(4, 11), moss() * 3, 0, 7);
+      c.fill();
+    }
+    for (let i = 0; i < 120; i++) { // worn soil where people cut across
+      c.fillStyle = `rgba(118,92,58,${moss.range(0.12, 0.28)})`;
+      c.beginPath();
+      c.ellipse(moss.range(x0, x1), moss.range(z0, z1), moss.range(0.8, 3), moss.range(0.5, 1.6), moss() * 3, 0, 7);
+      c.fill();
+    }
     for (let i = 0; i < 260; i++) { // dry patches
-      c.fillStyle = `rgba(170,214,48,${random.range(0.2, 0.45)})`;
+      c.fillStyle = `rgba(150,170,64,${random.range(0.2, 0.45)})`;
       c.beginPath();
       c.ellipse(random.range(x0, x1), random.range(z0, z1), random.range(1, 5), random.range(1, 3), random() * 3, 0, 7);
       c.fill();
@@ -336,6 +351,28 @@ function verge(random, strict) {
 }
 
 // ---- stone embankment and river railing ----
+const ROCK = grain3d(new THREE.MeshStandardMaterial({ roughness: 0.92, emissive: 0x14100a }), 'mossy_rock', 1.2);
+// a rough boulder: a round mesh pushed in and out by layered waves, flattened where it sits
+function shoreRock(seed) {
+  let geo = new THREE.IcosahedronGeometry(0.75, 2);
+  geo.deleteAttribute('normal');
+  geo.deleteAttribute('uv');
+  geo = mergeVertices(geo);
+  const p = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const n = v.clone().normalize();
+    const bump = 1 + 0.16 * Math.sin(n.x * 3.1 + seed) * Math.cos(n.z * 2.7 - seed) + 0.09 * Math.sin(n.y * 5.3 + n.x * 4.1 + seed * 2)
+      + 0.05 * Math.sin(n.z * 9.7 + n.y * 7.3 + seed * 3);
+    v.multiplyScalar(bump);
+    if (v.y < -0.25) v.y = -0.25 + (v.y + 0.25) * 0.35; // sits flat on the rocks below
+    // the broken face: one side cut flatter
+    if (v.x > 0.45) v.x = 0.45 + (v.x - 0.45) * 0.4;
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
 function riverSide(p) {
   // the side normal that points into the water
   return inside(ZONE, p.x + p.nx * 1.5, p.z + p.nz * 1.5) ? -1 : 1;
@@ -354,7 +391,20 @@ function shore(random) {
       });
     }
   }
-  g.add(instances(new THREE.DodecahedronGeometry(0.75, 0), new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), rocks));
+  // Glass House method: lumpy, smooth rocks in real mossy-rock texture, dark and wet near the water,
+  // with grass in the gaps of the top rows (was flat-shaded twelve-sided blocks)
+  const kinds = [shoreRock(1), shoreRock(2), shoreRock(3)];
+  const wet = new THREE.Color(0x4f5a44), dry = new THREE.Color();
+  kinds.forEach((geo, v) => {
+    const mine = rocks.filter((_, i) => i % 3 === v).map((r) => {
+      dry.set(r.color).lerp(new THREE.Color(0xf0eadc), 0.45);
+      const damp = 1 - THREE.MathUtils.smoothstep(r.y, -2.4, -1.5); // 0 high and dry, 1 at the waterline
+      return { ...r, sx: random.range(0.85, 1.2), sz: random.range(0.85, 1.2), color: dry.clone().lerp(wet, damp).getHex() };
+    });
+    g.add(farCopy(instances(geo, ROCK, mine), 0.3, 300, 60));
+  });
+  const weeds = rocks.filter((r) => r.y > -1.2 && random() < 0.55).map((r) => ({ x: r.x + random.range(-0.5, 0.5), y: r.y + 0.2, z: r.z + random.range(-0.5, 0.5), ry: random() * 6.3, s: random.range(0.5, 1.0) }));
+  g.add(instances(grassTuft(77), grassMaterial, weeds, false));
 
   const coping = [], rails = [], posts = [];
   const inset = walkLine(EDGE, 2).map((p) => {
@@ -369,7 +419,7 @@ function shore(random) {
       posts.push({ x: a.x + (b.x - a.x) * k / 10, y: 0.9, z: a.z + (b.z - a.z) * k / 10, sx: k ? 1 : 2.4, sz: k ? 1 : 2.4, sy: k ? 1 : 1.18 });
     }
   }
-  const stone = new THREE.MeshStandardMaterial({ color: 0xd7d0c0, roughness: 0.85 });
+  const stone = grain3d(new THREE.MeshStandardMaterial({ color: 0xe2dccd, roughness: 0.8 }), 'granite_wall', 1.6, 0.85);   // granite coping, same scan as the District 1 wall
   const iron = new THREE.MeshStandardMaterial({ color: 0xc9ced2, roughness: 0.4, metalness: 0.5 });
   g.add(beams(coping, stone), beams(rails, iron), instances(new THREE.BoxGeometry(0.055, 1.05, 0.055), iron, posts));
   return g;

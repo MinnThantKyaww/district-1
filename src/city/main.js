@@ -15,6 +15,8 @@ import { eye, hold } from './people.js';
 import { buildDetails } from './details.js';
 import { buildGarden, GARDEN } from './garden.js';
 import { buildNature } from './nature.js';
+import { buildCarpet } from './carpet.js';
+import { updateFarCopies } from './kit.js';
 import { buildWildlife } from './wildlife.js';
 import { windTime } from './plants.js';
 import { stirPool } from './residence.js';
@@ -88,6 +90,7 @@ await stage(0.7, 'Building the shops and plaza…');
 const garden = buildGarden();
 await breathe();
 const wild = buildNature();
+const carpet = buildCarpet(map); // real grass blades on the park and riverside lawns round the camera
 await breathe();
 const zoo = buildWildlife(map); // egrets, swans, deer and a flower meadow
 await breathe();
@@ -100,7 +103,7 @@ const far = await buildFar(map);
   water.mesh.position.x = (b.x0 + b.x1) / 2;
   water.mesh.position.z = (b.z0 + b.z1) / 2;
 }
-scene.add(water.mesh, far, bank.group, bridge.group, life.group, postcard.group, details.group, garden.group, wild.group);
+scene.add(water.mesh, far, bank.group, bridge.group, life.group, postcard.group, details.group, garden.group, wild.group, carpet.group);
 scene.add(tallPosts());
 removeTreesUnderSlabs(scene);
 
@@ -136,6 +139,13 @@ const VIEWS = {
   temple: [[82, 5.2, 480], [108, 5.2, 475.6], 62], // before the village temple's gate
   expo: [[190, 7, 410], [252, 15, 452], 66],     // the City Planning Exhibition Center
   meadow: [[313, 6.5, -77], [335, 0, -97], 64], // swans, deer and flowers in the park
+  lawn: [[280, 3.2, 120], [300, 0.4, 82], 60],     // eye height on the park lawn (glasshouse-recipe checks)
+  walk: [[116, 1.7, 160], [146, 1.3, 100], 62],     // eye height on the Thủ Thiêm riverside walk
+  quay: [[96, 2.2, 124], [146, 1.5, 120], 62],     // from the water, looking at the Thủ Thiêm bank
+  d1walk: [[-290, 1.7, 770], [-280, 1.2, 715], 62], // eye height on the District 1 promenade
+  d1bank: [[-262, 1.7, 690], [-286, 1.0, 640], 62],  // eye height on the District 1 lawns by the promenade
+  d1north: [[-300, 1.8, 960], [-318, 1.0, 910], 62],  // eye height near the flagpole and Pier 3
+  d1wall: [[-268, 2.5, 716], [-280, -1.2, 703], 55],     // close on the District 1 river wall, a ladder, rings and a drain
   opera: [[176, 62, 236], [312, 40, 280], 62],    // The Opera Residence from over the courts
   skyled: [[-62, 24, 522], [56, 15, 628], 58],   // SKY LED Thủ Thiêm
   funpark: [...life.tunnelView, 64],          // the D-Joy light tunnel
@@ -330,7 +340,7 @@ life.update(0); // puts the boats on the river before a view looks for one
 setView(VIEWS[asked] ? asked : 'drone', true);
 
 // used by `npm run check` and for debugging: move the camera, pick a view or a light
-window.__w = { renderer, scene, camera, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
+window.__w = { THREE, renderer, scene, camera, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
 const clock = new THREE.Timer();
 let frame = 0;
 renderer.setAnimationLoop(() => {
@@ -356,6 +366,8 @@ renderer.setAnimationLoop(() => {
   details.update(t);
   garden.update(t, camera);
   wild.update(camera);
+  carpet.update(camera);
+  updateFarCopies(camera.position);
   zoo.update(t, camera);
   far.userData.update(camera);
   postcard.update(t, camera);
@@ -370,6 +382,8 @@ renderer.setAnimationLoop(() => {
 {
   const start = current;
   hold.on = true;
+  // prepare every material in the world first, also ones no view below looks at
+  await renderer.compileAsync(scene, camera).catch(() => {});
   const frames = (n) => new Promise((r) => { let i = 0; const tick = () => (++i >= n ? r() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
   for (const v of ['bird', 'street', 'postcard', 'garden', 'lar', 'opera', 'top']) {
     if (!VIEWS[v]) continue;

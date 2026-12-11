@@ -11,6 +11,11 @@
         "--strictPort"
       ],
       "port": 5175
+    },
+    {
+      "name": "saigon-running",
+      "url": "http://localhost:5175",
+      "port": 5175
     }
   ]
 }

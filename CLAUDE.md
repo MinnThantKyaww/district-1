@@ -6,6 +6,7 @@ Three.js + Vite, plain JavaScript. Most code is in `src/city/`, one file per pla
 1. `docs/ART_DIRECTION.md`: the standing art rules (premium stylised realism, not low-poly, no "AI slop", no Chinese-style motifs).
 2. `PROGRESS.md`: "START HERE" at the top, then the newest notes at the end.
 3. For any polish or "make it real" request, use the `threejs-hifi-polish` skill (`.claude/skills/`).
+   Also in `.claude/skills/` (from Meng To's MIT skills): `3d-harbour-water` for the river and quays, `3d-sky-rays` for sun shafts, `3d-modular-buildings` for facades.
 
 ## Working rules
 - **Research first.** Check the real place on Google Maps satellite, Street View and photos before building. Photos are reference only, never textures. Say which parts are guesses.
@@ -15,11 +16,13 @@ Three.js + Vite, plain JavaScript. Most code is in `src/city/`, one file per pla
 - Do not solve CAPTCHAs or sign in for the user.
 - Use shared materials from `src/city/materials.js` (`MAT.*`) before making new ones. Add no new npm dependencies without asking.
 - Guard merges: `mergeGeometries([])` crashes the whole scene.
+- Heavy repeated models (over about 1,000 triangles, drawn many times) need a far copy: `farCopy(im)` for still ones, `lighterGeometry(geo)` for moving ones (both in `src/city/kit.js`).
 - Keep the frame rate. The drone view runs at about 30 fps; instance and merge repeats.
 
 ## Check every change
 - After each code edit, a hook runs `vite build` and reports errors.
 - Run `npm run check` before saying a change is done. It builds, opens the main views in Day, Sunset and Night in headless Chrome, saves screenshots to `tmp/check/`, and fails on console errors or low fps. Look at the screenshots yourself.
+- `npm run profile -- --view=drone` lists the meshes that cost the most triangles in a view.
 - `npm run check -- --views=opera,drone --lights=day` checks only some views. The view names are in `VIEWS` in `src/city/main.js`.
 - In the browser, `window.__w.look([x,y,z], [tx,ty,tz], fov)` moves the camera; `?view=<name>&light=day|sunset|night` opens a view.
 - Report plainly what was checked (which views, which lights) and what was not.

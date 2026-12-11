@@ -1,7 +1,54 @@
 // Small helpers shared by every part of the scene.
 import * as THREE from 'three';
 import { surfaced } from './textures.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { SimplifyModifier } from 'three/addons/modifiers/SimplifyModifier.js';
+
+// A lighter copy of a shape, to draw when it is far away. Made once per shape in
+// the background (meshoptimizer); until then, and if it fails, the full shape is used.
+// keep: the share of triangles to keep. Flat-shaded shapes are welded first (their
+// normals dropped, then smoothed again), or no edge could collapse.
+const simplifier = new SimplifyModifier();
+const lighterCache = new Map();
+export function lighterGeometry(geo, keep = 0.3, minTris = 300) {
+  if (!lighterCache.has(geo)) {
+    const tris = (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+    let job = Promise.resolve(geo);
+    if (tris >= minTris) {
+      const flat = !geo.index;
+      let src = geo;
+      if (flat) {
+        src = geo.clone();
+        src.deleteAttribute('normal');
+        src = mergeVertices(src, 1e-4);
+      }
+      job = simplifier.modify(src, Math.floor(src.attributes.position.count * (1 - keep)))
+        .then((g) => {
+          if (flat) g.computeVertexNormals();
+          return g.index.count / 3 < tris * 0.85 ? g : geo;
+        })
+        .catch(() => geo);
+    }
+    lighterCache.set(geo, job);
+  }
+  return lighterCache.get(geo);
+}
+
+// A still InstancedMesh (a planting, a row of parked bikes) that swaps to its lighter
+// copy when the camera is more than `near` metres from its edge. updateFarCopies runs each frame.
+const farCopies = [];
+export function farCopy(im, keep = 0.3, minTris = 300, near = 80) {
+  const full = im.geometry;
+  lighterGeometry(full, keep, minTris).then((far) => far !== full && farCopies.push({ im, full, far, near, centre: null }));
+  return im;
+}
+export function updateFarCopies(position) {
+  for (const f of farCopies) {
+    if (!f.im.boundingSphere) f.im.computeBoundingSphere();
+    if (!f.centre) f.centre = f.im.boundingSphere.center.clone().applyMatrix4(f.im.matrixWorld);
+    f.im.geometry = position.distanceTo(f.centre) - f.im.boundingSphere.radius < f.near ? f.full : f.far;
+  }
+}
 
 export const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = v3(0, 1, 0);

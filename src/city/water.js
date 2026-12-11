@@ -1,15 +1,45 @@
-// The river painted like the pond: turquoise close by, deep blue far away,
-// mirroring the bridge, with a web of light and sun sparkles.
+// The river: dark jade close by, deep blue far away, coloured mostly by what it
+// reflects. Ripples at four scales fade out as they shrink below a pixel, and the
+// reflection bends by the real distance to what it shows (harbour-water method).
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { NOISE, HAZE_GLSL, SUN_DIR, MOOD } from './paint.js';
+import { NOISE, HAZE_GLSL, SKY_SUN, MOOD } from './paint.js';
 
 export const WATER_Y = -2.5;
+
+// A small periodic slope field (x, z slopes and a height in b), tiled at several
+// scales. Integer frequencies keep it seamless, mipmaps keep it calm far away.
+// After the harbour-water skill by Meng To (MIT, .claude/skills/3d-harbour-water).
+function makeSpectrum() {
+  const size = 128, data = new Uint8Array(size * size * 4);
+  const modes = [[1, 2, .83], [2, -1, .71], [3, 2, .44], [2, 5, .39], [-4, 3, .33], [5, 7, .22],
+    [8, 3, .23], [-6, 7, .19], [11, -3, .16], [-5, 12, .12], [10, 9, .12], [17, 5, .08], [19, -7, .06]];
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    let sx = 0, sz = 0, h = 0;
+    modes.forEach(([x, z, w], n) => {
+      const phase = 2 * Math.PI * (x * i + z * j) / size + n * n * 1.735;
+      const slope = w * Math.cos(phase) / Math.hypot(x, z);
+      sx += slope * x; sz += slope * z; h += w * Math.sin(phase);
+    });
+    const o = (j * size + i) * 4;
+    [sx, sz, h].forEach((v, k) => (data[o + k] = Math.round(127.5 + 124 * Math.tanh(v * 0.82))));
+    data[o + 3] = 255;
+  }
+  const map = new THREE.DataTexture(data, size, size);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.magFilter = THREE.LinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return map;
+}
 
 const shader = {
   uniforms: {
     color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
-    uTime: { value: 0 }, uSun: { value: SUN_DIR },
+    tDepth: { value: null }, spectrum: { value: null },
+    reflectedVP: { value: new THREE.Matrix4() }, inverseVP: { value: new THREE.Matrix4() },
+    uTime: { value: 0 }, uSun: { value: SKY_SUN },
     uTrail: { value: null }, // ripples left by the mouse: x, z, start time, size
   },
   vertexShader: `
@@ -20,18 +50,31 @@ const shader = {
       gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
     }`,
   fragmentShader: NOISE + HAZE_GLSL + `
-    uniform sampler2D tDiffuse; uniform float uTime; uniform float uNight; uniform vec3 uSun; uniform vec4 uTrail[24];
+    uniform sampler2D tDiffuse, tDepth, spectrum; uniform mat4 reflectedVP, inverseVP;
+    uniform float uTime; uniform float uNight; uniform vec3 uSun; uniform vec4 uTrail[24];
     varying vec4 vUv; varying vec3 vW;
+    // each ripple size fades out once a pixel covers it, so the far river never boils into grain
+    float keep(float wave, float fp){ return 1.0 - smoothstep(0.08 * wave, 0.4 * wave, fp); }
     void main(){
       vec2 p = vW.xz;
       vec3 view = normalize(cameraPosition - vW);
       float dist = length(cameraPosition - vW);
-      float close = 1.0 - smoothstep(60.0, 280.0, dist);
-      vec2 g = vec2(0.0);
-      g += vec2(0.8, 0.6) * cos(dot(p, vec2(0.8, 0.6)) * 0.55 + uTime * 1.2) * 0.022;
-      g += vec2(-0.5, 0.86) * cos(dot(p, vec2(-0.5, 0.86)) * 0.93 + uTime * 1.7) * 0.016;
-      g += (vec2(noise2(p * 0.42 + uTime * 0.35), noise2(p * 0.42 - uTime * 0.3 + 5.0)) - 0.5) * 0.09;
-      g += (vec2(noise2(p * 1.6 + uTime * 0.8), noise2(p * 1.6 - uTime * 0.7 + 9.0)) - 0.5) * 0.07 * close;
+      float fp = max(length(dFdx(p)), length(dFdy(p))); // metres per pixel
+      // the current runs about north-south here; ripples drift with it and the wind
+      vec2 flow = vec2(0.6, 0.8), side = vec2(-0.8, 0.6);
+      mat2 turn = mat2(0.80, 0.60, -0.60, 0.80);
+      vec3 a = texture2D(spectrum, p / 34.0 + uTime * vec2(-0.011, -0.017)).rgb - 0.5;
+      vec3 b = texture2D(spectrum, turn * p / 15.0 + uTime * vec2(0.016, 0.009) + 0.39).rgb - 0.5;
+      vec3 cs = texture2D(spectrum, p / 5.6 + uTime * vec2(-0.03, 0.05) + 0.12).rgb - 0.5;
+      vec2 fine = texture2D(spectrum, turn * p / vec2(2.6, 7.0) - uTime * vec2(0.06, 0.01)).rg - 0.5;
+      vec2 g = a.xy * 0.30 * keep(34.0, fp)
+             + transpose(turn) * b.xy * 0.24 * keep(15.0, fp)
+             + cs.xy * 0.20 * keep(5.6, fp)
+             + transpose(turn) * fine * 0.12 * keep(2.6, fp);
+      // long streaks combed along the current: what makes a wide tidal river read as a river, not a lake
+      vec2 sp = vec2(dot(p, flow) * 0.03 + uTime * 0.10, dot(p, side) * 0.35);
+      float streak = noise2(sp) * 0.65 + noise2(sp * 2.3 + 7.0) * 0.35;
+      g += side * (streak - 0.5) * 0.09 * keep(9.0, fp);
       float ring = 0.0;
       for (int i = 0; i < 24; i++) {
         vec4 r = uTrail[i];
@@ -44,40 +87,50 @@ const shader = {
         ring += pow(max(sin(front * 11.0 + 1.5), 0.0), 2.0) * env;
         g += d / max(length(d), 0.001) * cos(front * 11.0) * env * 0.2;
       }
-      // long streaks stretched along the current, the way a wide tidal river is combed by wind and flow
-      vec2 flow = vec2(0.6, 0.8), side = vec2(-0.8, 0.6);
-      vec2 sp = vec2(dot(p, flow) * 0.045 + uTime * 0.12, dot(p, side) * 0.55);
-      float streak = noise2(sp) * 0.65 + noise2(sp * 2.3 + 7.0) * 0.35;
-      g += side * (streak - 0.5) * 0.12 * (0.4 + 0.6 * close) + flow * (noise2(sp * 1.7 - 3.0) - 0.5) * 0.04;
       g = clamp(g, -0.35, 0.35);
       vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
 
-      vec4 uv = vUv;
-      uv.xy += g * uv.w * 0.42;
-      vec3 refl = texture2DProj(tDiffuse, uv).rgb;
-      float fres = 0.05 + 0.95 * pow(1.0 - max(view.y, 0.0), 3.6);
-      float wide = noise2(p * 0.014 + uTime * 0.02);
-      // the blue-green the user likes: turquoise close by, deeper blue far away, now with a little streak variation
-      vec3 near = mix(vec3(0.010, 0.33, 0.34), vec3(0.060, 0.60, 0.50), wide) * (0.9 + 0.2 * streak);
-      vec3 tint = mix(near, vec3(0.004, 0.20, 0.42), smoothstep(220.0, 800.0, dist));
-      vec3 c = mix(tint * uTint, refl, clamp(fres * 1.35 + 0.07, 0.0, 0.76));
+      // reflection bent by the real distance to what is reflected: a pier leg meets its own
+      // reflection, the far towers and their lights break into long moving facets
+      vec2 uv = vUv.xy / vUv.w;
+      float z = texture2D(tDepth, uv).r;
+      vec4 hit = inverseVP * vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0);
+      float path = z > 0.9999 || abs(hit.w) < 0.00001 ? 400.0 : clamp(distance(hit.xyz / hit.w, vW), 0.05, 600.0);
+      vec3 ray = reflect(-view, n), ideal = reflect(-view, vec3(0.0, 1.0, 0.0));
+      vec4 proj = reflectedVP * vec4(vW + path * normalize(mix(ideal, ray, 0.52)), 1.0);
+      vec2 shift = proj.xy / max(0.02, proj.w) * 0.5 + 0.5 - uv;
+      vec2 coord = clamp(uv + shift / (1.0 + 13.0 * length(shift)), 0.001, 0.999);
+      vec2 texel = 0.65 / vec2(textureSize(tDiffuse, 0));
+      vec3 refl = texture2D(tDiffuse, coord).rgb * 0.56 + 0.22 * (texture2D(tDiffuse, coord + texel).rgb + texture2D(tDiffuse, coord - texel).rgb);
 
-      float web = caustic(p * 0.17 + g * 2.0, uTime * 0.8) * (0.25 + 0.9 * noise2(p * 0.05 + uTime * 0.08)) * (1.0 - smoothstep(200.0, 560.0, dist));
-      c = mix(c, vec3(0.45, 0.90, 0.88) * uTint, web * 0.0);
+      // deep river water: dark jade close by, deeper blue far off, with slow patches of silt green.
+      // Its colour comes mostly from what it reflects, so it no longer reads as a lit pool.
+      float facing = clamp(dot(n, view), 0.01, 1.0);
+      float fres = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
+      float silt = noise2(p * 0.012 + uTime * 0.01);
+      vec3 near = mix(vec3(0.02, 0.30, 0.26), vec3(0.05, 0.33, 0.21), silt)   // green-blue (user: more green blue)
+                  * (0.88 + 0.3 * a.z);
+      vec3 body = mix(near, vec3(0.02, 0.26, 0.30), smoothstep(220.0, 800.0, dist));
+      vec3 c = mix(body * uTint, refl, 0.1 + 0.8 * fres);
+      // the silver sheen on wave backs turned toward the sky, broken up by the larger ripples
+      vec2 along = normalize(view.xz + 1e-5);
+      float rolled = dot(g, along), broken = smoothstep(-0.16, 0.18, b.z * 0.79 + cs.z * 0.49);
+      float silver = smoothstep(0.02, 0.2, rolled + 0.22 * cs.z) * (0.15 + 0.85 * broken) * keep(4.0, fp);
+      c += uHaze * uTint * silver * 0.22 * exp(-abs(ray.y - 0.22) * 3.0) * (1.0 - uNight);
       c = mix(c, vec3(0.85, 1.0, 1.0) * uTint, clamp(ring * 0.9, 0.0, 0.8));
-      float spec = pow(max(dot(reflect(-view, n), uSun), 0.0), 180.0);
-      float glint = step(0.92, noise2(p * 1.9 + uTime * 1.6)) * step(0.55, noise2(p * 0.07 - uTime * 0.1));
-      c += vec3(1.0, 0.95, 0.8) * uTint * (spec * 1.6 + glint * 0.5 * smoothstep(15.0, 60.0, dist) * (1.0 - smoothstep(300.0, 900.0, dist)));
+      // sun glitter: a broad sheen plus a sharp core that breaks up on the ripples
+      float rs = max(dot(ray, uSun), 0.0);
+      c += vec3(1.0, 0.93, 0.78) * uTint * (pow(rs, 90.0) * 0.6 + pow(rs, 900.0) * 3.0) * (1.0 - uNight);
       // at night the lit city on the far bank paints long coloured streaks down the water, like the real photos
       vec2 o = p - vec2(216.0, -52.0);
-      float along = dot(o, vec2(-0.40, 0.92)), across = dot(o, vec2(-0.92, -0.40));
-      float band = floor(along / 11.0);
+      float alongB = dot(o, vec2(-0.40, 0.92)), across = dot(o, vec2(-0.92, -0.40));
+      float band = floor(alongB / 11.0);
       float h1 = fract(sin(band * 12.9898) * 43758.5453), h2 = fract(sin(band * 7.13) * 913.7);
       vec3 hue = h1 < 0.3 ? vec3(1.0, 0.55, 0.18) : h1 < 0.5 ? vec3(1.0, 0.2, 0.25) : h1 < 0.75 ? vec3(1.0, 0.82, 0.5) : h1 < 0.9 ? vec3(0.35, 0.6, 1.0) : vec3(1.0, 0.35, 0.7);
       float reach = exp(-max(172.0 - across, 0.0) / 65.0) * (1.0 - smoothstep(172.0, 182.0, across));
-      float u = fract(along / 11.0) - 0.5;
+      float u = fract(alongB / 11.0) - 0.5;
       float core = exp(-u * u * 70.0);
-      float shimmer = pow(0.5 + 0.5 * sin(across * 1.1 + g.x * 40.0 + g.y * 25.0 + uTime * 2.2 + band * 3.0), 2.0) * (0.45 + 0.9 * noise2(vec2(along * 0.35, across * 0.12 + uTime * 0.3)));
+      float shimmer = pow(0.5 + 0.5 * sin(across * 1.1 + g.x * 40.0 + g.y * 25.0 + uTime * 2.2 + band * 3.0), 2.0) * (0.45 + 0.9 * noise2(vec2(alongB * 0.35, across * 0.12 + uTime * 0.3)));
       float lowView = pow(1.0 - clamp(view.y * 1.5, 0.0, 1.0), 2.2);
       c += hue * step(0.4, h2) * core * reach * shimmer * lowView * uNight * 1.7;
       gl_FragColor = vec4(hazeOnly(c, vW), 1.0);
@@ -92,6 +145,11 @@ export function buildWater(size) {
   Object.assign(water.material.uniforms, MOOD); // shared, not Reflector's copies
   const trail = Array.from({ length: 24 }, () => new THREE.Vector4(0, 0, -100, 1));
   water.material.uniforms.uTrail.value = trail;
+  const u = water.material.uniforms;
+  u.spectrum.value = makeSpectrum();
+  const target = water.getRenderTarget();
+  target.depthTexture = new THREE.DepthTexture(1024, 1024);
+  u.tDepth.value = target.depthTexture;
   let next = 0, last = new THREE.Vector2(1e9, 0);
   water.position.y = WATER_Y;
   // tiny things are left out of the reflection to keep it smooth
@@ -105,6 +163,9 @@ export function buildWater(size) {
     const shown = small.map((o) => o.visible);
     for (const o of small) o.visible = false;
     mirror.call(water, renderer, scene, camera, ...rest);
+    const eye = water.getReflectionCamera(camera);
+    u.reflectedVP.value.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse);
+    u.inverseVP.value.copy(u.reflectedVP.value).invert();
     small.forEach((o, i) => (o.visible = shown[i]));
   };
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -WATER_Y), hit = new THREE.Vector3();

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { box, cyl, ball, paint, merge, mesh } from './kit.js';
 import { plant, youngTree, shrub, leafMaterial } from './plants.js';
 import { instances } from './kit.js';
+import { grain3d } from './textures.js';
 import { inBachDang } from './bachdang.js';
 
 export const BANK = [[-327, 1010], [-324, 980], [-316, 946], [-313, 927], [-311, 893], [-305, 869], [-300, 846], [-296, 813], [-294, 802], [-281, 719], [-278, 690], [-272, 647], [-271, 636], [-278, 627], [-278, 578], [-253, 577], [-254, 554], [-244, 500], [-244, 470], [-247, 458], [-278, 441], [-276, 420], [-276, 398], [-260, 342], [-251, 309], [-243, 280], [-226, 218], [-222, 207], [-205, 146], [-202, 135], [-181, 59], [-175, 38]];
@@ -26,7 +27,7 @@ export function inRiverWalk(x, z) {
 
 export function riverWalk() {
   const g = new THREE.Group();
-  const grass = [], path = [], kerb = [], rail = [], grate = [], pole = [], trees = [], tufts = [], lamp = [], lampG = [];
+  const plinth = [], grass = [], path = [], kerb = [], rail = [], grate = [], pole = [], trees = [], tufts = [], lamp = [], lampG = [];
   let run = 0, prev = null;
   for (let i = 0; i < BANK.length - 1; i++) {
     const [ax, az] = BANK[i], [bx, bz] = BANK[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
@@ -41,7 +42,7 @@ export function riverWalk() {
     strip(path, 3.2, 0.44, 0.12, 0xa7a9a6, 4.7);           // grey granite slab footpath
     strip(grass, 1.9, 0.4, 0.12, 0x6fa23c, 7.2);           // grass bank with shrubs and trees beside the road
     strip(kerb, 0.4, 0.52, 0.16, 0x5a5d61, 8.25);
-    strip(path, 0.6, 0.5, 0.17, 0xaaa79c, 0.25);           // the low concrete plinth under the fence
+    strip(plinth, 0.6, 0.5, 0.17, 0xc4bfb4, 0.25);         // the low granite plinth under the fence
     strip(grate, 0.55, 0.02, 0.345, 0xb2a574, 4.7, 0);     // the yellow-brown tactile strip down the middle of the path
     if (keep) for (let t = 0.2; t < len; t += 0.36) { const [x, z] = at(t, 4.7); grate.push(box(0.5, 0.025, 0.07, 0x7a6f4a, x, 0.352, z, ang)); }   // its raised ribs
     if (keep) for (let t = 1.2; t < len; t += 1.8) { const [x, z] = at(t, 4.7); path.push(box(3.2, 0.012, 0.05, 0x8d908c, x, 0.346, z, ang)); }   // slab joints across
@@ -78,12 +79,13 @@ export function riverWalk() {
         g2.setIndex([0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]);
         list.push(paint(g2, color));
       };
-      joint(grass, 2.6, 0.322, 0x78a846, 1.8); joint(path, 3.2, 0.342, 0xa7a9a6, 4.7); joint(grass, 1.9, 0.322, 0x6fa23c, 7.2); joint(kerb, 0.4, 0.422, 0x5a5d61, 8.25); joint(path, 0.6, 0.422, 0xaaa79c, 0.25); joint(grate, 0.55, 0.347, 0xb2a574, 4.7);
+      joint(grass, 2.6, 0.322, 0x78a846, 1.8); joint(path, 3.2, 0.342, 0xa7a9a6, 4.7); joint(grass, 1.9, 0.322, 0x6fa23c, 7.2); joint(kerb, 0.4, 0.422, 0x5a5d61, 8.25); joint(plinth, 0.6, 0.422, 0x8f8a80, 0.25); joint(grate, 0.55, 0.347, 0xb2a574, 4.7);
     }
     prev = { ux, uz, nx, nz };
     run += len;
   }
   // the floating restaurant that stood here was removed at the user's request
+  if (plinth.length) g.add(mesh(merge(plinth), grain3d(std({ roughness: 0.8 }), 'granite_wall', 1.6, 0.85)));
   g.add(mesh(merge(grass), std()), mesh(merge(path), std({ roughness: 0.9 })), mesh(merge(kerb), std()), mesh(merge(grate), std()), mesh(merge(rail), std({ roughness: 0.5, metalness: 0.3 })), mesh(merge(pole), std({ roughness: 0.5, metalness: 0.4 })));
   g.add(mesh(merge(lamp), std({ roughness: 0.6, metalness: 0.3 })), mesh(merge(lampG), std({ roughness: 0.4 }))); g.add(plant(youngTree(73), trees), instances(shrub(77, [0x4f8c3a, 0x5f9f45, 0x6aab4e]), leafMaterial, tufts, false));
   return g;

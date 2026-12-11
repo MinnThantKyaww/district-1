@@ -106,7 +106,12 @@ export function grainGround(material) {
             // and a scatter of clover and daisies
             vec2 q = vGrain.xz;
             float tonePatch = pvN(q / 9.0) * 0.6 + pvN(q / 3.1) * 0.4;
-            vec3 lawnTone = mix(vec3(0.84, 1.0, 0.9), vec3(1.1, 1.05, 0.8), tonePatch);
+            // the Glass House greens: deep moss in the hollows, sunny grass on top, never one neon sheet
+            vec3 lawnTone = mix(vec3(0.6, 0.78, 0.5), vec3(1.06, 1.02, 0.72), tonePatch);
+            float broadShade = pvN(q / 38.0 + 4.2);
+            lawnTone *= 0.72 + 0.3 * broadShade;
+            float worn = smoothstep(0.7, 0.82, pvN(q / 6.5 + 9.1)) * smoothstep(0.45, 0.7, pvN(q / 23.0));
+            lawnTone = mix(lawnTone, vec3(1.25, 0.95, 0.55), worn * 0.45);
             float mown = smoothstep(0.4, 0.62, pvN(q / 34.0 + 11.0));
             float stripe = step(0.5, fract((q.x * 0.8 + q.y * 0.6) / 3.4));
             lawnTone *= 1.0 + (stripe - 0.5) * 0.09 * mown;

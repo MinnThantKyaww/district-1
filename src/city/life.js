@@ -1,7 +1,7 @@
 // Motorbikes, cars, people, boats, birds and floating water plants.
 import * as THREE from 'three';
-import { v3, rng, box, cyl, ball, rod, merge, mesh, solid, instances, walkLine, inside, distToLine, paint } from './kit.js';
-import { Crowd, lookFor, childLook } from './people.js';
+import { lighterGeometry, v3, rng, box, cyl, ball, rod, merge, mesh, solid, instances, walkLine, inside, distToLine, paint } from './kit.js';
+import { Crowd, lookFor, childLook, eye } from './people.js';
 import { soft } from './shape3d.js';
 import { sedan, suv, taxi, bus, truck, motorbike, foodTruck } from './vehicles.js';
 import { doubleDecker, DECK_SEATS, DECK_FLOOR, GUIDE_SPOT } from './tourbus.js';
@@ -50,32 +50,56 @@ function path(points) {
   };
 }
 
-// vehicles that drive along a road; their matrices are kept so riders can sit on them
+const NEAR = 70; // metres: closer than this a vehicle is drawn in full, farther a lighter copy
+
+// vehicles that drive along a road; their matrices are kept so riders can sit on them.
+// Near the camera each is drawn in full; farther away a lighter copy stands in.
 function traffic(model, road, list, colors) {
   const group = new THREE.Group();
   group.userData.noMirror = true; // too small to show in the river
-  const meshes = model.map(({ geo, mat, tinted }) => {
+  // one colour per vehicle, drawn in the same order as before so the rest of the scene stays the same
+  const tintedParts = colors ? model.filter((p) => p.tinted).length : 0;
+  const tint = list.map(() => null);
+  for (let k = 0; k < tintedParts; k++) list.forEach((_, i) => { const c = new THREE.Color(random.pick(colors)); if (k === 0) tint[i] = c; });
+  const make = (geo, mat, tinted) => {
     const im = new THREE.InstancedMesh(geo, mat, list.length);
     im.castShadow = true;
     im.receiveShadow = true;
     im.frustumCulled = false;
-    if (tinted) for (let i = 0; i < list.length; i++) im.setColorAt(i, new THREE.Color(random.pick(colors)));
+    im.userData.tinted = tinted && colors;
+    if (im.userData.tinted) for (let i = 0; i < list.length; i++) im.setColorAt(i, tint[i]);
     group.add(im);
+    return im;
+  };
+  const near = model.map(({ geo, mat, tinted }) => make(geo, mat, tinted));
+  const far = model.map(({ geo, mat, tinted }) => {
+    const im = make(geo, mat, tinted);
+    lighterGeometry(geo, 0.2).then((g) => (im.geometry = g));
     return im;
   });
   const matrices = list.map(() => new THREE.Matrix4());
+  const at = v3(0, 0, 0);
   return {
     group,
     list,
     matrices,
     update(t) {
+      let n = 0, f = 0;
       list.forEach((v, i) => {
         const p = road.at(v.start + t * v.speed * v.dir, v.lane);
         quat.setFromEuler(new THREE.Euler(-Math.atan(p.slope * v.dir), Math.atan2(p.dx * v.dir, p.dz * v.dir), 0, 'YXZ'));
-        matrices[i].compose(v3(p.x, p.y, p.z), quat, one);
-        for (const m of meshes) m.setMatrixAt(i, matrices[i]);
+        matrices[i].compose(at.set(p.x, p.y, p.z), quat, one);
+        const close = at.distanceTo(eye) < NEAR, slot = close ? n++ : f++;
+        for (const m of close ? near : far) {
+          m.setMatrixAt(slot, matrices[i]);
+          if (m.userData.tinted) m.setColorAt(slot, tint[i]);
+        }
       });
-      for (const m of meshes) m.instanceMatrix.needsUpdate = true;
+      for (const [meshes, count] of [[near, n], [far, f]]) for (const m of meshes) {
+        m.count = count;
+        m.instanceMatrix.needsUpdate = true;
+        if (m.userData.tinted) m.instanceColor.needsUpdate = true;
+      }
     },
   };
 }

@@ -1,7 +1,7 @@
 // Trees, shrubs, grass and flowers. Trees carry sprays of scanned leaves on
 // branching limbs; shrubs and flower beds are painted clumps of little leaves.
 import * as THREE from 'three';
-import { v3, rng, rod, cyl, ball, box, merge, solid, instances } from './kit.js';
+import { v3, rng, rod, cyl, ball, box, merge, solid, instances, farCopy } from './kit.js';
 import { NOISE, HAZE_GLSL, MOOD } from './paint.js';
 import { grain3d } from './textures.js';
 
@@ -207,6 +207,56 @@ function limb(parts, random, from, to, r0, r1, seg, bends = 3, sag = 0.3) {
   return last;
 }
 
+// ---- Glass House wood: one smooth curved tube per limb (garden.js method) ----
+// bark ridges run round it, and near the ground the trunk swells into buttress lobes; no rng, so tree shapes stay put
+const wob = (a, b, c) => 0.5 + 0.25 * Math.sin(a * 1.7 + b * 2.3 + c) + 0.25 * Math.sin(a * 3.1 - b * 1.3 + c * 1.7);
+function tube(points, r0, r1, seg, salt = 0, flare = 0, perM = 2.2) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const len = curve.getLength(), n = Math.max(3, Math.round(len * perM));
+  const frames = curve.computeFrenetFrames(n);
+  const pos = [], idx = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, c = curve.getPointAt(u), r = r0 + (r1 - r0) * Math.pow(u, 0.8);
+    const fl = flare * Math.exp(-(u * len) / 0.5);
+    for (let j = 0; j <= seg; j++) {
+      const a = (j / seg) * Math.PI * 2;
+      const ridge = 1 + 0.1 * Math.sin(a * 7 + wob(a, u * len, salt) * 4) + 0.16 * (wob(Math.cos(a) * 2 + salt, u * len * 0.8, Math.sin(a) * 2) - 0.5);
+      const rr = r * ridge + fl * (0.35 + 0.65 * Math.pow(Math.max(0, Math.cos(a * 5 + salt)), 2));
+      const p = c.clone().addScaledVector(frames.normals[i], Math.cos(a) * rr).addScaledVector(frames.binormals[i], Math.sin(a) * rr);
+      pos.push(p.x, p.y, p.z);
+    }
+  }
+  for (let i = 0; i < n; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + seg + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  let g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  g = g.toNonIndexed();
+  const col = new THREE.Color(BARK), k = g.attributes.position.count, ca = new Float32Array(k * 3);
+  for (let i = 0; i < k; i++) col.toArray(ca, i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(ca, 3));
+  return g;
+}
+// same path and random draws as limb(), but one curved, ridged tube instead of straight rods
+function curvedLimb(parts, random, from, to, r0, r1, seg, bends = 3, sag = 0.3) {
+  const long = from.distanceTo(to), pts = [from.clone()];
+  for (let i = 1; i <= bends; i++) {
+    const k = i / bends, p = from.clone().lerp(to, k);
+    const loose = Math.sin(k * Math.PI) * long;
+    p.x += random.range(-0.09, 0.09) * loose;
+    p.z += random.range(-0.09, 0.09) * loose;
+    p.y += loose * sag * 0.35;
+    pts.push(p);
+  }
+  parts.push(tube(pts, r0, r1, seg, from.x * 3.1 + to.z, 0, 1.6));
+  return pts[pts.length - 1];
+}
+// a trunk that leans and bends a little, with a flared, buttressed foot
+function trunkTube(top, r0, r1, seg, salt, flare) {
+  const lx = top.x, lz = top.z, h = top.y, w = 0.08 * Math.sin(salt * 1.3), w2 = 0.08 * Math.cos(salt * 0.7);
+  return tube([v3(0, -0.2, 0), v3(lx * 0.1 + w, h * 0.3, lz * 0.1 + w2), v3(lx * 0.55 - w, h * 0.66, lz * 0.55 - w2), top], r0, r1, seg, salt, flare);
+}
+
 // ---- gathering the cards into one shape ----
 const q = new THREE.Quaternion();
 function foliageGeometry(build) {
@@ -229,7 +279,7 @@ const BARK = 0x7a5232;
 // the young street trees along the riverside, held by three wooden poles
 export function youngTree(seed) {
   const random = rng(seed);
-  const trunk = [rod(v3(0, 0, 0), v3(0.05, 3.3, 0), 0.12, 0.08, BARK)];
+  const trunk = [trunkTube(v3(0.05, 3.3, 0), 0.12, 0.075, 7, seed, 0.05)];
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2 + 0.4;
     trunk.push(rod(v3(Math.cos(a) * 0.85, 0, Math.sin(a) * 0.85), v3(Math.cos(a) * 0.12, 2.1, Math.sin(a) * 0.12), 0.05, 0.05, 0xc79a60, 5));
@@ -238,7 +288,7 @@ export function youngTree(seed) {
     for (let i = 0; i < 9; i++) {
       const a = i * 2.4 + random(), r = i ? random.range(0.45, 1.35) : 0;
       const c = v3(Math.cos(a) * r, 3.5 + (i ? random.range(0, 1.7) : 2.1), Math.sin(a) * r);
-      const end = limb(trunk, random, v3(0.04, random.range(2.3, 3.3), 0), c, 0.055, 0.018, 5, 3);
+      const end = curvedLimb(trunk, random, v3(0.04, random.range(2.3, 3.3), 0), c, 0.055, 0.018, 5, 3);
       sprays(out, random, end, 0.62, 0.48, 0.62, 14, 0.8, GREENS);
     }
   });
@@ -247,11 +297,11 @@ export function youngTree(seed) {
 
 export function shadeTree(seed, colors = DEEP, flowers = null) {
   const random = rng(seed);
-  const trunk = [rod(v3(0, 0, 0), v3(0.03, 0.55, 0), 0.62, 0.43, BARK, 10), rod(v3(0.03, 0.55, 0), v3(0.2, 2.9, 0), 0.43, 0.3, BARK, 9)];
-  // roots gripping the soil
+  const trunk = [trunkTube(v3(0.2, 2.95, 0), 0.46, 0.29, 12, seed, 0.32)];
+  // roots gripping the soil, arching out of the flare
   for (let i = 0; i < 5; i++) {
     const a = i * 1.26 + random();
-    trunk.push(rod(v3(Math.cos(a) * 0.25, 0.5, Math.sin(a) * 0.25), v3(Math.cos(a) * 0.95, -0.05, Math.sin(a) * 0.95), 0.16, 0.045, BARK, 5));
+    trunk.push(tube([v3(Math.cos(a) * 0.22, 0.45, Math.sin(a) * 0.22), v3(Math.cos(a) * 0.62, 0.16, Math.sin(a) * 0.62), v3(Math.cos(a + 0.15) * 1.1, -0.06, Math.sin(a + 0.15) * 1.1)], 0.17, 0.04, 6, a, 0, 3));
   }
   const leaves = { pos: [], uv: [], col: [], light: [] }, bloom = { pos: [], uv: [], col: [], light: [] };
   const green = flowers ? colors.filter((c) => !flowers.includes(c)) : colors;
@@ -263,7 +313,7 @@ export function shadeTree(seed, colors = DEEP, flowers = null) {
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + random.range(-0.3, 0.3), r = i === 0 ? 0.4 : random.range(1.7, 2.7);
     const c = v3(Math.cos(a) * r, i === 0 ? 6.7 : random.range(4.3, 5.6), Math.sin(a) * r);
-    const end = limb(trunk, random, v3(0.15, random.range(2.2, 3), 0), c, 0.22, 0.085, 6, 3);
+    const end = curvedLimb(trunk, random, v3(0.15, random.range(2.2, 3), 0), c, 0.22, 0.085, 8, 3);
     crown(end, 1.15, 0.8, 20, 1.15);
     for (let k = 0; k < 2; k++) {
       const b = a + (k ? 0.8 : -0.8) + random.range(-0.4, 0.4), out = random.range(0.9, 1.6);
@@ -284,7 +334,11 @@ export function mangrove(seed) {
   const foliage = foliageGeometry((out) => {
     for (let i = 0; i < 5; i++) {
       const c = v3(random.range(-1.8, 1.8), random.range(1, 3), random.range(-1.8, 1.8));
-      trunk.push(rod(v3(c.x * 0.4, -1.5, c.z * 0.4), c, 0.09, 0.03, 0x5d4a38, 5));
+      trunk.push(tube([v3(c.x * 0.4, -1.5, c.z * 0.4), v3(c.x * 0.55, c.y * 0.35 - 0.6, c.z * 0.55), v3(c.x * 0.85, c.y * 0.75, c.z * 0.85), c], 0.1, 0.03, 6, i + seed));
+      for (let k = 0; k < 3; k++) {   // stilt roots arching down from the stem into the mud
+        const a = seed * 1.7 + i * 2.1 + k * 2.09, at = c.y * 0.3 - 0.9, sx = c.x * 0.5, sz = c.z * 0.5, d = 0.9 + 0.3 * k;
+        trunk.push(tube([v3(sx, at, sz), v3(sx + Math.cos(a) * d * 0.55, at + 0.35, sz + Math.sin(a) * d * 0.55), v3(sx + Math.cos(a) * d, -1.6, sz + Math.sin(a) * d)], 0.045, 0.03, 5, a, 0, 3));
+      }
       sprays(out, random, c, 1.25, 0.9, 1.25, 24, 1.0, [0x2f6e30, 0x3f7f24, 0x286028]);
     }
   });
@@ -334,16 +388,16 @@ export function grassTuft(seed) {
 // a wide, flat-topped rain tree: a tall clean trunk, long near-level limbs, a broad umbrella of leaves
 export function rainTree(seed, colors = [0x4a9a20, 0x5aa824, 0x3c8c1e]) {
   const random = rng(seed);
-  const trunk = [rod(v3(0, 0, 0), v3(0.04, 0.6, 0), 0.7, 0.5, BARK, 10), rod(v3(0.04, 0.6, 0), v3(0.2, 3.4, 0), 0.5, 0.36, BARK, 9)];
-  for (let i = 0; i < 6; i++) {
+  const trunk = [trunkTube(v3(0.2, 3.45, 0), 0.56, 0.36, 12, seed, 0.42)];
+  for (let i = 0; i < 6; i++) {   // surface roots snaking out of the buttresses
     const a = i * 1.05 + random();
-    trunk.push(rod(v3(Math.cos(a) * 0.3, 0.55, Math.sin(a) * 0.3), v3(Math.cos(a) * 1.2, -0.05, Math.sin(a) * 1.2), 0.18, 0.04, BARK, 5));
+    trunk.push(tube([v3(Math.cos(a) * 0.28, 0.5, Math.sin(a) * 0.28), v3(Math.cos(a) * 0.75, 0.14, Math.sin(a) * 0.75), v3(Math.cos(a - 0.2) * 1.45, -0.06, Math.sin(a - 0.2) * 1.45)], 0.2, 0.04, 6, a, 0, 3));
   }
   const leaves = { pos: [], uv: [], col: [], light: [] };
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + random.range(-0.25, 0.25), r = random.range(3.2, 4.6);
     const c = v3(Math.cos(a) * r, random.range(5.4, 6.4), Math.sin(a) * r);
-    const end = limb(trunk, random, v3(0.2, random.range(3, 3.6), 0), c, 0.26, 0.09, 6, 3, 0.15);
+    const end = curvedLimb(trunk, random, v3(0.2, random.range(3, 3.6), 0), c, 0.26, 0.09, 8, 3, 0.15);
     sprays(leaves, random, end, 1.7, 0.55, 1.7, 22, 1.25, colors);
     for (const k of [-1, 1]) {
       const b = a + k * random.range(0.5, 0.9), o = random.range(1.2, 2.0);
@@ -488,7 +542,8 @@ export function plant(kind, spots, mix = true) {
   if (!spots.length) return group;
   const add = (tree, list) => {
     if (!list.length) return;
-    group.add(instances(tree.trunk, wood, list), instances(tree.foliage, tree.material ?? leafMaterial, list));
+    const trunks = instances(tree.trunk, wood, list);
+    group.add(tree.trunk?.attributes?.position ? farCopy(trunks) : trunks, instances(tree.foliage, tree.material ?? leafMaterial, list));
     if (tree.blooms) group.add(instances(tree.blooms, treeFlowers, list));
   };
   // in a group of full-grown green trees, about one in six is another kind
@@ -505,7 +560,7 @@ export function plant(kind, spots, mix = true) {
 // distance it reads the same and costs a third
 function parkTree(seed, colors, flowers = null, far = false) {
   const random = rng(seed);
-  const trunk = [rod(v3(0, 0, 0), v3(0.12, 2.9, 0), 0.3, 0.17, BARK, far ? 4 : 6)];
+  const trunk = [far ? rod(v3(0, 0, 0), v3(0.12, 2.9, 0), 0.3, 0.17, BARK, 4) : trunkTube(v3(0.12, 2.9, 0), 0.3, 0.17, 7, seed, 0.18)];
   const bloom = { pos: [], uv: [], col: [], light: [] };
   const foliage = foliageGeometry((out) => {
     for (let i = 0; i < 9; i++) {
