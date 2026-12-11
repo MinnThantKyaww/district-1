@@ -1,5 +1,5 @@
 # START HERE (new chat)
-Read `docs/ART_DIRECTION.md` (the standing rules), then the sections below. Done so far: roads, playground, rocket ride, carousel, drop tower, facades and tower crowns, material library (`src/city/materials.js`), street furniture. Next priorities: vehicles and people materials, far skyline, trees and understorey, decor.js props, window and balcony modules, water, night check of lamp pools, tone-mapping decision.
+Read `docs/ART_DIRECTION.md` (the standing rules), then the sections below, and the newest notes at the end of this file (last: 2026-12-11). Done so far: roads, playground, rocket ride, carousel, drop tower, facades and tower crowns, material library (`src/city/materials.js`), street furniture. Next priorities: vehicles and people materials, far skyline, trees and understorey, decor.js props, window and balcony modules, water, night check of lamp pools, tone-mapping decision.
 
 # Thủ Thiêm / Ba Son 3D world: audit and progress
 
@@ -1548,3 +1548,23 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Gate hedge wall polished (user: "polish this green wall and make it details"): the tall hedge south of the gate gap (bachdang.js gate()) lost its big faceted icosahedron lumps. It is now a dense clipped hedge with a generated leaf texture (1500 small overlapping leaves in five greens, vein strokes) plus a matching bump map, a cap in the same texture, horizontal clip lines, soft small leaf lumps along the ridge and base, and a stone-clad base wall (ashlar texture) with pilasters every 3.6 m and a cap slab. Checked day from the lawn side; no new console errors. Not checked at sunset/night, nor from the road side. The older plain hedge north of the gate (the 1.0 m box hedge beside the bike park) is untouched.
 
 - 3D leaf walls on the other hedges too (user: "3d wall in this side also"): a shared leafHedge() helper (bachdang.js) now builds the hedge north of the gate gap (the stepped block beside the granite pillar) and the long 1 m hedge along the road beside the bike park as real leaf-textured blocks with bump maps, instead of flat-coloured boxes. Night check of the gate's south hedge: reads well under the lamps, no glare. Checked day from the lawn side; the console errors listed are from a reload before an empty-merge guard went in, the current load is clean. Not checked at sunset/night for the two new walls.
+
+## Check of the project state (2026-12-11, from the first Claude account)
+
+- The project is now a git repo with 325 commits (2026-12-09 to 2026-12-11), most of them from the other account. Latest: "Leaf-textured 3D hedge walls on the north hedges beside the gate and bike park".
+- Build is clean (`npx vite build`). The drone view loads in the browser with no console errors and runs at about 32 fps (day light, measured over 5 s).
+- Earlier work from this account that is still in the code:
+  - Opera Residence pool deck (`residence.js`): curved inner pool edge traced from the Google satellite view (`LAP_EDGE` / `lapEast`), straight infinity edge on the river side, round spa inside the pool, second pool moved beside the bulge, loungers and parasols following the curve, no lane lines (none in the real photos). Reference: TikTok resident videos (daylight view from an apartment) and Google satellite.
+  - Day / Sunset / Night lighting, yellow-green leaves, the animals meadow (`wildlife.js`), SKY LED screen moved to its real place.
+- Three Opus "hi-fi" builders (buildings, river and boats, ground places) were started on 2026-12-08 but stopped at the usage limit **before writing any code**. Do not resume them: their briefs were written for the old code, and far.js, bank.js, water.js and others have changed a lot since. Start new briefs from this file and `docs/ART_DIRECTION.md` instead.
+- Still open from that plan: river water reads like a swimming pool from the drone view (net pattern); boats; plain far buildings outside the hand-built Ton Duc Thang / Mê Linh blocks.
+
+## Project setup for fewer errors (2026-12-11)
+
+- `CLAUDE.md`: the rules every chat and agent reads first (points to ART_DIRECTION.md, this file and the hi-fi skill).
+- `.claude/agents/`: `modeler` (Opus, hero assets), `builder` (Sonnet, normal fixes), `checker` (Sonnet, read-only QA). Run one Opus agent at a time.
+- `npm run check` (`scripts/check.mjs`): builds, opens views in headless Chrome (installed Chrome, no new packages), switches Day/Sunset/Night, saves `tmp/check/<view>-<light>.png` and `report.json`, fails on console errors or exceptions. Options: `--views=a,b --lights=day --wait=4 --minfps=20`.
+- `window.__w` now also has `views`, `view(name)` and `light(name)` (main.js), used by the check. The old `// TEMPDEBUG` tag is gone: the hook is permanent, do not delete it with sed.
+- `.claude/settings.json`: after every Edit/Write of app code, `scripts/hook-build.sh` runs `vite build` and sends any error back to Claude.
+- `tmp` added to `.gitignore`.
+- First full run: 33 screenshots, no console errors. Per frame the scene draws 1,500–7,100 draw calls and 25–49 million triangles (shadow passes included); bird and drone views are the heaviest. That is the main speed problem to look at next.

@@ -329,7 +329,8 @@ const asked = new URLSearchParams(location.search).get('view');
 life.update(0); // puts the boats on the river before a view looks for one
 setView(VIEWS[asked] ? asked : 'drone', true);
 
-window.__w = { renderer, scene, camera, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } }; // TEMPDEBUG
+// used by `npm run check` and for debugging: move the camera, pick a view or a light
+window.__w = { renderer, scene, camera, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
 const clock = new THREE.Timer();
 let frame = 0;
 renderer.setAnimationLoop(() => {
