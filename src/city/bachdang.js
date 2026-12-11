@@ -747,13 +747,26 @@ function northBlock() {
     // the bank between the end of the riverside walk and the bike park was bare map ground: a real lawn, a setts promenade along the railing with a kerb, two benches, shrubs and a flame tree, so the corner reads as a finished riverside park with no road into the lot
     g.add(mesh(merge([box(12.0, 0.1, 4.7, 0x69b238, -272.2, 0.06, 447.55), box(20.4, 0.1, 2.6, 0x69b238, -256.0, 0.06, 448.6)].map(clean)), grassMat(), false));
     slab(20.4, 2.0, -256.0, 446.3, 9, 1);
+    // the end of the riverside walk continues as a simple curved grey-brick path with white dashes (Street View), inside the bank railing, down to the promenade; a flowering border, a stone utility pillar and a double-globe lamp beside it
+    { const brick = canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#9a9c9f'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const v = 150 + ((x * 7 + y * 13) % 5) * 5; c.fillStyle = `rgb(${v},${v + 1},${v + 4})`; c.fillRect(x * 32 + (y % 2) * 16 + 1, y * 16 + 1, 30, 14); } c.fillStyle = '#e8e6df'; for (let x = 0; x < 2; x++) c.fillRect(x * 64 + 24, 62, 12, 5); }, { repeat: true, srgb: true });
+      brick.repeat.set(6, 1.2);
+      const pathM = new THREE.Mesh(new THREE.PlaneGeometry(13.4, 2.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: brick, roughness: 0.92 }));
+      pathM.material.polygonOffset = true; pathM.material.polygonOffsetFactor = -2; pathM.material.polygonOffsetUnits = -2; pathM.position.set(-270.9, 0.15, 446.5); pathM.rotation.y = -0.395; pathM.receiveShadow = true; g.add(pathM);
+      const ed = []; for (const k of [-1.28, 1.28]) ed.push(box(13.4, 0.1, 0.14, 0x9a9d9a, -270.9 + Math.sin(0.395) * k, 0.13, 446.5 + Math.cos(0.395) * k, -0.395));
+      ed.forEach((m) => g.add(mesh(merge([clean(m)]))));
+      const pil = [], gl = [], pl = [];
+      pil.push(box(0.9, 0.5, 0.9, 0x70747a, -274.6, 0.35, 448.2), box(0.7, 1.5, 0.7, 0x8c9096, -274.6, 1.35, 448.2), box(1.0, 0.25, 1.0, 0x6b6f75, -274.6, 2.2, 448.2), box(0.5, 0.35, 0.04, 0xcfd3d6, -274.6, 1.5, 447.82));
+      globeLamp(pl, gl, -267.6, 448.6);
+      g.add(mesh(merge(pil.map(clean))), mesh(merge(pl.map(clean))), mesh(merge(gl.map(clean)), warmGlow()));
+      const yb = [], rb = []; for (let i = 0; i < 9; i++) { const t = i / 8; yb.push({ x: -277 + t * 9.5, y: 0.1, z: 447.6 + t * 0.8 + (i % 2) * 0.4, s: 0.8 + (i % 3) * 0.15, ry: i * 1.3 }); rb.push({ x: -276 + t * 9.5, y: 0.1, z: 448.6 + (i % 2) * 0.3, s: 0.6, ry: i }); }
+      g.add(instances(flowerClump(481, 0xf2c230), leafMaterial, yb), instances(flowerClump(482, 0xd8355a), leafMaterial, rb), instances(shrub(483, [0x3f8a2e, 0x57a23a]), leafMaterial, yb.map((o) => ({ ...o, z: o.z + 0.9, s: 0.9 })))); }
     { const pk = [], bn = [], wd = [];
       pk.push(box(20.4, 0.14, 0.2, 0xaaaba6, -256.0, 0.1, 447.4), box(20.4, 0.1, 0.16, 0x8a8f90, -256.0, 0.08, 445.35));
       for (const x of [-262.5, -252.0]) { wd.push(box(1.8, 0.07, 0.5, 0x8a5a34, x, 0.55, 446.5), box(1.8, 0.4, 0.07, 0x8a5a34, x, 0.82, 446.25, 0, -0.1)); bn.push(box(0.07, 0.5, 0.5, 0x2f3438, x - 0.8, 0.27, 446.5), box(0.07, 0.5, 0.5, 0x2f3438, x + 0.8, 0.27, 446.5)); }
       g.add(mesh(merge(pk.map(clean))), mesh(merge(wd.map(clean)), std({ roughness: 0.8 })), mesh(merge(bn.map(clean)), std({ roughness: 0.4, metalness: 0.5 })));
       const sb = [], fl = []; for (let i = 0; i < 12; i++) sb.push({ x: -277 + i * 1.7 + (i % 2) * 0.3, y: 0.1, z: 448.9 + (i % 3) * 0.3, s: 0.7 + (i % 3) * 0.12, ry: i });
       for (let i = 0; i < 9; i++) fl.push({ x: -264.2 + i * 2.1, y: 0.1, z: 448.9, s: 0.5, ry: i * 0.9 });
-      g.add(instances(shrub(471, [0x4a9a2a, 0x62ad34]), leafMaterial, sb), instances(flowerClump(472, 0xf2c230), leafMaterial, fl), plant(shadeTree(473), [{ x: -270.5, y: 0.1, z: 447.6, ry: 1, s: 0.8 }])); }
+      g.add(instances(shrub(471, [0x4a9a2a, 0x62ad34]), leafMaterial, sb), instances(flowerClump(472, 0xf2c230), leafMaterial, fl)); }
  // (no walk here: the riverside walk ends at the road and the bank is closed by the railing)
     const fx = -245.7, parts = [], pole = [], glow = [], wood = [], steel = [];
     parts.push(box(0.3, 0.25, 40, 0xc9c5b8, fx - 0.1, 0.12, 469.5));
