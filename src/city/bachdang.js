@@ -161,7 +161,7 @@ function hall(g) {
   roadSign.position.set(X0 + 0.4, RY + 1.2, cz); roadSign.rotation.y = -Math.PI / 2;
   g.add(roadSign);
   // the small green-roofed pavilion at the hall's south end
-  const P = { x0: -21, x1: -15.5, z0: 15.8, z1: 25.6, h: 4 }, pcx = (P.x0 + P.x1) / 2, pcz = (P.z0 + P.z1) / 2;
+  const P = { x0: -35.5, x1: -30, z0: 15.8, z1: 25.6, h: 4 }, pcx = (P.x0 + P.x1) / 2, pcz = (P.z0 + P.z1) / 2;
   parts.push(box(P.x1 - P.x0 + 0.4, 0.14, P.z1 - P.z0, 0xdedcd4, pcx, G + 0.05, pcz));
   for (const x of [P.x0 + 0.3, P.x1 - 0.3]) for (const z of [P.z0 + 0.3, P.z1 - 0.3]) parts.push(box(0.4, P.h, 0.4, WHITE, x, P.h / 2, z));
   parts.push(box(0.2, P.h - 0.3, P.z1 - P.z0 - 0.6, 0x27384a, P.x0 + 0.2, P.h / 2, pcz), box(P.x1 - P.x0 - 0.6, 1.0, P.z1 - P.z0 - 0.6, 0xe9e7df, pcx, 0.5, pcz));
@@ -206,8 +206,8 @@ function dock(g) {
 function gate(g) {
   const GX = -26, GZ = -2, GAP = [-23.6, -15.8], fenceZ = [], white = [], hedge = [], dark = [], barrier = [], booth = [], lamp = [], glow = [];
   // paving: grey bricks with white dashes
-  const pave = new THREE.Mesh(new THREE.PlaneGeometry(18, 24).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 3 ? '#74767a' : '#66686c'; c.fillRect(x * 32 + (y % 2) * 16, y * 16, 31, 15); } c.fillStyle = '#d4d4d0'; for (let y = 0; y < 4; y++) c.fillRect(20 + (y % 2) * 40, 8 + y * 32, 14, 5); }) }));
-  pave.material.map.repeat.set(3, 3.6); pave.position.set(GX - 9, 0.07, 10);
+  const pave = new THREE.Mesh(new THREE.PlaneGeometry(18, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 3 ? '#74767a' : '#66686c'; c.fillRect(x * 32 + (y % 2) * 16, y * 16, 31, 15); } c.fillStyle = '#d4d4d0'; for (let y = 0; y < 4; y++) c.fillRect(20 + (y % 2) * 40, 8 + y * 32, 14, 5); }) }));
+  pave.material.map.repeat.set(3, 4.5); pave.position.set(GX - 9, 0.07, 13);
   g.add(pave);
   // hedge wall either side of the gap where the arcade comes in (GX is the hedge line, GZ the middle of the road forecourt)
   { // north of the gap: the loose yellow-flowering fence on a low brick planter, up to the pillar
@@ -263,7 +263,7 @@ function gate(g) {
   for (const cz of [5, 12.5, 20]) steel.push(cyl(0.05, 0.2, 0.62, 0xe8661a, GX - 15.4, 0.34, cz, 8), box(0.4, 0.04, 0.4, 0xe8661a, GX - 15.4, 0.04, cz));
   g.add(mesh(merge(steel.map(clean)), std({ roughness: 0.45, metalness: 0.5 })));
   { const cb = [], cc = [], cw = [0xe9e9e6, 0xf3f3f0, 0x2a2e34, 0xb7bcc2];
-    [[-6.8, 5.5], [-6.8, 10.8], [-6.2, 16.5], [-9.5, 20.5]].forEach(([dx, z], i) => { const x = GX + dx - 1; cb.push(box(4.4, 0.75, 1.9, cw[i % 4], x, 0.62, z), box(4.2, 0.14, 1.8, 0x20242a, x, 0.2, z)); cc.push(box(2.3, 0.6, 1.7, 0x2b3a46, x - 0.2, 1.3, z)); });
+    [[-6.8, 5.5], [-6.8, 10.8]].forEach(([dx, z], i) => { const x = GX + dx - 1; cb.push(box(4.4, 0.75, 1.9, cw[i % 4], x, 0.62, z), box(4.2, 0.14, 1.8, 0x20242a, x, 0.2, z)); cc.push(box(2.3, 0.6, 1.7, 0x2b3a46, x - 0.2, 1.3, z)); });
     g.add(mesh(merge(cb.map(clean)), std({ roughness: 0.35, metalness: 0.4 })), mesh(merge(cc.map(clean)), std({ roughness: 0.1, metalness: 0.5 })));
   }
   // the small white guard booth with yellow trim, just inside the gap on its south side
@@ -319,7 +319,8 @@ function terrace(g) {
 // tables and chairs outside, dark green double-globe lamps, black bollards, a big red-brown planter bowl with a clipped bonsai at the gate end. No shop lettering.
 function katinat(g) {
   const stone = [], glass = [], timber = [], dark = [], lamp = [], glow = [], chairs = [];
-  const X0 = -4, X1 = 6, Z0 = 16, Z1 = 32;
+  // Street View (Mar 2026): the café stands out at the road end of the wharf, level with the ticket pavilion, behind its lawn and a row of oil palms
+  const X0 = -19, X1 = -9, Z0 = 17, Z1 = 32;
   stone.push(box(X1 - X0, 1.2, Z1 - Z0, 0xb59f7e, (X0 + X1) / 2, 0.6, (Z0 + Z1) / 2));
   for (let z = Z0 + 1; z < Z1; z += 1.6) stone.push(box(0.1, 0.4, 0.7, 0x9a8663, X0 - 0.03, 0.5 + (z % 3) * 0.12, z));
   glass.push(box(X1 - X0 - 0.6, 2.8, Z1 - Z0 - 0.6, 0x2c3b46, (X0 + X1) / 2, 2.6, (Z0 + Z1) / 2));
@@ -331,7 +332,7 @@ function katinat(g) {
   // outside tables and chairs along the front
   for (let z = Z0 + 1.5; z < Z1; z += 2.6) for (const x of [X0 - 1.8, X0 - 3.4]) { chairs.push(cyl(0.4, 0.4, 0.05, 0xcfd3d6, x, 0.78, z, 8), cyl(0.04, 0.04, 0.75, 0x8d959c, x, 0.4, z, 6)); for (const o of [-0.8, 0.8]) chairs.push(box(0.4, 0.45, 0.4, 0xe4e6e7, x, 0.25, z + o)); }
   // planter bowl with a clipped bonsai
-  const BOWL = { x: X0 - 2.5, z: Z0 - 2.6 };   // clear of the last wharf planter (z 9.5) and the hall front
+  const BOWL = { x: X0 - 2.5, z: Z1 + 0.6 };   // at the café's south end, as in the photo
   stone.push(cyl(1.5, 0.9, 0.9, 0xb85a44, BOWL.x, 0.55, BOWL.z, 14), cyl(0.5, 0.7, 0.6, 0x9a4a38, BOWL.x, 0.1, BOWL.z, 10));
   for (let i = 0; i < 6; i++) dark.push(cyl(0.11, 0.11, 0.95, 0x20242a, X0 - 6, 0.55, Z0 + 1 + i * 3, 8));
   for (const lz of [Z0 + 2, Z1 - 2]) globeLamp(lamp, glow, X0 - 7.2, lz);
@@ -341,8 +342,8 @@ function katinat(g) {
   g.add(plant(palm(142), [0, 1, 2, 3, 4].map((i) => ({ x: X0 - 5, y: 0, z: Z0 + 1.5 + i * 3.4, ry: i * 1.3, s: 1.35 + (i % 2) * 0.15 }))));
   // the lawn in front of the café (south of the ticket hall and the green pavilion, west to the hedge line), with a curving brick path with
   // white dashes from the hall's south end to the café tables
-  const lawn = [box(9, 0.12, 10.5, 0x69b238, -10.5, 0.08, 20.75), box(9.6, 0.08, 11, 0x9a9a92, -10.5, 0.05, 20.75), box(19, 0.12, 6.6, 0x69b238, -15.5, 0.08, 29.3), box(19.6, 0.08, 7.1, 0x9a9a92, -15.5, 0.05, 29.3)], brick = [], dash = [];
-  const BP = [[-13.4, 16], [-11.2, 18.5], [-9.6, 22], [-7.6, 26]];
+  const lawn = [box(7.5, 0.12, 10.5, 0x69b238, -26.5, 0.08, 21.25), box(8.1, 0.08, 11, 0x9a9a92, -26.5, 0.05, 21.25), box(10, 0.12, 6.6, 0x69b238, -27.5, 0.08, 29.3), box(10.6, 0.08, 7.1, 0x9a9a92, -27.5, 0.05, 29.3)], brick = [], dash = [];
+  const BP = [[-30, 16.6], [-27.5, 19.6], [-24.5, 22.8], [-21.8, 26]];
   const bez = (t) => { const u = 1 - t, f = (k) => u * u * u * BP[0][k] + 3 * u * u * t * BP[1][k] + 3 * u * t * t * BP[2][k] + t * t * t * BP[3][k]; return [f(0), f(1)]; };
   const SEG = 12;
   for (let i = 0; i < SEG; i++) {
