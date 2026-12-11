@@ -379,7 +379,15 @@ function katinat(g) {
   for (let z = Z0 + 1; z < Z1; z += 1.6) stone.push(box(0.1, 0.4, 0.7, 0x9a8663, X0 - 0.03, 0.5 + (z % 3) * 0.12, z));
   glass.push(box(X1 - X0 - 0.6, 2.8, Z1 - Z0 - 0.6, 0x2c3b46, (X0 + X1) / 2, 2.6, (Z0 + Z1) / 2));
   for (let z = Z0 + 0.3; z <= Z1; z += 2.6) timber.push(box(0.14, 3.1, 0.14, 0x4a3426, X0 + 0.1, 2.75, z), box(0.14, 3.1, 0.14, 0x4a3426, X1 - 0.1, 2.75, z));
-  const roof = box(X1 - X0 + 3.4, 0.5, Z1 - Z0 + 3.2, 0x8a6a46, (X0 + X1) / 2, 4.75, (Z0 + Z1) / 2); timber.push(roof, box(X1 - X0 + 3.0, 0.12, Z1 - Z0 + 2.8, 0xb8935f, (X0 + X1) / 2, 5.05, (Z0 + Z1) / 2));
+  const roof = box(X1 - X0 + 3.4, 0.5, Z1 - Z0 + 3.2, 0x8a6a46, (X0 + X1) / 2, 4.75, (Z0 + Z1) / 2); timber.push(roof);
+  { // a low gable of timber shingles over the flat soffit, with a ridge beam and rafter tails showing under the eaves
+    const cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2, half = (X1 - X0 + 3.0) / 2, tilt = 0.11, len = half / Math.cos(tilt), D = Z1 - Z0 + 2.8;
+    timber.push(box(len, 0.14, D, 0xb8935f, cx - half / 2, 5.02 + half / 2 * Math.tan(tilt), cz, 0, 0, tilt), box(len, 0.14, D, 0xa88450, cx + half / 2, 5.02 + half / 2 * Math.tan(tilt), cz, 0, 0, -tilt), box(0.3, 0.2, D + 0.2, 0x6b4a2e, cx, 5.02 + half * Math.tan(tilt) + 0.05, cz));
+    for (let z = Z0 - 1.3; z <= Z1 + 1.3; z += 0.8) timber.push(box(0.5, 0.16, 0.12, 0x5a3e28, X0 - 1.9, 4.45, z), box(0.5, 0.16, 0.12, 0x5a3e28, X1 + 1.9, 4.45, z));
+    // the curved timber arch over the entrance, built from short beams round a half circle
+    const az = (Z0 + Z1) / 2;
+    for (let i = 0; i < 14; i++) { const a = (i + 0.5) / 14 * Math.PI, y = 1.3 + Math.sin(a) * 1.7, zz = az - Math.cos(a) * 2.0; timber.push(box(0.22, 0.3, 0.55, 0x6b4a2e, X0 - 0.05, y, zz, 0, Math.cos(a) * 0.0, 0)); }
+  }
   timber.push(box(0.5, 0.9, Z1 - Z0 + 3.2, 0x7a5a3a, X0 - 1.6, 4.6, (Z0 + Z1) / 2), box(X1 - X0 + 3.4, 0.9, 0.5, 0x7a5a3a, (X0 + X1) / 2, 4.6, Z0 - 1.6));
   for (let i = 0; i < 9; i++) timber.push(box(0.1, 0.3, 0.3, 0xd9c9a4, X0 - 1.87, 4.65, Z0 + 1.2 + i * 1.7));
   for (let i = 0; i < 16; i++) glow.push(ball(0.09, 0xfff0c8, X0 - 1.95, 4.0 - 0.12 * Math.sin(i * Math.PI / 4) ** 2, Z0 - 1.2 + i * 1.15, 1));   // pale leaf marks on the fascia
@@ -401,6 +409,11 @@ function katinat(g) {
   // the lawn in front of the café (south of the ticket hall and the green pavilion, west to the hedge line), with a curving brick path with
   // white dashes from the hall's south end to the café tables
   const lawn = [box(10, 0.12, 13, 0x69b238, -28, 0.08, 41.5), box(10.6, 0.08, 13.6, 0x9a9a92, -28, 0.05, 41.5)], brick = [], dash = [];
+  const kerb = [box(0.22, 0.16, 13.6, 0xaaaba6, -33.1, 0.1, 41.5), box(10.6, 0.16, 0.22, 0xaaaba6, -28, 0.1, 48.1)];
+  g.add(mesh(merge(kerb.map(clean))));
+  // a plain dark sign on a post at the lane corner (generic wording, no brand)
+  { const sp = [cyl(0.05, 0.05, 2.0, 0x3a3d42, -30.2, 1.0, 33.6, 6), box(0.08, 0.9, 1.3, 0x23272b, -30.2, 2.0, 33.6)]; g.add(mesh(merge(sp.map(clean))));
+    const sg = lettering(1.2, 0.8, 'KHU VỰC CẤM ĐẬU XE', '#f2f2ee', '#23272b'); sg.position.set(-30.26, 2.0, 33.6); sg.rotation.y = -Math.PI / 2; g.add(sg); }
   const BP = [[-31, 34.8], [-28.5, 37.8], [-25.5, 40.8], [-22.4, 43.5]];
   const bez = (t) => { const u = 1 - t, f = (k) => u * u * u * BP[0][k] + 3 * u * u * t * BP[1][k] + 3 * u * t * t * BP[2][k] + t * t * t * BP[3][k]; return [f(0), f(1)]; };
   const SEG = 12;

@@ -420,12 +420,12 @@ export function oilPalm(seed, colors = [0x3f8a2a, 0x4a9a2a, 0x2f7a22]) {
   const N = 6;
   for (let i = 1; i <= N; i++) {
     const k = i / N, p = v3(lean * k * k, height * k, lean * 0.25 * k * k);
-    trunk.push(rod(last, p, 0.36 - (i - 1) * 0.02, 0.36 - i * 0.02, i === 1 ? 0x6a5a48 : 0x7a6a56, 10));
+    trunk.push(rod(last, p, 0.31 - (i - 1) * 0.02, 0.31 - i * 0.02, i === 1 ? 0x6a5a48 : 0x7a6a56, 10));
     last = p;
   }
   for (let i = 1; i < 34; i++) { // frond-base scars, staggered like a cross-hatch
     const k = i / 34, y = height * k, a = i * 2.4;
-    const x = lean * k * k + Math.cos(a) * (0.33 - k * 0.04), z = lean * 0.25 * k * k + Math.sin(a) * (0.33 - k * 0.04);
+    const x = lean * k * k + Math.cos(a) * (0.28 - k * 0.04), z = lean * 0.25 * k * k + Math.sin(a) * (0.28 - k * 0.04);
     trunk.push(box(0.16, 0.2, 0.1, i % 2 ? 0x4c4034 : 0x8a7a64, x, y, z, -a + Math.PI / 2));
   }
   const top = last;
@@ -435,10 +435,10 @@ export function oilPalm(seed, colors = [0x3f8a2a, 0x4a9a2a, 0x2f7a22]) {
   const base = v3(top.x, top.y + 0.7, top.z);
   const leaves = { pos: [], uv: [], col: [], light: [] };
   const color = new THREE.Color();
-  const count = 26;
+  const count = 32;
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 * 1.618 * 3 % (Math.PI * 2) + random.range(-0.1, 0.1);
-    const ring = i < 9 ? 0 : i < 18 ? 1 : 2;   // outer fronds hang lower, inner ones stand up
+    const ring = i < 11 ? 0 : i < 22 ? 1 : 2;   // outer fronds hang lower, inner ones stand up
     color.set(random.pick(colors));
     const dir = v3(Math.cos(a), 0, Math.sin(a));
     frond(leaves, base.clone().add(v3(0, ring === 2 ? 0.25 : 0, 0)), dir, random.range(4.2, 5.4) - ring * 0.5, random.range(0.55, 0.7), color, 0.45 + ring * 0.25 + random.range(-0.1, 0.1));
