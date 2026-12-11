@@ -545,6 +545,7 @@ function katinat(g) {
       for (let k = 0; k <= n; k++) { const t = k / n; rail.push(cyl(0.03, 0.03, 1.05, 0x2f3438, xa + (xb - xa) * t, 0.62, za + (zb - za) * t, 6)); }
       for (const y of [0.35, 0.7, 1.0]) rail.push(box(0.04, 0.04, L, 0x2f3438, (xa + xb) / 2, y + 0.1, (za + zb) / 2, ry)); rail.push(box(0.07, 0.04, L, 0x23272a, (xa + xb) / 2, 1.16, (za + zb) / 2, ry)); };
     // (no railing on the west part: it crossed the lawn and the riverwalk's end, user asked for it removed)
+    fence(X0 - 7.2, Z1 + 0.62, X0 + 0.1, Z1 + 0.62); // the terrace's own south edge (the setts end here)
     fence(X0 + 0.1, Z1 + 0.62, DECK.x0 + 0.1, Z1 + 0.62); // on along the lawn south of Katinat to the deck rail
     g.add(mesh(merge(edge.map(clean)), std({ roughness: 0.75 })), mesh(merge(rail.map(clean)), std({ roughness: 0.4, metalness: 0.5 })));
     // hydrangeas and shade-loving shrubs as real leaf-and-bloom clumps (not painted balls): dark leafy base plus four bloom colours
@@ -578,7 +579,7 @@ function katinat(g) {
   g.add(mesh(merge(stone.map(clean))), new THREE.Mesh(merge(glass.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.5 }), 0xffc27a, 0.75)), mesh(merge(timber.map(clean))), mesh(merge(dark.map(clean))), mesh(merge(lamp.map(clean))), mesh(merge(chairs.map(clean))));
   g.add(new THREE.Mesh(merge(glow.map(clean)), warmGlow()));
   g.add(instances(shrub(141, [0x2f7a2a, 0x3f8a32]), leafMaterial, [{ x: BOWL.x, y: 0.9, z: BOWL.z, s: 0.8, ry: 1 }, { x: BOWL.x, y: 1.3, z: BOWL.z, s: 0.55, ry: 2 }]));
-  g.add(plant(oilPalm(142), [0, 1, 2, 3, 4].map((i) => ({ x: X0 - 5, y: 0, z: Z0 + 1.5 + i * 3.1, ry: i * 1.3, s: 1.05 + (i % 2) * 0.14 }))));
+  g.add(plant(oilPalm(142), [0, 1, 2, 3].map((i) => ({ x: X0 - 5, y: 0.2, z: Z0 + 1.5 + i * 3.1, ry: i * 1.3, s: 1.05 + (i % 2) * 0.14 }))));
   { const fb = []; for (let i = 0; i < 5; i++) for (let k = 0; k < 90; k++) { const t = k / 90, a = t * Math.PI * 2 * 11 + i; fb.push(ball(0.02, 0xfff1d0, X0 - 5 + Math.cos(a) * 0.42, 0.25 + t * 3.1, Z0 + 1.5 + i * 3.1 + Math.sin(a) * 0.42, 0)); }
     g.add(new THREE.Mesh(merge(fb.map(clean)), tintedGlow(1.4))); }
   // the lawn in front of the café (south of the ticket hall and the green pavilion, west to the hedge line), with a curving brick path with
