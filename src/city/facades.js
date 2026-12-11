@@ -4,7 +4,7 @@
 import { lightWindows } from './paint.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { rng, box, cyl, mesh, instances, canvasTexture } from './kit.js';
+import { rng, box, cyl, mesh, instances, canvasTexture, paint } from './kit.js';
 import { grain3d } from './textures.js';
 import { MAT } from './materials.js';
 
@@ -16,7 +16,7 @@ const wall = grain3d(new THREE.MeshStandardMaterial({ vertexColors: true, roughn
 const glass = lightWindows(new THREE.MeshStandardMaterial({ roughness: 0.09, metalness: 0.3, envMapIntensity: 2.1 }));
 const cloth = new THREE.MeshStandardMaterial({ roughness: 0.7 });
 // frames: painted steel on houses and shops, anodised aluminium on curtain walls; trims are cast concrete
-const FRAME = { window: MAT.paintedMetal(), balcony: MAT.paintedMetal(), curtain: MAT.brushedMetal({ roughness: 0.3, metalness: 0.9 }), shop: MAT.paintedMetal() };
+const FRAME = { window: MAT.paintedMetal(), balcony: MAT.paintedMetal(), curtain: MAT.brushedMetal({ roughness: 0.3, metalness: 0.9 }), shop: MAT.paintedMetal(), shutter: MAT.paintedMetal(), arch: MAT.paintedMetal(), ribbon: MAT.paintedMetal() };
 const concrete = MAT.concrete();
 
 const pane = (w, h, y, z) => new THREE.PlaneGeometry(w, h).translate(0, y, z);
@@ -76,7 +76,42 @@ function shopModule() {
     ]),
   };
 }
-const MODULES = { window: windowModule(), balcony: balconyModule(), curtain: curtainModule(), shop: shopModule() };
+// colonial-style window: a tall arched opening with a stone surround, a keystone and a sill (the French-period blocks of Tôn Đức Thắng)
+function archModule() {
+  const f = 0xece4d2, st = 0xcfc5ad;
+  return {
+    frame: mergeGeometries([
+      box(0.2, 1.5, 0.22, f, -0.95, 1.3, 0.1), box(0.2, 1.5, 0.22, f, 0.95, 1.3, 0.1), box(2.3, 0.12, 0.4, st, 0, 0.5, 0.2),
+      paint(new THREE.TorusGeometry(0.95, 0.1, 6, 18, Math.PI).translate(0, 2.05, 0.1), f), box(0.28, 0.3, 0.26, st, 0, 3.1, 0.12),
+      box(1.7, 0.05, 0.05, f, 0, 1.6, 0.06), box(0.05, 2.3, 0.05, f, 0, 1.65, 0.06), box(2.4, 0.1, 0.3, st, 0, 0.1, 0.1),
+    ]),
+    glass: mergeGeometries([pane(1.7, 1.55, 1.3, 0.035), new THREE.CircleGeometry(0.85, 16, 0, Math.PI).translate(0, 2.07, 0.035)]),
+  };
+}
+// shuttered window: a plain opening with a pair of louvred shutters folded back and a small planter on the sill
+function shutterModule() {
+  const f = 0xf1ede4, sh = 0x56705a, parts = [
+    box(1.7, 0.09, 0.2, f, 0, 2.52, 0.1), box(0.09, 1.66, 0.2, f, -0.85, 1.67, 0.1), box(0.09, 1.66, 0.2, f, 0.85, 1.67, 0.1), box(0.05, 1.62, 0.05, f, 0, 1.67, 0.07),
+    box(1.9, 0.1, 0.34, 0xd9d3c6, 0, 0.82, 0.15), box(1.1, 0.24, 0.26, 0x8a5a3a, 0, 1.02, 0.4), box(1.0, 0.16, 0.2, 0x4a7a30, 0, 1.2, 0.4),
+  ];
+  for (const sx of [-1, 1]) {
+    parts.push(box(0.55, 1.7, 0.05, sh, sx * 1.2, 1.67, 0.1), box(0.6, 0.05, 0.07, 0x3f5443, sx * 1.2, 2.55, 0.1), box(0.6, 0.05, 0.07, 0x3f5443, sx * 1.2, 0.8, 0.1));
+    for (let y = 0.95; y < 2.5; y += 0.17) parts.push(box(0.5, 0.025, 0.07, 0x44604a, sx * 1.2, y, 0.14));
+  }
+  return { frame: mergeGeometries(parts), glass: pane(1.7, 1.64, 1.67, 0.035) };
+}
+// ribbon windows: a continuous band of glass between slab edges with a light spandrel and a slim sunshade (1970s offices and hotels)
+function ribbonModule() {
+  const f = 0xe6e2d8;
+  return {
+    frame: mergeGeometries([
+      box(3, 0.32, 0.34, f, 0, 0.16, 0.17), box(2.96, 0.85, 0.08, 0xcdc8bb, 0, 0.74, 0.04), box(3, 0.07, 0.62, 0xd2cdc0, 0, 2.55, 0.31),
+      box(0.07, 1.5, 0.12, 0x8a9096, -1.46, 1.75, 0.06), box(0.05, 1.5, 0.08, 0x8a9096, 0, 1.75, 0.05), box(0.07, 1.5, 0.12, 0x8a9096, 1.46, 1.75, 0.06),
+    ]),
+    glass: pane(2.96, 1.5, 1.75, 0.03),
+  };
+}
+const MODULES = { window: windowModule(), balcony: balconyModule(), curtain: curtainModule(), shop: shopModule(), arch: archModule(), shutter: shutterModule(), ribbon: ribbonModule() };
 const unit = mergeGeometries([
   box(0.8, 0.55, 0.3, 0xe4e4e0, 0, 0, 0.18), cyl(0.2, 0.2, 0.02, 0x6a6e72, -0.12, 0, 0.34, 20, Math.PI / 2),
   box(0.2, 0.4, 0.02, 0x9a9ea2, 0.25, 0, 0.34), box(0.06, 0.05, 0.3, 0x55585c, -0.3, -0.3, 0.15), box(0.06, 0.05, 0.3, 0x55585c, 0.3, -0.3, 0.15),
@@ -100,7 +135,7 @@ export function facades(group, list) {
   const tiles = new Map();
   const tileAt = (x, z) => {
     const key = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
-    if (!tiles.has(key)) tiles.set(key, { window: [], balcony: [], curtain: [], shop: [], unit: [], tank: [], centre: new THREE.Vector3((Math.floor(x / TILE) + 0.5) * TILE, 0, (Math.floor(z / TILE) + 0.5) * TILE) });
+    if (!tiles.has(key)) tiles.set(key, { window: [], balcony: [], curtain: [], shop: [], arch: [], shutter: [], ribbon: [], unit: [], tank: [], centre: new THREE.Vector3((Math.floor(x / TILE) + 0.5) * TILE, 0, (Math.floor(z / TILE) + 0.5) * TILE) });
     return tiles.get(key);
   };
   const walls = [], trims = [];
@@ -114,7 +149,10 @@ export function facades(group, list) {
     const out = area > 0 ? 1 : -1; // which way is outside
     const tall = look === BLUE_GLASS && height > 30, mid = height > 19;
     const [wallColour, glassColour] = LOOKS[look];
-    const style = tall ? 'curtain' : mid && random() < 0.5 ? 'balcony' : 'window';
+    // a mix of window styles so a row of blocks does not repeat: arched colonial fronts on the cream and yellow ones, shutters on the low pastel houses,
+    // ribbon windows on the plain offices, balconies on the mid-rise flats
+    const roll = random(), warm = look === 0 || look === 5 || look === 1;
+    const style = tall ? 'curtain' : mid && roll < 0.4 ? 'balcony' : warm && roll < 0.5 ? 'arch' : !mid && roll < 0.7 ? 'shutter' : roll < 0.85 ? 'ribbon' : 'window';
     const shopColour = random.pick(SHOPS);
 
     const shape = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));

@@ -1772,3 +1772,8 @@ Same Poly Haven `granite_wall` scan, via `grain3d` (world triplanar, colour only
 - Reference: Saigoneer (Jan 2021) only says it was repaired, repainted, lit and set in a new 3,530 m² park. **The base, rail, lawn and benches are guesses.**
 - Checked: d1north, d1walk, d1bank, river, bird, street, drone in day, sunset and night. No console errors. Headless fps was noisy (drone 25–44 across runs with the same triangle count).
 - Still weak: the mast itself is unchanged (real photos not checked); the generic facade buildings all share one window style; the d1walk paving at sunset looks pink-flat.
+
+## 2026-12-12 — Window styles on the District 1 riverfront
+- `facades.js`: three new bay modules beside window, balcony and curtain: **arch** (colonial arched opening with surround, keystone, sill), **shutter** (louvred green shutters and a sill planter), **ribbon** (continuous glass band between slab edges with spandrel and sunshade).
+- Each block picks one: arch on the cream, peach and yellow blocks, shutters on low pastel ones, ribbon on some plain offices, balconies on mid-rise flats, curtain wall on tall blue-glass towers.
+- Checked: d1north, d1walk, d1bank, drone, street in day, sunset and night; arch and shutter inspected close up in the live scene. The ribbon style was not inspected close up. Styles are invented, not copied from real buildings. Not committed.
