@@ -541,7 +541,7 @@ function katinat(g) {
     const fence = (xa, za, xb, zb) => { const L = Math.hypot(xb - xa, zb - za), n = Math.max(2, Math.round(L / 1.4)), ry = Math.atan2(xb - xa, zb - za);
       for (let k = 0; k <= n; k++) { const t = k / n; rail.push(cyl(0.03, 0.03, 1.05, 0x2f3438, xa + (xb - xa) * t, 0.62, za + (zb - za) * t, 6)); }
       for (const y of [0.35, 0.7, 1.0]) rail.push(box(0.04, 0.04, L, 0x2f3438, (xa + xb) / 2, y + 0.1, (za + zb) / 2, ry)); rail.push(box(0.07, 0.04, L, 0x23272a, (xa + xb) / 2, 1.16, (za + zb) / 2, ry)); };
-    fence(X0 - 14.4, Z1 + 0.62, X0 + 0.1, Z1 + 0.62);
+    fence(X0 - 14.4, Z1 + 0.62, X0 + 0.1, Z1 + 0.62); fence(X0 + 0.1, Z1 + 0.62, DECK.x0 + 0.1, Z1 + 0.62); // on along the lawn south of Katinat to the deck rail
     g.add(mesh(merge(edge.map(clean)), std({ roughness: 0.75 })), mesh(merge(fl.map(clean)), std({ roughness: 0.8 })), mesh(merge(rail.map(clean)), std({ roughness: 0.4, metalness: 0.5 })));
   }
   { // river face: lit glazing (interior silhouettes, pendant glow, double doors), khaki fascia, timber mullions, tables and chairs on the plaza

@@ -1441,3 +1441,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Removed the parasols/tables/stools that hung over the water at the south edge of the terrace deck (the fourth row sat at z≈52, past the deck end at 49.5). Terrace now has three rows (9 parasols). Checked day aerial from the river, no floating furniture seen.
 
 - Night check of Katinat's new river face: the glazing glow was blown out (0.65 → 0.2, silhouettes and mullions now read), and the glowing glass core showed as a flat peach slab on the south face, now covered by a closed plank wall with battens and a top trim. Day and night checked from the river/south-east, no console errors. Not checked: sunset.
+
+- Extended the black steel railing east along the river edge of the lawn south of Katinat, so it now runs unbroken from the road-side corner to the terrace deck rail. Checked day from the river, no console errors.
