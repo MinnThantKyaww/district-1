@@ -175,10 +175,13 @@ function hall(g) {
   g.add(roadSign);
   // the standing-letter frame, the big warm-orange globe at its south end, the flagpole with its flag and red-and-yellow bunting along the roofline (reference photo)
   for (let z = cz - 4.6; z <= cz + 4.7; z += 2.3) parts.push(box(0.08, 0.7, 0.08, WHITE, X0 + 0.4, RY + 0.85, z));
-  parts.push(box(0.1, 0.1, 10.2, WHITE, X0 + 0.4, RY + 0.78, cz), ball(1.05, 0xf0a52a, X0 + 0.4, RY + 1.9, cz + 5.9, 2), ball(0.85, 0xe58a1c, X0 + 0.28, RY + 1.9, cz + 5.9, 2));
+  parts.push(box(0.1, 0.1, 10.2, WHITE, X0 + 0.4, RY + 0.78, cz));
   parts.push(cyl(0.05, 0.08, 9.5, 0xe8e8e4, X0 - 0.7, 4.75, Z0 + 0.8, 8), box(0.03, 1.2, 1.9, 0xd8251d, X0 - 0.7, 9.0, Z0 + 1.85), box(0.04, 0.45, 0.45, 0xf2c230, X0 - 0.74, 9.0, Z0 + 1.85, 0, 0, Math.PI / 4));
   for (let z = Z0 - 0.6; z < 34.6; z += 0.42) { const sag = Math.sin(((z - Z0) % 6) / 6 * Math.PI) * 0.35; parts.push(cyl(0.13, 0.13, 0.015, 0xd8251d, X0 - 1.05, RY - 0.14 - sag, z, 3, Math.PI / 2, Math.PI / 2), box(0.01, 0.045, 0.045, 0xf6d02a, X0 - 1.065, RY - 0.11 - sag, z, 0, Math.PI / 4)); }
   for (const z of [Z0 + 7.6, Z0 + 12.4]) parts.push(box(0.5, 1.7, 0.42, 0xcfd3d6, X0 + 4.3, 0.85, z), box(0.04, 0.34, 0.36, 0xd8732b, X0 + 4.04, 1.5, z), box(0.04, 0.34, 0.36, 0x2f8ac0, X0 + 4.04, 1.1, z), box(0.04, 0.34, 0.36, 0xe8c030, X0 + 4.04, 0.7, z));
+  // roof plant on the flat white roof: air-conditioner condensers with fans, a hatch, vent stacks and a cable tray (the roof was an empty slab)
+  for (const [ux, uz] of [[cx - 1.8, Z0 + 3.0], [cx - 1.8, Z0 + 4.4], [cx + 0.4, Z0 + 3.0], [cx - 1.8, Z1 - 3.0], [cx - 1.8, Z1 - 4.4]]) parts.push(box(1.1, 0.9, 0.9, 0xc4c8ca, ux, RY + 0.9, uz), cyl(0.36, 0.36, 0.05, 0x2a2d30, ux, RY + 1.37, uz, 14), box(1.12, 0.08, 0.92, 0x9ea3a6, ux, RY + 0.48, uz));
+  parts.push(box(1.2, 0.5, 1.2, 0xe6e6e1, cx + 1.4, RY + 0.7, cz + 1.2), box(1.0, 0.04, 1.0, 0x6f777c, cx + 1.4, RY + 0.97, cz + 1.2), cyl(0.09, 0.09, 1.2, 0xb6bbbd, cx + 2.4, RY + 1.05, cz - 2.2, 8), cyl(0.09, 0.09, 1.0, 0xb6bbbd, cx + 2.4, RY + 0.95, cz + 3.4, 8), box(0.4, 0.06, D - 2, 0x8d9296, cx - 3.2, RY + 0.5, cz));
   // the small teal café (no lettering) joined to the hall's south end in one long row (Street View, Mar 2026); Katinat stands just south of it
   const P = { x0: -25, x1: -14, z0: 26, z1: 34, h: 4.6 }, pcx = (P.x0 + P.x1) / 2, pcz = (P.z0 + P.z1) / 2;
   parts.push(box(P.x1 - P.x0 + 0.4, 0.14, P.z1 - P.z0, 0xdedcd4, pcx, G + 0.05, pcz));
@@ -316,6 +319,10 @@ function gate(g) {
     const z0 = GAP[1], z1 = -2, len = z1 - z0, zc = (z0 + z1) / 2;
     hedge.push(box(1.1, 0.75, len, 0x8d8f8c, GX - 0.55, 0.37, zc), box(1.2, 0.06, len, 0x9fa19d, GX - 0.55, 0.77, zc), box(1.6, 3.4, len, 0x2f6a2a, GX + 0.35, 2.45, zc), box(1.4, 0.4, len, 0x3f8a32, GX + 0.35, 4.3, zc));
     for (let z = z0 + 0.8; z < z1; z += 1.6) hedge.push(box(0.25, 2.8, 1.0, (z * 7) % 2 > 1 ? 0x356f2c : 0x2b6328, GX - 0.42, 2.3, z));
+    // clipped leaf clumps so the hedge reads as foliage, not a painted block
+    const hr = rng(4141), GR = [0x3a7d30, 0x2a5f26, 0x4a9440, 0x2f6a2a];
+    for (let z = z0 + 0.25; z < z1; z += 0.5) for (const y of [1.15, 1.85, 2.55, 3.25, 3.95]) hedge.push(ball(0.3 + hr() * 0.14, GR[Math.floor(hr() * 4)], GX - 0.52 - hr() * 0.1, y + hr() * 0.25, z + hr() * 0.3, 0, 1, 0.8, 1));
+    for (let z = z0 + 0.25; z < z1; z += 0.55) for (const dx of [-0.2, 0.35, 0.9]) hedge.push(ball(0.32 + hr() * 0.12, GR[Math.floor(hr() * 4)], GX + dx, 4.45 + hr() * 0.12, z + hr() * 0.3, 0, 1, 0.7, 1));
   }
   const fy = []; for (const [z0, z1] of fenceZ) for (let z = z0 + 0.6; z < z1; z += 1.3) fy.push({ x: GX - 0.9, y: 0.7 + ((z * 7) % 3) * 0.3, z, ry: z, s: 1.6 });
   g.add(instances(shrub(219, [0x3f8a2a, 0x58a522, 0xe8c22a]), leafMaterial, fy), instances(flowerClump(218, 0xf2c230), leafMaterial, fy.map((f) => ({ ...f, y: f.y + 0.7, s: 0.9 }))));
@@ -481,10 +488,10 @@ function katinat(g) {
       [[0.07, 0], [0.31, 1], [0.52, 0], [0.74, 1], [0.93, 0]].forEach(([u, t]) => (t ? bean(u * 2048, 70) : leaf(u * 2048, 70, -0.3)));
     }, { repeat: false, srgb: true });
     const em = new THREE.Mesh(new THREE.PlaneGeometry(D, 1.3), new THREE.MeshStandardMaterial({ map: embl, roughness: 0.7 })); em.position.set(X0 - 1.87, 4.35, cz); em.rotation.y = -Math.PI / 2; g.add(em);
-    const kn = lettering(4.6, 1.15, 'KATINAT', '#e8dcc0', null); kn.material.side = THREE.DoubleSide; kn.position.set(X0 - 1.4, 6.3, Z0 + 3.2); kn.rotation.y = -Math.PI / 2; g.add(kn); boostAtNight(kn.material, 0.12, 0.25);
-    const ks = lettering(4.6, 1.15, 'KATINAT', '#3d2e1e', null); ks.material.side = THREE.DoubleSide; ks.position.set(X0 - 1.34, 6.25, Z0 + 3.24); ks.rotation.y = -Math.PI / 2; g.add(ks);
-    const tp = lettering(2.3, 0.4, 'TEA HOUSE', '#6c5a3a', '#e9e1cf'); tp.position.set(X0 - 1.45, 5.55, Z0 + 3.2); tp.rotation.y = -Math.PI / 2; g.add(tp);
-    timber.push(box(0.06, 0.8, 0.06, 0x4a4f54, X0 - 1.42, 5.6, Z0 + 1.2), box(0.06, 0.8, 0.06, 0x4a4f54, X0 - 1.42, 5.6, Z0 + 5.2));
+    const kn = lettering(4.6, 1.15, 'KATINAT', '#e8dcc0', null); kn.material.side = THREE.DoubleSide; kn.position.set(X0 - 1.4, 6.3, Z0 + 5.8); kn.rotation.y = -Math.PI / 2; g.add(kn); boostAtNight(kn.material, 0.12, 0.25);
+    const ks = lettering(4.6, 1.15, 'KATINAT', '#3d2e1e', null); ks.material.side = THREE.DoubleSide; ks.position.set(X0 - 1.34, 6.25, Z0 + 5.84); ks.rotation.y = -Math.PI / 2; g.add(ks);
+    const tp = lettering(2.9, 0.42, 'COFFEE & TEA HOUSE', '#6c5a3a', '#e3d9bd'); tp.position.set(X0 - 1.45, 5.55, Z0 + 5.8); tp.rotation.y = -Math.PI / 2; g.add(tp);
+    timber.push(box(0.06, 0.8, 0.06, 0x4a4f54, X0 - 1.42, 5.6, Z0 + 3.9), box(0.06, 0.8, 0.06, 0x4a4f54, X0 - 1.42, 5.6, Z0 + 7.7));
     const poster = canvasTexture(256, 420, (c) => { const gr = c.createLinearGradient(0, 0, 0, 420); gr.addColorStop(0, '#6fb84a'); gr.addColorStop(1, '#2f7a34'); c.fillStyle = gr; c.fillRect(0, 0, 256, 420);
       c.fillStyle = '#fbf3da'; c.font = 'italic 700 58px Georgia, serif'; c.textAlign = 'center'; c.fillText('Matcha', 128, 70); c.fillText('Bắp-bì', 128, 132);
       c.fillStyle = '#d9a43a'; c.fillRect(100, 170, 56, 150); c.fillStyle = '#e7c76a'; c.fillRect(106, 150, 44, 40); c.fillStyle = '#b8e07a'; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(60 + k * 12, 400); c.quadraticCurveTo(80 + k * 30, 250, 36 + k * 60, 190); c.lineTo(52 + k * 60, 192); c.quadraticCurveTo(96 + k * 22, 270, 76 + k * 12, 400); c.fill(); } }, { repeat: false, srgb: true });
