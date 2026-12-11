@@ -534,11 +534,9 @@ function katinat(g) {
     const pave = new THREE.Mesh(new THREE.BoxGeometry(px1 - px0, 0.1, pz1 - pz0), new THREE.MeshStandardMaterial({ map: setts, roughness: 0.9 })); pave.position.set((px0 + px1) / 2, 0.19, (pz0 + pz1) / 2); g.add(pave);
     const edge = [], rail = [], fl = [];
     const hr = rng(909), HY = [0x9db4e8, 0xb7c6f0, 0xe8a8c8, 0xc9d8f4, 0x8fb0e0];
+    const hyd = [[], [], [], []], base = [];
     const planter = (x, z0b, z1b) => { edge.push(box(0.8, 0.6, z1b - z0b, 0xb9b6ac, x, 0.45, (z0b + z1b) / 2), box(0.9, 0.06, z1b - z0b + 0.1, 0xd0cdc3, x, 0.78, (z0b + z1b) / 2));
-      for (let z = z0b + 0.2; z < z1b; z += 0.3) { const t = hr(), ox = (hr() - 0.5) * 0.4;
-        for (let k = 0; k < 3; k++) edge.push(box(0.5, 0.04, 0.34, k % 2 ? 0x4f8f3e : 0x3a7a32, x + ox + (hr() - 0.5) * 0.2, 0.95 + k * 0.07, z + (hr() - 0.5) * 0.2, hr() * 3, 0.5 * (hr() - 0.5), 0.4 * (hr() - 0.5)));
-        if (t < 0.6) for (let k = 0; k < 4; k++) fl.push(ball(0.085 + hr() * 0.03, HY[Math.floor(hr() * 5)], x + ox + (hr() - 0.5) * 0.28, 1.12 + hr() * 0.18, z + (hr() - 0.5) * 0.26, 1));
-        else edge.push(box(0.46, 0.04, 0.3, 0xdfe6b8, x + ox, 1.14, z, hr() * 3, 0.2, 0.2)); } };
+      for (let z = z0b + 0.25; z < z1b; z += 0.42) { base.push({ x: x + (hr() - 0.5) * 0.2, y: 0.8, z: z + (hr() - 0.5) * 0.15, ry: hr() * 6, s: 0.85 + hr() * 0.3 }); hyd[Math.floor(hr() * 4)].push({ x: x + (hr() - 0.5) * 0.3, y: 0.98 + hr() * 0.08, z: z + 0.1 + (hr() - 0.5) * 0.2, ry: hr() * 6, s: 1.0 + hr() * 0.35 }); } };
     planter(X0 - 7.0, Z0 + 0.6, Z0 + 6.4); planter(X0 - 7.0, Z0 + 9.6, Z1 - 0.2);
     // bamboo posts under the fascia
     for (let z = Z0 - 1.3; z <= Z1 + 1.4; z += 4.35) edge.push(cyl(0.07, 0.08, 3.7, 0xcdb98a, X0 - 1.6, 1.85, z, 7), cyl(0.09, 0.09, 0.06, 0x8a7a52, X0 - 1.6, 1.0, z, 7), cyl(0.09, 0.09, 0.06, 0x8a7a52, X0 - 1.6, 2.4, z, 7));
@@ -548,7 +546,9 @@ function katinat(g) {
       for (const y of [0.35, 0.7, 1.0]) rail.push(box(0.04, 0.04, L, 0x2f3438, (xa + xb) / 2, y + 0.1, (za + zb) / 2, ry)); rail.push(box(0.07, 0.04, L, 0x23272a, (xa + xb) / 2, 1.16, (za + zb) / 2, ry)); };
     // (no railing on the west part: it crossed the lawn and the riverwalk's end, user asked for it removed)
     fence(X0 + 0.1, Z1 + 0.62, DECK.x0 + 0.1, Z1 + 0.62); // on along the lawn south of Katinat to the deck rail
-    g.add(mesh(merge(edge.map(clean)), std({ roughness: 0.75 })), mesh(merge(fl.map(clean)), std({ roughness: 0.8 })), mesh(merge(rail.map(clean)), std({ roughness: 0.4, metalness: 0.5 })));
+    g.add(mesh(merge(edge.map(clean)), std({ roughness: 0.75 })), mesh(merge(rail.map(clean)), std({ roughness: 0.4, metalness: 0.5 })));
+    // hydrangeas and shade-loving shrubs as real leaf-and-bloom clumps (not painted balls): dark leafy base plus four bloom colours
+    g.add(instances(shrub(731, [0x2f6f2c, 0x3f8a34, 0x5a9a44]), leafMaterial, base), instances(flowerClump(732, 0x8aa6e8), leafMaterial, hyd[0]), instances(flowerClump(733, 0xe8a0c8), leafMaterial, hyd[1]), instances(flowerClump(734, 0xb9a4e8), leafMaterial, hyd[2]), instances(flowerClump(735, 0xeef2fb), leafMaterial, hyd[3]));
   }
   { // river face: lit glazing (interior silhouettes, pendant glow, double doors), khaki fascia, timber mullions, tables and chairs on the plaza
     const cz = (Z0 + Z1) / 2, D = Z1 - Z0, tan = 0xa28b57;
