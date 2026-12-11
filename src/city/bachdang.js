@@ -104,7 +104,7 @@ function wharf(g) {
   // lamps
   for (const z of [-24, -8, 8, 24]) { parts.push(cyl(0.07, 0.11, 4.4, DARK, 10.8, 2.3, z, 10), rod(v3(10.8, 4.4, z), v3(10.0, 4.6, z), 0.05, 0.05, DARK, 8)); bulbs.push(orb(0.22, 0.14, 0.22, 0xfff3cf, 9.95, 4.55, z, 14)); }
   const palms = [];
-  [[-18, 27], [-12, 26.5], [-24, -26], [-23, 0], [-23, 15]].forEach(([x, z], i) => palms.push({ x, y: G, z, s: 0.5 + (i % 3) * 0.06, ry: i * 2 }));
+  [[-18, 27], [-12, 26.5], [-24, -26]].forEach(([x, z], i) => palms.push({ x, y: G, z, s: 0.5 + (i % 3) * 0.06, ry: i * 2 }));
   g.add(plant(palm(31), palms));
   g.add(instances(shrub(33, [0x58a522, 0x6cb424]), leafMaterial, bushes));
   g.add(mesh(merge(parts.map(clean))));
@@ -116,7 +116,7 @@ function wharf(g) {
 // on round white columns, a lit fascia with the name, paper lanterns in orange, red and pink under the ceiling, strings of small warm lights along
 // the beams, teal-and-yellow ticket counters set back against a glazed back wall, queue stanchions with blue tape, kiosks and brochure racks,
 // granite paving. South of it the small green-roofed pavilion (satellite).
-const HALL = { x0: -21, x1: -9, z0: -7, z1: 15, h: 4.6 };
+const HALL = { x0: -25, x1: -13, z0: -7, z1: 15, h: 4.6 };   // satellite: the long flat-roofed block stands 10 m off the open forecourt, west face about 1 m inside the old road line
 function hall(g) {
   const parts = [], glass = [], glow = [];
   const { x0: X0, x1: X1, z0: Z0, z1: Z1, h: RY } = HALL, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2, W = X1 - X0, D = Z1 - Z0;
@@ -202,8 +202,8 @@ function dock(g) {
 function gate(g) {
   const GX = -26, GZ = -2, GAP = [-29.6, -21.8], fenceZ = [], white = [], hedge = [], dark = [], barrier = [], booth = [], lamp = [], glow = [];
   // paving: grey bricks with white dashes
-  const pave = new THREE.Mesh(new THREE.PlaneGeometry(18, 22).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 3 ? '#74767a' : '#66686c'; c.fillRect(x * 32 + (y % 2) * 16, y * 16, 31, 15); } c.fillStyle = '#d4d4d0'; for (let y = 0; y < 4; y++) c.fillRect(20 + (y % 2) * 40, 8 + y * 32, 14, 5); }) }));
-  pave.material.map.repeat.set(3, 3); pave.position.set(GX - 9, 0.07, GAP[0] + 8);
+  const pave = new THREE.Mesh(new THREE.PlaneGeometry(18, 24).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 3 ? '#74767a' : '#66686c'; c.fillRect(x * 32 + (y % 2) * 16, y * 16, 31, 15); } c.fillStyle = '#d4d4d0'; for (let y = 0; y < 4; y++) c.fillRect(20 + (y % 2) * 40, 8 + y * 32, 14, 5); }) }));
+  pave.material.map.repeat.set(3, 3.6); pave.position.set(GX - 9, 0.07, 10);
   g.add(pave);
   // hedge wall either side of the gap where the arcade comes in (GX is the hedge line, GZ the middle of the road forecourt)
   { // north of the gap: the loose yellow-flowering fence on a low brick planter, up to the pillar
@@ -211,7 +211,7 @@ function gate(g) {
     hedge.push(box(1.4, 2.9, len, 0x3f7a2e, GX + 0.4, 1.45, zc), box(1.0, 0.4, len, 0x4f8f3a, GX + 0.5, 3.0, zc), box(0.9, 0.6, len, 0x8a5a44, GX - 0.75, 0.3, zc), box(0.6, 1.3, len, 0x468a36, GX - 0.5, 1.25, zc)); fenceZ.push([z0, z1]);
   }
   { // south of the gap (Street View, Mar 2026): a tall dense clipped hedge on a low grey stone-clad wall
-    const z0 = GAP[1], z1 = 16, len = z1 - z0, zc = (z0 + z1) / 2;
+    const z0 = GAP[1], z1 = -2, len = z1 - z0, zc = (z0 + z1) / 2;
     hedge.push(box(1.1, 0.75, len, 0x8d8f8c, GX - 0.55, 0.37, zc), box(1.2, 0.06, len, 0x9fa19d, GX - 0.55, 0.77, zc), box(1.6, 3.4, len, 0x2f6a2a, GX + 0.35, 2.45, zc), box(1.4, 0.4, len, 0x3f8a32, GX + 0.35, 4.3, zc));
     for (let z = z0 + 0.8; z < z1; z += 1.6) hedge.push(box(0.25, 2.8, 1.0, (z * 7) % 2 > 1 ? 0x356f2c : 0x2b6328, GX - 0.42, 2.3, z));
   }
@@ -235,6 +235,13 @@ function gate(g) {
   g.add(instances(flowerClump(131, 0xe8392b), leafMaterial, strip.filter((_, i) => i % 3 === 0)), instances(flowerClump(132, 0xf29a1f), leafMaterial, strip.filter((_, i) => i % 3 === 1)), instances(flowerClump(133, 0xf2c230), leafMaterial, strip.filter((_, i) => i % 3 === 2)));
   for (const [x, z] of [[GX - 12, -6], [GX - 4, 16], [GX - 16, 30]]) palmsV.push({ x, y: 0, z, ry: z, s: 0.9 });
   g.add(plant(palm(134), palmsV));
+  // the open forecourt (satellite + Street View): a row of fan palms along the hall's west side and a few cars parked nose-in on the grey brick
+  const fan = []; for (let z = 4; z <= 40; z += 4.6) fan.push({ x: GX - 3.2 + (z % 2) * 0.5, y: 0, z, ry: z, s: 0.8 + ((z * 3) % 4) * 0.04 });
+  g.add(plant(palm(136), fan));
+  { const cb = [], cc = [], cw = [0xe9e9e6, 0xf3f3f0, 0x2a2e34, 0xb7bcc2];
+    [[-6.8, 5.5], [-6.8, 10.8], [-6.2, 16.5], [-9.5, 23.5]].forEach(([dx, z], i) => { const x = GX + dx - 1; cb.push(box(4.4, 0.75, 1.9, cw[i % 4], x, 0.62, z), box(4.2, 0.14, 1.8, 0x20242a, x, 0.2, z)); cc.push(box(2.3, 0.6, 1.7, 0x2b3a46, x - 0.2, 1.3, z)); });
+    g.add(mesh(merge(cb.map(clean)), std({ roughness: 0.35, metalness: 0.4 })), mesh(merge(cc.map(clean)), std({ roughness: 0.1, metalness: 0.5 })));
+  }
   // the small white guard booth with yellow trim, just inside the gap on its south side
   const GB = { x: GX + 3.3, z: GAP[1] + 1.8 };
   booth.push(box(1.8, 2.5, 2.2, 0xf4f3ee, GB.x, 1.25, GB.z), box(1.86, 0.18, 2.26, 0xf2c230, GB.x, 2.1, GB.z), box(2.2, 0.16, 2.6, 0xf2c230, GB.x, 2.58, GB.z), box(0.06, 0.9, 1.5, 0x2f4452, GB.x - 0.92, 1.45, GB.z), box(1.2, 0.9, 0.06, 0x2f4452, GB.x, 1.45, GB.z - 1.12));
@@ -263,7 +270,7 @@ function gate(g) {
   for (const [lx, lz] of [[GX - 7.5, GAP[0] - 1.5], [GX - 9.5, GAP[1] + 3.5], [GX - 14, GZ + 22]]) globeLamp(lamp, glow, lx, lz);
   g.add(mesh(merge(white.map(clean))), mesh(merge(hedge.map(clean)), std({ roughness: 1 })), mesh(merge(dark.map(clean))), mesh(merge(barrier.map(clean)), std({ roughness: 0.4, metalness: 0.5 })), mesh(merge(booth.map(clean))), mesh(merge(lamp.map(clean))));
   g.add(new THREE.Mesh(merge(glow.map(clean)), warmGlow()));
-  g.add(plant(shadeTree(95, [0x3f8a2a, 0x58a522]), [[GX - 11, GZ - 6], [GX - 13, GZ + 25], [GX - 11, GZ + 10]].map(([x, z], i) => ({ x, y: 0, z, s: 0.8, ry: i }))));
+  g.add(plant(shadeTree(95, [0x3f8a2a, 0x58a522]), [[GX - 11, GZ - 6], [GX - 12, GZ + 31]].map(([x, z], i) => ({ x, y: 0, z, s: 0.8, ry: i }))));
 }
 
 // ---------------------------------------------------------------- the south corner: café, parasol terrace, motorbike lot
@@ -363,7 +370,7 @@ function lot(g) {
 function cornerGarden() {
   const g = new THREE.Group(), stone = [], dark = [], lamp = [], glow = [];
   const random = rng(113), shrubs = [], yellow = [], palms = [], trees = [];
-  const X0 = -300, X1 = -280.5, Z0 = 452, Z1 = 529;
+  const X0 = -300, X1 = -280.5, Z0 = 452, Z1 = 527;
   const pv = new THREE.Mesh(new THREE.PlaneGeometry(Z1 - Z0 - 2, 2.8).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 32, (c, w, h) => { c.fillStyle = '#8e9093'; c.fillRect(0, 0, w, h); for (let x = 0; x < 8; x++) { c.fillStyle = x % 2 ? '#9a9c9f' : '#85878a'; c.fillRect(x * 16, 0, 15, h); } c.fillStyle = '#d4d4d0'; for (let x = 0; x < 4; x++) c.fillRect(8 + x * 32, 13, 14, 5); }) }));
   pv.material.map.repeat.set(1, 14); pv.position.set(-285.2, 0.175, (Z0 + Z1) / 2); g.add(pv);
   g.add(mesh(merge([box(X1 - X0 - 1, 0.1, Z1 - Z0 + 1, 0x69b238, (X0 + X1) / 2 - 0.5, 0.11, (Z0 + Z1) / 2)].map(clean))));
