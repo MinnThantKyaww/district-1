@@ -194,10 +194,10 @@ function hall(g) {
   boostAtNight(sign.material, 0.12, 0.2);
   g.add(sign);
   // the same name standing on the roof, facing the road (Street View, both ends of the forecourt)
-  const roadSign = lettering(10, 1.3, 'Bến tàu BẠCH ĐẰNG', '#d9d9d5', null); 
+  const roadSign = lettering(10, 1.3, 'Bến tàu BẠCH ĐẰNG', '#27558f', null); 
   roadSign.position.set(X0 + 0.4, RY + 1.35, cz); roadSign.rotation.y = -Math.PI / 2;
   g.add(roadSign);
-  { const rb = lettering(10, 1.3, 'Bến tàu BẠCH ĐẰNG', '#d9d9d5', null); rb.position.set(X0 + 0.46, RY + 1.35, cz); rb.rotation.y = Math.PI / 2; g.add(rb); }
+  { const rb = lettering(10, 1.3, 'Bến tàu BẠCH ĐẰNG', '#27558f', null); rb.position.set(X0 + 0.46, RY + 1.35, cz); rb.rotation.y = Math.PI / 2; g.add(rb); }
   // the standing-letter frame, the big warm-orange globe at its south end, the flagpole with its flag and red-and-yellow bunting along the roofline (reference photo)
   for (let z = cz - 4.6; z <= cz + 4.7; z += 2.3) parts.push(box(0.08, 0.7, 0.08, WHITE, X0 + 0.4, RY + 0.85, z));
   parts.push(box(0.1, 0.1, 10.2, WHITE, X0 + 0.4, RY + 0.78, cz));
