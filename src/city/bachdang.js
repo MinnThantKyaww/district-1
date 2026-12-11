@@ -200,18 +200,26 @@ function dock(g) {
 // bends in from the road forecourt into that gap; a small white guard booth with yellow trim just inside. Outside: grey brick paving with white
 // dashes south of the gap (grass runs up to the gap on the north side), dark-green double-globe lamps, a red/orange/yellow flower strip, palms and shade trees.
 function gate(g) {
-  const GX = -26, GZ = -2, GAP = [2.6, 10.4], fenceZ = [], white = [], hedge = [], dark = [], barrier = [], booth = [], lamp = [], glow = [];
+  const GX = -26, GZ = -2, GAP = [-5.4, 2.4], fenceZ = [], white = [], hedge = [], dark = [], barrier = [], booth = [], lamp = [], glow = [];
   // paving: grey bricks with white dashes
   const pave = new THREE.Mesh(new THREE.PlaneGeometry(18, 22).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 3 ? '#74767a' : '#66686c'; c.fillRect(x * 32 + (y % 2) * 16, y * 16, 31, 15); } c.fillStyle = '#d4d4d0'; for (let y = 0; y < 4; y++) c.fillRect(20 + (y % 2) * 40, 8 + y * 32, 14, 5); }) }));
   pave.material.map.repeat.set(3, 3); pave.position.set(GX - 9, 0.07, GAP[0] + 8);
   g.add(pave);
   // hedge wall either side of the gap where the arcade comes in (GX is the hedge line, GZ the middle of the road forecourt)
-  for (const [z0, z1] of [[-30, GAP[0]], [GAP[1], 16]]) { const len = z1 - z0, zc = (z0 + z1) / 2; hedge.push(box(1.4, 2.9, len, 0x3f7a2e, GX + 0.4, 1.45, zc), box(1.0, 0.4, len, 0x4f8f3a, GX + 0.5, 3.0, zc), box(0.9, 0.6, len, 0x8a5a44, GX - 0.75, 0.3, zc), box(0.6, 1.3, len, 0x468a36, GX - 0.5, 1.25, zc)); fenceZ.push([z0, z1]); }
+  { // north of the gap: the loose yellow-flowering fence on a low brick planter, up to the pillar
+    const z0 = -30, z1 = GAP[0], len = z1 - z0, zc = (z0 + z1) / 2;
+    hedge.push(box(1.4, 2.9, len, 0x3f7a2e, GX + 0.4, 1.45, zc), box(1.0, 0.4, len, 0x4f8f3a, GX + 0.5, 3.0, zc), box(0.9, 0.6, len, 0x8a5a44, GX - 0.75, 0.3, zc), box(0.6, 1.3, len, 0x468a36, GX - 0.5, 1.25, zc)); fenceZ.push([z0, z1]);
+  }
+  { // south of the gap (Street View, Mar 2026): a tall dense clipped hedge on a low grey stone-clad wall
+    const z0 = GAP[1], z1 = 16, len = z1 - z0, zc = (z0 + z1) / 2;
+    hedge.push(box(1.1, 0.75, len, 0x8d8f8c, GX - 0.55, 0.37, zc), box(1.2, 0.06, len, 0x9fa19d, GX - 0.55, 0.77, zc), box(1.6, 3.4, len, 0x2f6a2a, GX + 0.35, 2.45, zc), box(1.4, 0.4, len, 0x3f8a32, GX + 0.35, 4.3, zc));
+    for (let z = z0 + 0.8; z < z1; z += 1.6) hedge.push(box(0.25, 2.8, 1.0, (z * 7) % 2 > 1 ? 0x356f2c : 0x2b6328, GX - 0.42, 2.3, z));
+  }
   const fy = []; for (const [z0, z1] of fenceZ) for (let z = z0 + 0.6; z < z1; z += 1.3) fy.push({ x: GX - 0.9, y: 0.7 + ((z * 7) % 3) * 0.3, z, ry: z, s: 1.6 });
   g.add(instances(shrub(219, [0x3f8a2a, 0x58a522, 0xe8c22a]), leafMaterial, fy), instances(flowerClump(218, 0xf2c230), leafMaterial, fy.map((f) => ({ ...f, y: f.y + 0.7, s: 0.9 }))));
   const word = new THREE.MeshStandardMaterial({ roughness: 0.6, transparent: true, side: THREE.DoubleSide, map: canvasTexture(512, 96, (c, w, h) => { c.fillStyle = '#7d8590'; c.font = '600 40px Arial, sans-serif'; c.textBaseline = 'middle'; c.fillText('Bến tàu', 8, h / 2); c.font = '800 44px Arial, sans-serif'; c.fillText('BẠCH ĐẰNG', 160, h / 2); }, { repeat: false }) });
   // a curving grey brick path with white dashes from the road to the portal gate (Street View, Mar 2026; the 2018 curved arcade is gone)
-  const B = [[GX - 15, 20], [GX - 11, 12], [GX - 6, 6.5], [GX - 1.6, 6.5]];
+  const GM = (GAP[0] + GAP[1]) / 2, B = [[GX - 15, GM + 13.5], [GX - 11, GM + 5.5], [GX - 6, GM], [GX - 1.6, GM]];
   const bz = (t) => {
     const u = 1 - t, f = (k) => u * u * u * B[0][k] + 3 * u * u * t * B[1][k] + 3 * u * t * t * B[2][k] + t * t * t * B[3][k];
     const d = (k) => 3 * u * u * (B[1][k] - B[0][k]) + 6 * u * t * (B[2][k] - B[1][k]) + 3 * t * t * (B[3][k] - B[2][k]);
@@ -363,10 +371,10 @@ function cornerGarden() {
   for (let z = Z0 + 4; z < 496; z += 9) shrubs.push({ x: -281.6, y: 0.05, z, ry: z, s: 0.9 });
   for (const [x, z] of [[-297.5, 482], [-297.5, 466], [-297.5, 454], [-297.5, 496]]) trees.push({ x, y: 0, z, ry: x, s: 0.62 });
   // grey utility pillar with its cabinet and louvres on top
-  stone.push(box(1.6, 3.6, 1.6, 0x7d8388, -282.3, 1.8, 512), box(2.0, 0.35, 2.0, 0x6b7176, -282.3, 3.75, 512), box(1.5, 1.2, 1.4, 0xc9c6bd, -282.3, 4.5, 512), box(2.1, 0.9, 1.9, 0x7d8388, -282.3, 5.55, 512), box(0.5, 0.5, 0.3, 0x9ea3a6, -283.2, 2.8, 512));
+  stone.push(box(1.6, 3.6, 1.6, 0x7d8388, -282.3, 1.8, 518), box(2.0, 0.35, 2.0, 0x6b7176, -282.3, 3.75, 518), box(1.5, 1.2, 1.4, 0xc9c6bd, -282.3, 4.5, 518), box(2.1, 0.9, 1.9, 0x7d8388, -282.3, 5.55, 518), box(0.5, 0.5, 0.3, 0x9ea3a6, -283.2, 2.8, 518));
   // black bollard lights along the path and the double-globe lamps
   for (let z = Z0 + 2; z < Z1 - 1; z += 6) dark.push(cyl(0.11, 0.11, 0.95, 0x20242a, -283.2, 0.55, z, 8), cyl(0.11, 0.11, 0.95, 0x20242a, -287.3, 0.55, z + 3, 8));
-  for (const lz of [462, 480, 498, 516]) globeLamp(lamp, glow, -288.2, lz);
+  for (const lz of [466, 484, 502]) globeLamp(lamp, glow, -288.2, lz);
   g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.85 })), mesh(merge(dark.map(clean))), mesh(merge(lamp.map(clean))));
   g.add(new THREE.Mesh(merge(glow.map(clean)), warmGlow()));
   g.add(instances(shrub(121, [0x3f8a2a, 0x58a522]), leafMaterial, shrubs), instances(shrub(122, [0x4a9a2a, 0xd9b81c, 0xf2c230]), leafMaterial, yellow), instances(flowerClump(123, 0xf2c230), leafMaterial, yellow.map((y) => ({ ...y, y: 0.7, s: y.s * 0.8 }))));
