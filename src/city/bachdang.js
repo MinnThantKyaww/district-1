@@ -205,6 +205,8 @@ function gate(g) {
 // the café terrace at the south end (satellite): about ten round cream parasols over small round tables, on the platform beside the Katinat café
 function terrace(g) {
   const parts = [], rnd = rng(77);
+  parts.push(box(15, 0.7, 16, 0x6f757a, 4, -0.4, 41.5), box(15.2, 0.12, 16.2, 0xc9c5b8, 4, -0.02, 41.5));
+  for (let i = 0; i <= 5; i++) parts.push(box(0.04, 0.02, 16, 0xa9a69b, -3 + i * 2.6, 0.05, 41.5));
   for (let i = 0; i < 11; i++) {
     const x = -1 + (i % 3) * 4.6 + (rnd() - 0.5) * 1.2, z = 36 + Math.floor(i / 3) * 5.4 + (rnd() - 0.5) * 1.2;
     parts.push(cyl(0.05, 0.05, 2.4, 0xcfd3d6, x, 1.2, z, 6), cyl(0.25, 2.0, 0.55, 0xf1ead8, x, 2.5, z, 14), cyl(0.5, 0.5, 0.05, 0xf1ead8, x, 0.74, z, 10), cyl(0.05, 0.05, 0.7, 0x5a5a5a, x, 0.36, z, 6));
@@ -224,14 +226,15 @@ function katinat(g) {
   for (let z = Z0 + 0.3; z <= Z1; z += 2.6) timber.push(box(0.14, 3.1, 0.14, 0x4a3426, X0 + 0.1, 2.75, z), box(0.14, 3.1, 0.14, 0x4a3426, X1 - 0.1, 2.75, z));
   const roof = box(X1 - X0 + 3.4, 0.5, Z1 - Z0 + 3.2, 0x8a6a46, (X0 + X1) / 2, 4.75, (Z0 + Z1) / 2); timber.push(roof, box(X1 - X0 + 3.0, 0.12, Z1 - Z0 + 2.8, 0xb8935f, (X0 + X1) / 2, 5.05, (Z0 + Z1) / 2));
   timber.push(box(0.5, 0.9, Z1 - Z0 + 3.2, 0x7a5a3a, X0 - 1.6, 4.6, (Z0 + Z1) / 2), box(X1 - X0 + 3.4, 0.9, 0.5, 0x7a5a3a, (X0 + X1) / 2, 4.6, Z0 - 1.6));
-  for (let i = 0; i < 9; i++) timber.push(box(0.1, 0.3, 0.3, 0xd9c9a4, X0 - 1.87, 4.65, Z0 + 1.2 + i * 1.7));   // pale leaf marks on the fascia
+  for (let i = 0; i < 9; i++) timber.push(box(0.1, 0.3, 0.3, 0xd9c9a4, X0 - 1.87, 4.65, Z0 + 1.2 + i * 1.7));
+  for (let i = 0; i < 16; i++) glow.push(ball(0.09, 0xfff0c8, X0 - 1.95, 4.0 - 0.12 * Math.sin(i * Math.PI / 4) ** 2, Z0 - 1.2 + i * 1.15, 1));   // pale leaf marks on the fascia
   // outside tables and chairs along the front
   for (let z = Z0 + 1.5; z < Z1; z += 2.6) for (const x of [X0 - 1.8, X0 - 3.4]) { chairs.push(cyl(0.4, 0.4, 0.05, 0xcfd3d6, x, 0.78, z, 8), cyl(0.04, 0.04, 0.75, 0x8d959c, x, 0.4, z, 6)); for (const o of [-0.8, 0.8]) chairs.push(box(0.4, 0.45, 0.4, 0xe4e6e7, x, 0.25, z + o)); }
   // planter bowl with a clipped bonsai
   stone.push(cyl(1.5, 0.9, 0.9, 0xb85a44, X0 - 2.5, 0.55, Z0 - 3.5, 14), cyl(0.5, 0.7, 0.6, 0x9a4a38, X0 - 2.5, 0.1, Z0 - 3.5, 10));
   for (let i = 0; i < 6; i++) dark.push(cyl(0.11, 0.11, 0.95, 0x20242a, X0 - 6, 0.55, Z0 + 1 + i * 3, 8));
   for (const lz of [Z0 + 2, Z1 - 2]) { const lx = X0 - 7.2; lamp.push(cyl(0.1, 0.15, 4.6, 0x2e4a3a, lx, 2.3, lz, 8), cyl(0.22, 0.22, 0.35, 0x2e4a3a, lx, 0.2, lz, 8), box(0.1, 0.08, 1.0, 0x2e4a3a, lx, 4.55, lz)); for (const o of [-0.5, 0.5]) glow.push(ball(0.26, 0xfff2d0, lx, 4.35, lz + o, 1)); }
-  g.add(mesh(merge(stone.map(clean))), new THREE.Mesh(merge(glass.map(clean)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.5 })), mesh(merge(timber.map(clean))), mesh(merge(dark.map(clean))), mesh(merge(lamp.map(clean))), mesh(merge(chairs.map(clean))));
+  g.add(mesh(merge(stone.map(clean))), new THREE.Mesh(merge(glass.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.5 }), 0xffc27a, 0.75)), mesh(merge(timber.map(clean))), mesh(merge(dark.map(clean))), mesh(merge(lamp.map(clean))), mesh(merge(chairs.map(clean))));
   g.add(new THREE.Mesh(merge(glow.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)));
   g.add(instances(shrub(141, [0x2f7a2a, 0x3f8a32]), leafMaterial, [{ x: X0 - 2.5, y: 0.9, z: Z0 - 3.5, s: 0.8, ry: 1 }, { x: X0 - 2.5, y: 1.3, z: Z0 - 3.5, s: 0.55, ry: 2 }]));
   g.add(plant(palm(142), [0, 1, 2, 3, 4].map((i) => ({ x: X0 - 5, y: 0, z: Z0 + 1.5 + i * 3.4, ry: i * 1.3, s: 1.35 + (i % 2) * 0.15 }))));
