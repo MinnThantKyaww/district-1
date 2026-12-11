@@ -644,7 +644,7 @@ function northBlock() {
     const sett = canvasTexture(256, 256, (c) => { const r = rng(616); c.fillStyle = '#6f7274'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) for (let x = ((y / 16) % 2) * 8; x < 256; x += 16) { const v = 122 + Math.floor(r() * 34); c.fillStyle = `rgb(${v},${v + 2},${v + 4})`; c.fillRect(x + 1, y + 1, 14, 14); } }, { repeat: true, srgb: true });
     const sm = new THREE.MeshStandardMaterial({ map: sett, roughness: 0.9 });
     const slab = (w, d, x, z, ru, rv) => { const t = sett.clone(); t.needsUpdate = true; t.repeat.set(ru, rv); const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); m.position.set(x, 0.05, z); m.receiveShadow = true; g.add(m); };
-    slab(3.6, 40, -247.8, 469.5, 3, 14);
+    slab(3.6, 40, -247.8, 469.5, 3, 14); slab(20.6, 2.4, -259.9, 447.4, 8, 1); // the riverside walk from the north used to stop in the grass at the lot's corner: it now runs on along the bank to the promenade
     const fx = -245.7, parts = [], pole = [], glow = [], wood = [], steel = [];
     parts.push(box(0.3, 0.25, 40, 0xc9c5b8, fx - 0.1, 0.12, 469.5));
     for (let z = 449.5; z <= 489.5; z += 1.6) steel.push(cyl(0.035, 0.035, 1.1, 0x2f3438, fx, 0.7, z, 6));
@@ -656,6 +656,7 @@ function northBlock() {
     steel.push(box(18.9, 0.04, 0.07, 0x23272a, -255.1, 1.28, 445.3), box(0.07, 0.04, 4.3, 0x23272a, fx, 1.28, 447.4));
     for (const z of [455, 464.5, 475.5, 485]) { wood.push(box(0.5, 0.07, 1.8, 0x8a5a34, -247.4, 0.55, z), box(0.07, 0.5, 1.8, 0x8a5a34, -247.68, 0.82, z, 0, 0, -0.12)); steel.push(box(0.46, 0.5, 0.06, 0x2f3438, -247.4, 0.27, z - 0.8), box(0.46, 0.5, 0.06, 0x2f3438, -247.4, 0.27, z + 0.8)); }
     for (const z of [452.5, 462, 477, 487]) globeLamp(pole, glow, -249.8, z);
+    parts.push(box(20.6, 0.012, 0.35, 0xd9b24a, -259.9, 0.106, 447.4)); // the tactile strip carried on along the walk
     g.add(mesh(merge(parts.map(clean))), mesh(merge(steel.map(clean)), std({ roughness: 0.4, metalness: 0.5 })), mesh(merge(wood.map(clean)), std({ roughness: 0.8 })), mesh(merge(pole.map(clean))), mesh(merge(glow.map(clean)), warmGlow()));
     // the rest of the lawn is a motorbike park: a paved lot, four rows of bikes nose to the aisles, a sign and an attendant's booth, trees and a low hedge round it
     const lot = [], lw = [];
@@ -668,7 +669,7 @@ function northBlock() {
     const bk = rng(6161); [[-262.4, 0, 0], [-258.2, Math.PI, 1], [-255.2, 0, 0], [-251.2, Math.PI, 1]].forEach(([x, ry, k]) => { for (let z = 451.2; z <= 488; z += 1.15) if (bk() < 0.86) BD_BIKES.push({ x, y: 0.09, z, ry, base: k ? -Math.PI / 2 : Math.PI / 2 }); });
     const hb = []; for (let z = 450; z <= 489; z += 1.6) hb.push({ x: -264.9, y: 0, z, s: 0.8, ry: z });
     g.add(instances(shrub(41, [0x4a9a2a, 0x62ad34]), leafMaterial, hb));
-    g.add(plant(shadeTree(83, [0x4a9a20, 0x62ad24]), [[-253, 448.2], [-248.8, 491], [-262, 491], [-256, 491.5], [-266.5, 448]].map(([x, z], i) => ({ x, y: 0, z, ry: i * 1.7, s: 0.7 + (i % 3) * 0.08 }))));
+    g.add(plant(shadeTree(83, [0x4a9a20, 0x62ad24]), [[-248.8, 491], [-262, 491], [-256, 491.5]].map(([x, z], i) => ({ x, y: 0, z, ry: i * 1.7, s: 0.7 + (i % 3) * 0.08 }))));
   }
   g.add(mesh(merge(asphalt.map(clean))), mesh(merge(line.map(clean))), mesh(merge(body.map(clean)), std({ roughness: 0.35, metalness: 0.4 })), mesh(merge(cab.map(clean)), std({ roughness: 0.1, metalness: 0.5 })), mesh(merge(hedge.map(clean)), std({ roughness: 1 })));
   return g;
