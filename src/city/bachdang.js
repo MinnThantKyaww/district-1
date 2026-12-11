@@ -116,7 +116,7 @@ function wharf(g) {
 // on round white columns, a lit fascia with the name, paper lanterns in orange, red and pink under the ceiling, strings of small warm lights along
 // the beams, teal-and-yellow ticket counters set back against a glazed back wall, queue stanchions with blue tape, kiosks and brochure racks,
 // granite paving. South of it the small green-roofed pavilion (satellite).
-const HALL = { x0: -25, x1: -13, z0: -7, z1: 15, h: 4.6 };   // north of the open forecourt; Katinat and its lawn face the road across it (Street View)   // satellite: the long flat-roofed block stands 10 m off the open forecourt, west face about 1 m inside the old road line
+const HALL = { x0: -25, x1: -13, z0: 10, z1: 26, h: 4.6 };   // north of the open forecourt; Katinat and its lawn face the road across it (Street View)   // satellite: the long flat-roofed block stands 10 m off the open forecourt, west face about 1 m inside the old road line
 function hall(g) {
   const parts = [], glass = [], glow = [];
   const { x0: X0, x1: X1, z0: Z0, z1: Z1, h: RY } = HALL, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2, W = X1 - X0, D = Z1 - Z0;
@@ -161,7 +161,7 @@ function hall(g) {
   roadSign.position.set(X0 + 0.4, RY + 1.2, cz); roadSign.rotation.y = -Math.PI / 2;
   g.add(roadSign);
   // the small teal café (no lettering) joined to the hall's south end in one long row (Street View, Mar 2026); Katinat stands just south of it
-  const P = { x0: -25, x1: -14, z0: 15, z1: 27, h: 4.6 }, pcx = (P.x0 + P.x1) / 2, pcz = (P.z0 + P.z1) / 2;
+  const P = { x0: -25, x1: -14, z0: 26, z1: 34, h: 4.6 }, pcx = (P.x0 + P.x1) / 2, pcz = (P.z0 + P.z1) / 2;
   parts.push(box(P.x1 - P.x0 + 0.4, 0.14, P.z1 - P.z0, 0xdedcd4, pcx, G + 0.05, pcz));
   for (const x of [P.x0 + 0.3, P.x1 - 0.3]) for (const z of [P.z0 + 0.3, P.z1 - 0.3]) parts.push(box(0.4, P.h, 0.4, WHITE, x, P.h / 2, z));
   parts.push(box(0.2, P.h - 0.3, P.z1 - P.z0 - 0.6, 0x1d5e50, P.x0 + 0.2, P.h / 2, pcz), box(P.x1 - P.x0 - 0.6, 1.0, P.z1 - P.z0 - 0.6, 0xe9e7df, pcx, 0.5, pcz));
@@ -206,8 +206,8 @@ function dock(g) {
 function gate(g) {
   const GX = -26, GZ = -2, GAP = [-23.6, -15.8], fenceZ = [], white = [], hedge = [], dark = [], barrier = [], booth = [], lamp = [], glow = [];
   // paving: grey bricks with white dashes
-  const pave = new THREE.Mesh(new THREE.PlaneGeometry(18, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 3 ? '#74767a' : '#66686c'; c.fillRect(x * 32 + (y % 2) * 16, y * 16, 31, 15); } c.fillStyle = '#d4d4d0'; for (let y = 0; y < 4; y++) c.fillRect(20 + (y % 2) * 40, 8 + y * 32, 14, 5); }) }));
-  pave.material.map.repeat.set(3, 4.5); pave.position.set(GX - 9, 0.07, 13);
+  const pave = new THREE.Mesh(new THREE.PlaneGeometry(18, 26).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 128, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 3 ? '#74767a' : '#66686c'; c.fillRect(x * 32 + (y % 2) * 16, y * 16, 31, 15); } c.fillStyle = '#d4d4d0'; for (let y = 0; y < 4; y++) c.fillRect(20 + (y % 2) * 40, 8 + y * 32, 14, 5); }) }));
+  pave.material.map.repeat.set(3, 3.9); pave.position.set(GX - 9, 0.07, 23);
   g.add(pave);
   // hedge wall either side of the gap where the arcade comes in (GX is the hedge line, GZ the middle of the road forecourt)
   { // north of the gap: the loose yellow-flowering fence on a low brick planter, up to the pillar
@@ -240,13 +240,13 @@ function gate(g) {
   for (const [x, z] of [[GX - 12, -6], [GX - 4, 16], [GX - 16, 30]]) palmsV.push({ x, y: 0, z, ry: z, s: 0.9 });
   g.add(plant(palm(134), palmsV));
   // the open forecourt (satellite + Street View): a row of fan palms along the hall's west side and a few cars parked nose-in on the grey brick
-  const fan = []; for (let z = 8; z <= 24; z += 3.6) fan.push({ x: GX - 3.2 + (z % 2) * 0.5, y: 0, z, ry: z, s: 0.55 + ((z * 3) % 4) * 0.03 });
+  const fan = []; for (let z = 13; z <= 32; z += 3.8) fan.push({ x: GX - 3.2 + (z % 2) * 0.5, y: 0, z, ry: z, s: 0.55 + ((z * 3) % 4) * 0.03 });
   g.add(plant(palm(136), fan));
   // four tall oil palms in a loose row between the hedge end and the forecourt (Street View, both panoramas)
   g.add(plant(palm(138), [[-6.5, -3.4], [-2.6, -4.1], [1.0, -3.6], [4.6, -4.2]].map(([z, dx], i) => ({ x: GX + dx, y: 0, z, ry: i * 1.7, s: 0.95 + (i % 2) * 0.12 }))));
   // two tall blue-and-white flower totems (a blue plate, a fan of white rods, pink blossoms, a plain yellow disc, no lettering) on green plinths
   const tot = [], blossom = [];
-  for (const [tx, tz] of [[GX - 8.5, -5.5], [GX - 10, 29]]) {
+  for (const [tx, tz] of [[GX - 8.5, -5.5], [GX - 10, 37]]) {
     tot.push(box(1.7, 0.55, 1.3, 0x4f9a3a, tx, 0.27, tz), box(0.36, 4.4, 0.95, 0x2d63b4, tx, 2.75, tz), box(0.22, 2.0, 0.7, 0xf2f2ef, tx - 0.05, 1.9, tz + 0.15, 0, 0, 0.08), box(0.14, 1.3, 1.3, 0xf2c230, tx - 0.3, 2.3, tz));
     for (let k = -4; k <= 4; k++) tot.push(box(0.05, 1.7, 0.05, 0xeceae6, tx, 5.35, tz + k * 0.12, 0, k * 0.18, 0));
     for (const [dy, dz, r] of [[3.9, -0.5, 0.3], [3.0, 0.5, 0.26], [4.6, 0.4, 0.28], [1.5, -0.4, 0.22]]) blossom.push(ball(r, 0xd8365c, tx - 0.35, dy, tz + dz, 1), ball(r * 0.45, 0xf3c0cf, tx - 0.55, dy, tz + dz, 1));
@@ -259,16 +259,16 @@ function gate(g) {
     steel.push(box(1.15, 0.05, 0.05, 0xcfd3d6, tx, 1.7, tz - 0.55), box(1.15, 0.05, 0.05, 0xcfd3d6, tx, 1.7, tz + 0.55), box(0.05, 0.05, 1.15, 0xcfd3d6, tx - 0.55, 1.7, tz), box(0.05, 0.05, 1.15, 0xcfd3d6, tx + 0.55, 1.7, tz));
   }
   for (const pz of [-10, 14]) steel.push(cyl(0.08, 0.13, 8.2, 0x9aa0a4, GX - 19, 4.1, pz, 8), box(2.2, 0.09, 0.09, 0x9aa0a4, GX - 20.1, 8.2, pz), box(0.7, 0.14, 0.3, 0xcfd3d6, GX - 21.1, 8.1, pz));
-  for (let z = 3; z < 25; z += 2.5) steel.push(box(0.05, 0.05, 2.3, 0xe8ecef, GX - 16.6, 0.95, z + 1.15), box(0.05, 0.05, 2.3, 0xe8ecef, GX - 16.6, 0.25, z + 1.15), box(0.05, 0.9, 0.05, 0xe8ecef, GX - 16.6, 0.5, z), box(0.05, 0.9, 0.05, 0xe8ecef, GX - 16.6, 0.5, z + 2.3));
-  for (const cz of [5, 12.5, 20]) steel.push(cyl(0.05, 0.2, 0.62, 0xe8661a, GX - 15.4, 0.34, cz, 8), box(0.4, 0.04, 0.4, 0xe8661a, GX - 15.4, 0.04, cz));
+  for (let z = 12; z < 34; z += 2.5) steel.push(box(0.05, 0.05, 2.3, 0xe8ecef, GX - 16.6, 0.95, z + 1.15), box(0.05, 0.05, 2.3, 0xe8ecef, GX - 16.6, 0.25, z + 1.15), box(0.05, 0.9, 0.05, 0xe8ecef, GX - 16.6, 0.5, z), box(0.05, 0.9, 0.05, 0xe8ecef, GX - 16.6, 0.5, z + 2.3));
+  for (const cz of [14, 22, 30]) steel.push(cyl(0.05, 0.2, 0.62, 0xe8661a, GX - 15.4, 0.34, cz, 8), box(0.4, 0.04, 0.4, 0xe8661a, GX - 15.4, 0.04, cz));
   // queue stanchions with a pale-blue belt and cones along the front of the pavilion row (Street View, Mar 2026)
   const belt = [];
-  for (let z = -4; z <= 24; z += 4) { steel.push(cyl(0.03, 0.03, 1.0, 0xc9ced2, GX - 3.6, 0.5, z, 6), cyl(0.2, 0.2, 0.03, 0xc9ced2, GX - 3.6, 0.02, z, 10)); if (z < 24) belt.push(box(0.02, 0.07, 4, 0x8fa8d8, GX - 3.6, 0.92, z + 2)); }
-  for (const cz of [-2, 9, 18]) steel.push(cyl(0.05, 0.2, 0.62, 0xe8661a, GX - 5.2, 0.34, cz, 8), box(0.4, 0.04, 0.4, 0xe8661a, GX - 5.2, 0.04, cz));
+  for (let z = 8; z <= 36; z += 4) { steel.push(cyl(0.03, 0.03, 1.0, 0xc9ced2, GX - 3.6, 0.5, z, 6), cyl(0.2, 0.2, 0.03, 0xc9ced2, GX - 3.6, 0.02, z, 10)); if (z < 36) belt.push(box(0.02, 0.07, 4, 0x8fa8d8, GX - 3.6, 0.92, z + 2)); }
+  for (const cz of [10, 21, 31]) steel.push(cyl(0.05, 0.2, 0.62, 0xe8661a, GX - 5.2, 0.34, cz, 8), box(0.4, 0.04, 0.4, 0xe8661a, GX - 5.2, 0.04, cz));
   g.add(mesh(merge(belt.map(clean)), std({ roughness: 0.7 })));
   g.add(mesh(merge(steel.map(clean)), std({ roughness: 0.45, metalness: 0.5 })));
   { const cb = [], cc = [], cw = [0xe9e9e6, 0xf3f3f0, 0x2a2e34, 0xb7bcc2];
-    [[-6.8, 5.5], [-6.8, 10.8]].forEach(([dx, z], i) => { const x = GX + dx - 1; cb.push(box(4.4, 0.75, 1.9, cw[i % 4], x, 0.62, z), box(4.2, 0.14, 1.8, 0x20242a, x, 0.2, z)); cc.push(box(2.3, 0.6, 1.7, 0x2b3a46, x - 0.2, 1.3, z)); });
+    [[-6.8, 15], [-6.8, 20.5]].forEach(([dx, z], i) => { const x = GX + dx - 1; cb.push(box(4.4, 0.75, 1.9, cw[i % 4], x, 0.62, z), box(4.2, 0.14, 1.8, 0x20242a, x, 0.2, z)); cc.push(box(2.3, 0.6, 1.7, 0x2b3a46, x - 0.2, 1.3, z)); });
     g.add(mesh(merge(cb.map(clean)), std({ roughness: 0.35, metalness: 0.4 })), mesh(merge(cc.map(clean)), std({ roughness: 0.1, metalness: 0.5 })));
   }
   // the small white guard booth with yellow trim, just inside the gap on its south side
@@ -289,6 +289,19 @@ function gate(g) {
       barrier.push(box(0.07, 0.07, 2.2, 0xaeb4b9, bx, 1.05, bz), box(0.07, 0.07, 2.2, 0xaeb4b9, bx, 0.25, bz));
       for (let k = 0; k <= 8; k++) barrier.push(box(0.04, 0.85, 0.04, 0xaeb4b9, bx, 0.65, bz - 1.1 + k * 0.275));
     }
+  }
+  // the open lawn between the hedge block and the forecourt (Street View panorama): a wide lawn with a gentle dashed path, black bollards, benches
+  // and a white gazebo over the plaza, the pontoon open to view behind
+  { const lw = [box(15, 0.12, 12.6, 0x69b238, GX - 8.5, 0.1, 4.3)], lb = [], ld = [];
+    const LP = [[GX - 18, 11], [GX - 14, 6], [GX - 9, 1.5], [GX - 3, -1]];
+    const lz = (t) => { const u = 1 - t, f = (k) => u * u * u * LP[0][k] + 3 * u * u * t * LP[1][k] + 3 * u * t * t * LP[2][k] + t * t * t * LP[3][k], d = (k) => 3 * u * u * (LP[1][k] - LP[0][k]) + 6 * u * t * (LP[2][k] - LP[1][k]) + 3 * t * t * (LP[3][k] - LP[2][k]); return { x: f(0), z: f(1), ry: Math.atan2(d(0), d(1)) }; };
+    for (let i = 0, N = 10; i < N; i++) { const a = lz(i / N), b = lz((i + 1) / N), m = lz((i + 0.5) / N), len = Math.hypot(b.x - a.x, b.z - a.z) + 0.15; lb.push(box(2.8, 0.05, len, i % 2 ? 0x95979a : 0x88898c, m.x, 0.2, m.z, m.ry)); if (i % 2 === 0) ld.push(box(0.5, 0.012, 0.22, 0xdfe2e3, m.x - 0.4, 0.23, m.z, m.ry), box(0.5, 0.012, 0.22, 0xdfe2e3, m.x + 0.5, 0.23, m.z + 0.3, m.ry)); }
+    for (let i = 0; i < 5; i++) { const m = lz(0.1 + i * 0.2); ld.push(cyl(0.1, 0.1, 0.9, 0x20242a, m.x + 1.9, 0.55, m.z - 0.4, 8)); }
+    // white gazebo canopy with four poles on the plaza edge
+    const gx = GX + 9, gz = 3;
+    for (const [dx, dz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) ld.push(cyl(0.06, 0.06, 2.8, 0xe6e6e1, gx + dx, 1.4, gz + dz, 6));
+    ld.push(cyl(0.15, 3.0, 1.1, 0xf2eee2, gx, 3.3, gz, 4), box(1.6, 0.4, 0.5, 0x7a5a3a, gx - 3.2, 0.3, gz + 2.8), box(1.6, 0.4, 0.5, 0x7a5a3a, gx + 3.2, 0.3, gz + 2.8));
+    g.add(mesh(merge(lw.map(clean))), mesh(merge(lb.map(clean))), mesh(merge(ld.map(clean))));
   }
   const A0 = B[0];
   for (const [bx, bz, ry] of [[A0[0] - 3.8, A0[1] + 2, Math.PI / 2], [A0[0] - 3.8, A0[1] + 4.4, Math.PI / 2], [A0[0] + 3.8, A0[1] + 2, Math.PI / 2], [A0[0] + 3.8, A0[1] + 4.4, Math.PI / 2]]) {
@@ -325,7 +338,7 @@ function terrace(g) {
 function katinat(g) {
   const stone = [], glass = [], timber = [], dark = [], lamp = [], glow = [], chairs = [];
   // Street View (Mar 2026): the café stands out at the road end of the wharf, level with the ticket pavilion, behind its lawn and a row of oil palms
-  const X0 = -19, X1 = -9, Z0 = 28, Z1 = 43;
+  const X0 = -19, X1 = -9, Z0 = 35, Z1 = 48;
   stone.push(box(X1 - X0, 1.2, Z1 - Z0, 0xb59f7e, (X0 + X1) / 2, 0.6, (Z0 + Z1) / 2));
   for (let z = Z0 + 1; z < Z1; z += 1.6) stone.push(box(0.1, 0.4, 0.7, 0x9a8663, X0 - 0.03, 0.5 + (z % 3) * 0.12, z));
   glass.push(box(X1 - X0 - 0.6, 2.8, Z1 - Z0 - 0.6, 0x2c3b46, (X0 + X1) / 2, 2.6, (Z0 + Z1) / 2));
@@ -347,8 +360,8 @@ function katinat(g) {
   g.add(plant(palm(142), [0, 1, 2, 3, 4].map((i) => ({ x: X0 - 5, y: 0, z: Z0 + 1.5 + i * 3.4, ry: i * 1.3, s: 1.35 + (i % 2) * 0.15 }))));
   // the lawn in front of the café (south of the ticket hall and the green pavilion, west to the hedge line), with a curving brick path with
   // white dashes from the hall's south end to the café tables
-  const lawn = [box(10, 0.12, 15, 0x69b238, -28, 0.08, 35.5), box(10.6, 0.08, 15.6, 0x9a9a92, -28, 0.05, 35.5)], brick = [], dash = [];
-  const BP = [[-31, 27.8], [-28.5, 31], [-25.5, 34], [-22.4, 36.5]];
+  const lawn = [box(10, 0.12, 13, 0x69b238, -28, 0.08, 41.5), box(10.6, 0.08, 13.6, 0x9a9a92, -28, 0.05, 41.5)], brick = [], dash = [];
+  const BP = [[-31, 34.8], [-28.5, 37.8], [-25.5, 40.8], [-22.4, 43.5]];
   const bez = (t) => { const u = 1 - t, f = (k) => u * u * u * BP[0][k] + 3 * u * u * t * BP[1][k] + 3 * u * t * t * BP[2][k] + t * t * t * BP[3][k]; return [f(0), f(1)]; };
   const SEG = 12;
   for (let i = 0; i < SEG; i++) {
@@ -363,13 +376,13 @@ function katinat(g) {
 // the motorbike lot (bãi gửi xe) south of the café lawn: painted bays in three rows, a barrier arm and booth, a blue sign, a low hedge, shade trees.
 // It starts at z 33 so it stays clear of the café's tables, palms and lamps; the bikes are drawn by life.js from BD_BIKES.
 export const BD_BIKES = [];
-const LOT_ROWS = [47.4, 51.8, 56.2];
+const LOT_ROWS = [51.4, 55.2];
 function lot(g) {
   const parts = [], bushes = [];
-  const X0 = -23, X1 = -9, Z0 = 44, Z1 = 57;
+  const X0 = -23, X1 = -9, Z0 = 49, Z1 = 57;
   parts.push(box(X1 - X0, 0.08, Z1 - Z0, 0x4b4e53, (X0 + X1) / 2, 0.0, (Z0 + Z1) / 2), box(X1 - X0 + 0.5, 0.06, 0.25, 0xcfc9bb, (X0 + X1) / 2, 0.02, Z0 - 0.05), box(X1 - X0 + 0.5, 0.06, 0.25, 0xcfc9bb, (X0 + X1) / 2, 0.02, Z1 + 0.05));
   for (const rz of LOT_ROWS) for (let x = X0 + 1; x <= X1 - 0.5; x += 1.15) parts.push(box(0.05, 0.012, 2.0, 0xf2f2ee, x, 0.045, rz));
-  for (const rz of [49.6, 54]) parts.push(box(X1 - X0 - 1, 0.012, 0.08, 0xf2d24a, (X0 + X1) / 2, 0.046, rz));
+  for (const rz of [53.3]) parts.push(box(X1 - X0 - 1, 0.012, 0.08, 0xf2d24a, (X0 + X1) / 2, 0.046, rz));
   // entrance barrier with a red and white arm on the east side, and the attendant's booth just inside
   parts.push(box(0.3, 1.0, 0.3, 0x3a3d42, X1 + 0.2, 0.5, Z0 + 2.6), box(0.14, 0.14, 4.0, 0xd8352b, X1 + 0.2, 1.0, Z0 + 4.7));
   for (let k = 0; k < 4; k++) parts.push(box(0.15, 0.15, 0.5, 0xf4f3ee, X1 + 0.2, 1.0, Z0 + 3.0 + k * 1.0));
