@@ -1,7 +1,7 @@
 // Trees, shrubs, grass and flowers. Trees carry sprays of scanned leaves on
 // branching limbs; shrubs and flower beds are painted clumps of little leaves.
 import * as THREE from 'three';
-import { v3, rng, rod, cyl, ball, merge, solid, instances } from './kit.js';
+import { v3, rng, rod, cyl, ball, box, merge, solid, instances } from './kit.js';
 import { NOISE, HAZE_GLSL, MOOD } from './paint.js';
 import { grain3d } from './textures.js';
 
@@ -407,6 +407,66 @@ export function palm(seed, colors = [0x3f8f2a, 0x4a9a2a, 0x357f24]) {
     const dir = v3(Math.cos(a), 0, Math.sin(a));
     color.set(random.pick(colors));
     frond(leaves, base, dir, random.range(3.4, 4.4), random.range(0.5, 0.65), color, random.range(0.2, 0.9) + (i % 2) * 0.5);
+  }
+  return { trunk: merge(trunk), foliage: foliageGeometry((into) => Object.assign(into, leaves)), material: treeLeaves };
+}
+
+// an oil palm as planted along the Saigon riverside: a stout grey-brown trunk scarred by old frond bases, a woolly collar of stubs under a
+// full, heavy crown of long arching fronds, and a few orange fruit bunches
+export function oilPalm(seed, colors = [0x3f8a2a, 0x4a9a2a, 0x2f7a22]) {
+  const random = rng(seed);
+  const lean = random.range(-0.5, 0.5), height = random.range(5.6, 7.4), trunk = [];
+  let last = v3(0, 0, 0);
+  const N = 6;
+  for (let i = 1; i <= N; i++) {
+    const k = i / N, p = v3(lean * k * k, height * k, lean * 0.25 * k * k);
+    trunk.push(rod(last, p, 0.36 - (i - 1) * 0.02, 0.36 - i * 0.02, i === 1 ? 0x6a5a48 : 0x7a6a56, 10));
+    last = p;
+  }
+  for (let i = 1; i < 34; i++) { // frond-base scars, staggered like a cross-hatch
+    const k = i / 34, y = height * k, a = i * 2.4;
+    const x = lean * k * k + Math.cos(a) * (0.33 - k * 0.04), z = lean * 0.25 * k * k + Math.sin(a) * (0.33 - k * 0.04);
+    trunk.push(box(0.16, 0.2, 0.1, i % 2 ? 0x4c4034 : 0x8a7a64, x, y, z, -a + Math.PI / 2));
+  }
+  const top = last;
+  trunk.push(rod(top, v3(top.x, top.y + 0.55, top.z), 0.3, 0.2, 0x6f7f46, 10), ball(0.3, 0x5f7f3a, top.x, top.y + 0.65, top.z, 1));
+  for (let i = 0; i < 9; i++) { const a = i * 0.7; trunk.push(rod(v3(top.x, top.y - 0.5, top.z), v3(top.x + Math.cos(a) * 0.62, top.y - 0.9, top.z + Math.sin(a) * 0.62), 0.07, 0.04, 0x6a5a40, 5)); }
+  for (let i = 0; i < 4; i++) { const a = i * 1.6 + 0.4; trunk.push(ball(0.17, 0xd9701a, top.x + Math.cos(a) * 0.45, top.y - 0.15, top.z + Math.sin(a) * 0.45, 1), ball(0.13, 0xb85a14, top.x + Math.cos(a + 0.4) * 0.5, top.y - 0.35, top.z + Math.sin(a + 0.4) * 0.5, 1)); }
+  const base = v3(top.x, top.y + 0.7, top.z);
+  const leaves = { pos: [], uv: [], col: [], light: [] };
+  const color = new THREE.Color();
+  const count = 26;
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2 * 1.618 * 3 % (Math.PI * 2) + random.range(-0.1, 0.1);
+    const ring = i < 9 ? 0 : i < 18 ? 1 : 2;   // outer fronds hang lower, inner ones stand up
+    color.set(random.pick(colors));
+    const dir = v3(Math.cos(a), 0, Math.sin(a));
+    frond(leaves, base.clone().add(v3(0, ring === 2 ? 0.25 : 0, 0)), dir, random.range(4.2, 5.4) - ring * 0.5, random.range(0.55, 0.7), color, 0.45 + ring * 0.25 + random.range(-0.1, 0.1));
+  }
+  return { trunk: merge(trunk), foliage: foliageGeometry((into) => Object.assign(into, leaves)), material: treeLeaves };
+}
+
+// a Mexican fan palm: a straight grey trunk with a shaggy skirt of dead leaves and a round head of broad fan-shaped leaves on long stalks
+export function fanPalm(seed, colors = [0x4a9a2a, 0x5aa832, 0x3f8a26]) {
+  const random = rng(seed);
+  const height = random.range(4.2, 5.6), trunk = [];
+  let last = v3(0, 0, 0);
+  for (let i = 1; i <= 5; i++) {
+    const k = i / 5, p = v3(random.range(-0.06, 0.06), height * k, random.range(-0.06, 0.06));
+    trunk.push(rod(last, p, 0.27 - (i - 1) * 0.02, 0.27 - i * 0.02, 0x8b8070, 9));
+    last = p;
+  }
+  for (let i = 1; i < 18; i++) trunk.push(cyl(0.27 - (i / 18) * 0.1, 0.27 - (i / 18) * 0.1, 0.025, 0x6f6558, 0, height * i / 18, 0, 9));
+  for (let i = 0; i < 12; i++) { const a = i * 0.52, y = height - 0.2 - (i % 3) * 0.35; trunk.push(rod(v3(0, y, 0), v3(Math.cos(a) * 0.5, y - 0.8, Math.sin(a) * 0.5), 0.05, 0.03, 0x8a7440, 5)); }
+  trunk.push(ball(0.3, 0x6f8a3c, last.x, last.y + 0.1, last.z, 1));
+  const leaves = { pos: [], uv: [], col: [], light: [] };
+  const color = new THREE.Color();
+  const count = 17;
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2 + random.range(-0.15, 0.15);
+    color.set(random.pick(colors));
+    const up = i % 2 ? 0 : 0.35;
+    frond(leaves, v3(last.x, last.y + 0.15 + up * 0.4, last.z), v3(Math.cos(a), 0, Math.sin(a)), random.range(1.7, 2.3), random.range(0.85, 1.05), color, 0.55 + (i % 3) * 0.18);
   }
   return { trunk: merge(trunk), foliage: foliageGeometry((into) => Object.assign(into, leaves)), material: treeLeaves };
 }
