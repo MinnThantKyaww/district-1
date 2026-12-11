@@ -115,7 +115,7 @@ function wharf(g) {
   // lamps
   for (const z of [-24, -8, 8, 24]) { parts.push(cyl(0.07, 0.11, 4.4, DARK, 10.8, 2.3, z, 10), rod(v3(10.8, 4.4, z), v3(10.0, 4.6, z), 0.05, 0.05, DARK, 8)); bulbs.push(orb(0.22, 0.14, 0.22, 0xfff3cf, 9.95, 4.55, z, 14)); }
   const palms = [];
-  [[-18, 27], [-12, 26.5], [-24, -26]].forEach(([x, z], i) => palms.push({ x, y: G, z, s: 0.5 + (i % 3) * 0.06, ry: i * 2 }));
+  [[-24, -26]].forEach(([x, z], i) => palms.push({ x, y: G, z, s: 0.5 + (i % 3) * 0.06, ry: i * 2 }));
   g.add(plant(palm(31), palms));
   g.add(instances(shrub(33, [0x58a522, 0x6cb424]), leafMaterial, bushes));
   g.add(mesh(merge(parts.map(clean))));
@@ -291,7 +291,7 @@ function dock(g) {
   const top = 11.8, foot = 15.0, drop = G - DOCK, run = foot - top;
   const ramp = box(Math.hypot(run, drop), 0.18, 2.6, STEEL, 0, 0, 0);
   ramp.rotateZ(-Math.atan2(drop, run)).translate((top + foot) / 2, (G + DOCK) / 2 - 0.1, 0);
-  parts.push(ramp, box(2.0, 0.02, 2.4, 0x4e9a5c, top + 0.9, G + 0.067, 0));
+  parts.push(ramp); // (a 2 m carpet piece used to sit here, past the fascia, floating over the water)
   for (const z of [-1.3, 1.3]) rail(parts, [[top, G + 0.05, z], [foot, DOCK, z], [foot + 0.8, DOCK, z]]);
   const L = 80, X0 = 15.0, X1 = 19.5, mid = (X0 + X1) / 2;   // satellite: a thin pontoon about 80 m long and 4.5 m wide
   parts.push(box(X1 - X0, 0.7, L, 0x3d444c, mid, DOCK - 0.45, 0), box(X1 - X0 + 0.1, 0.14, L + 0.1, 0xa9b0b6, mid, DOCK - 0.07, 0), box(0.5, 0.07, L, YELLOW, X1 - 0.25, DOCK + 0.04, 0));
