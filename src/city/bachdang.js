@@ -755,6 +755,12 @@ function northBlock() {
     g.add(mesh(merge([box(12.0, 0.1, 4.7, 0x69b238, -272.2, 0.06, 447.55), box(20.4, 0.1, 2.6, 0x69b238, -256.0, 0.06, 448.6)].map(clean)), grassMat(), false));
     slab(20.4, 2.0, -256.0, 446.3, 9, 1);
     // (the walk stops here: no path continues into the lot; the lawn runs up to the straight black bank fence)
+    { // closing the corner: the same black fence turns north to meet the end of the walk's balustrade, and the bare map ground in the gap is covered with lawn
+      g.add(mesh(merge([box(2.6, 0.1, 8.6, 0x69b238, -279.7, 0.06, 445.7)].map(clean)), grassMat(), false));
+      const cf = [], ax = -278.4, az = 445.3, bx = -278.1, bz = 440.9, L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az);
+      for (let t = 0; t <= L + 0.01; t += 1.5) { const k = Math.min(t, L) / L; cf.push(box(0.07, 1.25, 0.07, 0x23272a, ax + (bx - ax) * k, 0.75, az + (bz - az) * k)); }
+      for (const y of [0.45, 0.85, 1.22]) cf.push(box(0.04, 0.04, L, 0x2f3438, (ax + bx) / 2, y + 0.12, (az + bz) / 2, ang)); cf.push(box(0.07, 0.04, L, 0x23272a, (ax + bx) / 2, 1.4, (az + bz) / 2, ang));
+      g.add(mesh(merge(cf.map(clean)), std({ roughness: 0.4, metalness: 0.5 }))); }
     { // the lawn's north edge: a straight black steel fence continuing the lot's railing west to the corner
       const ax = -266.6, az = 445.3, bx = -278.4, bz = 445.3, L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az), bf = [];
       for (let t = 0; t <= L + 0.01; t += 2.0) { const k = Math.min(t, L) / L; bf.push(box(0.07, 1.25, 0.07, 0x23272a, ax + (bx - ax) * k, 0.75, az + (bz - az) * k)); }
