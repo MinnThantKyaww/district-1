@@ -12,7 +12,7 @@ import { glowAtNight } from './paint.js';
 
 export const VCB = { x: -438, z: 474, ry: 0.78 };
 export const HILTON = { x: -415, z: 546, ry: 0.35 };
-export const STATUE = { x: -349, z: 521 };
+export const STATUE = { x: -327, z: 520 };   // the statue stands on the flat river-side edge of a half-round plaza (satellite): radius ~45 m, opening west
 export const BITEXCO = { x: -551, z: 900 };      // Bitexco Financial Tower, 2 Hải Triều: OSM footprint x -589..-513, z 861..939
 // the other buildings round the square, from OSM names and positions (Overpass) and the mapped footprints' orientation
 const OTHERS = {
@@ -23,8 +23,8 @@ const OTHERS = {
   times: { x: -515, z: 670, ry: -2.33 },          // Times Square, about 165 m
 };
 // mapped footprints those buildings replace (skip rule used by far.js)
-export const inCircleTowers = (x, z) => Math.hypot(x - BITEXCO.x, z - BITEXCO.z) < 52 || Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || Math.hypot(x - STATUE.x, z - STATUE.z) < 20;
-export const inMeLinh = (x, z) => Math.hypot(x - STATUE.x, z - STATUE.z) < 25;
+export const inCircleTowers = (x, z) => Math.hypot(x - BITEXCO.x, z - BITEXCO.z) < 52 || Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || (Math.hypot(x - STATUE.x, z - STATUE.z) < 47 && x < STATUE.x + 8);
+export const inMeLinh = (x, z) => Math.hypot(x - STATUE.x, z - STATUE.z) < 47 && x < STATUE.x + 6;
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 const clean = (p) => { const f = p.index ? p.toNonIndexed() : p; f.deleteAttribute('uv'); return f; };
@@ -110,26 +110,14 @@ function statue() {
   const st = [], dark = [], bronze = [], hedge = [], urns = [], bushes = [];
   const GRAN = 0x4b4a47, TAN = 0xc9a876, TAN2 = 0xd9c39a, CAP = 0xcdbf9f, RED = 0x7a3b2e;
   // the square: pale brick paving, then two stepped stone-clad terraces with clipped hedge boxes, gaps on the four axes for paths
-  const pav = new THREE.Mesh(new THREE.PlaneGeometry(44, 44).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.9, map: canvasTexture(64, 64, (c, w, h) => { c.fillStyle = '#c8b698'; c.fillRect(0, 0, w, h); c.fillStyle = '#b8a584'; for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if ((x + y) % 2) c.fillRect(x * 16, y * 16, 16, 16); c.strokeStyle = 'rgba(90,76,56,0.45)'; c.lineWidth = 1; for (let i = 0; i <= 4; i++) { c.beginPath(); c.moveTo(i * 16, 0); c.lineTo(i * 16, h); c.moveTo(0, i * 16); c.lineTo(w, i * 16); c.stroke(); } }) }));
-  pav.material.map.repeat.set(22, 22); pav.position.y = 0.04;
-  const ring = (half, h, hedgeH, hedgeW) => {          // a square wall ring with four 4.4 m gaps and a hedge box behind it
-    for (const s of [-1, 1]) for (const side of [0, 1]) for (const k of [-1, 1]) {
-      const len = half - 2.2, mid = 2.2 + len / 2;
-      const [w, d, x, z] = side ? [len, 0.7, k * mid, s * half] : [0.7, len, s * half, k * mid];
-      dark.push(box(w, h, d, GRAN, x, h / 2, z)); st.push(box(side ? w : w + 0.2, 0.14, side ? d + 0.2 : d, CAP, x, h + 0.07, z));
-      const hw = side ? w : hedgeW, hd = side ? hedgeW : d, off = (0.35 + hedgeW / 2) * -s;
-      hedge.push(box(side ? w : hedgeW, hedgeH, side ? hedgeW : d, 0x2f7a2a, x + (side ? 0 : off), h + hedgeH / 2, z + (side ? off : 0)));
-    }
-  };
-  // aerial photos: the whole square is round, a green ring round a paved ring round a big terracotta disc under the statue
-  hedge.push(cyl(21.6, 21.6, 0.1, 0x4f8f3a, 0, 0.05, 0, 56));
-  st.push(cyl(20.2, 20.2, 0.12, 0xdcd2bd, 0, 0.07, 0, 56), cyl(13.4, 13.4, 0.14, 0xd9805a, 0, 0.1, 0, 48), cyl(13.7, 13.7, 0.12, 0xb9a98a, 0, 0.09, 0, 48));
-  ring(11.5, 0.7, 0.9, 1.3); ring(7.2, 1.2, 0.9, 1.2);
-  // stone urns with clipped shrubs on the outer wall and corner pillars
-  for (let t = -10.5; t <= 10.5; t += 3.5) for (const [x, z] of [[t, 11.5], [t, -11.5], [11.5, t], [-11.5, t]]) { if (Math.abs(t) < 2.4) continue; urns.push(cyl(0.38, 0.28, 0.5, 0xb9a98a, x, 0.95, z, 10), cyl(0.45, 0.38, 0.14, 0xcdbf9f, x, 1.27, z, 10)); bushes.push({ x, y: 1.3, z, s: 0.33, ry: x + z }); }
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) st.push(box(1.0, 3.0, 1.0, TAN2, sx * 11.9, 1.5, sz * 11.9), box(1.3, 0.25, 1.3, CAP, sx * 11.9, 3.1, sz * 11.9), box(0.6, 0.4, 0.6, 0xb9a98a, sx * 11.9, 3.4, sz * 11.9));
-  // four dark lamp poles at the diagonals
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, x = Math.cos(a) * 17, z = Math.sin(a) * 17; dark.push(cyl(0.1, 0.16, 5.2, 0x2a2e34, x, 2.6, z, 10)); st.push(ball(0.34, 0xfff3cf, x, 5.3, z, 1)); }
+  // satellite: a HALF-round plaza, radius about 45 m, flat edge on the river side where the statue stands, opening west: concentric arcs of green and pale terraces
+  // round a teal stepped pool, radial paved paths, planting beds on the outer ring
+  const arc = (r, h, y, color) => { const geo = new THREE.CylinderGeometry(r, r, h, 72, 1, false, Math.PI, Math.PI); geo.translate(0, y, 0); return paint(geo, color); };
+  st.push(arc(45, 0.08, 0.04, 0xcdbf9f), arc(39.5, 0.1, 0.06, 0xdcd2bd), arc(30, 0.12, 0.08, 0xcdbf9f), arc(27.5, 0.14, 0.1, 0x4d8f7e), arc(24, 0.16, 0.12, 0xdcd2bd), arc(21.5, 0.18, 0.14, 0x4d8f7e), arc(18, 0.2, 0.16, 0xdcd2bd), arc(15.5, 0.22, 0.18, 0x4d8f7e), arc(12, 0.24, 0.2, 0xdcd2bd), arc(9, 0.26, 0.22, 0xcfc0a0));
+  hedge.push(arc(45.5, 0.2, 0.02, 0x4f8f3a));
+  for (let k = -3; k <= 3; k++) { const a = k * Math.PI / 6.5, r0 = 11, r1 = 44, mid = (r0 + r1) / 2; st.push(box(1.7, 0.05, r1 - r0, 0xe4dbc4, -Math.cos(a) * mid, 0.27, Math.sin(a) * mid, Math.atan2(-Math.cos(a), Math.sin(a)))); }
+  for (let k = -9; k <= 9; k++) { const a = k * 0.17, r = 42.2; bushes.push({ x: -Math.cos(a) * r, y: 0.04, z: Math.sin(a) * r, s: 0.7, ry: k }); if (k % 2) bushes.push({ x: -Math.cos(a) * 35, y: 0.06, z: Math.sin(a) * 35, s: 0.55, ry: k * 2 }); }
+  for (let k = -2; k <= 2; k++) { const a = k * 0.55 + 0.27, x = -Math.cos(a) * 33, z = Math.sin(a) * 33; dark.push(cyl(0.1, 0.16, 5.2, 0x2a2e34, x, 2.6, z, 10)); st.push(ball(0.34, 0xfff3cf, x, 5.3, z, 1)); }
   // steps, granite plinth, the tall sandstone shaft with two recessed red panels a face, a banded cap
   for (let k = 0; k < 3; k++) dark.push(box(8.8 - k * 0.9, 0.3, 8.8 - k * 0.9, GRAN, 0, 1.35 + k * 0.3, 0));
   dark.push(box(6.2, 1.8, 6.2, GRAN, 0, 2.7, 0));
@@ -154,7 +142,7 @@ function statue() {
   bronze.push(rod(v3(0.1, y0 + 4.2, -1.0), v3(1.0, y0 + 4.3, -1.5), 0.26, 0.22, B2, 8), rod(v3(1.0, y0 + 4.3, -1.5), v3(2.3, y0 + 4.5, -1.7), 0.21, 0.17, B, 8), ball(0.2, B2, 2.4, y0 + 4.55, -1.72, 1), rod(v3(2.45, y0 + 4.58, -1.73), v3(3.05, y0 + 4.65, -1.75), 0.06, 0.04, B2, 6), box(0.4, 0.14, 0.3, HI, 1.0, y0 + 4.4, -1.5));   // pointing arm
   bronze.push(rod(v3(0.1, y0 + 4.2, 1.0), v3(0.15, y0 + 3.2, 1.45), 0.25, 0.21, B2, 8), rod(v3(0.15, y0 + 3.2, 1.45), v3(0.6, y0 + 2.95, 0.75), 0.2, 0.16, B, 8), ball(0.2, B2, 0.65, y0 + 2.95, 0.7, 1));   // sword arm
   bronze.push(rod(v3(0.6, y0 + 3.15, 0.65), v3(0.4, y0 + 3.35, 0.7), 0.06, 0.06, B3, 6), rod(v3(0.6, y0 + 2.9, 0.75), v3(-1.6, y0 + 0.9, 1.3), 0.075, 0.07, 0x8a8a7a, 6), box(0.1, 0.1, 0.55, B3, 0.7, y0 + 2.85, 0.7));  // sword
-  g.add(pav, mesh(merge(st.map(clean)), std({ roughness: 0.75 })), mesh(merge(dark.map(clean)), std({ roughness: 0.9 })), mesh(merge(urns.map(clean)), std({ roughness: 0.8 })), mesh(merge(hedge.map(clean)), std({ roughness: 1 })), mesh(merge(bronze.map(clean)), std({ roughness: 0.45, metalness: 0.45 })));
+  g.add(mesh(merge(st.map(clean)), std({ roughness: 0.75 })), mesh(merge(dark.map(clean)), std({ roughness: 0.9 })), mesh(merge(hedge.map(clean)), std({ roughness: 1 })), mesh(merge(bronze.map(clean)), std({ roughness: 0.45, metalness: 0.45 })));
   g.add(instances(shrub(77, [0x3f8a2a, 0x58a522]), leafMaterial, bushes));
   g.position.set(STATUE.x, 0, STATUE.z);
   return g;

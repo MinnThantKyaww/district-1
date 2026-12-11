@@ -21,7 +21,7 @@ export const bdAt = (x, z) => [BD.x + x, BD.z + z];
 export const MAJ = { x0: -381, x1: -357, z0: 790, z1: 872 };   // Công viên Majestic Hotel, OSM polygon
 export const BDP = { x0: -327, x1: -314, z0: 853, z1: 903 };   // Công viên Bến Bạch Đằng, OSM polygon (a strip behind the riverside walk)
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
-export const inBachDang = (x, z) => (x > BDP.x0 - 1 && x < BDP.x1 && z > BDP.z0 && z < BDP.z1) || (x > MAJ.x0 - 1 && x < MAJ.x1 + 1 && z > MAJ.z0 && z < MAJ.z1) || (x > BD.x - 27 && x < BD.x + 4 && z > BD.z - 30 && z < BD.z + 50) || (x > PIER3.x - 14 && x < PIER3.x + 4 && z > PIER3.z - 24 && z < PIER3.z + 24) || (x > PIER2.x - 14 && x < PIER2.x + 4 && z > PIER2.z - 24 && z < PIER2.z + 24);
+export const inBachDang = (x, z) => (x > -301 && x < -241 && z > 448 && z < 498) || (x > BDP.x0 - 1 && x < BDP.x1 && z > BDP.z0 && z < BDP.z1) || (x > MAJ.x0 - 1 && x < MAJ.x1 + 1 && z > MAJ.z0 && z < MAJ.z1) || (x > BD.x - 27 && x < BD.x + 4 && z > BD.z - 30 && z < BD.z + 50) || (x > PIER3.x - 14 && x < PIER3.x + 4 && z > PIER3.z - 24 && z < PIER3.z + 24) || (x > PIER2.x - 14 && x < PIER2.x + 4 && z > PIER2.z - 24 && z < PIER2.z + 24);
 
 const WATER = -2.5, G = 0.0, DOCK = -1.5;
 const WHITE = 0xf4f3ee, STEEL = 0x8d959c, DARK = 0x2a2e34, SLAB = 0xc9c6bd, YELLOW = 0xe3ad2c;
@@ -160,7 +160,7 @@ function gate(g) {
   pave.material.map.repeat.set(3, 5); pave.position.set(GX - 9, 0.07, GZ);
   g.add(pave);
   // hedge wall either side of the gate
-  for (const [z0, z1] of [[-30, GZ - 4.5], [GZ + 4.5, 26]]) { const len = z1 - z0, zc = (z0 + z1) / 2; hedge.push(box(1.8, 3.4, len, 0x2f6a2a, GX + 0.4, 1.7, zc), box(1.2, 0.5, len, 0x3f8a32, GX + 0.5, 3.45, zc)); hedge.push(box(0.4, 1.0, len, 0x3a7c2e, GX - 0.55, 1.0, zc), box(0.4, 0.9, len, 0x468a36, GX - 0.5, 2.3, zc)); }
+  for (const [z0, z1] of [[-30, GZ - 4.5], [GZ + 4.5, 8]]) { const len = z1 - z0, zc = (z0 + z1) / 2; hedge.push(box(1.8, 3.4, len, 0x2f6a2a, GX + 0.4, 1.7, zc), box(1.2, 0.5, len, 0x3f8a32, GX + 0.5, 3.45, zc)); hedge.push(box(0.4, 1.0, len, 0x3a7c2e, GX - 0.55, 1.0, zc), box(0.4, 0.9, len, 0x468a36, GX - 0.5, 2.3, zc)); }
   // the pergola gate
   const PZ = GZ;
   for (let k = 0; k < 8; k++) white.push(box(0.22, 4.4, 0.22, 0xf4f3ee, GX + 0.2 + k * 0.7, 2.2, PZ - 3.9));        // row of slim posts along the north side, receding toward the river
@@ -169,6 +169,20 @@ function gate(g) {
   white.push(box(6.0, 0.3, 0.3, 0xf4f3ee, GX + 2.6, 4.35, PZ - 4.0), box(6.0, 0.3, 0.3, 0xf4f3ee, GX + 2.6, 4.35, PZ + 4.0), box(0.3, 0.55, 8.4, 0xf4f3ee, GX - 0.15, 4.6, PZ));
   const word = new THREE.MeshStandardMaterial({ roughness: 0.6, transparent: true, side: THREE.DoubleSide, map: canvasTexture(512, 96, (c, w, h) => { c.fillStyle = '#7d8590'; c.font = '600 40px Arial, sans-serif'; c.textBaseline = 'middle'; c.fillText('Bến tàu', 8, h / 2); c.font = '800 44px Arial, sans-serif'; c.fillText('BẠCH ĐẰNG', 160, h / 2); }, { repeat: false }) });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.35), word); sign.rotation.y = -Math.PI / 2; sign.position.set(GX - 0.35, 5.4, PZ); g.add(sign);
+  // the main entrance from the road (Street View, Tôn Đức Thắng): a long flat white canopy beam on slim white posts over open ticket counters, the name along its top,
+  // blue information boards beside it, and a red, orange and yellow flower strip on the grass verge along the street
+  const CZ0 = 9, CZ1 = 26, CX = GX - 1.5;
+  white.push(box(5.2, 0.45, CZ1 - CZ0, 0xf4f3ee, CX, 4.4, (CZ0 + CZ1) / 2), box(5.4, 0.12, CZ1 - CZ0 + 0.2, 0xdfe3e5, CX, 4.7, (CZ0 + CZ1) / 2));
+  for (let z = CZ0 + 0.5; z <= CZ1; z += 4.2) white.push(box(0.26, 4.2, 0.26, 0xf4f3ee, CX - 2.4, 2.1, z), box(0.26, 4.2, 0.26, 0xf4f3ee, CX + 2.4, 2.1, z));
+  for (let z = CZ0 + 2; z < CZ1 - 2; z += 5.4) booth.push(box(1.0, 1.05, 2.6, 0xe9e7df, CX + 1.4, 0.52, z + 1), box(1.05, 0.08, 2.7, 0x7d8590, CX + 1.4, 1.1, z + 1), box(0.1, 1.4, 2.2, 0x2f6fb0, CX + 1.9, 1.8, z + 1));
+  booth.push(box(0.12, 2.6, 4.2, 0x2f7fc4, CX - 2.9, 1.3, CZ0 + 3), box(0.12, 2.6, 4.2, 0x2f7fc4, CX - 2.9, 1.3, CZ0 + 8.5));
+  const word2 = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 1.5), word); word2.rotation.y = -Math.PI / 2; word2.position.set(CX - 2.7, 5.5, (CZ0 + CZ1) / 2); g.add(word2);
+  dark.push(box(1.9, 0.16, 56, 0x5a9a30, GX - 18.5, 0.12, 0));
+  const strip = [], palmsV = [];
+  for (let z = -27; z < 27; z += 1.2) strip.push({ x: GX - 17.6 + (z * 7 % 3) * 0.2, y: 0.12, z, ry: z, s: 0.75 + ((z * 13) % 5) * 0.06 });
+  g.add(instances(flowerClump(131, 0xe8392b), leafMaterial, strip.filter((_, i) => i % 3 === 0)), instances(flowerClump(132, 0xf29a1f), leafMaterial, strip.filter((_, i) => i % 3 === 1)), instances(flowerClump(133, 0xf2c230), leafMaterial, strip.filter((_, i) => i % 3 === 2)));
+  for (const z of [-14, 4, 20]) palmsV.push({ x: GX - 12, y: 0, z, ry: z, s: 0.9 });
+  g.add(plant(palm(134), palmsV));
   // ticket booth behind the gate
   booth.push(box(2.6, 2.7, 3.4, 0xefece4, GX + 7.2, 1.35, PZ + 0.5), box(2.9, 0.25, 3.7, 0x2f6fb0, GX + 7.2, 2.8, PZ + 0.5), box(0.1, 1.2, 2.6, 0x2f4452, GX + 5.88, 1.7, PZ + 0.5));
   // oval lawn island with a white kerb rail and black bollard lights, in front of the gate
@@ -325,25 +339,40 @@ function riversidePark() {
 function cornerGarden() {
   const g = new THREE.Group(), stone = [], dark = [], lamp = [], glow = [], white = [];
   const random = rng(113), shrubs = [], yellow = [], palms = [], trees = [];
-  const X0 = -300, X1 = -251, Z0 = 452, Z1 = 497;
+  const X0 = -300, X1 = -281, Z0 = 452, Z1 = 497;
   const pathZ = 474;
   const pv = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0 - 6, 2.6).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 32, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let x = 0; x < 8; x++) { c.fillStyle = x % 2 ? '#74767a' : '#66686c'; c.fillRect(x * 16, 0, 15, h); } c.fillStyle = '#d4d4d0'; for (let x = 0; x < 4; x++) c.fillRect(8 + x * 32, 13, 14, 5); }) }));
   pv.material.map.repeat.set(5, 1); pv.position.set((X0 + X1) / 2 - 1, 0.07, pathZ); g.add(pv);
   // yellow-flowering hedge masses behind the path, and mixed shrubs on the lawn
   for (let i = 0; i < 38; i++) { const x = X0 + 6 + random() * (X1 - X0 - 14), z = pathZ + 3 + random() * 6; (random() < 0.55 ? yellow : shrubs).push({ x, y: 0.05, z, ry: random() * 6, s: 1.0 + random() * 0.7 }); }
   for (let i = 0; i < 26; i++) { const x = X0 + 4 + random() * (X1 - X0 - 12), z = pathZ - 3 - random() * 9; (random() < 0.4 ? yellow : shrubs).push({ x, y: 0.05, z, ry: random() * 6, s: 0.6 + random() * 0.5 }); }
-  for (const [x, z] of [[-284, 466], [-270, 463], [-292, 489], [-262, 489], [-275, 482]]) palms.push({ x, y: 0.05, z, ry: x, s: 0.95 + random() * 0.2 });
-  for (const [x, z] of [[-296, 482], [-288, 456], [-258, 470]]) trees.push({ x, y: 0, z, ry: x, s: 0.62 });
+  for (const [x, z] of [[-292, 466], [-286, 460], [-294, 489], [-285, 489], [-290, 482]]) palms.push({ x, y: 0.05, z, ry: x, s: 0.95 + random() * 0.2 });
+  for (const [x, z] of [[-297, 482], [-296, 456]]) trees.push({ x, y: 0, z, ry: x, s: 0.62 });
   // grey utility pillar with its cabinet and louvres on top
-  stone.push(box(1.5, 3.2, 1.5, 0x8d9296, -268, 1.6, 477), box(1.9, 0.3, 1.9, 0x6f757a, -268, 3.3, 477), box(2.0, 1.4, 1.8, 0x9ea3a6, -268, 4.1, 477), box(2.1, 0.2, 1.9, 0x6f757a, -268, 4.9, 477));
+  stone.push(box(1.5, 3.2, 1.5, 0x8d9296, -286, 1.6, 477), box(1.9, 0.3, 1.9, 0x6f757a, -286, 3.3, 477), box(2.0, 1.4, 1.8, 0x9ea3a6, -286, 4.1, 477), box(2.1, 0.2, 1.9, 0x6f757a, -286, 4.9, 477));
   // black bollard lights along the path, double-globe lamps, a white rail seat
   for (let x = X0 + 6; x < X1 - 4; x += 8) dark.push(cyl(0.11, 0.11, 0.95, 0x20242a, x, 0.55, pathZ - 2.0, 8));
-  for (const [lx, lz] of [[-290, pathZ + 2.2], [-262, pathZ + 2.2]]) { lamp.push(cyl(0.1, 0.15, 4.6, 0x2e4a3a, lx, 2.3, lz, 8), cyl(0.22, 0.22, 0.35, 0x2e4a3a, lx, 0.2, lz, 8), box(0.1, 0.08, 1.0, 0x2e4a3a, lx, 4.55, lz)); for (const o of [-0.5, 0.5]) glow.push(ball(0.26, 0xfff2d0, lx, 4.35, lz + o, 1)); }
-  white.push(box(1.6, 0.07, 0.07, 0xdfe3e5, -276, 0.75, pathZ + 1.8), box(0.07, 0.75, 0.07, 0xdfe3e5, -276.8, 0.4, pathZ + 1.8), box(0.07, 0.75, 0.07, 0xdfe3e5, -275.2, 0.4, pathZ + 1.8));
-  g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.85 })), mesh(merge(dark.map(clean))), mesh(merge(lamp.map(clean))), mesh(merge(white.map(clean))));
+  for (const [lx, lz] of [[-296, pathZ + 2.2], [-283, pathZ + 2.2]]) { lamp.push(cyl(0.1, 0.15, 4.6, 0x2e4a3a, lx, 2.3, lz, 8), cyl(0.22, 0.22, 0.35, 0x2e4a3a, lx, 0.2, lz, 8), box(0.1, 0.08, 1.0, 0x2e4a3a, lx, 4.55, lz)); for (const o of [-0.5, 0.5]) glow.push(ball(0.26, 0xfff2d0, lx, 4.35, lz + o, 1)); }
+  
+  g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.85 })), mesh(merge(dark.map(clean))), mesh(merge(lamp.map(clean))));
   g.add(new THREE.Mesh(merge(glow.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)));
   g.add(instances(shrub(121, [0x3f8a2a, 0x58a522]), leafMaterial, shrubs), instances(shrub(122, [0x4a9a2a, 0xd9b81c, 0xf2c230]), leafMaterial, yellow), instances(flowerClump(123, 0xf2c230), leafMaterial, yellow.map((y) => ({ ...y, y: 0.7, s: y.s * 0.8 }))));
   g.add(plant(palm(124), palms), plant(shadeTree(125, [0x4a9a20, 0x62ad24]), trees));
+  return g;
+}
+
+// north of the station (satellite): a surface car park with about thirty cars along the road side, a long hedge wall, and the big flat-roofed block over the water edge with a green roof
+function northBlock() {
+  const g = new THREE.Group(), asphalt = [], line = [], body = [], cab = [], wall = [], roof = [], hedge = [];
+  const random = rng(207), cols = [0xe9e9e6, 0x2a2e34, 0xb7bcc2, 0x9c2a22, 0x2f4f7a, 0xd8d3c4, 0x4a4f55];
+  asphalt.push(box(15, 0.08, 40, 0x4a4d52, -271, 0.05, 470));
+  for (let z = 451.5; z <= 489.5; z += 2.6) line.push(box(5.4, 0.02, 0.1, 0xe9e9e6, -274, 0.1, z), box(5.4, 0.02, 0.1, 0xe9e9e6, -268, 0.1, z));
+  for (const cx of [-275.2, -266.8]) for (let z = 452.8; z < 489; z += 2.6) if (random() < 0.86) { const c = cols[Math.floor(random() * cols.length)]; body.push(box(1.8, 0.7, 4.3, c, cx, 0.5, z), box(1.6, 0.14, 4.0, 0x20242a, cx, 0.17, z)); cab.push(box(1.5, 0.55, 2.2, 0x2b3a46, cx, 1.1, z - 0.15)); }
+  hedge.push(box(1.8, 3.4, 50, 0x2f6a2a, -279, 1.7, 474), box(1.2, 0.5, 50, 0x3f8a32, -278.9, 3.45, 474));
+  // the block: white walls, a dark glass band, a roof garden with a clipped hedge parapet, rooftop plant
+  wall.push(box(19, 6, 27, 0xe7e3d8, -255.5, 3.0, 465), box(19.2, 1.5, 27.2, 0x2f4452, -255.5, 2.2, 465), box(19.4, 0.3, 27.4, 0xcfd3d6, -255.5, 6.1, 465));
+  roof.push(box(18, 0.25, 26, 0x5a8f3a, -255.5, 6.4, 465), box(18, 0.7, 0.6, 0x2f6a2a, -255.5, 6.8, 452.2), box(18, 0.7, 0.6, 0x2f6a2a, -255.5, 6.8, 477.8), box(0.6, 0.7, 26, 0x2f6a2a, -264.2, 6.8, 465), box(0.6, 0.7, 26, 0x2f6a2a, -246.8, 6.8, 465), box(5, 2.2, 4, 0x9ea3a6, -258, 7.6, 462), box(2, 1.4, 2, 0x8d9296, -252, 7.2, 470));
+  g.add(mesh(merge(asphalt.map(clean))), mesh(merge(line.map(clean))), mesh(merge(body.map(clean)), std({ roughness: 0.35, metalness: 0.4 })), mesh(merge(cab.map(clean)), std({ roughness: 0.1, metalness: 0.5 })), mesh(merge(wall.map(clean))), mesh(merge(roof.map(clean))), mesh(merge(hedge.map(clean)), std({ roughness: 1 })));
   return g;
 }
 
@@ -371,7 +400,7 @@ export function bachDang(crowd) {
     b.updateMatrix();
     return b;
   });
-  group.add(...boats, pier3(), pier3(PIER2, true), flagpole(), cornerGarden(), majesticPark(), riversidePark());
+  group.add(...boats, pier3(), pier3(PIER2, true), flagpole(), cornerGarden(), northBlock(), majesticPark(), riversidePark());
   // night light for pier 3 and the flagpole: pools on the pontoon and plaza, a glow along the cruise boat's glass, a lit plinth
   group.add(lightPools([...[-12, 0, 12].map((z) => ({ x: PIER3.x + 16, y: 0.2, z: PIER3.z + z, r: 7, halo: 0.5, hy: 3.2 })), { x: PIER3.x - 6, y: 0.3, z: PIER3.z, r: 12, halo: 0.45, hy: 4 }, { x: PIER3.x + 22.7, y: 1.4, z: PIER3.z + 4, r: 10, halo: 0.5, hy: 4.6 }, { x: -311, y: 0.6, z: 952, r: 9, halo: 0.5, hy: 5 }, ...[-12, 0, 12].map((z) => ({ x: PIER2.x + 16, y: 0.2, z: PIER2.z + z, r: 6, halo: 0.45, hy: 3.2 })), { x: PIER2.x - 6, y: 0.3, z: PIER2.z, r: 10, halo: 0.4, hy: 4 }], { power: 1, color: 0xffe0a8 }));
   group.add(lightPools([...[-24, -8, 8, 24].map((z) => ({ x: BD.x + 9.6, y: 0.2, z: BD.z + z, r: 7, halo: 0.5, hy: 4.6 })), { x: BD.x - 14, y: 0.3, z: BD.z + 5, r: 13, halo: 0.5, hy: 4.2 }, { x: BD.x - 14, y: 0.3, z: BD.z + 21, r: 8, halo: 0.5, hy: 6 }], { power: 0.55, color: 0xffd9a0 }));
