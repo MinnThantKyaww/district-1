@@ -236,8 +236,28 @@ function gate(g) {
   for (const [x, z] of [[GX - 12, -6], [GX - 4, 16], [GX - 16, 30]]) palmsV.push({ x, y: 0, z, ry: z, s: 0.9 });
   g.add(plant(palm(134), palmsV));
   // the open forecourt (satellite + Street View): a row of fan palms along the hall's west side and a few cars parked nose-in on the grey brick
-  const fan = []; for (let z = 4; z <= 40; z += 4.6) fan.push({ x: GX - 3.2 + (z % 2) * 0.5, y: 0, z, ry: z, s: 0.8 + ((z * 3) % 4) * 0.04 });
+  const fan = []; for (let z = 18; z <= 40; z += 4.6) fan.push({ x: GX - 3.2 + (z % 2) * 0.5, y: 0, z, ry: z, s: 0.55 + ((z * 3) % 4) * 0.03 });
   g.add(plant(palm(136), fan));
+  // four tall oil palms in a loose row between the hedge end and the forecourt (Street View, both panoramas)
+  g.add(plant(palm(138), [[-6.5, -3.4], [-2.6, -4.1], [1.0, -3.6], [4.6, -4.2]].map(([z, dx], i) => ({ x: GX + dx, y: 0, z, ry: i * 1.7, s: 0.95 + (i % 2) * 0.12 }))));
+  // two tall blue-and-white flower totems (a blue plate, a fan of white rods, pink blossoms, a plain yellow disc, no lettering) on green plinths
+  const tot = [], blossom = [];
+  for (const [tx, tz] of [[GX - 8.5, -5.5], [GX - 10, 29]]) {
+    tot.push(box(1.7, 0.55, 1.3, 0x4f9a3a, tx, 0.27, tz), box(0.36, 4.4, 0.95, 0x2d63b4, tx, 2.75, tz), box(0.22, 2.0, 0.7, 0xf2f2ef, tx - 0.05, 1.9, tz + 0.15, 0, 0, 0.08), box(0.14, 1.3, 1.3, 0xf2c230, tx - 0.3, 2.3, tz));
+    for (let k = -4; k <= 4; k++) tot.push(box(0.05, 1.7, 0.05, 0xeceae6, tx, 5.35, tz + k * 0.12, 0, k * 0.18, 0));
+    for (const [dy, dz, r] of [[3.9, -0.5, 0.3], [3.0, 0.5, 0.26], [4.6, 0.4, 0.28], [1.5, -0.4, 0.22]]) blossom.push(ball(r, 0xd8365c, tx - 0.35, dy, tz + dz, 1), ball(r * 0.45, 0xf3c0cf, tx - 0.55, dy, tz + dz, 1));
+  }
+  g.add(mesh(merge(tot.map(clean)), std({ roughness: 0.55 })), mesh(merge(blossom.map(clean)), std({ roughness: 0.7 })));
+  // tree guards round the two road trees, tall street-light poles with a curved arm over the road, white crowd barriers and cones along the forecourt edge
+  const steel = [];
+  for (const [tx, tz] of [[GX - 11, GZ - 6], [GX - 12, GZ + 31]]) {
+    for (const [a, b] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) steel.push(box(0.05, 1.8, 0.05, 0xcfd3d6, tx + a, 0.9, tz + b));
+    steel.push(box(1.15, 0.05, 0.05, 0xcfd3d6, tx, 1.7, tz - 0.55), box(1.15, 0.05, 0.05, 0xcfd3d6, tx, 1.7, tz + 0.55), box(0.05, 0.05, 1.15, 0xcfd3d6, tx - 0.55, 1.7, tz), box(0.05, 0.05, 1.15, 0xcfd3d6, tx + 0.55, 1.7, tz));
+  }
+  for (const pz of [-10, 14]) steel.push(cyl(0.08, 0.13, 8.2, 0x9aa0a4, GX - 19, 4.1, pz, 8), box(2.2, 0.09, 0.09, 0x9aa0a4, GX - 20.1, 8.2, pz), box(0.7, 0.14, 0.3, 0xcfd3d6, GX - 21.1, 8.1, pz));
+  for (let z = 3; z < 25; z += 2.5) steel.push(box(0.05, 0.05, 2.3, 0xe8ecef, GX - 16.6, 0.95, z + 1.15), box(0.05, 0.05, 2.3, 0xe8ecef, GX - 16.6, 0.25, z + 1.15), box(0.05, 0.9, 0.05, 0xe8ecef, GX - 16.6, 0.5, z), box(0.05, 0.9, 0.05, 0xe8ecef, GX - 16.6, 0.5, z + 2.3));
+  for (const cz of [5, 12.5, 20]) steel.push(cyl(0.05, 0.2, 0.62, 0xe8661a, GX - 15.4, 0.34, cz, 8), box(0.4, 0.04, 0.4, 0xe8661a, GX - 15.4, 0.04, cz));
+  g.add(mesh(merge(steel.map(clean)), std({ roughness: 0.45, metalness: 0.5 })));
   { const cb = [], cc = [], cw = [0xe9e9e6, 0xf3f3f0, 0x2a2e34, 0xb7bcc2];
     [[-6.8, 5.5], [-6.8, 10.8], [-6.2, 16.5], [-9.5, 23.5]].forEach(([dx, z], i) => { const x = GX + dx - 1; cb.push(box(4.4, 0.75, 1.9, cw[i % 4], x, 0.62, z), box(4.2, 0.14, 1.8, 0x20242a, x, 0.2, z)); cc.push(box(2.3, 0.6, 1.7, 0x2b3a46, x - 0.2, 1.3, z)); });
     g.add(mesh(merge(cb.map(clean)), std({ roughness: 0.35, metalness: 0.4 })), mesh(merge(cc.map(clean)), std({ roughness: 0.1, metalness: 0.5 })));
