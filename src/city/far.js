@@ -102,6 +102,7 @@ export async function buildFar(map) {
     for (let i = 1; i < r.pts.length; i++) {
       const seg = [r.pts[i - 1], r.pts[i]];
       if (merRoadClear((seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2) || lotteRoadClear((seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2) || detailed([(seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2]) || ri in STREET_WAYS || outside(seg[0][0], seg[0][1])) continue; // the main streets are drawn in streets.js
+      if (ri === 937 && seg[0][1] < 452 && seg[1][1] > 395) continue;   // this stretch of the brick footway wandered away from the kerb: riverwalk.js lays a straight brick strip beside the kerb instead
       if (ri === 954 || ri === 953) continue;   // the diagonal brick branches that zigzagged to the bank and into the lawn: only the straight footway along the road (937) stays
       if (ri === 951 || ri === 952) continue;   // the little service loop that turned off the main road into the Bạch Đằng lawn at z 468 is closed: the lawn is not open to traffic
       { const mx = (seg[0][0] + seg[1][0]) / 2, mz = (seg[0][1] + seg[1][1]) / 2; if (mx > -299 && mx < -279 && mz > 450 && mz < 546) continue; }   // the Bạch Đằng verge is grass with its own brick path
