@@ -607,11 +607,31 @@ function katinat(g) {
     for (let z = Z0 + 0.3; z <= Z1; z += 2.6) timber.push(box(0.16, 3.2, 0.16, 0x4a3426, X1 - 0.28, 2.0, z));
     for (const dz of [-0.55, 0.55]) timber.push(box(0.08, 2.2, 1.0, 0x1f2a30, X1 - 0.26, 1.2, cz + 2.0 + dz * 1.0), box(0.06, 0.05, 0.3, 0xc9ccce, X1 - 0.22, 1.1, cz + 2.0 + dz * 0.2));
     glow.push(box(0.04, 0.12, D - 1.0, 0xfff0c8, X1 - 0.3, 3.9, cz));
-    for (let z = Z0 + 2.0; z < Z1 - 0.5; z += 2.6) for (const x of [X1 + 1.3, X1 + 3.2]) { chairs.push(cyl(0.38, 0.38, 0.05, 0xb9bfc3, x, 0.78, z, 10), cyl(0.04, 0.04, 0.75, 0x8d959c, x, 0.4, z, 6)); for (const o of [-0.75, 0.75]) { const sg = Math.sign(o); chairs.push(box(0.4, 0.05, 0.4, 0xaab0b5, x, 0.48, z + o), box(0.4, 0.38, 0.04, 0xaab0b5, x, 0.7, z + o + sg * 0.19)); for (const [lx, lz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) chairs.push(box(0.03, 0.45, 0.03, 0x8d959c, x + lx, 0.23, z + o + lz)); } }
+    for (let z = Z0 - 1.3; z < Z1 + 1.4 - 0.1; z += 4.35) for (let k = 0; k <= 12; k++) { const t = k / 12; glow.push(ball(0.04, 0xffe3a8, X1 + 1.75, 3.55 - Math.sin(t * Math.PI) * 0.38, z + t * 4.35, 1)); if (k % 4 === 2) timber.push(cyl(0.004, 0.004, 0.2, 0x2a2d30, X1 + 1.75, 3.5 - Math.sin(t * Math.PI) * 0.38, z + t * 4.35, 3)); }
+    timber.push(box(0.02, 0.02, D + 3.2, 0x2a2d30, X1 + 1.75, 3.6, cz));
+    // timber deck under the tables (the photo: a wide plank terrace, not bare turf): plank texture, a dark nosing, steps down to the lawn at the ends
+    { const dk = canvasTexture(256, 256, (c) => { const r = rng(881); c.fillStyle = '#8a6a48'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 21) { const v = 118 + Math.floor(r() * 40); c.fillStyle = `rgb(${v + 20},${v - 8},${v - 40})`; c.fillRect(0, y + 1, 256, 19); c.fillStyle = 'rgba(40,24,12,0.35)'; c.fillRect(0, y, 256, 1.5); for (let k = 0; k < 3; k++) { c.fillStyle = 'rgba(60,36,20,0.18)'; c.fillRect(r() * 256, y + 3 + r() * 12, 30 + r() * 60, 1); } c.fillStyle = 'rgba(30,18,10,0.4)'; c.fillRect(((y * 7) % 200) + 20, y + 1, 1.5, 19); } }, { srgb: true });
+      dk.repeat.set(2, 4); const dm = new THREE.MeshStandardMaterial({ map: dk, roughness: 0.78 });
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.12, D + 1.9), dm); deck.position.set(X1 + 2.75, 0.17, cz - 0.55); deck.receiveShadow = true; g.add(deck);
+      stone.push(box(0.14, 0.2, D + 2.0, 0x3a2c20, X1 + 5.3, 0.16, cz - 0.55), box(5.1, 0.2, 0.14, 0x3a2c20, X1 + 2.75, 0.16, Z0 - 1.55), box(5.1, 0.2, 0.14, 0x3a2c20, X1 + 2.75, 0.16, Z1 + 0.42)); }
+    const yb = 0.23;   // top of the deck
+    for (let z = Z0 + 2.0; z < Z1 - 0.5; z += 2.6) for (const x of [X1 + 1.3, X1 + 3.2]) {
+      // round bistro table: pedestal on a weighted foot, a rimmed top, a bud vase with a flower
+      chairs.push(cyl(0.23, 0.25, 0.04, 0x4a4e53, x, yb + 0.02, z, 12), cyl(0.035, 0.05, 0.7, 0x6f777c, x, yb + 0.39, z, 8), cyl(0.4, 0.4, 0.035, 0xd9dcde, x, yb + 0.745, z, 16), cyl(0.43, 0.43, 0.02, 0x8d959c, x, yb + 0.72, z, 16), cyl(0.035, 0.045, 0.12, 0x2f7a6a, x + 0.1, yb + 0.82, z + 0.05, 8), ball(0.045, 0xe8567a, x + 0.1, yb + 0.92, z + 0.05, 1), cyl(0.06, 0.06, 0.03, 0xf6f5f0, x - 0.12, yb + 0.775, z - 0.08, 8));
+      for (const o of [-0.78, 0.78]) { const sg = Math.sign(o), cz2 = z + o;
+        // café chair: padded seat, four tapering legs with foot caps, two uprights, a curved top rail and two slats
+        chairs.push(soft(0.42, 0.06, 0.42, 0.025, 0x9fb4b8, x, yb + 0.46, cz2), soft(0.36, 0.03, 0.36, 0.012, 0xf0ece0, x, yb + 0.5, cz2));
+        for (const [lx, lz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) chairs.push(cyl(0.016, 0.024, 0.45, 0x3a3d42, x + lx, yb + 0.225, cz2 + lz, 6));
+        for (const lx of [-0.18, 0.18]) chairs.push(cyl(0.016, 0.016, 0.42, 0x3a3d42, x + lx, yb + 0.7, cz2 + sg * 0.19, 6));
+        chairs.push(soft(0.42, 0.07, 0.03, 0.012, 0x9fb4b8, x, yb + 0.92, cz2 + sg * 0.19), soft(0.34, 0.035, 0.02, 0.008, 0x9fb4b8, x, yb + 0.78, cz2 + sg * 0.19), soft(0.34, 0.035, 0.02, 0.008, 0x9fb4b8, x, yb + 0.66, cz2 + sg * 0.19));
+      }
+    }
   }
   // planter bowl with a clipped bonsai
   const BOWL = { x: X1 + 1.8, z: Z1 - 1 };   // at the café's river end, as in the photo
   stone.push(cyl(1.5, 0.9, 0.9, 0xb85a44, BOWL.x, 0.55, BOWL.z, 14), cyl(0.5, 0.7, 0.6, 0x9a4a38, BOWL.x, 0.1, BOWL.z, 10));
+  stone.push(cyl(1.58, 1.52, 0.12, 0xc4694f, BOWL.x, 1.04, BOWL.z, 18), cyl(1.4, 1.4, 0.05, 0x3a2a1c, BOWL.x, 1.06, BOWL.z, 18), cyl(1.52, 1.4, 0.05, 0x9a4a38, BOWL.x, 0.62, BOWL.z, 18));
+  for (let k = 0; k < 7; k++) { const a = k * 0.9; stone.push(ball(0.12 + (k % 3) * 0.04, k % 2 ? 0x8d8a82 : 0xa7a39a, BOWL.x + Math.cos(a) * 0.95, 1.12, BOWL.z + Math.sin(a) * 0.95, 1)); }
   for (let i = 0; i < 6; i++) dark.push(cyl(0.11, 0.11, 0.95, 0x20242a, X0 - 6, 0.55, Z0 + 1 + i * 3, 8));
   for (const lz of [Z0 + 2, Z1 - 2]) globeLamp(lamp, glow, X0 - 7.2, lz);
   g.add(mesh(merge(stone.map(clean))), new THREE.Mesh(merge(glass.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.5 }), 0xffc27a, 0.75)), mesh(merge(timber.map(clean))), mesh(merge(dark.map(clean))), mesh(merge(lamp.map(clean))), mesh(merge(chairs.map(clean))));
