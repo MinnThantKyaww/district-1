@@ -637,7 +637,7 @@ function northBlock() {
   const random = rng(207), cols = [0xe9e9e6, 0x2a2e34, 0xb7bcc2, 0x9c2a22, 0x2f4f7a, 0xd8d3c4, 0x4a4f55];
   asphalt.push(box(13.5, 0.08, 40, 0x4a4d52, -271.75, 0.05, 470));   // stops at the block's west wall (x -265)
   for (let z = 451.5; z <= 489.5; z += 2.6) line.push(box(5.4, 0.02, 0.1, 0xe9e9e6, -274, 0.1, z), box(5.4, 0.02, 0.1, 0xe9e9e6, -268, 0.1, z));
-  for (const cx of [-275.2, -266.8]) for (let z = 452.8; z < 489; z += 2.6) if (random() < 0.86) { const c = cols[Math.floor(random() * cols.length)]; body.push(box(1.8, 0.7, 4.3, c, cx, 0.5, z), box(1.6, 0.14, 4.0, 0x20242a, cx, 0.17, z)); cab.push(box(1.5, 0.55, 2.2, 0x2b3a46, cx, 1.1, z - 0.15)); }
+  for (const cx of [-274, -268]) for (let z = 452.8; z < 489; z += 2.6) if (random() < 0.86) { const c = cols[Math.floor(random() * cols.length)]; body.push(box(4.3, 0.7, 1.8, c, cx, 0.5, z), box(4.0, 0.14, 1.6, 0x20242a, cx, 0.17, z)); cab.push(box(2.2, 0.55, 1.5, 0x2b3a46, cx - (cx < -271 ? -0.15 : 0.15), 1.1, z)); } // cars lie along the painted bays (length along x); they used to be turned the other way and overlapped into one slab
   hedge.push(box(1.2, 1.0, 49, 0x3f7a2e, -279.4, 0.5, 473.5), box(1.25, 0.12, 49, 0x4f8f3a, -279.4, 1.05, 473.5));
   // the white block over the water was removed at the user's request; the car park stays
   { // the lawn where the block stood, dressed as a riverside park: setts promenade and kerb along the bank, black steel railing, benches facing the water, globe lamps, a path from the car park, shade trees and flower borders
