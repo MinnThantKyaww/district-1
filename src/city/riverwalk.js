@@ -35,7 +35,7 @@ export function riverWalk() {
     const fenceOnly = (ax === -266 && az === 446 && bx === -278 && bz === 441) || (ax === -247 && az === 458 && bx === -255 && bz === 451) || (ax === -255 && az === 451 && bx === -266 && bz === 446), keep = !fenceOnly;   // the walk stops at the bike-park promenade: no turning path round the lawn's north corner
     const nx = uz, nz = -ux, ang = Math.atan2(dx, dz);                       // nx < 0: points inland (west)
     const at = (t, o) => [ax + ux * t + nx * o, az + uz * t + nz * o];
-    const strip = (list, w, h, y, color, o, ext = 0.3) => { if (fenceOnly && o !== 0.25) return; const [x, z] = at(len / 2, o); list.push(box(w, h, len + ext, color, x, y, z, ang)); };
+    const strip = (list, w, h, y, color, o, ext = 0.3) => { if (fenceOnly) return; const [x, z] = at(len / 2, o); list.push(box(w, h, len + ext, color, x, y, z, ang)); };
     // Street View: road | shrubs and trees on grass | grey slab footpath with a tactile strip | a wide grass verge | grey-blue steel fence on a low plinth | water
     strip(grass, 2.6, 0.4, 0.12, 0x78a846, 1.8);           // the wide grass verge between the fence and the footpath
     strip(path, 3.2, 0.44, 0.12, 0xa7a9a6, 4.7);           // grey granite slab footpath
@@ -45,12 +45,17 @@ export function riverWalk() {
     strip(grate, 0.55, 0.02, 0.345, 0xb2a574, 4.7, 0);     // the yellow-brown tactile strip down the middle of the path
     if (keep) for (let t = 0.2; t < len; t += 0.36) { const [x, z] = at(t, 4.7); grate.push(box(0.5, 0.025, 0.07, 0x7a6f4a, x, 0.352, z, ang)); }   // its raised ribs
     if (keep) for (let t = 1.2; t < len; t += 1.8) { const [x, z] = at(t, 4.7); path.push(box(3.2, 0.012, 0.05, 0x8d908c, x, 0.346, z, ang)); }   // slab joints across
-    for (let t = 0.2; t < len - 0.2; t += 3.0) {                                                                                            // fence: square posts with pyramid caps
-      const [x, z] = at(t, 0.25); rail.push(box(0.2, 1.3, 0.2, 0x7d8f95, x, 0.95, z, ang), box(0.28, 0.1, 0.28, 0x8a9ca2, x, 1.65, z, ang), cyl(0.01, 0.15, 0.2, 0x8a9ca2, x, 1.78, z, 4, 0, 0, ang + Math.PI / 4));
+    const R = fenceOnly ? [] : rail;
+    if (fenceOnly) {   // the closed end of the bank: a plain black steel fence, like the bike park's, instead of the grey scalloped balustrade
+      for (let t = 0; t <= len; t += 2.0) { const [x, z] = at(Math.min(t, len), 0.25); pole.push(box(0.07, 1.25, 0.07, 0x23272a, x, 0.75, z, ang)); }
+      const [mx, mz] = at(len / 2, 0.25); for (const y of [0.45, 0.85, 1.22]) pole.push(box(0.04, 0.04, len, 0x2f3438, mx, y + 0.12, mz, ang)); pole.push(box(0.07, 0.04, len, 0x23272a, mx, 1.4, mz, ang));
     }
-    for (let t = 0.2; t < len - 0.2; t += 0.22) { const [x, z] = at(t, 0.25); if (Math.abs((t - 0.2) % 3.0) > 0.12) rail.push(box(0.045, 0.85, 0.045, 0x7d8f95, x, 0.9, z, ang)); }   // close balusters
-    for (let t = 0.2; t < len - 0.5; t += 0.44) { const [x, z] = at(t + 0.22, 0.25); if (Math.abs(((t - 0.2) % 3.0) - 1.5) < 5) { const g2 = new THREE.TorusGeometry(0.22, 0.02, 5, 10, Math.PI); g2.rotateY(Math.PI / 2); g2.rotateY(ang); g2.translate(x, 1.05, z); rail.push(paint(g2, 0x7d8f95)); } }   // the scalloped arches under the top rail
-    { const [x, z] = at(len / 2, 0.25); rail.push(box(0.1, 0.1, len, 0x7d8f95, x, 1.4, z, ang), box(0.07, 0.07, len, 0x7d8f95, x, 0.58, z, ang)); }
+    for (let t = 0.2; t < len - 0.2; t += 3.0) {                                                                                            // fence: square posts with pyramid caps
+      const [x, z] = at(t, 0.25); R.push(box(0.2, 1.3, 0.2, 0x7d8f95, x, 0.95, z, ang), box(0.28, 0.1, 0.28, 0x8a9ca2, x, 1.65, z, ang), cyl(0.01, 0.15, 0.2, 0x8a9ca2, x, 1.78, z, 4, 0, 0, ang + Math.PI / 4));
+    }
+    for (let t = 0.2; t < len - 0.2; t += 0.22) { const [x, z] = at(t, 0.25); if (Math.abs((t - 0.2) % 3.0) > 0.12) R.push(box(0.045, 0.85, 0.045, 0x7d8f95, x, 0.9, z, ang)); }   // close balusters
+    for (let t = 0.2; t < len - 0.5; t += 0.44) { const [x, z] = at(t + 0.22, 0.25); if (Math.abs(((t - 0.2) % 3.0) - 1.5) < 5) { const g2 = new THREE.TorusGeometry(0.22, 0.02, 5, 10, Math.PI); g2.rotateY(Math.PI / 2); g2.rotateY(ang); g2.translate(x, 1.05, z); R.push(paint(g2, 0x7d8f95)); } }   // the scalloped arches under the top rail
+    { const [x, z] = at(len / 2, 0.25); R.push(box(0.1, 0.1, len, 0x7d8f95, x, 1.4, z, ang), box(0.07, 0.07, len, 0x7d8f95, x, 0.58, z, ang)); }
     if (keep) for (let t = 3; t < len - 1; t += 9) { const [x, z] = at(t + (run % 3), 7.4); trees.push({ x, y: 0.32, z, ry: run + t, s: 0.85 + ((Math.round(run + t) % 4) * 0.05) }); }
     if (keep) for (let t = 14; t < len - 6; t += 38) {   // slatted timber bench on the path edge, facing the water, with dark steel ends
       const [x, z] = at(t, 3.4);
