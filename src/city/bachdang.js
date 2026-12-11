@@ -210,50 +210,52 @@ function gate(g) {
   const fy = []; for (const [z0, z1] of fenceZ) for (let z = z0 + 0.6; z < z1; z += 1.3) fy.push({ x: GX - 0.9, y: 0.7 + ((z * 7) % 3) * 0.3, z, ry: z, s: 1.6 });
   g.add(instances(shrub(219, [0x3f8a2a, 0x58a522, 0xe8c22a]), leafMaterial, fy), instances(flowerClump(218, 0xf2c230), leafMaterial, fy.map((f) => ({ ...f, y: f.y + 0.7, s: 0.9 }))));
   const word = new THREE.MeshStandardMaterial({ roughness: 0.6, transparent: true, side: THREE.DoubleSide, map: canvasTexture(512, 96, (c, w, h) => { c.fillStyle = '#7d8590'; c.font = '600 40px Arial, sans-serif'; c.textBaseline = 'middle'; c.fillText('Bến tàu', 8, h / 2); c.font = '800 44px Arial, sans-serif'; c.fillText('BẠCH ĐẰNG', 160, h / 2); }, { repeat: false }) });
-  // the arcade, a cubic bezier from the road forecourt (south) bending in to the hedge gap: two lines of slim white posts, a white steel edge beam either side, a slatted roof, ticket counters under it and the name on its outer beam
-  const B = [[GX - 7.5, 30], [GX - 7.5, 19], [GX - 3.5, 13], [GX - 0.2, 6.5]];
-  const bz = (t, off = 0) => {
+  // a curving grey brick path with white dashes from the road to the portal gate (Street View, Mar 2026; the 2018 curved arcade is gone)
+  const B = [[GX - 15, 20], [GX - 11, 12], [GX - 6, 6.5], [GX - 1.6, 6.5]];
+  const bz = (t) => {
     const u = 1 - t, f = (k) => u * u * u * B[0][k] + 3 * u * u * t * B[1][k] + 3 * u * t * t * B[2][k] + t * t * t * B[3][k];
     const d = (k) => 3 * u * u * (B[1][k] - B[0][k]) + 6 * u * t * (B[2][k] - B[1][k]) + 3 * t * t * (B[3][k] - B[2][k]);
-    const dx = d(0), dz = d(1), l = Math.hypot(dx, dz);
-    return { x: f(0) + (dz / l) * off, z: f(1) - (dx / l) * off, ry: Math.atan2(dx, dz) };
+    return { x: f(0), z: f(1), ry: Math.atan2(d(0), d(1)) };
   };
-  const N = 14, W2 = 2.6;
-  for (let i = 0; i < N; i++) {
-    const a = bz(i / N), b = bz((i + 1) / N), mid = bz((i + 0.5) / N), len = Math.hypot(b.x - a.x, b.z - a.z) + 0.1;
-    for (const sd of [-W2, W2]) { const e = bz((i + 0.5) / N, sd); white.push(box(0.3, 0.42, len, 0xf4f3ee, e.x, 4.35, e.z, mid.ry), box(0.12, 0.12, len, 0xdfe3e5, e.x, 4.1, e.z, mid.ry)); }
-    for (let k = -2; k <= 2; k++) { const e = bz((i + 0.5) / N, k * 1.0); white.push(box(0.09, 0.1, len, 0xfaf9f4, e.x, 4.52, e.z, mid.ry)); }
-    white.push(box(2 * W2 - 0.2, 0.05, len, 0xbfdde8, mid.x, 4.42, mid.z, mid.ry));
-    for (const sd of [-W2, W2]) { const e = bz((i + 0.5) / N, sd); white.push(box(0.22, 0.7, len, 0xf4f3ee, e.x, 4.55, e.z, mid.ry)); }
-    if (i % 2 === 0) for (const sd of [-W2, W2]) { const q = bz(i / N, sd); white.push(box(0.26, 4.2, 0.26, 0xf4f3ee, q.x, 2.1, q.z)); }
-    if (i % 3 === 1) { const q = bz((i + 0.5) / N, W2 - 1.1); booth.push(box(1.0, 1.05, 2.6, 0xe9e7df, q.x, 0.52, q.z, mid.ry), box(1.05, 0.08, 2.7, 0x7d8590, q.x, 1.1, q.z, mid.ry)); const bd = bz((i + 0.5) / N, W2 - 0.5); booth.push(box(0.1, 1.4, 2.2, 0x2f6fb0, bd.x, 1.8, bd.z, mid.ry)); }
+  for (let i = 0, N = 12; i < N; i++) {
+    const a = bz(i / N), b = bz((i + 1) / N), m = bz((i + 0.5) / N), len = Math.hypot(b.x - a.x, b.z - a.z) + 0.15;
+    dark.push(box(3.0, 0.05, len, i % 2 ? 0x8e9093 : 0x85878a, m.x, 0.2, m.z, m.ry), box(0.45, 0.012, 0.2, 0xe4e6e7, m.x - 0.6, 0.23, m.z, m.ry), box(0.45, 0.012, 0.2, 0xe4e6e7, m.x + 0.7, 0.23, m.z + 0.2, m.ry));
   }
-  const m0 = bz(0.45, -W2 - 0.3);
-  booth.push(box(0.12, 1.8, 3.0, 0x2f7fc4, m0.x - 0.4, 1.0, m0.z - 2.5, 0), box(0.12, 1.8, 3.0, 0x2f7fc4, m0.x - 0.4, 1.0, m0.z + 3, 0));
-  const mm = bz(0.5, -W2 - 0.2), word2 = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 1.5), word); word2.rotation.y = mm.ry - Math.PI / 2; word2.position.set(mm.x, 5.5, mm.z); g.add(word2);
-  // low concrete planters with clipped shrubs along the outer side, and the granite apron under the arcade
-  for (let i = 0; i < 6; i++) { const q = bz((i + 0.5) / 6, -W2 - 1.6); hedge.push(box(1.2, 0.5, 3.2, 0xb9b6ac, q.x, 0.25, q.z, q.ry), box(0.9, 0.7, 3.0, 0x3f8a32, q.x, 0.8, q.z, q.ry)); }
-  for (let i = 0; i < N; i++) { const a = bz(i / N), b = bz((i + 1) / N), mid = bz((i + 0.5) / N); dark.push(box(2 * W2 + 0.6, 0.06, Math.hypot(b.x - a.x, b.z - a.z) + 0.15, i % 2 ? 0x9d9ea0 : 0x94959a, mid.x, 0.1, mid.z, mid.ry)); }
   dark.push(box(1.9, 0.16, 56, 0x5a9a30, GX - 18.5, 0.12, 0));
   const strip = [], palmsV = [];
   for (let z = -27; z < 27; z += 1.2) strip.push({ x: GX - 17.6 + (z * 7 % 3) * 0.2, y: 0.12, z, ry: z, s: 0.75 + ((z * 13) % 5) * 0.06 });
   g.add(instances(flowerClump(131, 0xe8392b), leafMaterial, strip.filter((_, i) => i % 3 === 0)), instances(flowerClump(132, 0xf29a1f), leafMaterial, strip.filter((_, i) => i % 3 === 1)), instances(flowerClump(133, 0xf2c230), leafMaterial, strip.filter((_, i) => i % 3 === 2)));
-  for (const [x, z] of [[GX - 12, -19], [GX - 12, 4], [GX - 16, 30]]) palmsV.push({ x, y: 0, z, ry: z, s: 0.9 });
+  for (const [x, z] of [[GX - 12, -19], [GX - 4, 16], [GX - 16, 30]]) palmsV.push({ x, y: 0, z, ry: z, s: 0.9 });
   g.add(plant(palm(134), palmsV));
   // the small white guard booth with yellow trim, just inside the gap on its south side
   const GB = { x: GX + 3.3, z: GAP[1] + 1.8 };
   booth.push(box(1.8, 2.5, 2.2, 0xf4f3ee, GB.x, 1.25, GB.z), box(1.86, 0.18, 2.26, 0xf2c230, GB.x, 2.1, GB.z), box(2.2, 0.16, 2.6, 0xf2c230, GB.x, 2.58, GB.z), box(0.06, 0.9, 1.5, 0x2f4452, GB.x - 0.92, 1.45, GB.z), box(1.2, 0.9, 0.06, 0x2f4452, GB.x, 1.45, GB.z - 1.12));
   // steel crowd barriers lining the road end of the arcade
+  // the portal gate in the gap (Street View, Mar 2026): a white frame, a fan of tall white slats on its north side, two square posts on the south side,
+  // a slatted flat roof and the name in standing letters on top, facing the road; a lawn with crowd barriers in front
+  {
+    const PX0 = GX - 1.6, PX1 = GX + 3.4, PZ0 = GAP[0] - 0.1, PZ1 = GAP[1] + 0.1, H = 4.8, pm = (PX0 + PX1) / 2;
+    for (let k = 0; k < 7; k++) white.push(box(0.22, H, 0.32, 0xf4f3ee, PX0 + 0.1 + k * 0.8, H / 2, PZ0 + k * 0.12));
+    for (const x of [PX0 + 0.2, PX1 - 0.2]) white.push(box(0.45, H, 0.45, 0xf4f3ee, x, H / 2, PZ1));
+    white.push(box(PX1 - PX0 + 0.4, 0.35, 0.4, 0xf4f3ee, pm, H + 0.1, PZ0), box(PX1 - PX0 + 0.4, 0.35, 0.4, 0xf4f3ee, pm, H + 0.1, PZ1), box(0.4, 0.45, PZ1 - PZ0 + 0.4, 0xf4f3ee, PX0, H + 0.15, (PZ0 + PZ1) / 2));
+    for (let z = PZ0 + 0.4; z < PZ1; z += 0.55) white.push(box(PX1 - PX0, 0.1, 0.16, 0xfaf9f4, pm, H + 0.3, z));
+    const name = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.3), word); name.rotation.y = -Math.PI / 2; name.position.set(PX0 - 0.25, H + 1.05, (PZ0 + PZ1) / 2); g.add(name);
+    hedge.push(box(6, 0.12, PZ1 - PZ0 + 4, 0x69b238, GX - 5, 0.13, (PZ0 + PZ1) / 2));
+    for (const [bx, bz] of [[GX - 3.2, PZ0 + 1.2], [GX - 3.2, PZ1 - 1.2], [GX - 6.5, (PZ0 + PZ1) / 2]]) {
+      barrier.push(box(0.07, 0.07, 2.2, 0xaeb4b9, bx, 1.05, bz), box(0.07, 0.07, 2.2, 0xaeb4b9, bx, 0.25, bz));
+      for (let k = 0; k <= 8; k++) barrier.push(box(0.04, 0.85, 0.04, 0xaeb4b9, bx, 0.65, bz - 1.1 + k * 0.275));
+    }
+  }
   const A0 = B[0];
   for (const [bx, bz, ry] of [[A0[0] - 3.8, A0[1] + 2, Math.PI / 2], [A0[0] - 3.8, A0[1] + 4.4, Math.PI / 2], [A0[0] + 3.8, A0[1] + 2, Math.PI / 2], [A0[0] + 3.8, A0[1] + 4.4, Math.PI / 2]]) {
     barrier.push(box(2.2, 0.07, 0.07, 0xaeb4b9, bx, 1.05, bz, ry), box(2.2, 0.07, 0.07, 0xaeb4b9, bx, 0.25, bz, ry));
     for (let k = 0; k <= 8; k++) barrier.push(box(0.04, 0.85, 0.04, 0xaeb4b9, bx + Math.cos(ry) * (-1.1 + k * 0.275), 0.65, bz - Math.sin(ry) * (-1.1 + k * 0.275)));
   }
   // dark green double-globe lamps along the street side of the approach
-  for (const lz of [GZ - 12, GZ + 12, GZ - 22, GZ + 22]) globeLamp(lamp, glow, GX - 14, lz);
+  for (const [lx, lz] of [[GX - 7.5, GAP[0] - 1.5], [GX - 9.5, GAP[1] + 3.5], [GX - 14, GZ + 22]]) globeLamp(lamp, glow, lx, lz);
   g.add(mesh(merge(white.map(clean))), mesh(merge(hedge.map(clean)), std({ roughness: 1 })), mesh(merge(dark.map(clean))), mesh(merge(barrier.map(clean)), std({ roughness: 0.4, metalness: 0.5 })), mesh(merge(booth.map(clean))), mesh(merge(lamp.map(clean))));
   g.add(new THREE.Mesh(merge(glow.map(clean)), warmGlow()));
-  g.add(plant(shadeTree(95, [0x3f8a2a, 0x58a522]), [[GX - 11, GZ - 12], [GX - 11, GZ + 12], [GX - 11, GZ + 20], [GX - 11, GZ - 22]].map(([x, z], i) => ({ x, y: 0, z, s: 0.8, ry: i }))));
+  g.add(plant(shadeTree(95, [0x3f8a2a, 0x58a522]), [[GX - 11, GZ - 12], [GX - 13, GZ + 25], [GX - 11, GZ - 22]].map(([x, z], i) => ({ x, y: 0, z, s: 0.8, ry: i }))));
 }
 
 // ---------------------------------------------------------------- the south corner: café, parasol terrace, motorbike lot
@@ -357,10 +359,8 @@ function cornerGarden() {
   const pv = new THREE.Mesh(new THREE.PlaneGeometry(Z1 - Z0 - 2, 2.8).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 32, (c, w, h) => { c.fillStyle = '#8e9093'; c.fillRect(0, 0, w, h); for (let x = 0; x < 8; x++) { c.fillStyle = x % 2 ? '#9a9c9f' : '#85878a'; c.fillRect(x * 16, 0, 15, h); } c.fillStyle = '#d4d4d0'; for (let x = 0; x < 4; x++) c.fillRect(8 + x * 32, 13, 14, 5); }) }));
   pv.material.map.repeat.set(1, 14); pv.position.set(-285.2, 0.175, (Z0 + Z1) / 2); g.add(pv);
   g.add(mesh(merge([box(X1 - X0 - 1, 0.1, Z1 - Z0 + 1, 0x69b238, (X0 + X1) / 2 - 0.5, 0.11, (Z0 + Z1) / 2)].map(clean))));
-  // the fence (Street View, Mar 2026): a loose yellow-flowering hedge on a low brick planter wall, close behind the footpath
-  stone.push(box(0.9, 0.6, Z1 - Z0, 0x8a5a44, -280.9, 0.3, (Z0 + Z1) / 2), box(0.95, 0.08, Z1 - Z0, 0x9a6a52, -280.9, 0.63, (Z0 + Z1) / 2));
-  for (let z = Z0 + 0.6; z < Z1 - 1; z += 1.3) yellow.push({ x: -280.6, y: 0.7 + ((z * 7) % 3) * 0.3, z, ry: z, s: 1.75 });
-  for (let z = Z0 + 4; z < Z1 - 4; z += 9) shrubs.push({ x: -282.2, y: 0.05, z, ry: z, s: 0.9 });
+  // the yellow-flowering fence itself is built by gate() from z 498 to the gap; north of it the car park has a low clipped hedge
+  for (let z = Z0 + 4; z < 496; z += 9) shrubs.push({ x: -281.6, y: 0.05, z, ry: z, s: 0.9 });
   for (const [x, z] of [[-297.5, 482], [-297.5, 466], [-297.5, 454], [-297.5, 496]]) trees.push({ x, y: 0, z, ry: x, s: 0.62 });
   // grey utility pillar with its cabinet and louvres on top
   stone.push(box(1.6, 3.6, 1.6, 0x7d8388, -282.3, 1.8, 512), box(2.0, 0.35, 2.0, 0x6b7176, -282.3, 3.75, 512), box(1.5, 1.2, 1.4, 0xc9c6bd, -282.3, 4.5, 512), box(2.1, 0.9, 1.9, 0x7d8388, -282.3, 5.55, 512), box(0.5, 0.5, 0.3, 0x9ea3a6, -283.2, 2.8, 512));
@@ -381,7 +381,7 @@ function northBlock() {
   asphalt.push(box(13.5, 0.08, 40, 0x4a4d52, -271.75, 0.05, 470));   // stops at the block's west wall (x -265)
   for (let z = 451.5; z <= 489.5; z += 2.6) line.push(box(5.4, 0.02, 0.1, 0xe9e9e6, -274, 0.1, z), box(5.4, 0.02, 0.1, 0xe9e9e6, -268, 0.1, z));
   for (const cx of [-275.2, -266.8]) for (let z = 452.8; z < 489; z += 2.6) if (random() < 0.86) { const c = cols[Math.floor(random() * cols.length)]; body.push(box(1.8, 0.7, 4.3, c, cx, 0.5, z), box(1.6, 0.14, 4.0, 0x20242a, cx, 0.17, z)); cab.push(box(1.5, 0.55, 2.2, 0x2b3a46, cx, 1.1, z - 0.15)); }
-  hedge.push(box(1.4, 2.9, 50, 0x3f7a2e, -279.4, 1.45, 474), box(1.0, 0.4, 50, 0x4f8f3a, -279.3, 3.0, 474));
+  hedge.push(box(1.2, 1.0, 50, 0x3f7a2e, -279.4, 0.5, 474), box(1.25, 0.12, 50, 0x4f8f3a, -279.4, 1.05, 474));
   // the block: white walls, a dark glass band, a roof garden with a clipped hedge parapet, rooftop plant
   wall.push(box(19, 6, 27, 0xe7e3d8, -255.5, 3.0, 465), box(19.2, 1.5, 27.2, 0x2f4452, -255.5, 2.2, 465), box(19.4, 0.3, 27.4, 0xcfd3d6, -255.5, 6.1, 465));
   roof.push(box(18, 0.25, 26, 0x5a8f3a, -255.5, 6.4, 465), box(18, 0.7, 0.6, 0x2f6a2a, -255.5, 6.8, 452.2), box(18, 0.7, 0.6, 0x2f6a2a, -255.5, 6.8, 477.8), box(0.6, 0.7, 26, 0x2f6a2a, -264.2, 6.8, 465), box(0.6, 0.7, 26, 0x2f6a2a, -246.8, 6.8, 465), box(5, 2.2, 4, 0x9ea3a6, -258, 7.6, 462), box(2, 1.4, 2, 0x8d9296, -252, 7.2, 470));
