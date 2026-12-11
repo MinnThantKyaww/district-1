@@ -1343,3 +1343,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Night pass for Pier 3 and the Thủ Ngữ flagpole (bachdang.js): they were dark; added warm light pools on the pontoon, plaza, boat deck and flagpole plinth. Checked at night, one view. Weak: the cruise boat's own windows do not glow; no lamp posts on Pier 3 yet.
 
 - Majestic Hotel park (bachdang.js `majesticPark`, OSM polygon x -381..-357, z 790..872): paved loop with two cross paths, central round flower bed with real flower clumps, eight benches, six lamps (glow at night), about 35 shade trees, shrubs and a row of palms along the road edge. Mapped buildings and scatter trees are skipped there. Checked day, one view, no console errors. Weak: not checked at night/sunset; the Bến Bạch Đằng park at (-329, 854) is still only mapped green.
+
+- Promenade stretch (riverwalk.js): the bank walk between the old end and the Bạch Đằng station already had fence, slabs, trees and lamps; added slatted timber benches with steel ends every 38 m along the whole bank, facing the water. Checked day, one eye-level view, no console errors. Weak: no bins or shelters; night not checked.

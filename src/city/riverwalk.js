@@ -50,6 +50,11 @@ export function riverWalk() {
     for (let t = 0.2; t < len - 0.5; t += 0.44) { const [x, z] = at(t + 0.22, 0.25); if (Math.abs(((t - 0.2) % 3.0) - 1.5) < 5) { const g2 = new THREE.TorusGeometry(0.22, 0.02, 5, 10, Math.PI); g2.rotateY(Math.PI / 2); g2.rotateY(ang); g2.translate(x, 1.05, z); rail.push(paint(g2, 0x7d8f95)); } }   // the scalloped arches under the top rail
     { const [x, z] = at(len / 2, 0.25); rail.push(box(0.1, 0.1, len, 0x7d8f95, x, 1.4, z, ang), box(0.07, 0.07, len, 0x7d8f95, x, 0.58, z, ang)); }
     for (let t = 3; t < len - 1; t += 9) { const [x, z] = at(t + (run % 3), 7.4); trees.push({ x, y: 0.32, z, ry: run + t, s: 0.85 + ((Math.round(run + t) % 4) * 0.05) }); }
+    for (let t = 14; t < len - 6; t += 38) {   // slatted timber bench on the path edge, facing the water, with dark steel ends
+      const [x, z] = at(t, 3.4);
+      path.push(box(0.5, 0.08, 1.9, 0x9a7048, x, 0.82, z, ang), box(0.1, 0.5, 1.9, 0x9a7048, x - nx * 0.22, 1.1, z - nz * 0.22, ang));
+      for (const o of [-0.8, 0.8]) kerb.push(box(0.5, 0.6, 0.1, 0x3a3f44, x + ux * o, 0.62, z + uz * o, ang));
+    }
     for (let t = 6; t < len - 1; t += 7) { const [x, z] = at(t, 6.9); tufts.push({ x, y: 0.32, z, ry: run + t, s: 0.85 }); }
     for (let t = 20; t < len - 6; t += 70) { const [x, z] = at(t, 7.6); pole.push(box(0.18, 9, 0.18, 0x8d939a, x, 4.8, z, ang), box(2.2, 0.3, 0.5, 0xdfe5e8, x, 9.4, z, ang)); }
     for (let t = 8; t < len - 2; t += 28) { const [x, z] = at(t, 6.0);                                                                    // dark green double-globe lamp posts
