@@ -320,6 +320,33 @@ function riversidePark() {
   return g;
 }
 
+// the bank corner north of the station, from Street View: banks of yellow-flowering shrubs, a few palms, a grey utility pillar, black bollard lights, dark green double-globe lamps,
+// a grey brick path with white dashes cutting across the lawn to the water, a rail seat, so the lawn is not bare
+function cornerGarden() {
+  const g = new THREE.Group(), stone = [], dark = [], lamp = [], glow = [], white = [];
+  const random = rng(113), shrubs = [], yellow = [], palms = [], trees = [];
+  const X0 = -300, X1 = -251, Z0 = 452, Z1 = 497;
+  const pathZ = 474;
+  const pv = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0 - 6, 2.6).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 32, (c, w, h) => { c.fillStyle = '#6d6f73'; c.fillRect(0, 0, w, h); for (let x = 0; x < 8; x++) { c.fillStyle = x % 2 ? '#74767a' : '#66686c'; c.fillRect(x * 16, 0, 15, h); } c.fillStyle = '#d4d4d0'; for (let x = 0; x < 4; x++) c.fillRect(8 + x * 32, 13, 14, 5); }) }));
+  pv.material.map.repeat.set(5, 1); pv.position.set((X0 + X1) / 2 - 1, 0.07, pathZ); g.add(pv);
+  // yellow-flowering hedge masses behind the path, and mixed shrubs on the lawn
+  for (let i = 0; i < 38; i++) { const x = X0 + 6 + random() * (X1 - X0 - 14), z = pathZ + 3 + random() * 6; (random() < 0.55 ? yellow : shrubs).push({ x, y: 0.05, z, ry: random() * 6, s: 1.0 + random() * 0.7 }); }
+  for (let i = 0; i < 26; i++) { const x = X0 + 4 + random() * (X1 - X0 - 12), z = pathZ - 3 - random() * 9; (random() < 0.4 ? yellow : shrubs).push({ x, y: 0.05, z, ry: random() * 6, s: 0.6 + random() * 0.5 }); }
+  for (const [x, z] of [[-284, 466], [-270, 463], [-292, 489], [-262, 489], [-275, 482]]) palms.push({ x, y: 0.05, z, ry: x, s: 0.95 + random() * 0.2 });
+  for (const [x, z] of [[-296, 482], [-288, 456], [-258, 470]]) trees.push({ x, y: 0, z, ry: x, s: 0.62 });
+  // grey utility pillar with its cabinet and louvres on top
+  stone.push(box(1.5, 3.2, 1.5, 0x8d9296, -268, 1.6, 477), box(1.9, 0.3, 1.9, 0x6f757a, -268, 3.3, 477), box(2.0, 1.4, 1.8, 0x9ea3a6, -268, 4.1, 477), box(2.1, 0.2, 1.9, 0x6f757a, -268, 4.9, 477));
+  // black bollard lights along the path, double-globe lamps, a white rail seat
+  for (let x = X0 + 6; x < X1 - 4; x += 8) dark.push(cyl(0.11, 0.11, 0.95, 0x20242a, x, 0.55, pathZ - 2.0, 8));
+  for (const [lx, lz] of [[-290, pathZ + 2.2], [-262, pathZ + 2.2]]) { lamp.push(cyl(0.1, 0.15, 4.6, 0x2e4a3a, lx, 2.3, lz, 8), cyl(0.22, 0.22, 0.35, 0x2e4a3a, lx, 0.2, lz, 8), box(0.1, 0.08, 1.0, 0x2e4a3a, lx, 4.55, lz)); for (const o of [-0.5, 0.5]) glow.push(ball(0.26, 0xfff2d0, lx, 4.35, lz + o, 1)); }
+  white.push(box(1.6, 0.07, 0.07, 0xdfe3e5, -276, 0.75, pathZ + 1.8), box(0.07, 0.75, 0.07, 0xdfe3e5, -276.8, 0.4, pathZ + 1.8), box(0.07, 0.75, 0.07, 0xdfe3e5, -275.2, 0.4, pathZ + 1.8));
+  g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.85 })), mesh(merge(dark.map(clean))), mesh(merge(lamp.map(clean))), mesh(merge(white.map(clean))));
+  g.add(new THREE.Mesh(merge(glow.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)));
+  g.add(instances(shrub(121, [0x3f8a2a, 0x58a522]), leafMaterial, shrubs), instances(shrub(122, [0x4a9a2a, 0xd9b81c, 0xf2c230]), leafMaterial, yellow), instances(flowerClump(123, 0xf2c230), leafMaterial, yellow.map((y) => ({ ...y, y: 0.7, s: y.s * 0.8 }))));
+  g.add(plant(palm(124), palms), plant(shadeTree(125, [0x4a9a20, 0x62ad24]), trees));
+  return g;
+}
+
 function flagpole() {
   const g = new THREE.Group(), st = [], wh = [], red = [];
   st.push(cyl(7, 7.4, 0.35, 0xc9c3b4, 0, 0.17, 0, 28), cyl(5.2, 5.6, 0.5, 0x9fa39f, 0, 0.6, 0, 24), cyl(1.6, 2.0, 1.4, 0xd9d2c0, 0, 1.55, 0, 16));
@@ -344,7 +371,7 @@ export function bachDang(crowd) {
     b.updateMatrix();
     return b;
   });
-  group.add(...boats, pier3(), pier3(PIER2, true), flagpole(), majesticPark(), riversidePark());
+  group.add(...boats, pier3(), pier3(PIER2, true), flagpole(), cornerGarden(), majesticPark(), riversidePark());
   // night light for pier 3 and the flagpole: pools on the pontoon and plaza, a glow along the cruise boat's glass, a lit plinth
   group.add(lightPools([...[-12, 0, 12].map((z) => ({ x: PIER3.x + 16, y: 0.2, z: PIER3.z + z, r: 7, halo: 0.5, hy: 3.2 })), { x: PIER3.x - 6, y: 0.3, z: PIER3.z, r: 12, halo: 0.45, hy: 4 }, { x: PIER3.x + 22.7, y: 1.4, z: PIER3.z + 4, r: 10, halo: 0.5, hy: 4.6 }, { x: -311, y: 0.6, z: 952, r: 9, halo: 0.5, hy: 5 }, ...[-12, 0, 12].map((z) => ({ x: PIER2.x + 16, y: 0.2, z: PIER2.z + z, r: 6, halo: 0.45, hy: 3.2 })), { x: PIER2.x - 6, y: 0.3, z: PIER2.z, r: 10, halo: 0.4, hy: 4 }], { power: 1, color: 0xffe0a8 }));
   group.add(lightPools([...[-24, -8, 8, 24].map((z) => ({ x: BD.x + 9.6, y: 0.2, z: BD.z + z, r: 7, halo: 0.5, hy: 4.6 })), { x: BD.x - 14, y: 0.3, z: BD.z + 5, r: 13, halo: 0.5, hy: 4.2 }, { x: BD.x - 14, y: 0.3, z: BD.z + 21, r: 8, halo: 0.5, hy: 6 }], { power: 0.55, color: 0xffd9a0 }));
