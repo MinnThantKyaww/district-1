@@ -221,6 +221,18 @@ function hall(g) {
   // roof plant on the flat white roof: air-conditioner condensers with fans, a hatch, vent stacks and a cable tray (the roof was an empty slab)
   for (const [ux, uz] of [[cx - 1.8, Z0 + 3.0], [cx - 1.8, Z0 + 4.4], [cx + 0.4, Z0 + 3.0], [cx - 1.8, Z1 - 3.0], [cx - 1.8, Z1 - 4.4]]) parts.push(box(1.1, 0.9, 0.9, 0xc4c8ca, ux, RY + 0.9, uz), cyl(0.36, 0.36, 0.05, 0x2a2d30, ux, RY + 1.37, uz, 14), box(1.12, 0.08, 0.92, 0x9ea3a6, ux, RY + 0.48, uz));
   parts.push(box(1.2, 0.5, 1.2, 0xe6e6e1, cx + 1.4, RY + 0.7, cz + 1.2), box(1.0, 0.04, 1.0, 0x6f777c, cx + 1.4, RY + 0.97, cz + 1.2), cyl(0.09, 0.09, 1.2, 0xb6bbbd, cx + 2.4, RY + 1.05, cz - 2.2, 8), cyl(0.09, 0.09, 1.0, 0xb6bbbd, cx + 2.4, RY + 0.95, cz + 3.4, 8), box(0.4, 0.06, D - 2, 0x8d9296, cx - 3.2, RY + 0.5, cz));
+  // roof detail: a pale membrane inset inside the parapet with seams, drains, a walkway of pavers to the plant, a water tank on a steel frame and a safety rail round the hatch
+  { const top = RY + 0.45, rw = W + 2.0, rd = D + 1.2, rcx = cx + 0.9;
+    parts.push(box(rw, 0.02, rd, 0xe3e3dd, rcx, top + 0.01, cz));
+    for (let t = -rw / 2 + 1.4; t < rw / 2 - 0.6; t += 1.4) parts.push(box(0.04, 0.012, rd - 0.4, 0xc9c9c2, rcx + t, top + 0.025, cz));
+    for (const dz of [-rd / 2 + 0.6, rd / 2 - 0.6]) parts.push(cyl(0.2, 0.2, 0.04, 0x7f858a, rcx + 3.4, top + 0.04, cz + dz, 12), cyl(0.12, 0.12, 0.05, 0x4a4e53, rcx + 3.4, top + 0.06, cz + dz, 10));
+    for (let k = 0; k < 9; k++) parts.push(box(0.9, 0.04, 0.9, 0xb9bcbe, cx - 3.4, top + 0.04, Z0 + 2.2 + k * 1.15));   // paver walkway along the plant
+    const tx = cx + 3.0, tz = cz - 4.4;
+    for (const [dx, dz] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) parts.push(box(0.08, 0.9, 0.08, 0x6f777c, tx + dx, top + 0.45, tz + dz));
+    parts.push(cyl(0.7, 0.7, 1.1, 0xdfe3e5, tx, top + 1.45, tz, 18), cyl(0.72, 0.72, 0.06, 0xb7bcc0, tx, top + 0.95, tz, 18), cyl(0.72, 0.72, 0.06, 0xb7bcc0, tx, top + 2.0, tz, 18), cyl(0.5, 0.7, 0.18, 0xdfe3e5, tx, top + 2.08, tz, 18), cyl(0.05, 0.05, 0.4, 0x8d959c, tx, top + 0.7, tz + 0.7, 8));
+    const hx = cx + 1.4, hz = cz + 1.2;
+    for (const [dx, dz, w, d] of [[0, -1.0, 2.2, 0.05], [0, 1.0, 2.2, 0.05], [-1.1, 0, 0.05, 2.0], [1.1, 0, 0.05, 2.0]]) parts.push(box(w, 0.05, d, 0xf2c230, hx + dx, top + 1.0, hz + dz), box(w, 0.05, d, 0xf2c230, hx + dx, top + 0.55, hz + dz));
+    for (const [dx, dz] of [[-1.1, -1.0], [1.1, -1.0], [-1.1, 1.0], [1.1, 1.0]]) parts.push(box(0.06, 1.05, 0.06, 0xf2c230, hx + dx, top + 0.52, hz + dz)); }
   // the small teal café (no lettering) joined to the hall's south end in one long row (Street View, Mar 2026); Katinat stands just south of it
   const P = { x0: -25, x1: -14, z0: 26, z1: 34, h: 4.6 }, pcx = (P.x0 + P.x1) / 2, pcz = (P.z0 + P.z1) / 2;
   parts.push(box(P.x1 - P.x0 + 0.4, 0.14, P.z1 - P.z0, 0xdedcd4, pcx, G + 0.05, pcz));
@@ -516,7 +528,13 @@ function katinat(g) {
   glass.push(box(X1 - X0 - 0.6, 2.8, Z1 - Z0 - 0.6, 0x2c3b46, (X0 + X1) / 2, 2.6, (Z0 + Z1) / 2));
   stone.push(box(X1 - X0 - 0.3, 3.1, 0.14, 0x8a7352, (X0 + X1) / 2, 2.75, Z1 - 0.12), box(X1 - X0 - 0.3, 0.12, 0.2, 0x5f4c33, (X0 + X1) / 2, 4.3, Z1 - 0.1)); for (let x = X0 + 0.9; x < X1 - 0.5; x += 0.55) timber.push(box(0.05, 3.1, 0.06, 0x6b5638, x, 2.75, Z1 - 0.03)); // closed plank south wall, so the glowing glass core is not bare at night
   for (let z = Z0 + 0.3; z <= Z1; z += 2.6) timber.push(box(0.14, 3.1, 0.14, 0x4a3426, X0 + 0.1, 2.75, z), box(0.14, 3.1, 0.14, 0x4a3426, X1 - 0.1, 2.75, z));
-  const roof = box(X1 - X0 + 3.4, 0.5, Z1 - Z0 + 3.2, 0x8a6a46, (X0 + X1) / 2, 4.75, (Z0 + Z1) / 2); timber.push(roof);
+  // flat roof: a slab that sits a few mm above the fascia tops (they were coplanar, so the roof flickered), a grey waterproof membrane inset, a coping ring round the edge, two vents, a skylight and a drain
+  { const rw = X1 - X0 + 3.4, rd = Z1 - Z0 + 3.2, rcx = (X0 + X1) / 2, rcz = (Z0 + Z1) / 2;
+    timber.push(box(rw, 0.52, rd, 0x8a6a46, rcx, 4.76, rcz), box(rw - 0.5, 0.03, rd - 0.5, 0x6f6a60, rcx, 5.045, rcz));
+    timber.push(box(rw + 0.1, 0.16, 0.22, 0x5f4c33, rcx, 5.1, rcz - rd / 2 + 0.11), box(rw + 0.1, 0.16, 0.22, 0x5f4c33, rcx, 5.1, rcz + rd / 2 - 0.11), box(0.22, 0.16, rd, 0x5f4c33, rcx - rw / 2 + 0.11, 5.1, rcz), box(0.22, 0.16, rd, 0x5f4c33, rcx + rw / 2 - 0.11, 5.1, rcz));
+    for (let t = -rw / 2 + 1.0; t < rw / 2 - 0.5; t += 1.1) timber.push(box(0.04, 0.012, rd - 0.6, 0x5e5a52, rcx + t, 5.065, rcz));   // membrane seams
+    for (const [vx, vz] of [[rcx + 3.2, rcz - 3.5], [rcx + 3.2, rcz + 3.8]]) stone.push(cyl(0.2, 0.2, 0.5, 0xb7bcc0, vx, 5.3, vz, 10), cyl(0.3, 0.3, 0.06, 0x8d9296, vx, 5.58, vz, 10));
+    stone.push(box(1.6, 0.35, 1.2, 0xd9dcde, rcx + 2.6, 5.23, rcz), box(1.4, 0.04, 1.0, 0x4d6a78, rcx + 2.6, 5.43, rcz), cyl(0.12, 0.12, 0.05, 0x3a3d42, rcx - 0.5, 5.07, rcz + 1.2, 10)); }
   {
     const cz = (Z0 + Z1) / 2, D = Z1 - Z0 + 3.2, tan = 0xa28b57;
     timber.push(box(0.5, 1.3, D, tan, X0 - 1.6, 4.35, cz), box(X1 - X0 + 3.4, 1.3, 0.5, tan, (X0 + X1) / 2, 4.35, Z0 - 1.6), box(0.55, 0.12, D + 0.1, 0x6b5a38, X0 - 1.6, 3.7, cz));
