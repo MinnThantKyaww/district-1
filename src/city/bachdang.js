@@ -750,7 +750,7 @@ function northBlock() {
     const sett = canvasTexture(256, 256, (c) => { const r = rng(616); c.fillStyle = '#6f7274'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) for (let x = ((y / 16) % 2) * 8; x < 256; x += 16) { const v = 122 + Math.floor(r() * 34); c.fillStyle = `rgb(${v},${v + 2},${v + 4})`; c.fillRect(x + 1, y + 1, 14, 14); } }, { repeat: true, srgb: true });
     const sm = new THREE.MeshStandardMaterial({ map: sett, roughness: 0.9 });
     const slab = (w, d, x, z, ru, rv) => { const t = sett.clone(); t.needsUpdate = true; t.repeat.set(ru, rv); const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); m.position.set(x, 0.05, z); m.receiveShadow = true; g.add(m); };
-    slab(3.6, 40, -247.8, 469.5, 3, 14);
+    g.add(mesh(merge([box(3.6, 0.1, 40, 0x69b238, -247.8, 0.06, 469.5)].map(clean)), grassMat(), false));   // lawn where the grey setts strip beside the railing was
     // the bank between the end of the riverside walk and the bike park was bare map ground: a real lawn, a setts promenade along the railing with a kerb, two benches, shrubs and a flame tree, so the corner reads as a finished riverside park with no road into the lot
     g.add(mesh(merge([box(12.0, 0.1, 4.7, 0x69b238, -272.2, 0.06, 447.55), box(20.4, 0.1, 2.6, 0x69b238, -256.0, 0.06, 448.6)].map(clean)), grassMat(), false));
     g.add(mesh(merge([box(20.4, 0.1, 2.0, 0x69b238, -256.0, 0.06, 446.3)].map(clean)), grassMat(), false));   // grass where the brick (setts) cover was
