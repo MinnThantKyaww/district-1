@@ -271,7 +271,7 @@ function hall(g) {
   parts.push(box(0.1, 2.1, 1.0, 0x6b7378, P.x1 + 0.04, 1.05, pcz - 1.7), box(0.12, 0.3, 1.0, 0x4a5156, P.x1 + 0.05, 0.2, pcz - 1.7), box(0.06, 0.14, 0.3, 0xc5c9cc, P.x1 + 0.1, 1.05, pcz - 1.3), box(0.08, 0.5, 0.9, 0x555c61, P.x1 + 0.04, 3.0, pcz - 1.7));
   for (let k = 0; k < 6; k++) parts.push(box(0.04, 0.04, 0.8, 0x2d3236, P.x1 + 0.1, 2.88 + k * 0.07, pcz - 1.7));
   for (const dz of [0.6, 1.8]) parts.push(box(0.5, 0.7, 0.8, 0xc4c8ca, P.x1 + 0.45, 0.75, pcz + dz), cyl(0.28, 0.28, 0.05, 0x2a2d30, P.x1 + 0.45, 1.13, pcz + dz, 12));
-  parts.push(box(0.1, 0.06, 3.0, 0x7f868a, P.x1 + 0.2, 0.36, pcz + 1.2), box(0.5, 0.9, 0.55, 0x2f7a44, P.x1 + 0.5, 0.45, pcz - 0.15), box(0.52, 0.08, 0.57, 0x266237, P.x1 + 0.5, 0.92, pcz - 0.15), cyl(0.05, 0.05, P.h - 1.4, 0xe9e9e4, P.x1 + 0.12, 2.2, P.z1 - 0.6, 8), box(0.8, 0.5, 2.6, 0xc9c5ba, P.x1 + 0.7, 0.3, P.z0 + 1.0), ball(0.4, 0x4a8a3a, P.x1 + 0.7, 0.8, P.z0 + 0.4, 1), ball(0.36, 0x3d7a30, P.x1 + 0.7, 0.8, P.z0 + 1.4, 1), ball(0.34, 0x5a9a44, P.x1 + 0.7, 0.8, P.z0 + 2.2, 1));
+  parts.push(box(0.1, 0.06, 3.0, 0x7f868a, P.x1 + 0.2, 0.36, pcz + 1.2), box(0.5, 0.9, 0.55, 0x2f7a44, P.x1 + 0.5, 0.45, pcz - 0.15), box(0.52, 0.08, 0.57, 0x266237, P.x1 + 0.5, 0.92, pcz - 0.15), cyl(0.05, 0.05, P.h - 1.4, 0xe9e9e4, P.x1 + 0.12, 2.2, P.z1 - 0.6, 8));
   // the terrace edge: long timber planters with big tropical leaves and a slatted timber screen (towards Katinat)
   const tropic = (x, y, z, n, seed) => { for (let k = 0; k < n; k++) { const a2 = k / n * Math.PI * 2 + seed, lh = 0.8 + ((k * 7 + seed * 3) % 5) * 0.18, lean = 0.45 + (k % 3) * 0.15; parts.push(box(0.05, lh, 0.34, k % 3 ? 0x3d8a3c : 0x2c6f30, x + Math.cos(a2) * lh * 0.25, y + lh * 0.42, z + Math.sin(a2) * lh * 0.25, -a2, 0, lean), box(0.02, lh * 0.9, 0.03, 0x7fb070, x + Math.cos(a2) * lh * 0.25, y + lh * 0.43, z + Math.sin(a2) * lh * 0.25, -a2, 0, lean)); } };
   for (const [qx, qz, qw, qd] of [[P.x0 - 3.0, P.z1 + 1.4, 2.6, 0.7], [P.x0 - 5.8, P.z1 + 1.4, 2.6, 0.7]]) {
@@ -568,8 +568,6 @@ function katinat(g) {
     for (const dz of [-0.55, 0.55]) timber.push(box(0.08, 2.2, 1.0, 0x1f2a30, X1 - 0.26, 1.2, cz + 2.0 + dz * 1.0), box(0.06, 0.05, 0.3, 0xc9ccce, X1 - 0.22, 1.1, cz + 2.0 + dz * 0.2));
     glow.push(box(0.04, 0.12, D - 1.0, 0xfff0c8, X1 - 0.3, 3.9, cz));
     for (let z = Z0 + 2.0; z < Z1 - 0.5; z += 2.6) for (const x of [X1 + 1.3, X1 + 3.2]) { chairs.push(cyl(0.38, 0.38, 0.05, 0xb9bfc3, x, 0.78, z, 10), cyl(0.04, 0.04, 0.75, 0x8d959c, x, 0.4, z, 6)); for (const o of [-0.75, 0.75]) { const sg = Math.sign(o); chairs.push(box(0.4, 0.05, 0.4, 0xaab0b5, x, 0.48, z + o), box(0.4, 0.38, 0.04, 0xaab0b5, x, 0.7, z + o + sg * 0.19)); for (const [lx, lz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) chairs.push(box(0.03, 0.45, 0.03, 0x8d959c, x + lx, 0.23, z + o + lz)); } }
-    stone.push(box(0.7, 0.55, D - 1.5, 0xb9b6ac, X1 + 0.5, 0.28, cz));
-    for (let z = Z0 + 0.6; z < Z1 - 0.6; z += 0.55) dark.push(ball(0.26 + (z * 7 % 3) * 0.04, z * 5 % 2 ? 0x3f7a34 : 0x5a9a44, X1 + 0.5 + (z % 0.3 - 0.15), 0.85, z, 1));
   }
   // planter bowl with a clipped bonsai
   const BOWL = { x: X1 + 1.8, z: Z1 - 1 };   // at the café's river end, as in the photo

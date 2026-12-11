@@ -1445,3 +1445,5 @@ Mapping for our world: bevelled/chipped paving and kerbs, weathered facade mater
 - Extended the black steel railing east along the river edge of the lawn south of Katinat, so it now runs unbroken from the road-side corner to the terrace deck rail. Checked day from the river, no console errors.
 
 - Teal café back/south walls: they shared the front's lace texture, so the swoosh panel showed as a bright diagonal patch and the fine leaf speckle shimmered. They now use their own calmer leaf lace (bigger leaves, low contrast, anisotropy 8) on a plane moved 2 cm outside the wall to avoid z-fighting. Checked day from the plaza, no console errors. Not checked: sunset/night.
+
+- Removed the clipped green balls (and the empty stone planter slab) in front of Katinat's river face, and the three balls plus planter slab by the teal café's back door: they read as weak 3D from above. Checked day aerial, no console errors. Other ball-shaped shrubs elsewhere (café front planters, hedge clumps on the road hedge) were not touched.
