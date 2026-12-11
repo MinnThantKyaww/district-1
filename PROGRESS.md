@@ -1777,3 +1777,9 @@ Same Poly Haven `granite_wall` scan, via `grain3d` (world triplanar, colour only
 - `facades.js`: three new bay modules beside window, balcony and curtain: **arch** (colonial arched opening with surround, keystone, sill), **shutter** (louvred green shutters and a sill planter), **ribbon** (continuous glass band between slab edges with spandrel and sunshade).
 - Each block picks one: arch on the cream, peach and yellow blocks, shutters on low pastel ones, ribbon on some plain offices, balconies on mid-rise flats, curtain wall on tall blue-glass towers.
 - Checked: d1north, d1walk, d1bank, drone, street in day, sunset and night; arch and shutter inspected close up in the live scene. The ribbon style was not inspected close up. Styles are invented, not copied from real buildings. Not committed.
+
+## 2026-12-12 — Ribbon windows and plaster walls
+- Ribbon windows inspected close up at (-476, 4, 1120): the style reads right, but the sunshade was too deep and heavy. Slimmed it to 0.38 m and 0.05 m thick (`facades.js`).
+- Surveyed quay, walk, d1wall, stage, park and bridge in day: all fine apart from the points below.
+- The detailed-facade walls used large `mossy_rock` grain (scale 7), which made blue walls look like marbled paint. Now a fine plaster grain (scale 1.6, strength 0.12). Checked quay, d1north and d1bank in day and night: no errors.
+- Still weak: distant blocks drawn with the painted-window texture in `far.js buildings()` (e.g. the blue cube behind the Thủ Thiêm bank in the quay view) are still plain boxes with no roof or base detail. The ribbon style was checked in day only. Not committed.

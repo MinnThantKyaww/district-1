@@ -12,7 +12,7 @@ const random = rng(2026);
 const FLOOR = 3.3, SHOP = 3.8, TILE = 140, NEAR = 260;
 
 const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
-const wall = grain3d(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), 'mossy_rock', 7, 0.2);
+const wall = grain3d(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), 'mossy_rock', 1.6, 0.12);
 const glass = lightWindows(new THREE.MeshStandardMaterial({ roughness: 0.09, metalness: 0.3, envMapIntensity: 2.1 }));
 const cloth = new THREE.MeshStandardMaterial({ roughness: 0.7 });
 // frames: painted steel on houses and shops, anodised aluminium on curtain walls; trims are cast concrete
@@ -105,7 +105,7 @@ function ribbonModule() {
   const f = 0xe6e2d8;
   return {
     frame: mergeGeometries([
-      box(3, 0.32, 0.34, f, 0, 0.16, 0.17), box(2.96, 0.85, 0.08, 0xcdc8bb, 0, 0.74, 0.04), box(3, 0.07, 0.62, 0xd2cdc0, 0, 2.55, 0.31),
+      box(3, 0.32, 0.34, f, 0, 0.16, 0.17), box(2.96, 0.85, 0.08, 0xcdc8bb, 0, 0.74, 0.04), box(3, 0.05, 0.38, 0xd2cdc0, 0, 2.58, 0.19),
       box(0.07, 1.5, 0.12, 0x8a9096, -1.46, 1.75, 0.06), box(0.05, 1.5, 0.08, 0x8a9096, 0, 1.75, 0.05), box(0.07, 1.5, 0.12, 0x8a9096, 1.46, 1.75, 0.06),
     ]),
     glass: pane(2.96, 1.5, 1.75, 0.03),
