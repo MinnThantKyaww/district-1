@@ -337,14 +337,14 @@ function katinat(g) {
   g.add(plant(palm(142), [0, 1, 2, 3, 4].map((i) => ({ x: X0 - 5, y: 0, z: Z0 + 1.5 + i * 3.4, ry: i * 1.3, s: 1.35 + (i % 2) * 0.15 }))));
   // the lawn in front of the café (south of the ticket hall and the green pavilion, west to the hedge line), with a curving brick path with
   // white dashes from the hall's south end to the café tables
-  const lawn = [box(9, 0.12, 10.5, 0x69b238, -10.5, 0.08, 20.75), box(9.6, 0.08, 11, 0x9a9a92, -10.5, 0.05, 20.75), box(19, 0.12, 6.6, 0x69b238, -15.5, 0.08, 29.3), box(19.6, 0.08, 7.1, 0x9a9a92, -15.5, 0.05, 29.3)], brick = [], dash = [];
-  const BP = [[-13.4, 16], [-11.2, 18.5], [-9.6, 22], [-7.6, 26]];
+  const lawn = [box(6.4, 0.12, 22, 0x69b238, -9.4, 0.08, 21.5), box(7.0, 0.08, 22.6, 0x9a9a92, -9.4, 0.05, 21.5)], brick = [], dash = [];   // the strip between the pavilion's east wall and the café
+  const BP = [[-11.8, 11.5], [-10.2, 16], [-8.4, 21], [-8.0, 29]];
   const bez = (t) => { const u = 1 - t, f = (k) => u * u * u * BP[0][k] + 3 * u * u * t * BP[1][k] + 3 * u * t * t * BP[2][k] + t * t * t * BP[3][k]; return [f(0), f(1)]; };
   const SEG = 12;
   for (let i = 0; i < SEG; i++) {
     const a = bez(i / SEG), b = bez((i + 1) / SEG), dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), w = 2.1 + 1.5 * (i / SEG);
     const ry = Math.atan2(dx, dz), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
-    brick.push(box(w, 0.05, len + 0.12, i % 2 ? 0x95979a : 0x88898c, mx, 0.17, mz, ry));
+    brick.push(box(Math.min(w, 2.6), 0.05, len + 0.12, i % 2 ? 0x95979a : 0x88898c, mx, 0.17, mz, ry));
     if (i % 2 === 0) dash.push(box(0.5, 0.012, 0.22, 0xdfe2e3, mx - 0.3, 0.2, mz, ry), box(0.5, 0.012, 0.22, 0xdfe2e3, mx + 0.4, 0.2, mz + 0.3, ry));
   }
   g.add(mesh(merge(brick.map(clean))), mesh(merge(dash.map(clean))), mesh(merge(lawn.map(clean))));
