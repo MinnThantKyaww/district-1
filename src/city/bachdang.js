@@ -18,7 +18,8 @@ export const BD = { x: -253, z: 528 };      // OSM "Cầu tàu số 1" is at (-2
 export const PIER3 = { x: -312, z: 910 };   // OSM "Cầu tàu số 3" is at (-298, 910); the bank there is x -312
 export const bdAt = (x, z) => [BD.x + x, BD.z + z];
 export const MAJ = { x0: -381, x1: -357, z0: 790, z1: 872 };   // Công viên Majestic Hotel, OSM polygon
-export const inBachDang = (x, z) => (x > MAJ.x0 - 1 && x < MAJ.x1 + 1 && z > MAJ.z0 && z < MAJ.z1) || (x > BD.x - 27 && x < BD.x + 4 && z > BD.z - 30 && z < BD.z + 50) || (x > PIER3.x - 14 && x < PIER3.x + 4 && z > PIER3.z - 24 && z < PIER3.z + 24);
+export const BDP = { x0: -327, x1: -314, z0: 853, z1: 903 };   // Công viên Bến Bạch Đằng, OSM polygon (a strip behind the riverside walk)
+export const inBachDang = (x, z) => (x > BDP.x0 - 1 && x < BDP.x1 && z > BDP.z0 && z < BDP.z1) || (x > MAJ.x0 - 1 && x < MAJ.x1 + 1 && z > MAJ.z0 && z < MAJ.z1) || (x > BD.x - 27 && x < BD.x + 4 && z > BD.z - 30 && z < BD.z + 50) || (x > PIER3.x - 14 && x < PIER3.x + 4 && z > PIER3.z - 24 && z < PIER3.z + 24);
 
 const WATER = -2.5, G = 0.0, DOCK = -1.5;
 const WHITE = 0xf4f3ee, STEEL = 0x8d959c, DARK = 0x2a2e34, SLAB = 0xc9c6bd, YELLOW = 0xe3ad2c;
@@ -252,6 +253,29 @@ function majesticPark() {
   return g;
 }
 
+// the long riverside park at Bến Bạch Đằng: a winding paved path through a lawn, rows of palms, benches, lamps, flower strips and a small round shelter
+function riversidePark() {
+  const g = new THREE.Group(), pave = [], seat = [], pole = [], lamp = [], roof = [];
+  const { x0, x1, z0, z1 } = BDP, cx = (x0 + x1) / 2, random = rng(91);
+  const bushes = [], flowers = [], trees = [], palms = [];
+  const px = (z) => cx + Math.sin((z - z0) / 9) * 2.2;
+  for (let z = z0 + 1; z < z1 - 1; z += 1.5) { const a = Math.atan2(px(z + 1.5) - px(z), 1.5); pave.push(box(2.4, 0.08, 2.2, 0xcfc8b6, px(z), 0.06, z + 0.75, -a)); }
+  for (let z = z0 + 6; z < z1 - 4; z += 14) {
+    const x = px(z) + 1.9; seat.push(box(0.5, 0.08, 1.8, 0x9a7048, x, 0.5, z), box(0.1, 0.45, 1.8, 0x9a7048, x + 0.22, 0.78, z), box(0.5, 0.4, 0.1, 0x3a3f44, x, 0.25, z - 0.8), box(0.5, 0.4, 0.1, 0x3a3f44, x, 0.25, z + 0.8));
+    const lx = px(z + 7) - 1.9; pole.push(cyl(0.08, 0.12, 4, 0x2e4a3a, lx, 2.1, z + 7, 8)); lamp.push(ball(0.28, 0xfff2d0, lx, 4.2, z + 7, 1));
+  }
+  const sz = (z0 + z1) / 2, sx = px(sz) - 4.2;                       // round shelter: six posts, a white conical roof
+  pave.push(cyl(3.4, 3.4, 0.1, 0xd9d2bf, sx, 0.07, sz, 24)); roof.push(cyl(0.3, 3.7, 0.9, 0xf0ede4, sx, 3.5, sz, 12), cyl(3.7, 3.7, 0.12, 0x2f6fb0, sx, 3.0, sz, 12));
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; pole.push(cyl(0.1, 0.1, 3, 0xf4f3ee, sx + Math.cos(a) * 3.1, 1.55, sz + Math.sin(a) * 3.1, 8)); }
+  for (let z = z0 + 2; z < z1 - 1; z += 6) { palms.push({ x: x0 + 1.5, y: 0.05, z, ry: z, s: 0.85 }); flowers.push({ x: px(z + 3) - 1.8, y: 0.05, z: z + 3, ry: z, s: 0.9 }, { x: px(z + 3) + 1.5, y: 0.05, z: z + 3.6, ry: z, s: 0.9 }); }
+  for (let i = 0; i < 16; i++) { const z = z0 + 2 + random() * (z1 - z0 - 4), side = random() < 0.5 ? -1 : 1; (i % 3 ? trees : bushes).push({ x: px(z) + side * (4 + random() * 3), y: 0.05, z, ry: random() * 6, s: 0.7 + random() * 0.3 }); }
+  g.add(mesh(merge(pave.map(clean))), mesh(merge(seat.map(clean))), mesh(merge(pole.map(clean))), mesh(merge(roof.map(clean))));
+  g.add(new THREE.Mesh(merge(lamp.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)));
+  g.add(instances(flowerClump(85, 0xf2c230), leafMaterial, flowers), instances(shrub(86, [0x4a9a2a, 0x62ad34]), leafMaterial, bushes));
+  g.add(plant(shadeTree(87, [0x4a9a20, 0x62ad24]), trees.map((t) => ({ ...t, s: t.s * 0.7 }))), plant(palm(88), palms));
+  return g;
+}
+
 function flagpole() {
   const g = new THREE.Group(), st = [], wh = [], red = [];
   st.push(cyl(7, 7.4, 0.35, 0xc9c3b4, 0, 0.17, 0, 28), cyl(5.2, 5.6, 0.5, 0x9fa39f, 0, 0.6, 0, 24), cyl(1.6, 2.0, 1.4, 0xd9d2c0, 0, 1.55, 0, 16));
@@ -276,7 +300,7 @@ export function bachDang(crowd) {
     b.updateMatrix();
     return b;
   });
-  group.add(...boats, pier3(), flagpole(), majesticPark());
+  group.add(...boats, pier3(), flagpole(), majesticPark(), riversidePark());
   // night light for pier 3 and the flagpole: pools on the pontoon and plaza, a glow along the cruise boat's glass, a lit plinth
   group.add(lightPools([...[-12, 0, 12].map((z) => ({ x: PIER3.x + 16, y: 0.2, z: PIER3.z + z, r: 7, halo: 0.5, hy: 3.2 })), { x: PIER3.x - 6, y: 0.3, z: PIER3.z, r: 12, halo: 0.45, hy: 4 }, { x: PIER3.x + 22.7, y: 1.4, z: PIER3.z + 4, r: 10, halo: 0.5, hy: 4.6 }, { x: -311, y: 0.6, z: 952, r: 9, halo: 0.5, hy: 5 }], { power: 1, color: 0xffe0a8 }));
   group.add(lightPools([...[-24, -8, 8, 24].map((z) => ({ x: BD.x + 9.6, y: 0.2, z: BD.z + z, r: 7, halo: 0.5, hy: 4.6 })), { x: BD.x - 14, y: 0.3, z: BD.z + 5, r: 13, halo: 0.5, hy: 4.2 }, { x: BD.x - 14, y: 0.3, z: BD.z + 21, r: 8, halo: 0.5, hy: 6 }], { power: 0.55, color: 0xffd9a0 }));
