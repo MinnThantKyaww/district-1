@@ -164,7 +164,14 @@ function hall(g) {
     }
   }
   // free-standing kiosks and brochure racks
-  for (const z of [Z0 + 1.4, Z1 - 1.4]) parts.push(box(0.6, 1.6, 0.5, 0x3a3d42, X1 - 2.6, 0.9, z), box(0.04, 0.7, 0.38, 0x5aa9d6, X1 - 2.28, 1.25, z), box(0.4, 1.3, 1.0, 0xd9d9d6, X1 - 4.2, 0.75, z), box(0.05, 0.9, 0.9, 0xd8732b, X1 - 3.98, 0.85, z));
+  for (const z of [Z0 + 1.4, Z1 - 1.4]) {
+    // information totem: rounded charcoal body on a plinth, lit blue screen with a bezel, a map panel, a header cap with a warm glow strip
+    parts.push(box(0.7, 0.1, 0.6, 0x2a2d30, X1 - 2.6, 0.17, z), soft(0.5, 1.5, 0.4, 0.05, 0x3a3d42, X1 - 2.6, 0.95, z), box(0.05, 0.84, 0.46, 0x1d2024, X1 - 2.33, 1.35, z), box(0.02, 0.76, 0.38, 0x5aa9d6, X1 - 2.31, 1.35, z), box(0.03, 0.3, 0.34, 0xf6f5f0, X1 - 2.34, 0.72, z), box(0.04, 0.04, 0.34, 0x2f6fb0, X1 - 2.35, 0.84, z), soft(0.56, 0.1, 0.46, 0.03, 0x25282c, X1 - 2.6, 1.74, z));
+    glow.push(box(0.02, 0.05, 0.3, 0xfff0cc, X1 - 2.32, 1.68, z));
+    // brochure rack: pale steel frame on feet, four slanted pockets full of coloured leaflets, a header board
+    parts.push(box(0.46, 0.06, 1.04, 0x8d9296, X1 - 4.2, 0.15, z), box(0.4, 1.5, 0.05, 0xd9d9d6, X1 - 4.2, 0.92, z - 0.5), box(0.4, 1.5, 0.05, 0xd9d9d6, X1 - 4.2, 0.92, z + 0.5), box(0.06, 1.3, 1.0, 0xcfd3d6, X1 - 4.38, 0.82, z), box(0.5, 0.16, 1.1, 0xd8732b, X1 - 4.2, 1.72, z));
+    for (let k = 0; k < 4; k++) { const y = 0.45 + k * 0.32; parts.push(box(0.04, 0.2, 0.92, 0xe9e7e0, X1 - 4.0, y, z, 0, 0, -0.35), box(0.12, 0.04, 0.92, 0xb7bcc0, X1 - 4.02, y - 0.1, z)); for (let j = 0; j < 4; j++) parts.push(box(0.03, 0.17, 0.18, [0xd8732b, 0x2f8ac0, 0xe8c030, 0x4aa46a][(j + k) % 4], X1 - 3.97, y + 0.04, z - 0.33 + j * 0.22, 0, 0, -0.35)); }
+  }
   // waiting benches near the open front
   for (const z of [Z0 + 2.6, Z0 + 8.0, Z0 + 13.4]) {
     for (let k = 0; k < 4; k++) parts.push(soft(0.12, 0.05, 2.6, 0.015, k % 2 ? 0xb98452 : 0xc4905a, X1 - 1.15 + k * 0.14, 0.52, z));           // seat slats
