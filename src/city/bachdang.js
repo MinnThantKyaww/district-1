@@ -125,14 +125,14 @@ function hall(g) {
 // the floating pontoon walkway below the wharf, with the gangway ramp from the carpet path
 function dock(g) {
   const parts = [], bulbs = [];
-  const top = 11.8, foot = 15.6, drop = G - DOCK, run = foot - top;
+  const top = 11.8, foot = 15.0, drop = G - DOCK, run = foot - top;
   const ramp = box(Math.hypot(run, drop), 0.18, 2.6, STEEL, 0, 0, 0);
   ramp.rotateZ(-Math.atan2(drop, run)).translate((top + foot) / 2, (G + DOCK) / 2 - 0.1, 0);
   parts.push(ramp, box(2.0, 0.02, 2.4, 0x4e9a5c, top + 0.9, G + 0.067, 0));
   for (const z of [-1.3, 1.3]) rail(parts, [[top, G + 0.05, z], [foot, DOCK, z], [foot + 0.8, DOCK, z]]);
-  const L = 52, X0 = 15.6, X1 = 21.6, mid = (X0 + X1) / 2;
+  const L = 80, X0 = 15.0, X1 = 19.5, mid = (X0 + X1) / 2;   // satellite: a thin pontoon about 80 m long and 4.5 m wide
   parts.push(box(X1 - X0, 0.7, L, 0x3d444c, mid, DOCK - 0.45, 0), box(X1 - X0 + 0.1, 0.14, L + 0.1, 0xa9b0b6, mid, DOCK - 0.07, 0), box(0.5, 0.07, L, YELLOW, X1 - 0.25, DOCK + 0.04, 0));
-  for (let i = 0; i <= 6; i++) parts.push(box(0.035, 0.02, L, 0x838b92, X0 + 0.5 + i * 0.95, DOCK + 0.012, 0));
+  for (let i = 0; i <= 4; i++) parts.push(box(0.035, 0.02, L, 0x838b92, X0 + 0.5 + i * 0.95, DOCK + 0.012, 0));
   for (let z = -L / 2; z <= L / 2; z += 3.2) parts.push(box(X1 - X0, 0.02, 0.035, 0x838b92, mid, DOCK + 0.013, z));
   rail(parts, [[X0 - 0.1, DOCK, 1.5], [X0 - 0.1, DOCK, L / 2 - 0.2]]);
   rail(parts, [[X0 - 0.1, DOCK, -1.5], [X0 - 0.1, DOCK, -L / 2 + 0.2]]);
@@ -200,6 +200,44 @@ function gate(g) {
   g.add(mesh(merge(white.map(clean))), mesh(merge(hedge.map(clean)), std({ roughness: 1 })), mesh(merge(dark.map(clean))), mesh(merge(barrier.map(clean)), std({ roughness: 0.4, metalness: 0.5 })), mesh(merge(booth.map(clean))), mesh(merge(lamp.map(clean))));
   g.add(new THREE.Mesh(merge(glow.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)));
   g.add(plant(shadeTree(95, [0x3f8a2a, 0x58a522]), [[GX - 11, GZ - 12], [GX - 11, GZ + 12], [GX - 11, GZ + 20], [GX - 11, GZ - 22]].map(([x, z], i) => ({ x, y: 0, z, s: 0.8, ry: i }))));
+}
+
+// the café terrace at the south end (satellite): about ten round cream parasols over small round tables, on the platform beside the Katinat café
+function terrace(g) {
+  const parts = [], rnd = rng(77);
+  for (let i = 0; i < 11; i++) {
+    const x = -1 + (i % 3) * 4.6 + (rnd() - 0.5) * 1.2, z = 36 + Math.floor(i / 3) * 5.4 + (rnd() - 0.5) * 1.2;
+    parts.push(cyl(0.05, 0.05, 2.4, 0xcfd3d6, x, 1.2, z, 6), cyl(0.25, 2.0, 0.55, 0xf1ead8, x, 2.5, z, 14), cyl(0.5, 0.5, 0.05, 0xf1ead8, x, 0.74, z, 10), cyl(0.05, 0.05, 0.7, 0x5a5a5a, x, 0.36, z, 6));
+    for (let k = 0; k < 3; k++) { const a = k * 2.1 + i; parts.push(box(0.4, 0.4, 0.4, 0x7a5a3a, x + Math.cos(a) * 0.95, 0.35, z + Math.sin(a) * 0.95)); }
+  }
+  g.add(mesh(merge(parts.map(clean))));
+}
+
+// the café that ends the station's south corner (Street View): a long low timber-roofed café with a stone-clad base and glass walls, a row of tall palms along its front,
+// tables and chairs outside, dark green double-globe lamps, black bollards, a big red-brown planter bowl with a clipped bonsai at the gate end. No shop lettering.
+function katinat(g) {
+  const stone = [], glass = [], timber = [], dark = [], lamp = [], glow = [], chairs = [];
+  const X0 = -4, X1 = 6, Z0 = 16, Z1 = 32;
+  stone.push(box(X1 - X0, 1.2, Z1 - Z0, 0xb59f7e, (X0 + X1) / 2, 0.6, (Z0 + Z1) / 2));
+  for (let z = Z0 + 1; z < Z1; z += 1.6) stone.push(box(0.1, 0.4, 0.7, 0x9a8663, X0 - 0.03, 0.5 + (z % 3) * 0.12, z));
+  glass.push(box(X1 - X0 - 0.6, 2.8, Z1 - Z0 - 0.6, 0x2c3b46, (X0 + X1) / 2, 2.6, (Z0 + Z1) / 2));
+  for (let z = Z0 + 0.3; z <= Z1; z += 2.6) timber.push(box(0.14, 3.1, 0.14, 0x4a3426, X0 + 0.1, 2.75, z), box(0.14, 3.1, 0.14, 0x4a3426, X1 - 0.1, 2.75, z));
+  const roof = box(X1 - X0 + 3.4, 0.5, Z1 - Z0 + 3.2, 0x8a6a46, (X0 + X1) / 2, 4.75, (Z0 + Z1) / 2); timber.push(roof, box(X1 - X0 + 3.0, 0.12, Z1 - Z0 + 2.8, 0xb8935f, (X0 + X1) / 2, 5.05, (Z0 + Z1) / 2));
+  timber.push(box(0.5, 0.9, Z1 - Z0 + 3.2, 0x7a5a3a, X0 - 1.6, 4.6, (Z0 + Z1) / 2), box(X1 - X0 + 3.4, 0.9, 0.5, 0x7a5a3a, (X0 + X1) / 2, 4.6, Z0 - 1.6));
+  for (let i = 0; i < 9; i++) timber.push(box(0.1, 0.3, 0.3, 0xd9c9a4, X0 - 1.87, 4.65, Z0 + 1.2 + i * 1.7));   // pale leaf marks on the fascia
+  // outside tables and chairs along the front
+  for (let z = Z0 + 1.5; z < Z1; z += 2.6) for (const x of [X0 - 1.8, X0 - 3.4]) { chairs.push(cyl(0.4, 0.4, 0.05, 0xcfd3d6, x, 0.78, z, 8), cyl(0.04, 0.04, 0.75, 0x8d959c, x, 0.4, z, 6)); for (const o of [-0.8, 0.8]) chairs.push(box(0.4, 0.45, 0.4, 0xe4e6e7, x, 0.25, z + o)); }
+  // planter bowl with a clipped bonsai
+  dark.push(cyl(1.5, 0.9, 0.9, 0xa0463a, X0 - 2.5, 0.55, Z1 + 3.2, 14), cyl(0.5, 0.7, 0.6, 0x8a3a30, X0 - 2.5, 0.1, Z1 + 3.2, 10));
+  for (let i = 0; i < 6; i++) dark.push(cyl(0.11, 0.11, 0.95, 0x20242a, X0 - 6, 0.55, Z0 + 1 + i * 3, 8));
+  for (const lz of [Z0 + 2, Z1 - 2]) { const lx = X0 - 7.2; lamp.push(cyl(0.1, 0.15, 4.6, 0x2e4a3a, lx, 2.3, lz, 8), cyl(0.22, 0.22, 0.35, 0x2e4a3a, lx, 0.2, lz, 8), box(0.1, 0.08, 1.0, 0x2e4a3a, lx, 4.55, lz)); for (const o of [-0.5, 0.5]) glow.push(ball(0.26, 0xfff2d0, lx, 4.35, lz + o, 1)); }
+  g.add(mesh(merge(stone.map(clean))), new THREE.Mesh(merge(glass.map(clean)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.5 })), mesh(merge(timber.map(clean))), mesh(merge(dark.map(clean))), mesh(merge(lamp.map(clean))), mesh(merge(chairs.map(clean))));
+  g.add(new THREE.Mesh(merge(glow.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)));
+  g.add(instances(shrub(141, [0x2f7a2a, 0x3f8a32]), leafMaterial, [{ x: X0 - 2.5, y: 0.9, z: Z1 + 3.2, s: 0.8, ry: 1 }, { x: X0 - 2.5, y: 1.3, z: Z1 + 3.2, s: 0.55, ry: 2 }]));
+  g.add(plant(palm(142), [0, 1, 2, 3, 4].map((i) => ({ x: X0 - 5, y: 0, z: Z0 + 1.5 + i * 3.4, ry: i * 1.3, s: 1.35 + (i % 2) * 0.15 }))));
+  // the lawn between the café and the road, two halves round a curving brick path with white dashes
+  const lawn = [box(8, 0.12, 12, 0x69b238, X0 - 11, 0.08, (Z0 + Z1) / 2 - 3)];
+  g.add(mesh(merge(lawn.map(clean))));
 }
 
 function lot(g) {
@@ -392,11 +430,11 @@ export function bachDang(crowd) {
   const group = new THREE.Group();
   const land = new THREE.Group();
   land.position.set(BD.x, 0, BD.z);
-  wharf(land); hall(land); dock(land); lot(land); gate(land);
+  wharf(land); hall(land); dock(land); terrace(land); katinat(land); lot(land); gate(land);
   group.add(land);
-  const boats = [-13, 12].map((z) => {
+  const boats = [-13, 12, 30].map((z) => {
     const b = riverTaxi({ docked: true });
-    b.position.set(BD.x + 25.2, WATER, BD.z + z);
+    b.position.set(BD.x + 23.0, WATER, BD.z + z);
     b.updateMatrix();
     return b;
   });
