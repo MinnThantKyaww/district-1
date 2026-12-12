@@ -1872,3 +1872,9 @@ Same Poly Haven `granite_wall` scan, via `grain3d` (world triplanar, colour only
 - `far.js`: the plain OSM side streets east of x 150 (kind width ≥ 7 m, z -20 to 640, not the ways `streets.js` already marks) now carry white lane markings: a dashed centre line (3 m dash, 6 m pitch) and solid edge lines, merged into one mesh. Left out within about 12 m of any junction (vertices shared by two roads) and on segments under 12 m. The road in front of the Galleria has them now.
 - Checked: galleria, park, drone in day and night; the lawn corner top-down in day. No console errors; drone 27.86M tris (unchanged by this step).
 - Still weak: markings are plain dashes, with no crossings or stop lines; the far meadow behind SKY LED is still flat and sparse. Not committed (with the kite lawn and Galleria grove changes before it).
+
+## 2026-12-12 — Meadow behind SKY LED: planned lots
+- Reference: none exact; the real Thủ Thiêm ground there is empty planned lots, so the layout is by eye. No trees added (the user wants none far from the river).
+- `far.js lots()`, new, called after `skyline()`: up to 26 flat rectangles (36–96 m by 28–64 m) in x 160–430, z 545–790 in four tones (mown lawn, dry grass, darker field, bare earth), each with a thin pale kerb (0.6 m, merged into one mesh). They are kept off roads, buildings, the river, SKY LED and the hand-built places, and do not overlap. Own rng (9091), so no other random layout moved.
+- Checked: skyled and drone in day, sunset and night; the aerial angle over the meadow in day. No console errors; triangles unchanged within noise (drone 27.87M).
+- Still weak: the lots are flat rectangles with no texture of their own (no mow stripes, no weeds at the edges); the dark roads there still end in the grass; tower bases stand in plain meadow. Not committed.

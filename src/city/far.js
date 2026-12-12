@@ -216,6 +216,7 @@ export async function buildFar(map) {
   g.add(nexus(), roadside(), waterfront(), southRow(), riverWalk(), quayWall(map.river));
   await breathe();
   skyline(g, random, map);
+  lots(g, map);
   return g;
 }
 
@@ -471,6 +472,30 @@ function keepClear(map) {
   });
   const builtNear = (x, z, pad) => map.buildings.some((b) => b.some(([bx, bz]) => Math.abs(bx - x) < pad && Math.abs(bz - z) < pad) || inside(b, x, z));
   return { roadNear, builtNear };
+}
+
+// the open ground behind SKY LED, laid out as planned city lots (by eye): mown lawn blocks, dry grass, a darker field and
+// a few bare earth lots, flat patches only (no trees, no tall parts), kept off roads, buildings, the river and hand-built places
+function lots(g, map) {
+  const { roadNear, builtNear } = keepClear(map);
+  const rnd = rng(9091), groups = { lawn: [], dry: [], field: [], earth: [] }, placed = [];
+  for (let n = 0, made = 0; n < 700 && made < 26; n++) {
+    const w = rnd.range(36, 96), d = rnd.range(28, 64), cx = rnd.range(160, 430), cz = rnd.range(545, 790);
+    const pts = [];
+    for (const fx of [-0.5, 0, 0.5]) for (const fz of [-0.5, 0, 0.5]) pts.push([cx + fx * w, cz + fz * d]);
+    if (pts.some(([x, z]) => outside(x, z) || inRiver(x, z) || roadNear(x, z, 9) || builtNear(x, z, 14) || inSkyled(x, z, 14) || inCentral(x, z) || inStageArea(x, z))) continue;
+    if (placed.some(([px, pz, pw, pd]) => Math.abs(px - cx) < (pw + w) / 2 + 6 && Math.abs(pz - cz) < (pd + d) / 2 + 6)) continue;
+    placed.push([cx, cz, w, d]);
+    const kind = ['lawn', 'lawn', 'dry', 'field', 'earth'][made % 5];
+    groups[kind].push([[cx - w / 2, cz - d / 2], [cx + w / 2, cz - d / 2], [cx + w / 2, cz + d / 2], [cx - w / 2, cz + d / 2]]);
+    made++;
+  }
+  // a thin pale kerb round each lot, so the patches read as planned plots and not pasted squares
+  const kerb = [];
+  for (const [cx, cz, w, d] of placed) for (const [kx, kz, kw, kd] of [[0, -d / 2, w, 0.6], [0, d / 2, w, 0.6], [-w / 2, 0, 0.6, d], [w / 2, 0, 0.6, d]]) { const b = box(kw, 0.12, kd, 0xcfc9b8, cx + kx, 0.1, cz + kz); b.deleteAttribute('uv'); kerb.push(b.index ? b.toNonIndexed() : b); }
+  if (kerb.length) g.add(mesh(merge(kerb), flat(0xcfc9b8), false));
+  const tone = { lawn: 0x6fa83a, dry: 0xa9a45c, field: 0x4d8a2c, earth: 0xae8a5c };
+  for (const [kind, rings] of Object.entries(groups)) if (rings.length) g.add(flatPolygons(rings, 0.05, flat(tone[kind])));
 }
 
 // the far city: Landmark 81 and the towers around it
