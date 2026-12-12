@@ -17,9 +17,15 @@ export function tallPosts() {
   // a post at (x, z) whose arm leans toward the unit vector (nx, nz), h metres tall
   let parkHeads = null;
   const post = (x, z, nx, nz, h = 9, reach = 26) => {
-    const arm = h * 0.155, r = h / 9;
-    dark.push(cyl(0.1 * r, 0.17 * r, h, 0x2a2e33, x, h / 2, z, 8), cyl(0.26, 0.26, 0.4, 0x2a2e33, x, 0.2, z, 8), box(0.14, 0.14, arm, 0x2a2e33, x + nx * arm / 2, h + 0.05, z + nz * arm / 2, Math.atan2(nx, nz)));
-    heads.push(box(0.9 * r, 0.14, 0.45 * r, 0xffffff, x + nx * arm, h - 0.08, z + nz * arm, Math.atan2(nx, nz)));
+    // a street lamp: tapered 10-sided pole on a collar and base cover, a gooseneck arm that rises and levels out, and a cobra-head luminaire
+    // (grey housing, rounded end cap, flat glowing lens underneath, tilted a little); the lens is the only part that glows at night
+    const arm = h * 0.155, r = h / 9, ry = Math.atan2(nx, nz), ST = 0x2a2e33, HS = 0xb4babf, CAP = 0x8e949a;
+    dark.push(cyl(0.085 * r, 0.17 * r, h, ST, x, h / 2, z, 10), cyl(0.3, 0.34, 0.22, ST, x, 0.11, z, 10), cyl(0.21, 0.24, 0.8, ST, x, 0.62, z, 10), cyl(0.11 * r, 0.11 * r, 0.12, ST, x, 1.4, z, 10));
+    const P = [[0, 0], [0.22, 0.42], [0.52, 0.7], [0.8, 0.8], [1, 0.78]].map(([o, u]) => v3(x + nx * arm * o, h + u * r * 0.9 - 0.1, z + nz * arm * o));
+    for (let i = 0; i < P.length - 1; i++) dark.push(rod(P[i], P[i + 1], (0.07 - i * 0.006) * r, (0.07 - (i + 1) * 0.006) * r, ST, 6));
+    const hy = P[4].y - 0.04 * r;
+    dark.push(box(0.46 * r, 0.14 * r, 1.15 * r, HS, x + nx * arm + nx * 0.28 * r, hy, z + nz * arm + nz * 0.28 * r, ry), box(0.34 * r, 0.09 * r, 0.75 * r, CAP, x + nx * arm + nx * 0.25 * r, hy + 0.1 * r, z + nz * arm + nz * 0.25 * r, ry), cyl(0.23 * r, 0.23 * r, 0.14 * r, HS, x + nx * arm + nx * 0.84 * r, hy, z + nz * arm + nz * 0.84 * r, 10));
+    heads.push(box(0.36 * r, 0.025 * r, 0.9 * r, 0xffffff, x + nx * arm + nx * 0.3 * r, hy - 0.08 * r, z + nz * arm + nz * 0.3 * r, ry));
     if (parkHeads) parkHeads.push([x + nx * arm, h - 0.2, z + nz * arm]);
     spots.push({ x: x + nx * h * 0.55, y: 0.35, z: z + nz * h * 0.55, r: reach, hy: h - 0.2, halo: 0.27 * h, dx: -nx * arm, dz: -nz * arm });
   };
@@ -159,10 +165,38 @@ export function tallPosts() {
   // six lamps, throwing a wide bright pool plus a bright halo, so the whole plaza reads as lit like a stadium apron
   const masts = [[145, 186], [188, 222], [140, 240], [196, 180]];
   const bank = [], bankPools = [];
+  // each mast is built like a real high mast: a tapered 12-sided pole on a bolted base plate with a service door and a ladder, a
+  // headframe with a catwalk ring and rail, and two steel frames that carry the floodlights (housing with cooling fins, a glowing lens, a
+  // visor and a yoke), tilted down at the plaza. Lens panels are the only part that glows.
+  const HOUSE = 0x3b4046, STEEL = 0x2a2e33, GALV = 0x8a9096;
+  const put = (geo, aim, cx, cy, cz) => { geo.rotateY(aim); geo.translate(cx, cy, cz); return geo; };    // a part in the mast's local frame (+z toward the aim)
+  const lamp = (lx, ly, lz, aim, cx, cz, tilt = 0.5) => {                                                    // one floodlight at local (lx, ly, lz)
+    const t = (g) => { g.rotateX(tilt); g.translate(lx, ly, lz); return put(g, aim, cx, 0, cz); };
+    dark.push(t(box(0.78, 0.48, 0.4, HOUSE)), t(box(0.84, 0.05, 0.12, GALV, 0, 0.28, 0.2)), t(box(0.7, 0.03, 0.22, STEEL, 0, 0.27, 0.3)));
+    for (let f = -2; f <= 2; f++) dark.push(t(box(0.04, 0.4, 0.14, STEEL, f * 0.14, 0, -0.26)));          // cooling fins on the back
+    bank.push(t(box(0.7, 0.4, 0.03, 0xffffff, 0, 0, 0.215)));                                             // the lens
+    for (const sx of [-0.43, 0.43]) dark.push(t(box(0.05, 0.56, 0.12, STEEL, sx, 0, 0)));                 // the yoke arms
+  };
   for (const [x, z] of masts) {
     if (inDjoy(x, z) || inCrescent(x, z)) continue;
-    dark.push(cyl(0.16, 0.3, 18, 0x2a2e33, x, 9, z, 10), cyl(0.5, 0.5, 0.6, 0x2a2e33, x, 0.3, z, 10), box(3.4, 0.2, 0.5, 0x2a2e33, x, 18.1, z), box(3.4, 0.2, 0.5, 0x2a2e33, x, 18.1, z, 1.2));
-    for (let i = -1; i <= 1; i++) for (const k of [0, 1]) bank.push(box(0.8, 0.5, 0.5, 0xffffff, x + i * 1.1, 18.5 + k * 0.6, z + 0.2, 0.3));
+    const aim = Math.atan2(158 - x, 190 - z);                                                               // toward the middle of the plaza
+    dark.push(cyl(0.16, 0.3, 18, STEEL, x, 9, z, 12), cyl(0.55, 0.6, 0.18, STEEL, x, 0.09, z, 12), cyl(0.42, 0.4, 0.9, GALV, x, 0.63, z, 12));
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; dark.push(cyl(0.035, 0.035, 0.1, GALV, x + Math.cos(a) * 0.5, 0.23, z + Math.sin(a) * 0.5, 6)); }
+    dark.push(put(box(0.32, 0.7, 0.04, 0x1e2124, 0, 0.9, 0.42), aim, x, 0, z));                             // service door
+    for (const sx of [-0.1, 0.1]) dark.push(put(box(0.03, 15.5, 0.03, GALV, sx, 9.9, -0.3), aim, x, 0, z));  // ladder rails
+    for (let y = 2.4; y < 17.4; y += 0.45) dark.push(put(box(0.24, 0.025, 0.025, GALV, 0, y, -0.3), aim, x, 0, z));
+    dark.push(cyl(1.15, 1.15, 0.1, STEEL, x, 17.7, z, 12), cyl(0.3, 0.2, 0.4, STEEL, x, 17.9, z, 12));      // catwalk and the headframe collar
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; dark.push(cyl(0.02, 0.02, 0.8, GALV, x + Math.cos(a) * 1.12, 18.1, z + Math.sin(a) * 1.12, 4)); }
+    dark.push(cyl(1.15, 1.15, 0.04, GALV, x, 18.5, z, 12));                                                  // rail on top of the posts
+    // main frame (3 x 2 lamps) on a standing arm, a smaller one (2 x 2) the other way round
+    for (const [side, cols, w] of [[1, 3, 1.15], [-1, 2, 1.1]]) {
+      const ang = side > 0 ? aim : aim + 2.5;
+      const fw = cols * w + 0.2, z0 = 1.35;
+      dark.push(put(box(0.16, 0.16, z0, STEEL, 0, 18.9, z0 / 2), ang, x, 0, z), put(box(fw, 0.12, 0.12, STEEL, 0, 19.55, z0), ang, x, 0, z), put(box(fw, 0.12, 0.12, STEEL, 0, 18.35, z0), ang, x, 0, z));
+      for (const ex of [-fw / 2, fw / 2]) dark.push(put(box(0.1, 1.3, 0.1, STEEL, ex, 18.95, z0), ang, x, 0, z));
+      dark.push(put(rod(v3(0, 18.1, 0.1), v3(0, 18.9, z0), 0.04, 0.04, GALV, 5), ang, x, 0, z));            // brace to the pole
+      for (let c = 0; c < cols; c++) for (const row of [0, 1]) lamp((c - (cols - 1) / 2) * w, 19.55 - 0.1 - row * 0.62, z0 + 0.25, ang, x, z);
+    }
     bankPools.push({ x, y: 0.4, z, r: 56, hy: 18.4, halo: 6 });
   }
   if (bank.length) {

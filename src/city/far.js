@@ -22,6 +22,7 @@ import { southRow, inSouthRow } from './tdtrow.js';
 import { inBachDang } from './bachdang.js';
 import { BANK } from './riverwalk.js';
 import { circleTowers, inCircleTowers, inMeLinh, STATUE } from './circletowers.js';
+import { melinhSite, MELINH_LOT, inMelinhLot } from './melinhsite.js';
 import { riverWalk, inRiverWalk, inBankSouth } from './riverwalk.js';
 import { quayWall } from './quaywall.js';
 
@@ -160,7 +161,7 @@ export async function buildFar(map) {
   g.add(slabMesh);
   await breathe();
 
-  g.add(flatPolygons(map.green.filter((r) => !r.every(detailed) && !outside(r[0][0], r[0][1])), 0.03, flat(0x4c8226)));   // Glass House greens, not neon (was 0x52a62a)
+  g.add(flatPolygons(map.green.filter((r) => !r.every(detailed) && !outside(r[0][0], r[0][1]) && r[0][0] !== MELINH_LOT[0][0]), 0.03, flat(0x4c8226)));   // Glass House greens, not neon (was 0x52a62a)
   g.add(flatPolygons(map.water.filter((r) => clear(r) && !r.some(([x, z]) => inNexusBlock(x, z) || inSouthRow(x, z)) && !inCentral(r[0][0], r[0][1]) && !r.some(([x, z]) => Math.hypot(x - STATUE.x, z - STATUE.z) < 52) && r.every(([x, z]) => inSlab(x, z))), 0.25, new THREE.MeshStandardMaterial({ color: 0x2f8f94, roughness: 0.3 })));
   const roads = [], paths = [], marked = [];
   for (const [ri, r] of map.roads.entries()) {
@@ -224,7 +225,7 @@ export async function buildFar(map) {
     forest.userData.update(camera);
     g.userData.marina?.();
   };
-  g.add(residence(), galleria(), circleTowers());
+  g.add(residence(), galleria(), circleTowers(), melinhSite());
   await breathe();
   g.add(streets(map), stagePark(map));
   await breathe();
@@ -384,7 +385,7 @@ function trees(g, map, random) {
   const add = (x, z, a = 0.6, b = 1.1) => {
     if (onRoad(x, z)) return;
     if (outside(x, z)) return;
-    if (inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z) || inRiverWalk(x, z) || inBachDang(x, z) || inMeLinh(x, z)) return; // those places plant their own
+    if (inMelinhLot(x, z, 3) || inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z) || inRiverWalk(x, z) || inBachDang(x, z) || inMeLinh(x, z)) return; // those places plant their own
     spots[random() < 0.5 ? 0 : 1].push({ x, z, ry: random() * 6, s: random.range(a, b) });
   };
   const nearCentre = (x, z) => Math.hypot(x - 60, z - 60) < 1100;
@@ -535,7 +536,7 @@ function lawnZone(g, map, RL, seed, maxGroves, skip = () => false) {
   if (shrubs.length) g.add(instances(shrub(43), leafMaterial, shrubs, false));
   [0xf2c230, 0xff9ac8, 0xf4fbff].forEach((c, i) => { if (blooms[i].length) g.add(instances(flowerClump(45 + i, c), leafMaterial, blooms[i], false)); });
 }
-const RIVER_LAWN = { x0: -40, x1: 70, z0: 648, z1: 905 };   // bounds of the riverside lawn; the cells are cut to the bank, roads and buildings
+const RIVER_LAWN = { x0: -40, x1: 70, z0: 600, z1: 905 };   // bounds of the riverside lawn; the cells are cut to the bank, roads and buildings
 const EXPO_LAWN = { x0: 170, x1: 345, z0: 385, z1: 535 };    // the Exhibition Center's side lawns (its own groves are planted in exhibition.js)
 const EXPO_FOOT = [[225, 426], [301, 442], [293, 482], [216, 465]];
 const EXPO_BIG = EXPO_FOOT.map(([x, z]) => [259 + (x - 259) * 1.25, 454 + (z - 454) * 1.25]);

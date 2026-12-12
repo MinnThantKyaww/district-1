@@ -269,6 +269,42 @@ export function southRow() {
           c.fillStyle = '#f1ecda'; c.font = `800 ${ch * 0.5}px "Helvetica Neue", Arial, sans-serif`; c.fillText('METRANG COFFEE', cw * 0.55, ch * 0.54); });
         fascia.position.set(OX + 0.22, 4.2, zc);
         G.add(orange, strip, gs, fascia);
+        // the side and the back (Street View, Thi Sách side): the same tall arched dark-glass strips between cream piers as the front, a cornice
+        // all round under the roof, and a shop floor of glass with a black GS25 fascia on the back; the north end is hidden by the yellow neighbour
+        { const xb = OX - d, CRM2 = 0xf1ecda, DK = 0x27384a;
+          P.trim.push(box(d + 1.0, 0.5, z1w - z0w + 1.0, CRM2, OX - d / 2 + 0.1, H + 0.2, zc), box(d + 0.5, 0.3, z1w - z0w + 0.5, CRM2, OX - d / 2 + 0.1, H - 0.9, zc));
+          // back face (faces -x)
+          for (let k = 0; k < n; k++) { const z = z0w + (k + 0.5) * pitch;
+            P.dark.push(box(0.14, H - GF - 3.2, 2.3, DK, xb - 0.06, GF + (H - GF - 3.2) / 2, z), cyl(1.15, 1.15, 0.14, DK, xb - 0.06, H - 3.2, z, 16, 0, Math.PI / 2));
+            for (let y = GF + 3.2; y < H - 3.2; y += 3.2) P.trim.push(box(0.1, 0.12, 2.3, 0xcfc6ac, xb - 0.12, y, z));
+            P.trim.push(box(0.45, H - GF, 0.7, CRM2, xb - 0.22, GF + (H - GF) / 2, z0w + k * pitch)); }
+          P.trim.push(box(0.45, H - GF, 0.7, CRM2, xb - 0.22, GF + (H - GF) / 2, z1w), box(0.6, 0.25, z1w - z0w, CRM2, xb - 0.2, GF, zc));
+          P.dark.push(box(0.14, 3.4, z1w - z0w - 1.6, 0x2d2622, xb - 0.06, 2.1, zc));
+          for (let z = z0w + 1.4; z < z1w - 1; z += 3.2) P.trim.push(box(0.1, 3.4, 0.1, 0xe9eef0, xb - 0.12, 2.1, z));
+          // south face above the red cafe (faces +z): three strips
+          const sp = d / 3;
+          for (let k = 0; k < 3; k++) { const x = xb + (k + 0.5) * sp;
+            P.dark.push(box(2.3, H - 8.6 - 3.2, 0.14, DK, x, 8.6 + (H - 8.6 - 3.2) / 2, z1w + 0.06), cyl(1.15, 1.15, 0.14, DK, x, H - 3.2, z1w + 0.06, 16, Math.PI / 2, 0));
+            for (let y = 11.8; y < H - 3.2; y += 3.2) P.trim.push(box(2.3, 0.12, 0.1, 0xcfc6ac, x, y, z1w + 0.12));
+            P.trim.push(box(0.7, H - 8.6, 0.45, CRM2, xb + k * sp, 8.6 + (H - 8.6) / 2, z1w + 0.22)); }
+          P.trim.push(box(0.7, H - 8.6, 0.45, CRM2, OX, 8.6 + (H - 8.6) / 2, z1w + 0.22));
+          const gsb = board(6.0, 1.0, 512, (c, cw, ch) => { c.fillStyle = '#14171a'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#1aa3c7'; c.fillRect(0, 0, cw, ch * 0.08); c.fillStyle = '#ffffff'; c.font = `900 ${ch * 0.7}px "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('GS25', cw / 2, ch * 0.54); });
+          gsb.rotation.y = -Math.PI / 2; gsb.position.set(xb - 0.3, 4.3, z1w - 5);
+          G.add(gsb);
+          // heavier cornice: a projecting top slab and a row of small brackets under it on the back and south faces
+          P.trim.push(box(d + 1.5, 0.35, z1w - z0w + 1.5, 0xe9e2cc, OX - d / 2 + 0.1, H + 0.55, zc), box(d + 0.9, 0.22, z1w - z0w + 0.9, 0xd9d0b6, OX - d / 2 + 0.1, H - 0.2, zc));
+          for (let z = z0w + 0.4; z < z1w; z += 0.9) P.trim.push(box(0.35, 0.4, 0.3, 0xf1ecda, xb - 0.5, H - 0.55, z));
+          for (let x = xb + 0.4; x < OX; x += 0.9) P.trim.push(box(0.3, 0.4, 0.35, 0xf1ecda, x, H - 0.55, z1w + 0.5));
+          // Street View (Jun 2024): on the corner side the roof carries a big blue HYOSUNG board with a green strip, and white KHAI HOAN LAND
+          // boards lie along the cornice (guess: put on the back and south faces; real brand names, no phone numbers or web addresses)
+          const hy = board(bd * 0.8, 3.2, 1024, (c, cw, ch) => { c.fillStyle = '#1b4fa3'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#2f9a4a'; c.fillRect(0, ch * 0.9, cw, ch * 0.1);
+            c.fillStyle = '#ffffff'; c.font = `600 ${ch * 0.5}px Georgia, "Times New Roman", serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('HYOSUNG', cw * 0.5, ch * 0.48); });
+          hy.rotation.y = -Math.PI / 2; hy.position.set(xb + 1.3, H + 3.4, zc);
+          P.wall.push(box(0.25, 3.4, bd * 0.8 + 0.2, 0x1d2f5a, xb + 1.6 - 0.02, H + 3.4, zc));
+          const khl = (w) => board(w, 0.9, 512, (c, cw, ch) => { c.fillStyle = '#f3f0e6'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#26323f'; c.fillRect(0, ch - 5, cw, 5); c.fillStyle = '#26323f'; c.font = `900 ${ch * 0.55}px "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('KHAI HOAN LAND', cw / 2, ch * 0.47); });
+          const k1 = khl(8.5); k1.rotation.y = -Math.PI / 2; k1.position.set(xb - 0.62, H + 0.25, z0w + 6.5);
+          const k2 = khl(8.0); k2.position.set(xb + 5.5, H + 0.25, z1w + 0.62);
+          G.add(hy, k1, k2); }
       }
       // --- red cafe z 294..306: two floors in red, a big red ribbon bow on the roof, a dark gold-framed board, wide dark-wood windows, planters
       const cafeShrubs = [], cafeFlowers = [];

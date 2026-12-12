@@ -6,7 +6,7 @@
 // None of the brand lettering is built.  Heights are judged from the photos (the tower from its published 206 m).
 import * as THREE from 'three';
 import { box, cyl, ball, rod, v3, merge, mesh, instances, rng, paint, canvasTexture } from './kit.js';
-import { shrub, shadeTree, plant, leafMaterial } from './plants.js';
+import { shrub, shadeTree, plant, leafMaterial, youngTree, flowerClump, grassTuft, grassMaterial } from './plants.js';
 import { glassMaterial } from './marina.js';
 import { glowAtNight } from './paint.js';
 
@@ -33,8 +33,9 @@ const frustum = (w0, w1, h, color, y) => cyl((w1 * Math.SQRT1_2), (w0 * Math.SQR
 
 function vietcombank() {
   const g = new THREE.Group();
-  const glass = [], stone = [], steel = [], lights = [];
-  const GL = 0x8da3b6, GL2 = 0x7f97ac, STONE = 0xd5c9b0, WHITE = 0xe9e6dc;
+  const glass = [], shaft = [], stone = [], steel = [], lights = [];
+  // Street View: the real shaft is pale champagne-silver glass with light fins, much lighter than the dark podium glass
+  const GL = 0xd6dde4, GL2 = 0xc4cfda, STONE = 0xd5c9b0, WHITE = 0xe9e6dc;
   // podium: five storeys, pale stone piers and bands with dark glass between, an entrance canopy
   const PW = 46, PH = 22;
   glass.push(box(PW - 1.2, PH, PW - 1.2, 0x4c6a84, 0, PH / 2, 0));
@@ -47,7 +48,7 @@ function vietcombank() {
   for (let t = 0; t < TIERS; t++) {
     const y0 = Y0 + (Y1 - Y0) * t / TIERS, y1 = Y0 + (Y1 - Y0) * (t + 1) / TIERS;
     const w0 = W0 + (W1 - W0) * t / TIERS, w1 = W0 + (W1 - W0) * (t + 1) / TIERS;
-    glass.push(frustum(w0, w1, y1 - y0, t % 2 ? GL2 : GL, y0));
+    shaft.push(frustum(w0, w1, y1 - y0, t % 2 ? GL2 : GL, y0));
     stone.push(box(w0 + 0.5, 0.35, w0 + 0.5, WHITE, 0, y0 + 0.17, 0));
     const wm = (w0 + w1) / 2, n = Math.round(wm / 2.3);
     for (let a = 0; a < 4; a++) {
@@ -55,13 +56,13 @@ function vietcombank() {
       for (let k = 0; k <= n; k++) {
         const f = -wm / 2 + k * wm / n, edge = k === 0 || k === n;
         const px = f, pz = wm / 2 + 0.12;
-        steel.push(box(edge ? 0.7 : 0.22, y1 - y0, edge ? 0.7 : 0.3, edge ? STONE : 0xe6e2d6, px * ca + pz * sa, (y0 + y1) / 2, -px * sa + pz * ca, ang));
+        steel.push(box(edge ? 0.7 : 0.22, y1 - y0, edge ? 0.7 : 0.3, edge ? 0xe2d8c2 : 0xf2efe6, px * ca + pz * sa, (y0 + y1) / 2, -px * sa + pz * ca, ang));
       }
     }
   }
   // crown: stepped narrowing in pale stone, then a tall blade fin with a sloped top and the mast
   [[150, 155.5, 25.5, 22], [155.5, 161, 22, 18.5], [161, 166.5, 18.5, 15], [166.5, 172, 15, 11.5]].forEach(([y0, y1, w0, w1]) => {
-    glass.push(frustum(w0, w1, y1 - y0, GL, y0));
+    shaft.push(frustum(w0, w1, y1 - y0, GL, y0));
     stone.push(box(w0 + 0.5, 0.5, w0 + 0.5, WHITE, 0, y0 + 0.25, 0));
   });
   stone.push(box(11.8, 0.5, 11.8, WHITE, 0, 172.2, 0));
@@ -70,7 +71,7 @@ function vietcombank() {
   for (let y = 173; y < 190; y += 2.4) lights.push(box(0.1, 0.12, 9.4, 0xfff0d0, 1.34, y, 0), box(0.1, 0.12, 9.4, 0xfff0d0, -1.34, y, 0));
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff3b30 }), 0xff2a20, 2.6));
   beacon.position.set(0, 206, 0);
-  g.add(mesh(merge(glass.map(clean)), glassMaterial()), mesh(merge(stone.map(clean)), std({ roughness: 0.65 })), mesh(merge(steel.map(clean)), std({ roughness: 0.5 })), new THREE.Mesh(merge(lights.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.4)), beacon);
+  g.add(mesh(merge(glass.map(clean)), glassMaterial()), mesh(merge(shaft.map(clean)), std({ roughness: 0.5, metalness: 0.12 })), mesh(merge(stone.map(clean)), std({ roughness: 0.65 })), mesh(merge(steel.map(clean)), std({ roughness: 0.5 })), new THREE.Mesh(merge(lights.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.4)), beacon);
   g.position.set(VCB.x, 0, VCB.z);
   g.rotation.y = VCB.ry;
   return g;
@@ -107,44 +108,159 @@ function hilton() {
 // the oval park's centre: round pool, granite base, terracotta pedestal, bronze figure facing east (the river)
 function statue() {
   const g = new THREE.Group();
-  const st = [], dark = [], bronze = [], hedge = [], urns = [], bushes = [];
+  const st = [], dark = [], bronze = [], hedge = [], urns = [], bushes = [], flowers = [];
   const GRAN = 0x4b4a47, TAN = 0xc9a876, TAN2 = 0xd9c39a, CAP = 0xcdbf9f, RED = 0x7a3b2e;
   // the square: pale brick paving, then two stepped stone-clad terraces with clipped hedge boxes, gaps on the four axes for paths
   // satellite: a HALF-round plaza, radius about 45 m, flat edge on the river side where the statue stands, opening west: concentric arcs of green and pale terraces
   // round a teal stepped pool, radial paved paths, planting beds on the outer ring
+  // Street View (Mar 2026 and Jun 2024) at the Trần Hưng Đạo statue: the square is paved in pale rose-grey bricks, a brick axis runs from the road to
+  // the statue between two parterres, each a sandstone-coped low wall with a dark rubble face, a clipped hedge box round a lawn, and cream bowls
+  // on piers holding round clipped shrubs; cream granite columns, black lamp posts with a flat disc head; conical topiary and a hedge ring on the road side;
+  // the statue stands in a shallow round pool with a salmon wall and pink granite coping, on a stepped round dais reached by a brick causeway
   const arc = (r, h, y, color) => { const geo = new THREE.CylinderGeometry(r, r, h, 72, 1, false, Math.PI, Math.PI); geo.translate(0, y, 0); return paint(geo, color); };
-  st.push(arc(45, 0.08, 0.04, 0xcdbf9f), arc(39.5, 0.1, 0.06, 0xdcd2bd), arc(30, 0.12, 0.08, 0xcdbf9f), arc(27.5, 0.14, 0.1, 0x4d8f7e), arc(24, 0.16, 0.12, 0xdcd2bd), arc(21.5, 0.18, 0.14, 0x4d8f7e), arc(18, 0.2, 0.16, 0xdcd2bd), arc(15.5, 0.22, 0.18, 0x4d8f7e), arc(12, 0.24, 0.2, 0xdcd2bd), arc(9, 0.26, 0.22, 0xcfc0a0));
-  hedge.push(arc(45.5, 0.2, 0.02, 0x4f8f3a));
-  for (let k = -3; k <= 3; k++) { const a = k * Math.PI / 6.5, r0 = 11, r1 = 44, mid = (r0 + r1) / 2; st.push(box(1.7, 0.05, r1 - r0, 0xe4dbc4, -Math.cos(a) * mid, 0.27, Math.sin(a) * mid, Math.atan2(-Math.cos(a), Math.sin(a)))); }
-  for (let k = -9; k <= 9; k++) { const a = k * 0.17, r = 42.2; bushes.push({ x: -Math.cos(a) * r, y: 0.04, z: Math.sin(a) * r, s: 0.7, ry: k }); if (k % 2) bushes.push({ x: -Math.cos(a) * 35, y: 0.06, z: Math.sin(a) * 35, s: 0.55, ry: k * 2 }); }
-  for (let k = -2; k <= 2; k++) { const a = k * 0.55 + 0.27, x = -Math.cos(a) * 33, z = Math.sin(a) * 33; dark.push(cyl(0.1, 0.16, 5.2, 0x2a2e34, x, 2.6, z, 10)); st.push(ball(0.34, 0xfff3cf, x, 5.3, z, 1)); }
-  // steps, granite plinth, the tall sandstone shaft with two recessed red panels a face, a banded cap
-  for (let k = 0; k < 3; k++) dark.push(box(8.8 - k * 0.9, 0.3, 8.8 - k * 0.9, GRAN, 0, 1.35 + k * 0.3, 0));
-  dark.push(box(6.2, 1.8, 6.2, GRAN, 0, 2.7, 0));
+  const COPE = 0xd2b48a, RUB = 0x5a5550, CREAM = 0xdcd0b8, HEDGE = 0x2f5f2a, LAWN = 0x6fa23a;
+  const wall = (x0, z0, x1, z1) => {   // a low sandstone wall with a rubble face, between two points
+    const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz), ry = Math.atan2(-dz, dx), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    st.push(box(len, 0.14, 0.9, COPE, cx, 0.62, cz, ry)); dark.push(box(len, 0.5, 0.7, RUB, cx, 0.3, cz, ry));
+  };
+  const bowl = (x, z) => {   // a cream bowl on a pier with a clipped round shrub
+    st.push(box(0.6, 0.55, 0.6, CREAM, x, 0.9, z), cyl(0.75, 0.3, 0.45, CREAM, x, 1.42, z, 14), cyl(0.77, 0.77, 0.07, 0xc9bda3, x, 1.66, z, 14));
+    topiary.push({ x, y: 1.55, z, s: 1.0 });
+  };
+  const topiary = [], cones = [];
+  // two parterres each side of the axis (the avenue runs along -x, 6 m wide); a lawn inside, a hedge box inside the wall
+  for (const sz of [-1, 1]) for (const [xa, xb] of [[-17, -29], [-31.5, -40]]) for (const [za, zb] of [[4.2, 15.5], [19, 30]]) {
+    const z0 = sz * za, z1 = sz * zb;
+    wall(xa, z0, xb, z0); wall(xa, z1, xb, z1); wall(xa, z0, xa, z1); wall(xb, z0, xb, z1);
+    hedge.push(box(Math.abs(xb - xa) - 1.6, 0.05, 9.7, LAWN, (xa + xb) / 2, 0.17, (z0 + z1) / 2, 0));
+    for (const side of [z0 + sz * 1.3, z1 - sz * 1.3]) hedge.push(box(Math.abs(xb - xa) - 2.4, 0.9, 0.9, HEDGE, (xa + xb) / 2, 0.55, side));
+    for (const xe of [xa + (xb < xa ? -1.3 : 1.3), xb - (xb < xa ? -1.3 : 1.3)]) hedge.push(box(0.9, 0.9, 6.6, HEDGE, xe, 0.55, (z0 + z1) / 2));
+    for (let t = 0; t <= 3; t++) bowl(xa + (xb - xa) * (t / 3), z0 + sz * 0.1);
+    for (let t = 0; t <= 3; t++) bowl(xa + (xb - xa) * (t / 3), z1 - sz * 0.1);
+  }
+  // cream granite columns with two dark bands, black lamp posts with a flat disc head
+  for (const sz of [-1, 1]) for (const x of [-16, -30.5]) { const z = sz * 3.4; st.push(cyl(0.4, 0.45, 3.2, CREAM, x, 1.8, z, 14), cyl(0.5, 0.5, 0.18, 0xc9bda3, x, 3.5, z, 14), cyl(0.46, 0.46, 0.12, 0xb59a6c, x, 1.0, z, 14), cyl(0.46, 0.46, 0.12, 0xb59a6c, x, 2.4, z, 14)); }
+  for (const sz of [-1, 1]) for (const x of [-12, -23.5, -35]) { const z = sz * 3.5 - sz * 0.0; dark.push(cyl(0.07, 0.11, 4.6, 0x24282d, x, 2.3, z, 10), cyl(0.5, 0.5, 0.1, 0x24282d, x, 4.7, z, 16), cyl(0.12, 0.12, 0.2, 0x24282d, x, 4.5, z, 8)); st.push(cyl(0.42, 0.42, 0.05, 0xfff3cf, x, 4.62, z, 16)); }
+  // hedge ring on the road side (the satellite shows the curve), conical topiary at its inner edge and in two flower beds
+  for (let k = -9; k <= 9; k++) { const a = k * 0.17, r = 42.2; bushes.push({ x: -Math.cos(a) * r, y: 0.04, z: Math.sin(a) * r, s: 0.7, ry: k }); if (k % 2) cones.push({ x: -Math.cos(a) * 38.5, z: Math.sin(a) * 38.5 }); }
+  for (const c of cones) hedge.push(cyl(0.05, 0.85, 2.3, 0x2c6a2a, c.x, 1.25, c.z, 10));
+  for (let k = -12; k <= 12; k++) { const a = k * 0.125; if (Math.abs(k) < 2) continue; hedge.push(box(5.6, 0.55, 1.6, k % 3 ? 0x3d7a2e : 0x4a8a34, -Math.cos(a) * 44, 0.3, Math.sin(a) * 44, Math.atan2(-Math.cos(a), Math.sin(a)) + Math.PI / 2)); }
+  // the pool: salmon wall, pink granite coping, olive water, a brick causeway on the axis
+  const poolWall = new THREE.Mesh(new THREE.CylinderGeometry(17.5, 17.5, 0.5, 64, 1, true, Math.PI, Math.PI), new THREE.MeshStandardMaterial({ color: 0xc98a6a, roughness: 0.85, side: THREE.DoubleSide }));
+  poolWall.position.y = 0.25;
+  const poolCope = new THREE.Mesh(new THREE.RingGeometry(17.0, 18.3, 64, 1, Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: 0xd8b49a, roughness: 0.7 }));
+  poolCope.rotation.x = -Math.PI / 2; poolCope.position.y = 0.52;
+  const poolWater = new THREE.Mesh(new THREE.CircleGeometry(17.1, 64, Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: 0x7fa58c, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.88 }));
+  poolWater.rotation.x = -Math.PI / 2; poolWater.position.y = 0.38;
+  const poolFloor = new THREE.Mesh(new THREE.CircleGeometry(17.1, 64, Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: 0x8a7d5c, roughness: 1 }));
+  poolFloor.rotation.x = -Math.PI / 2; poolFloor.position.y = 0.07;
+  g.add(poolWall, poolCope, poolWater, poolFloor);
+  st.push(box(10.5, 0.14, 0.9, COPE, -13.5, 0.62, 3.2), box(10.5, 0.14, 0.9, COPE, -13.5, 0.62, -3.2));
+  const paving = new THREE.MeshStandardMaterial({ roughness: 0.92, map: canvasTexture(128, 128, (c, w, h) => {
+    c.fillStyle = '#9c8478'; c.fillRect(0, 0, w, h);
+    const rr = rng(5);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) {
+      const o = (y % 2) * 16, tone = 150 + Math.floor(rr() * 40);
+      c.fillStyle = `rgb(${tone + 22},${tone - 10},${tone - 22})`; c.fillRect(x * 32 + o + 1, y * 16 + 1, 30, 14);
+    }
+  }) });
+  paving.map.repeat.set(45, 45);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(45, 72, Math.PI / 2, Math.PI), paving);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.12;
+  g.add(floor);
+  const cause = new THREE.Mesh(new THREE.BoxGeometry(11, 0.5, 6), paving);
+  cause.position.set(-13.5, 0.27, 0); g.add(cause);
+  // a round stepped dais (six treads), the granite plinth, the tall sandstone shaft with two recessed red panels a face, joint lines every course, a banded cap
+  for (let k = 0; k < 6; k++) dark.push(cyl(9.0 - k * 0.55, 9.0 - k * 0.55 + 0.05, 0.25, k % 2 ? 0xb9a88a : 0xcbb79a, 0, 0.13 + k * 0.25, 0, 40));
+  dark.push(box(6.2, 2.1, 6.2, GRAN, 0, 2.55, 0));
+  for (let y = 4.9; y < 11.3; y += 0.95) st.push(box(4.46, 0.05, 4.46, 0xa88c5e, 0, y, 0));
+  // the offerings at the west face: a bronze incense burner on three legs with yellow and purple chrysanthemums, orchids in vases, cycad and aloe in glazed pots
+  {
+    const bz = 0x6b5632;
+    bronze.push(cyl(0.5, 0.35, 0.7, bz, -4.2, 2.0, 0, 14), cyl(0.58, 0.58, 0.07, bz, -4.2, 2.4, 0, 14), ...[0, 2.1, 4.2].map((a) => cyl(0.07, 0.04, 0.5, bz, -4.2 + Math.cos(a) * 0.3, 1.65, Math.sin(a) * 0.3, 6)));
+    for (const z of [-1.1, 1.1]) { st.push(cyl(0.13, 0.17, 0.7, 0x6a3f33, -4.2, 1.85, z, 8)); flowers.push({ x: -4.2, y: 2.3, z, s: 0.34, c: z < 0 ? 0xe9c43a : 0xb58ac8 }); }
+    for (const z of [-2.0, 2.0]) { st.push(cyl(0.2, 0.15, 0.65, 0xeeeeee, -4.6, 1.82, z, 8)); flowers.push({ x: -4.6, y: 2.3, z, s: 0.36, c: z < 0 ? 0xf0e4f4 : 0xd9a6d6 }); }
+    for (const z of [-3.4, 3.4]) { st.push(cyl(0.7, 0.42, 0.55, 0x8e9fb6, -4.4, 1.78, z, 12), cyl(0.12, 0.16, 0.8, 0x4a3b2c, -4.4, 2.4, z, 8)); for (let q = 0; q < 8; q++) { const a = q * 0.785; bronze.push(rod(v3(-4.4, 2.8, z), v3(-4.4 + Math.cos(a) * 1.0, 2.9 + (q % 2) * 0.25, z + Math.sin(a) * 1.0), 0.07, 0.015, 0x2f6a2e, 4)); } }
+    for (const z of [-5.2, 5.2]) { st.push(cyl(0.45, 0.4, 0.6, 0xcfcfc8, -4.6, 1.8, z, 8)); flowers.push({ x: -4.6, y: 2.3, z, s: 0.5, c: 0xc8a62a }); }
+  }
   st.push(box(5.4, 0.4, 5.4, TAN2, 0, 3.8, 0), box(4.4, 7.6, 4.4, TAN, 0, 7.7, 0), box(4.9, 2.8, 4.9, 0xc99a45, 0, 12.9, 0), box(5.1, 0.25, 5.1, 0xb08a5a, 0, 11.45, 0), box(5.0, 0.5, 5.0, TAN2, 0, 14.3, 0), box(5.4, 0.35, 5.4, 0xb08a5a, 0, 14.75, 0));
+  // two bronze relief panels on every face (Street View: framed, red-brown, crowded with small figures, banners and spears), about 1.7 x 2.4 m
+  const relief = canvasTexture(256, 384, (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#8a523d'); gr.addColorStop(1, '#6f3d2e'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    const rr = rng(31);
+    for (let k = 0; k < 34; k++) {
+      const x = 20 + rr() * 216, y = 50 + rr() * 300, s = 0.7 + rr() * 0.9;
+      c.fillStyle = rr() < 0.5 ? '#b27853' : '#9a6244'; c.beginPath(); c.ellipse(x, y - 24 * s, 7 * s, 8 * s, 0, 0, 6.3); c.fill();
+      c.fillRect(x - 8 * s, y - 15 * s, 16 * s, 34 * s); c.fillStyle = '#5a2f23'; c.fillRect(x - 9 * s, y + 18 * s, 18 * s, 4 * s);
+      if (rr() < 0.4) { c.strokeStyle = '#c2906a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x + 10 * s, y + 30 * s); c.lineTo(x + 18 * s, y - 60 * s); c.stroke(); }
+    }
+    c.strokeStyle = '#4a2218'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8);
+  }, { repeat: false });
+  const reliefMat = new THREE.MeshStandardMaterial({ map: relief, roughness: 0.55, metalness: 0.35 });
   for (let f = 0; f < 4; f++) {
     const a = f * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
-    for (const o of [-1.0, 1.0]) { const px = c * 2.23 - s * o, pz = s * 2.23 + c * o; dark.push(box(c ? 0.1 : 1.5, 4.2, c ? 1.5 : 0.1, RED, px, 6.0, pz)); st.push(box(c ? 0.06 : 1.75, 4.5, c ? 1.75 : 0.06, TAN2, c * 2.21 - s * o, 6.0, s * 2.21 + c * o)); }
+    for (const o of [-1.05, 1.05]) {
+      const px = c * 2.23 - s * o, pz = s * 2.23 + c * o;
+      st.push(box(Math.abs(c) > 0.5 ? 0.08 : 1.95, 2.65, Math.abs(c) > 0.5 ? 1.95 : 0.08, 0xb08a5a, c * 2.2 - s * o, 7.0, s * 2.2 + c * o));
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.4), reliefMat); pl.rotation.y = Math.atan2(c, s); pl.position.set(c * 2.255 - s * o, 7.0, s * 2.255 + c * o); g.add(pl);
+    }
   }
   const lettering = new THREE.MeshStandardMaterial({ roughness: 0.6, transparent: true, map: canvasTexture(512, 256, (c, w, h) => { c.fillStyle = '#f4f1e8'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 44px Arial, sans-serif'; c.fillText('ĐỨC THÁNH', w / 2, h * 0.28); c.font = '700 58px Arial, sans-serif'; c.fillText('TRẦN HƯNG ĐẠO', w / 2, h * 0.64); }, { repeat: false }) });
   for (let f = 0; f < 4; f++) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 2.25), lettering); pl.rotation.y = -f * Math.PI / 2 + Math.PI / 2; pl.position.set(Math.cos(f * Math.PI / 2) * 2.47, 12.9, Math.sin(f * Math.PI / 2) * 2.47); g.add(pl); }
-  // the figure (about 5.4 m) after the photo: wide stance, right arm thrust out over the river (+x) with a pointing finger, left hand gripping a sword at the belt,
-  // layered armour with pauldrons, scaled chest plate and hip plates, a flaring coat, a pointed helmet with ear flaps, a beard, and tall boots
-  const B = 0x5a4b36, B2 = 0x6f5d44, B3 = 0x4a3d2b, HI = 0x8a7650, y0 = 15.1;
-  bronze.push(box(1.1, 0.5, 0.5, B3, 1.0, y0 + 0.25, -0.45), box(0.7, 0.3, 0.45, B3, 1.5, y0 + 0.15, -0.45), box(1.0, 0.46, 0.5, B3, -1.0, y0 + 0.23, 0.5));            // boots
-  bronze.push(rod(v3(1.0, y0 + 0.4, -0.45), v3(0.9, y0 + 1.5, -0.4), 0.3, 0.27, B, 8), rod(v3(0.9, y0 + 1.5, -0.4), v3(0.4, y0 + 2.2, -0.3), 0.27, 0.3, B, 8));            // front leg, straight
-  bronze.push(rod(v3(-1.0, y0 + 0.4, 0.5), v3(-0.6, y0 + 1.3, 0.45), 0.28, 0.26, B, 8), rod(v3(-0.6, y0 + 1.3, 0.45), v3(-0.1, y0 + 2.2, 0.3), 0.26, 0.3, B, 8));         // rear leg, bent
-  bronze.push(cyl(0.8, 1.45, 1.5, B2, 0, y0 + 2.5, 0, 14), box(0.95, 0.12, 0.2, B3, 0.2, y0 + 1.7, 0), box(0.55, 1.0, 0.1, HI, 0.3, y0 + 2.0, -1.2, 0, 0, -0.2), box(0.55, 1.0, 0.1, HI, 0.3, y0 + 2.0, 1.2, 0, 0, 0.2), box(0.1, 1.0, 0.55, HI, 1.25, y0 + 2.0, 0.1, 0, 0, -0.1), box(0.1, 1.0, 0.55, B3, -1.25, y0 + 2.0, 0.1));   // flaring coat and hip plates
-  bronze.push(box(0.2, 2.6, 1.7, B3, -1.0, y0 + 2.5, 0, 0, 0, 0.22));                                                                                                   // cape / coat tail behind
-  bronze.push(cyl(0.88, 0.95, 1.5, B, 0, y0 + 3.7, 0, 14), box(0.2, 1.2, 1.2, HI, 0.8, y0 + 3.7, 0), cyl(0.94, 0.94, 0.16, B3, 0, y0 + 2.95, 0, 14), cyl(0.7, 0.85, 0.35, HI, 0, y0 + 4.38, 0, 14));  // torso, chest plate, belt, collar
-  for (const sz of [-1, 1]) bronze.push(ball(0.5, HI, 0, y0 + 4.2, sz * 1.0, 1, 1, 0.7, 1.1), ball(0.42, B3, 0, y0 + 4.0, sz * 1.08, 1, 1, 0.6, 1));                     // pauldrons
-  bronze.push(ball(0.4, B2, 0.08, y0 + 4.95, 0, 2), ball(0.28, B, 0.28, y0 + 4.7, 0, 1, 0.9, 1.1, 0.9), cyl(0.06, 0.48, 0.75, B3, 0.08, y0 + 5.55, 0, 12), cyl(0.52, 0.52, 0.16, B3, 0.08, y0 + 5.15, 0, 12), ball(0.1, HI, 0.08, y0 + 5.98, 0, 1), box(0.08, 0.5, 0.4, B3, -0.28, y0 + 4.9, 0), box(0.08, 0.5, 0.4, B3, 0.44, y0 + 4.9, 0));  // head, beard, helmet, flaps
-  bronze.push(rod(v3(0.1, y0 + 4.2, -1.0), v3(1.0, y0 + 4.3, -1.5), 0.26, 0.22, B2, 8), rod(v3(1.0, y0 + 4.3, -1.5), v3(2.3, y0 + 4.5, -1.7), 0.21, 0.17, B, 8), ball(0.2, B2, 2.4, y0 + 4.55, -1.72, 1), rod(v3(2.45, y0 + 4.58, -1.73), v3(3.05, y0 + 4.65, -1.75), 0.06, 0.04, B2, 6), box(0.4, 0.14, 0.3, HI, 1.0, y0 + 4.4, -1.5));   // pointing arm
-  bronze.push(rod(v3(0.1, y0 + 4.2, 1.0), v3(0.15, y0 + 3.2, 1.45), 0.25, 0.21, B2, 8), rod(v3(0.15, y0 + 3.2, 1.45), v3(0.6, y0 + 2.95, 0.75), 0.2, 0.16, B, 8), ball(0.2, B2, 0.65, y0 + 2.95, 0.7, 1));   // sword arm
-  bronze.push(rod(v3(0.6, y0 + 3.15, 0.65), v3(0.4, y0 + 3.35, 0.7), 0.06, 0.06, B3, 6), rod(v3(0.6, y0 + 2.9, 0.75), v3(-1.6, y0 + 0.9, 1.3), 0.075, 0.07, 0x8a8a7a, 6), box(0.1, 0.1, 0.55, B3, 0.7, y0 + 2.85, 0.7));  // sword
+  // the figure (about 5.6 m) after the photos: a long layered coat over armour, wide stance, the right arm thrust out over the river (+x) with a pointing finger,
+  // the left hand on the hilt of a sheathed sword at the hip, a pointed helmet with ear flaps, a long beard, tall boots
+  const B = 0x4f4430, B2 = 0x65563c, B3 = 0x3d3324, HI = 0x8a7650, y0 = 15.1;
+  bronze.push(cyl(1.95, 2.05, 0.3, B3, 0, y0 + 0.15, 0, 24));                                                                                                  // base slab
+  const limb = (a, b, r0, r1, col, seg = 10) => bronze.push(rod(a, b, r0, r1, col, seg), ball(r1, col, b.x, b.y, b.z, 1));
+  // legs: the front leg (right, toward the river) straight, the rear leg bent; boots with cuffs and rounded toes
+  limb(v3(0.35, y0 + 2.4, -0.5), v3(0.75, y0 + 1.3, -0.52), 0.34, 0.26, B2); limb(v3(0.75, y0 + 1.3, -0.52), v3(1.05, y0 + 0.5, -0.5), 0.27, 0.24, B3);
+  limb(v3(-0.2, y0 + 2.4, 0.5), v3(-0.45, y0 + 1.4, 0.55), 0.33, 0.26, B2); limb(v3(-0.45, y0 + 1.4, 0.55), v3(-0.95, y0 + 0.5, 0.55), 0.27, 0.24, B3);
+  for (const [x, z, d] of [[1.05, -0.5, 1], [-0.95, 0.55, 1]]) bronze.push(cyl(0.3, 0.27, 0.35, B3, x, y0 + 0.75, z, 12), rod(v3(x, y0 + 0.3, z), v3(x + 0.7 * d, y0 + 0.24, z), 0.25, 0.2, B3, 10), ball(0.21, B3, x + 0.75, y0 + 0.24, z, 1));
+  // the coat: a flared skirt with pleats and a hem band, a front panel, split tails behind
+  bronze.push(cyl(0.74, 1.12, 1.9, B2, 0, y0 + 2.45, 0, 20), cyl(1.14, 1.16, 0.16, B3, 0, y0 + 1.55, 0, 20));
+  for (let q = 0; q < 12; q++) { const a = q * Math.PI / 6; bronze.push(rod(v3(Math.cos(a) * 0.86, y0 + 3.3, Math.sin(a) * 0.86), v3(Math.cos(a) * 1.14, y0 + 1.6, Math.sin(a) * 1.14), 0.04, 0.05, B3, 4)); }
+  bronze.push(box(0.12, 1.7, 0.7, HI, 1.3, y0 + 2.45, 0, 0, 0, -0.28), box(0.25, 2.3, 1.5, B3, -1.15, y0 + 2.45, 0, 0, 0, 0.2));
+  // armour: a layered cuirass, a belt with a round clasp, a gorget, three-tier shoulder guards
+  bronze.push(cyl(0.74, 0.7, 1.55, B, 0, y0 + 3.75, 0, 20), cyl(0.76, 0.76, 0.17, B3, 0, y0 + 3.0, 0, 20), cyl(0.26, 0.26, 0.07, HI, 0.86, y0 + 3.0, 0, 14, 0, 0, Math.PI / 2), cyl(0.62, 0.8, 0.3, HI, 0, y0 + 4.55, 0, 18));
+  for (let t = 0; t < 4; t++) bronze.push(cyl(0.9 - t * 0.02, 0.9, 0.12, t % 2 ? HI : B2, 0, y0 + 3.25 + t * 0.34, 0, 20));
+  bronze.push(ball(0.3, HI, 0.82, y0 + 3.85, 0, 1), ball(0.24, HI, 0.82, y0 + 4.2, 0.3, 1), ball(0.24, HI, 0.82, y0 + 4.2, -0.3, 1));                              // chest studs
+  for (const sz of [-1, 1]) for (let t = 0; t < 3; t++) bronze.push(ball(0.55 - t * 0.04, t % 2 ? B : HI, 0, y0 + 4.35 - t * 0.2, sz * (1.0 + t * 0.12), 1, 1.1, 0.5, 1.2));
+  // head: face, nose and brow, a long pointed beard, the helmet with rim, ear flaps, a spike and a short plume
+  bronze.push(ball(0.38, B2, 0.1, y0 + 5.0, 0, 2, 1, 1.12, 0.95), ball(0.09, B2, 0.45, y0 + 4.97, 0, 1), box(0.1, 0.07, 0.5, B3, 0.4, y0 + 5.14, 0),
+    cyl(0.02, 0.26, 0.85, B3, 0.4, y0 + 4.5, 0, 10, 0, 0, 0.18), cyl(0.5, 0.52, 0.17, HI, 0.1, y0 + 5.27, 0, 18), cyl(0.04, 0.42, 0.7, B, 0.1, y0 + 5.65, 0, 18), cyl(0.02, 0.05, 0.3, HI, 0.1, y0 + 6.15, 0, 8),
+    box(0.1, 0.6, 0.36, B3, 0.04, y0 + 4.85, 0.46, 0, 0, 0.12), box(0.1, 0.6, 0.36, B3, 0.04, y0 + 4.85, -0.46, 0, 0, -0.12), box(0.1, 0.5, 0.3, HI, -0.4, y0 + 5.45, 0, 0, 0, 0.3));
+  // right arm: a wide bell sleeve, the forearm out over the river, the hand with the first finger pointing
+  limb(v3(0, y0 + 4.3, -1.0), v3(0.9, y0 + 4.4, -1.5), 0.3, 0.26, B2); bronze.push(rod(v3(0.9, y0 + 4.4, -1.5), v3(2.2, y0 + 4.6, -1.68), 0.24, 0.17, B, 10), cyl(0.17, 0.34, 0.55, HI, 2.0, y0 + 4.57, -1.66, 14, 0, 0, -1.4));
+  bronze.push(ball(0.2, B2, 2.45, y0 + 4.63, -1.7, 1, 1.2, 0.9, 0.9), rod(v3(2.5, y0 + 4.66, -1.7), v3(3.2, y0 + 4.74, -1.72), 0.05, 0.035, B2, 6), rod(v3(2.5, y0 + 4.6, -1.66), v3(2.8, y0 + 4.55, -1.64), 0.045, 0.04, B2, 6));
+  // left arm bent to the sword: the hand grips a hilt with a wrapped grip, a guard and a round pommel; the scabbard runs down and back
+  limb(v3(0, y0 + 4.3, 1.0), v3(0.2, y0 + 3.3, 1.45), 0.28, 0.23, B2); limb(v3(0.2, y0 + 3.3, 1.45), v3(0.62, y0 + 2.95, 0.8), 0.23, 0.18, B, 8); bronze.push(ball(0.2, B2, 0.66, y0 + 2.93, 0.75, 1));
+  bronze.push(rod(v3(0.6, y0 + 3.4, 0.7), v3(0.62, y0 + 2.85, 0.76), 0.07, 0.07, B3, 8), box(0.1, 0.1, 0.6, HI, 0.62, y0 + 2.8, 0.74), ball(0.08, HI, 0.6, y0 + 3.5, 0.7, 1),
+    rod(v3(0.62, y0 + 2.75, 0.76), v3(-1.7, y0 + 0.75, 1.35), 0.1, 0.085, 0x6a6a55, 8), cyl(0.12, 0.12, 0.16, HI, 0.2, y0 + 2.45, 0.88, 10, 0, 0, 0.7), cyl(0.12, 0.12, 0.16, HI, -0.9, y0 + 1.6, 1.1, 10, 0, 0, 0.7), ball(0.11, HI, -1.7, y0 + 0.75, 1.35, 1));
   g.add(mesh(merge(st.map(clean)), std({ roughness: 0.75 })), mesh(merge(dark.map(clean)), std({ roughness: 0.9 })), mesh(merge(hedge.map(clean)), std({ roughness: 1 })), mesh(merge(bronze.map(clean)), std({ roughness: 0.45, metalness: 0.45 })));
   g.add(instances(shrub(77, [0x3f8a2a, 0x58a522]), leafMaterial, bushes));
-  g.position.set(STATUE.x, 0, STATUE.z);
+  // Glass House layers: mown tufts and flower drifts on the lawns and in the beds, young trees held by steel tripods (Street View), no bare floor
+  {
+    const pr = rng(88), tufts = [], reds = [], pinks = [], oranges = [], trees = [], stakes = [];
+    for (const sz of [-1, 1]) for (const [xa, xb] of [[-17, -29], [-31.5, -40]]) {
+      const x0 = Math.min(xa, xb) + 1.6, x1 = Math.max(xa, xb) - 1.6, z0 = sz * 4.2 + sz * 2.2, z1 = sz * 15.5 - sz * 2.2;
+      for (let k = 0; k < 46; k++) tufts.push({ x: x0 + pr() * (x1 - x0), y: 0.18, z: Math.min(z0, z1) + pr() * Math.abs(z1 - z0), ry: pr() * 6.3, s: 0.5 + pr() * 0.4 });
+      trees.push({ x: (xa + xb) / 2 + (pr() - 0.5) * 2, z: (z0 + z1) / 2, s: 0.7, ry: pr() * 6 });
+    }
+    for (const t of trees) for (let q = 0; q < 3; q++) { const a = q * 2.09 + 0.4; stakes.push(rod(v3(t.x + Math.cos(a) * 1.0, 0.2, t.z + Math.sin(a) * 1.0), v3(t.x + Math.cos(a) * 0.12, 2.9, t.z + Math.sin(a) * 0.12), 0.035, 0.03, 0x8e959a, 6)); }
+    for (const t of trees) stakes.push(cyl(0.34, 0.34, 0.05, 0x8e959a, t.x, 1.6, t.z, 12));
+    // the road-side flower beds: red, pink and orange drifts in front of the hedge ring and at the two bed boxes
+    for (let k = -11; k <= 11; k++) { if (Math.abs(k) < 2) continue; const a = k * 0.125 + (pr() - 0.5) * 0.04, r = 41 + pr() * 1.2; (k % 3 === 0 ? pinks : k % 3 ? reds : oranges).push({ x: -Math.cos(a) * r, y: 0.2, z: Math.sin(a) * r, ry: pr() * 6, s: 0.9 + pr() * 0.4 }); }
+    g.add(instances(grassTuft(51), grassMaterial, tufts, false));
+    [[0xe8506a, reds], [0xff9ac0, pinks], [0xf59a2f, oranges]].forEach(([c, arr], i) => { if (arr.length) g.add(instances(flowerClump(71 + i, c), leafMaterial, arr, false)); });
+    g.add(plant(youngTree(63), trees));
+    if (stakes.length) g.add(mesh(merge(stakes.map(clean)), std({ roughness: 0.4, metalness: 0.6 })));
+  }
+  // round clipped shrubs in the bowls, and the flower heads of the offerings
+  const ballGeo = paint(new THREE.SphereGeometry(0.5, 14, 10), 0xffffff);
+  g.add(instances(paint(new THREE.SphereGeometry(0.78, 14, 10), 0x3c7d2c), std({ roughness: 0.95 }), topiary.map((t) => ({ x: t.x, y: t.y + 0.5, z: t.z, s: 0.85, sy: 0.95 }))));
+  const fl = flowers.map((f) => ({ x: f.x, y: f.y, z: f.z, s: f.s, color: f.c }));
+  if (fl.length) g.add(instances(ballGeo, std({ roughness: 0.8 }), fl));
+  g.position.set(STATUE.x, 0.14, STATUE.z);
   return g;
 }
 

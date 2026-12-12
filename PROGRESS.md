@@ -1975,3 +1975,101 @@ Same Poly Haven `granite_wall` scan, via `grain3d` (world triplanar, colour only
 - `tdtrow.js`: facade cream from yellow 0xf0e2b0 to off-white 0xebe5d0 (piers 0xf1ecda); new `board()` painted-canvas helper; roof: orange board with a white-and-red diamond logo and "KIM NGÂN", a red/blue strip with "itel" and "METRANG COFFEE", the "GS25" letters; ground floor: black fascia with a gold ring "M" and "METRANG COFFEE". Brand names used (real, on signs): KIM NGÂN, itel, METRANG COFFEE, GS25; no phone numbers or web addresses.
 - `tdtrow.js` exports `TDT_BIKES` (15 spots, world coordinates, in two slightly staggered rows 5.6 m off the wall); `life.js` builds them with `parkedBikes()` like the Bạch Đằng lot.
 - Checked: eye-level view from the road (boards, fascia, bikes read well); `npm run check` drone, d1bank and d1walk in day, sunset, night (my first run named a view "riverside" that does not exist; rerun). Still weak: the front trees are smaller and lighter than the big dark rain tree in the photo; the red-blue strip and GS25 are small from the road; boards are unlit-style (always bright, also at night); the right-hand yellow building and the red café with the bow were not re-checked this pass.
+
+## 2026-12-12 — Cream café block: side and back
+- User asked how the block looks from the side and back (Street View photos from the Mê Linh side and Thi Sách side). Before: the back and the south face above the red café were blank cream walls.
+- `tdtrow.js`: a cornice and a band under the roof all round; the back (west) face now has the five tall arched dark-glass strips between piers, a glass shop floor and a black "GS25" fascia; the south face above the café roof has three arched strips. The north end is left plain (hidden by the yellow neighbour).
+- Guesses: the real building has a heavier moulded cornice and a big "HYOSUNG" / "KHAI HOAN LAND" roof sign on the river side; I did not add those (brand text from the photo; could be added). Side-street trees, the utility pole with wires and the packed bikes on the Thi Sách side are not built.
+- Checked: back and side views at eye level; `npm run check` drone and d1bank, day and night.
+
+## 2026-12-12 — Aerobic girls in the air: real cause found (double-baked people geometry)
+- Cause: in `people.js ready()`, the pose scale/offset on each GLB node is baked into the geometry. A geometry shared by two nodes was baked twice, so those poses came out 0.87 m too high and 13% smaller. My earlier guesses (knee-lift frames, floor height) were wrong. Found by measuring each class instance's lowest vertex in the scene: 12 of 21 were 0.87–1.0 m above the floor (raw geometry y 0.87..2.37 instead of 0..1.74).
+- Fix: `BAKED` WeakSet, bake each geometry once. After the fix all 21 class instances have their lowest point exactly on the floor (0.000 m above 0.08); screenshot shows the whole class standing on the bricks, with more girls visible than before (the floating ones had been hiding behind/above others). This also fixes any other crowd pose that shared geometry.
+- Not changed: the class is still frozen in the five both-feet-down poses. Not explained: 29 other instanced meshes with raw floor y 1.2–1.4 (4,876 / 23,330 verts, probably not people); not checked.
+- Cream block: HYOSUNG blue board with green strip, KHAI HOAN LAND boards on the cornice, brackets and a projecting cornice slab on the back and south faces (guess: sides). `npm run check` aerobics, drone, walk in day and night: no console errors.
+
+## 2026-12-12 — Mê Linh lot: building-site hoarding, and a paler Vietcombank tower
+- Reference: user's Street View (Jun 2024, 1 and 3 Công trường Mê Linh): the lot beside the cream café block is a building site closed by a ~5 m hoarding of printed yellow / red / green panels with slanted roof lamps; Vietcombank Tower behind it is pale champagne-silver with light fins and a stone podium. Our scene had a park (the OSM map calls the lot green): lawn with groves, a dark-blue tower.
+- New `src/city/melinhsite.js`: the lot polygon (OSM green ring 132: -411,321 / -469,381 / -381,459 / -364,449), hoarding on all four edges (panel textures yellow "THÔNG BÁO" with a round mascot, red "10 ĐIỂM MỚI" with a star and text boxes, green notice cards; steel posts, rail, slanted lamp arms), packed-earth yard with ruts, two stacked blue site cabins, a pipe stack, sand and gravel heaps. No real brand names, phone numbers or web addresses; the wording is generic and invented.
+- `far.js`: the lot's green patch and the random trees skip it (`inMelinhLot`); `carpet.js`: no grass blades in it.
+- `circletowers.js`: Vietcombank shaft and crown use a new pale material (0xd6dde4 / 0xc4cfda, lighter fins), separate from the dark podium glass.
+- Checked: eye-level views of the hoarding from the road and from above; `npm run check` drone, d1bank, park in day, sunset, night (no console errors; drone/night 14 fps once, headless, noisy).
+- Still weak: the real tower's podium is taller with big stone piers; the shaft's lattice pattern and the real crown are not matched; the green construction netting building behind the hoarding, the street trees with guards and the utility pole with wires are not built; the yard contents are guesses.
+
+## 2026-12-12 — Aerobics class moves again, without jumping
+- User: "you can move now aerobic girl but dont jump" (after the double-bake fix put everyone on the floor).
+- `life.js aerobics()`: the class cycles through frames 12, 13, 17, 18, 19, 23 of the class model (arms swing, one heel lifts at most 11 cm), about 1.3 frames a second, each person a little out of step. Left out: knee-lift frames 14–16 and 20–22 (up to 38 cm) and jumping-jack frames 0–11 (legs 0.6 m apart, arms overhead).
+- Checked: over 4 s of play, 126 samples of the lowest point of each of the 21 girls (every 8th vertex) were all on the floor (0.001 m); aerobics view in day, sunset, night, no console errors. Not checked: how the motion looks in a real-time window (headless only), and the 11 cm heel lift may still read as a tiny step.
+
+## 2026-12-12 — Teal bánh mì cart moved to open plaza
+- User: the cart was hidden behind a tree and my class planter (11 of 25 ray tests around it hit trees or a planter). Moved from (144.5, 196) to (181, 199), facing west (`bank.js` carts); the ray test there found 0 obstacles. Checked: eye-level view from the class side (cart and sign clear), aerobics and drone day views, no console errors.
+- Not changed: the vendor figure stays at (133.9, 195.9), 47 m from the new spot (it was already 10 m from the old one, so it may have belonged to something else); no vendor stands behind the cart now.
+
+## 2026-12-12 — Floodlight masts rebuilt (user: "this lamppost needs the skill"); vendor behind the moved cart
+- Before: the four 18 m plaza masts ([145,186], [188,222], [140,240], [196,180] in `tallposts.js`) were a plain cylinder with two crossed bars and six white cubes (screenshot: cubes stacked on a cross). Scene-tidy/hi-fi rule: a box with a texture is still a box.
+- Now: each mast is a tapered 12-sided pole on a bolted base plate with an anchor cover and a service door, a ladder, a catwalk ring with a rail and 12 posts, and two steel frames (3×2 and 2×2 lamps) on standing arms with braces. Each lamp: housing, cooling fins on the back, visor, yoke arms, a lens that is the only glowing part; tilted 29° down; the big bank faces the middle of the plaza (158, 190). Light pools unchanged.
+- Vendor: a 'cook' with a non-la hat stands behind the teal bánh mì cart at (182.5, 198.7), facing its customer side (`life.js`).
+- Checked: close and mid views of a mast, eye-level view of the cart and vendor; `npm run check` aerobics, drone, park in day and night.
+- Still weak: the masts at night were not looked at close up (glow comes from the same lens material and pool as before); other lamp types (bank.js street lamps, stage.js posts) were not reviewed in this pass.
+- Night check of the masts (close view at [152,19,176]): the six lenses of the main bank glow bright with bloom, housings, visors and the catwalk stay dark and readable, the second bank shows lit lens edges; no blown-out blocks like the old cubes. Not checked: night view from the plaza floor and from the drone distance by eye (drone night check has no errors).
+
+## 2026-12-12 — Weak 3D points, same kind as the old floodlight cubes: street lamps rebuilt
+- Audit: read the galleria, opera, skyled and park check screenshots and the lamp code (`tallposts.js`, `bank.js`). The three lamp types seen all along the strip were a plain pole with a straight bar and a flat white or green box for a head.
+- `tallposts.js post()` (main road, Exhibition ring, temple ring; 12 m / 9 m lamps): tapered 10-sided pole on a plinth and cover with a collar, a five-point gooseneck arm, a cobra-head luminaire (grey housing, cap, rounded end cap) with a flat glowing lens underneath. Light pools unchanged.
+- `bank.js` road lamp (green, 8 m): same idea (plinth, cover, collar, gooseneck, housing with cap and end cap; glass under it unchanged). `bank.js` park lamp (4.5 m): fluted plinth, slim pole with two collars, four-post glass lantern, pointed cap and a finial. A ball finial broke `mergeGeometries` (non-indexed ball with indexed parts), so the finial is a short cylinder.
+- Checked: close view of an Exhibition-ring lamp in day; park, skyled and drone in day, sunset and night by eye/screens.
+- Open issue, not mine: `npm run check` park/night reports one "computeBoundingSphere NaN" console warning at load. I bisected it: it still appears on clean `git stash` HEAD (no changes of this session), so it is older and only at night in the park view; the other views and park/day are clean. Cause not found.
+- Not yet looked at: other crude repeated props in the strip (benches, bins, bollards, rail posts, flagpoles, fountain lamps), the tan lot patch beside the SKY LED lawn, and the Opera podium's dark band.
+
+## 2026-12-12 — Benches, bins, bollards (bank.js street details)
+- Bench: concrete pad, five rounded seat slats and three raked back slats, cast-iron ends with legs, armrests with a front post and bolt heads, two rails under the seat. Bin: plinth ring, ribbed painted-steel body, two stainless hoops, reflective strip, hooded lid with a dark flap opening and a hinge. Bollard: base flange, tapered orange post with two white bands, stepped domed cap (the old one used a non-indexed ball in a merge; replaced by stacked cylinders).
+- Checked: eye-level views of a bench, a bin and a bollard row in day; `npm run check` park, skyled, drone in day and night, no new errors.
+- Seen: the bench pad and the bin plinth sit under the tall grass blades and barely show; the bin still stands in grass (a paved bin spot would help).
+- Open: the "computeBoundingSphere NaN" warning at load (park/night, appears on clean HEAD) is still there. A probe in `merge()` found no NaN or null merge, so it comes from another geometry (not a `merge`, probably an instance, extrude or loaded model); not found, probe removed.
+
+## 2026-12-12 — Exhibition Center flagpoles
+- Before: three 9 m cylinders with a flat 1.9 × 1.2 box for a flag. Now: base plate, tapered pole with a collar and a plinth sleeve, gold finial with cap, a halyard rope, and cloth flags (a 16 × 6 grid pushed into ripples that grow towards the free end and droop a little, two-sided). Red flags carry a yellow star (the national flag); the middle one is blue with a white stripe (invented city-style colours, no real flag).
+- Checked: eye-level close view in day (flags read as cloth); `npm run check` expo and drone in day and night.
+- Not checked: flag look at night, and the flags do not move (static ripples).
+
+## 2026-12-12 — Tan patch beside the SKY LED lawn
+- The tan gap sat between the Sunflower park / fountain and the riverside lawn (about x -30..45, z 600..648): `RIVER_LAWN` started at z 648. Now `far.js RIVER_LAWN.z0 = 600`, so the mown lawn runs up to the fountain park (the zone still skips roads, buildings, SKY LED, stage and the central area).
+- Checked: top view before/after (gap closed); `npm run check` skyled and drone in day, sunset, night.
+- Not checked: eye-level close view of the join with the fountain park, and the lawn's tree count there (looks thin in the top view).
+
+## 2026-12-12 — River railing posts (bank.js shore())
+- The balusters were bare 5 cm boxes. Now each is a round 4.4 cm bar with a base ring, a collar and a tapered cap; the thick end posts (2.4× scale) get the same, so they read as cast stanchions. Same instance count, a few more triangles per post.
+- Checked: eye-level view from the walk (rails, caps, granite coping and rocks read well); `npm run check` park and drone, day and night.
+- Not checked: sunset; the lamp-post shadow on the rail at night.
+
+## 2026-12-12 — Trần Hưng Đạo statue park (Công trường Mê Linh), circletowers.js statue()
+- Reference: the user's Street Views (Mar 2026, Jun 2024) of the square. What they show: a rose-grey brick-paved square, a brick axis to the statue, symmetrical parterres with sandstone-coped low walls on dark rubble faces, hedge boxes round lawns, cream bowls on piers with round clipped shrubs, cream granite columns, black lamp posts with a flat disc head, conical topiary, a hedge ring on the road side, a shallow round pool with a salmon wall and pink coping, a stepped round dais, a sandstone pedestal with horizontal joints, and offerings (bronze incense burner, orchids, cycads, glazed pots) at the west face.
+- Changed: replaced the green concentric arcs, teal terraces, radial paths and ball lamps with the above (brick half-disc with a canvas paver texture, four parterres, 32 bowls, 4 columns, 6 lamps, pool with causeway, six-tread dais, joint lines on the shaft, offerings). The whole group now sits 0.14 m up so it is not buried by the ground polygons. Pedestal, lettering and bronze figure unchanged.
+- Guesses: parterre sizes and count (two pairs each side), pool radius (17 m, half-round to the plaza), column and lamp positions, flower-bed spots, the offering layout. The figure is still the old crude bronze; the pedestal's four red panels are the old ones (real faces show two bronze relief panels).
+- Checked: eye-level view from the road, two elevated views; `npm run check` d1bank, drone, d1walk (see the run in the chat).
+- Weak: shrubs are smooth spheres, hedges are plain boxes, no young trees with steel stakes, no figure rebuild, no water motion, no night lights on the lamp discs (they are plain emissive-free colour).
+
+## 2026-12-12 — Trần Hưng Đạo statue figure and reliefs (circletowers.js statue())
+- Reference: the user's Street Views plus a web search (Tuổi Trẻ and others): the statue is nearly 6 m, stands on a pedestal of about 10 m, was put up in 1967 (sculptor Phạm Thông), and points out over the river; the plinth was repaired in 2022. The web gave no description of the reliefs, so those come from the photos only.
+- Changed: the bronze figure is rebuilt (base slab, bent and straight legs with cuffed boots, pleated flared coat with a hem band and split tails, layered cuirass with studs and a belt clasp, three-tier shoulder guards, head with beard, pointed helmet with rim, ear flaps and spike, right arm with a bell sleeve and a pointing finger, left hand on a wrapped hilt with guard and pommel, a scabbard running back). The four red slabs per face became two framed bronze relief panels per face (canvas relief of small figures and spears). Also fixed a bug where the frames on the north and south faces stuck out sideways (a float cos(π/2) test).
+- Checked: close views from the west and from above in day; `npm run check` d1bank and drone in day, sunset, night.
+- Weak: still box-and-cylinder construction (no sculpted face, hands or cloth folds), the pedestal is a plain rectangle (one source calls it a triangular prism; the photos show four faces), the relief is a texture not carved, no night spotlights on the figure, no lamp glow.
+
+## 2026-12-12 — Nexus night LED screen and statue park planting
+- Nexus (nexus.js): the user's night photo from the Thủ Thiêm side shows a tall red-lit facade next to Lotte. I assumed it is the Nexus lower tower (TB) and put a 17 × 84 m additive LED panel on its river face (vertical LED rows, floor lines, white arrow, vertical "2027" text): invisible by day, red glow after dark (intensity 0.8; at 1.5 the middle washed out to white). Text and arrow are a guess at the festive display; the building identity is also a guess (no web source found).
+- Statue park (circletowers.js), Glass House layers: a second row of parterres (now 8 boxes), 46 mown tufts per lawn, a young tree on a steel tripod in each lawn, red/pink/orange flower drifts in front of the hedge ring; the two loose flower-bed boxes were removed.
+- Checked: night view of the Nexus from the river, two elevated day views of the park; `npm run check` d1bank and drone, day, sunset, night.
+- Weak: LED screen not checked at eye level; park hedges are plain boxes; lawn tufts are few; no sun shafts or pollen in the park.
+
+## 2026-12-12 — Nexus glass and flag LED facade (nexus.js)
+- References: the user's daytime river-side photo (pale blue, very reflective curtain wall in large square panes, no dark bands, flat roof with a thin frame, dark blue corner fins; front block about 120 m, back tower about 140 m by comparing with Lotte) and night photo (the whole river face of the lower block is the Vietnamese flag in fine vertical LED lines with offices showing through; a lit white "THE NEXUS" sign high on the taller tower).
+- Changed: both towers use one canvas pane texture each (4.2 m panes, light mullions, pale sky gradient, low metalness plus a small emissive so they stay light), heights 140 and 118 m, dark blue corner fins. Replaced my earlier red "2027" LED with the flag: red field, yellow star, vertical LED lines, scattered lit offices, additive and night-only. Added the lit "THE NEXUS" sign.
+- Guesses: which block carries the flag (the lower one, from the photo's front position), exact heights, star size and position. The sign text is brand lettering, no phone or web address.
+- Checked: day and night views from the river; `npm run check` d1bank, drone, d1walk in day, sunset, night.
+- Weak: the flag looks slightly pink over the blue glass at night, the glass has no real reflections, roof frame and fins are simple boxes, and the screen does not animate.
+
+## 2026-12-12 — Nexus night loop against the user's flag photo (nexus.js)
+- Search: Cushman & Wakefield listing says two towers (Parcel 1A and 1B), 35 floors above ground, 5 basements, about 134,000 m², completed 2023; nothing on the facade, so the facade stays from the photos.
+- Loop: (1) night render purple and blown out → (2) glass emissive was always on and the LED was additive over blue glass: glass now dims at night (`boostAtNight` 0.28 → 0), window overlay lowered, LED red deepened, (3) the lobby "NEXUS" sign sat on the star → moved to the roof of the flag block, (4) windows and red tuned. Lit-window overlay added on both towers (warm and white offices, night only). The flag block is wider (28 m on the river face, 95 m tall); the taller tower is 125 m.
+- Matches the photo: red flag block with a pale yellow star and vertical LED lines, dark blue tower beside it with warm lit windows and a lit "THE NEXUS" sign. Differs: star is a flatter yellow, windows look like rectangles not small dots, no green logo on the flag block roof, the glass at night is not reflecting the river.
+- Checked: close night view from the river after each build (four passes); `npm run check` d1bank, drone, d1walk in day, sunset, night.

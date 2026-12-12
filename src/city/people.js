@@ -160,6 +160,7 @@ const FIT = { head: new THREE.Matrix4().makeTranslation(0, 0.07, 0.022),
 
 // moving poses are a row of frames, and the phase (radians) picks one
 const FRAMES = { walk: 8, aero: 24, play: 2 };
+const BAKED = new WeakSet();
 const frameOf = (pose, phase) => { const n = FRAMES[pose]; return ((Math.floor((phase / (Math.PI * 2)) * n) % n) + n) % n; };
 const poseName = (pose, phase) => (FRAMES[pose] ? pose + frameOf(pose, phase) : pose);
 
@@ -286,7 +287,9 @@ export class Crowd {
       if (!capacity) continue;
       // compressed files keep the pose's scale and offset on the node: bake them into float positions
       const geo = node.geometry, pos = geo.attributes.position;
-      if (!(pos.array instanceof Float32Array) || !node.matrix.equals(new THREE.Matrix4())) {
+      // a geometry shared by two nodes (hi/lo, or two frames) must be baked once: baking it again lifted girls 0.87 m into the air and shrank them
+      if (!BAKED.has(geo) && (!(pos.array instanceof Float32Array) || !node.matrix.equals(new THREE.Matrix4()))) {
+        BAKED.add(geo);
         const f = new Float32Array(pos.count * 3);
         for (let i = 0; i < pos.count; i++) { f[i * 3] = pos.getX(i); f[i * 3 + 1] = pos.getY(i); f[i * 3 + 2] = pos.getZ(i); }
         geo.setAttribute('position', new THREE.BufferAttribute(f, 3));

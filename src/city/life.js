@@ -227,9 +227,10 @@ function aerobics(crowd) {
       helmet: TOPS[(k * 7 + 3) % TOPS.length],
     };
     crowd.add(lookFor(8500, { model, pose: 'aero', backpack: false, mask: !leader && k % 6 === 2 ? 0x9fd0ea : null, shades: !leader && k % 7 === 4, scale, ...extra }), (t) => {
-      // frozen: each person holds one pose of the class model in which BOTH feet are on the ground (frames 13–17 and 19–23 lift one
-      // knee 11–38 cm, which read as girls hanging in the air): arms bent (12, 18), arms out to the sides (2, 3) or in a V (4)
-      const HOLD = [12, 2, 18, 3, 4], ph = ((HOLD[(leader ? 4 : k * 3 + 1) % HOLD.length] + 0.5) / 24) * Math.PI * 2;
+      // the class moves its arms and shifts its weight but never jumps: only poses of the class model whose lowest foot point is within 11 cm
+      // of the floor (frames 12, 13, 17, 18, 19, 23: arms swing, one heel lifts a little); the knee-lift frames 14-16 and 20-22 (up to 38 cm) and
+      // the jumping-jack frames 0-11 (legs spread 0.6 m, arms overhead) are left out. Each person is a little out of step.
+      const SEQ = [12, 13, 17, 18, 19, 23], beat = t * 1.3 + (leader ? 0 : k * 0.37) + late * 3, ph = ((SEQ[((Math.floor(beat) % 6) + 6) % 6] + 0.5) / 24) * Math.PI * 2;
       return { matrix, phase: ph };
     });
   };
@@ -341,6 +342,7 @@ function people(crowd, seats) {
   put(134.4, 209.4, 1.75, { pose: 'cook', hat: 'nonla', backpack: false, bag: false });
   put(206.3, 212.6, 0.3, { pose: 'cook', hat: 'nonla' });
   put(133.9, 195.9, -1.1, { pose: 'cook', hat: 'nonla' });
+  put(182.5, 198.7, -1.4, { pose: 'cook', hat: 'nonla', backpack: false, bag: false });   // the vendor behind the teal bánh mì cart (181, 199), facing its customer side
   for (const p of walkLine(EDGE, 9, 4)) { // looking at the river
     const s = inside(ZONE, p.x + p.nx * 2, p.z + p.nz * 2) ? 1 : -1;
     if (random() < 0.55) put(p.x + p.nx * s * 1.4, p.z + p.nz * s * 1.4, Math.atan2(-p.nx * s, -p.nz * s));

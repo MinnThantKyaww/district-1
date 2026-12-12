@@ -8,6 +8,7 @@ import { grassTuft, grassMaterial } from './plants.js';
 import { BANK, inRiverWalk } from './riverwalk.js';
 import { inBachDang, PIER2, PIER3 } from './bachdang.js';
 import { inMeLinh } from './circletowers.js';
+import { inMelinhLot } from './melinhsite.js';
 import { ROAD_WIDTH } from './far.js';
 
 const CELL = 0.55;   // one tuft per cell
@@ -64,7 +65,7 @@ function riversideLawn(map) {
     const cell = buckets.get(Math.floor(x / BUCKET) * 7919 + Math.floor(z / BUCKET));
     if (!cell || !cell.green.some((r) => inside(r, x, z))) return false;
     if (cell.solid.some((r) => inside(r, x, z)) || cell.lines.some((l) => onLine(l, x, z))) return false;
-    if (!nearBank(x, z) || pierPlaza(x, z) || inMeLinh(x, z)) return false;
+    if (!nearBank(x, z) || pierPlaza(x, z) || inMeLinh(x, z) || inMelinhLot(x, z)) return false;
     if ((inBachDang(x, z) || inRiverWalk(x, z)) && !pierZone(x, z)) return false;
     return true;
   };

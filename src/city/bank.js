@@ -429,7 +429,7 @@ function shore(random) {
   }
   const stone = grain3d(new THREE.MeshStandardMaterial({ color: 0xe2dccd, roughness: 0.8 }), 'granite_wall', 1.6, 0.85);   // granite coping, same scan as the District 1 wall
   const iron = new THREE.MeshStandardMaterial({ color: 0xc9ced2, roughness: 0.4, metalness: 0.5 });
-  g.add(beams(coping, stone), beams(rails, iron), instances(new THREE.BoxGeometry(0.055, 1.05, 0.055), iron, posts));
+  g.add(beams(coping, stone), beams(rails, iron), instances(merge([cyl(0.022, 0.022, 1.05, 0xc9ced2, 0, 0, 0, 8), cyl(0.05, 0.05, 0.045, 0xc9ced2, 0, -0.5, 0, 8), cyl(0.038, 0.05, 0.05, 0xc9ced2, 0, 0.5, 0, 8), cyl(0.026, 0.038, 0.05, 0xc9ced2, 0, 0.55, 0, 8)]), iron, posts));
   return g;
 }
 
@@ -447,14 +447,20 @@ function streetDetails(random) {
   const green = 0x2f4a43;
   const PAINT = MAT.paintedMetal({ roughness: 0.5 });
   const TIMBER = MAT.agedWood();
+  // road lamp: base plinth and cover, tapered pole with a collar, a gooseneck arm that rises and levels out, a cobra-head housing with a rounded end cap
+  // (the glowing glass under it is added below at x 2.15, y 7.85)
   const lamp = merge([
-    cyl(0.22, 0.26, 0.5, green, 0, 0.25, 0), cyl(0.09, 0.14, 7, green, 0, 3.9, 0),
-    rod(v3(0, 7.2, 0), v3(0.9, 8.1, 0), 0.07, 0.05, green), rod(v3(0.9, 8.1, 0), v3(1.9, 8, 0), 0.05, 0.045, green),
-    box(0.75, 0.2, 0.34, green, 2.15, 7.98, 0),
+    cyl(0.3, 0.34, 0.22, green, 0, 0.11, 0, 10), cyl(0.2, 0.25, 0.7, green, 0, 0.57, 0, 10), cyl(0.12, 0.12, 0.1, green, 0, 1.0, 0, 10), cyl(0.085, 0.15, 6.9, green, 0, 4.45, 0, 10), cyl(0.12, 0.12, 0.08, green, 0, 6.3, 0, 10),
+    rod(v3(0, 7.5, 0), v3(0.35, 7.85, 0), 0.075, 0.062, green, 6), rod(v3(0.35, 7.85, 0), v3(0.9, 8.1, 0), 0.062, 0.054, green, 6), rod(v3(0.9, 8.1, 0), v3(1.5, 8.16, 0), 0.054, 0.048, green, 6), rod(v3(1.5, 8.16, 0), v3(1.95, 8.08, 0), 0.048, 0.045, green, 6),
+    box(0.95, 0.15, 0.36, 0x9aa49f, 2.2, 8.0, 0), box(0.7, 0.09, 0.26, 0x6d7873, 2.15, 8.1, 0), cyl(0.18, 0.18, 0.15, 0x9aa49f, 2.67, 8.0, 0, 10),
   ]);
+  // park lamp: fluted plinth, slim pole with two collars, a four-post glass lantern under a pointed cap and a ball finial
   const small = merge([
-    cyl(0.14, 0.18, 0.35, green, 0, 0.18, 0), cyl(0.06, 0.09, 3.3, green, 0, 2, 0),
-    box(0.5, 0.08, 0.5, green, 0, 4.18, 0), cyl(0.34, 0.05, 0.22, green, 0, 4.32, 0),
+    cyl(0.2, 0.25, 0.3, green, 0, 0.15, 0, 8), cyl(0.14, 0.2, 0.4, green, 0, 0.5, 0, 8), cyl(0.06, 0.1, 3.1, green, 0, 2.25, 0, 8),
+    cyl(0.11, 0.11, 0.07, green, 0, 1.2, 0, 8), cyl(0.1, 0.1, 0.07, green, 0, 3.55, 0, 8), cyl(0.09, 0.05, 0.22, green, 0, 3.7, 0, 8),
+    cyl(0.19, 0.17, 0.06, green, 0, 3.78, 0, 8),
+    ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => box(0.03, 0.46, 0.03, green, a * 0.13, 4.03, b * 0.13)),
+    cyl(0.02, 0.27, 0.2, green, 0, 4.36, 0, 8), cyl(0.04, 0.04, 0.09, green, 0, 4.5, 0, 8),
   ]);
   const glass = new THREE.MeshStandardMaterial({ color: 0xfff1c9, emissive: 0xffcc77, emissiveIntensity: 1.5 });
   const tall = walkLine(ROAD, 26, 10).map((p) => ({ x: p.x + p.nx * 6.3, z: p.z + p.nz * 6.3, ry: Math.atan2(p.nz, -p.nx) }));
@@ -467,16 +473,33 @@ function streetDetails(random) {
   const walkLamps = walkLine(WALK, 15, 6).map((p) => ({ x: p.x - p.nx * 3.1, z: p.z - p.nz * 3.1 }))
     .filter((l) => inside(ZONE, l.x, l.z) && !underBridge(l.x, l.z));
   g.add(instances(small, solid, walkLamps));
-  g.add(instances(new THREE.CylinderGeometry(0.2, 0.14, 0.34, 8).translate(0, 3.98, 0), glass, walkLamps, false));
+  g.add(instances(new THREE.CylinderGeometry(0.15, 0.12, 0.44, 8).translate(0, 4.03, 0), glass, walkLamps, false));
   g.add(lightPools(walkLamps.map((l) => ({ x: l.x, z: l.z, r: 9, hy: 4.0, halo: 1.1 })), { power: 0.72, color: 0xffb860 }));
 
   const wood = 0x9a6a3f, iron = 0x3a3d40;
+  // park bench: a concrete pad, five rounded-edge timber seat slats and three back slats on cast-iron ends with scroll-style legs, armrests
+  // with a front post, a rail under the seat, and bolt heads on the slats
   const bench = merge([
-    ...[-0.2, -0.07, 0.07, 0.2].map((z) => box(1.9, 0.045, 0.1, wood, 0, 0.47, z)),
-    ...[0.62, 0.76, 0.9].map((y) => box(1.9, 0.11, 0.035, wood, 0, y, -0.28, 0, -0.12)),
-    ...[-0.82, 0.82].flatMap((x) => [box(0.07, 0.46, 0.5, iron, x, 0.23, 0), box(0.07, 0.6, 0.06, iron, x, 0.75, -0.3, 0, -0.12), box(0.06, 0.05, 0.5, iron, x, 0.68, 0), box(0.1, 0.03, 0.56, iron, x, 0.02, 0)]),
+    box(2.5, 0.06, 1.0, 0xb9b4a8, 0, 0.03, 0.02), box(2.54, 0.025, 1.04, 0x9d988c, 0, 0.012, 0.02),
+    ...[-0.22, -0.11, 0, 0.11, 0.22].map((z) => box(1.9, 0.045, 0.095, wood, 0, 0.48, z)),
+    ...[0.64, 0.78, 0.92].map((y) => box(1.9, 0.11, 0.035, wood, 0, y, -0.29 - (y - 0.64) * 0.12, 0, -0.14)),
+    box(1.9, 0.05, 0.06, iron, 0, 0.4, 0.15), box(1.9, 0.05, 0.06, iron, 0, 0.4, -0.15),
+    ...[-0.84, 0.84].flatMap((x) => [
+      box(0.06, 0.4, 0.46, iron, x, 0.26, 0.02), box(0.06, 0.06, 0.58, iron, x, 0.07, 0.02), box(0.06, 0.7, 0.05, iron, x, 0.75, -0.31, 0, -0.14),
+      box(0.06, 0.05, 0.56, iron, x, 0.7, 0.0), box(0.06, 0.3, 0.05, iron, x, 0.55, 0.27), cyl(0.04, 0.04, 0.07, iron, x, 0.71, 0.29, 8, 0, Math.PI / 2),
+    ]),
+    ...[-0.7, 0, 0.7].flatMap((x) => [-0.22, 0.22].map((z) => cyl(0.014, 0.014, 0.012, 0x9aa0a6, x, 0.506, z, 6))),
   ]);
-  const bin = merge([cyl(0.3, 0.24, 0.85, 0x2f7d4f, 0, 0.45, 0, 16), cyl(0.34, 0.34, 0.1, 0x245f3c, 0, 0.93, 0, 16), cyl(0.31, 0.31, 0.05, 0x1c4a2e, 0, 0.12, 0, 16), cyl(0.305, 0.285, 0.04, 0xcfd3d6, 0, 0.7, 0, 16), box(0.3, 0.12, 0.05, 0xf2efe6, 0, 0.6, 0.29), cyl(0.12, 0.12, 0.02, 0x15271c, 0, 1.0, 0, 12)]);
+  // litter bin: a plinth ring, a ribbed body in painted steel with a stainless hoop and a reflective strip, a hooded lid with a dark flap opening and a hinge
+  const rib = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i * Math.PI / 4; return box(0.035, 0.62, 0.03, 0x2a6e45, Math.cos(a) * 0.3, 0.5, Math.sin(a) * 0.3, -a); });
+  const bin = merge([
+    cyl(0.5, 0.5, 0.05, 0xb9b4a8, 0, 0.025, 0, 20), cyl(0.33, 0.35, 0.08, 0x1d2a22, 0, 0.09, 0, 16),
+    cyl(0.29, 0.24, 0.78, 0x2f7d4f, 0, 0.52, 0, 16), ...rib,
+    cyl(0.305, 0.305, 0.04, 0xcfd3d6, 0, 0.45, 0, 16), cyl(0.31, 0.31, 0.04, 0xcfd3d6, 0, 0.8, 0, 16),
+    box(0.26, 0.1, 0.03, 0xf2efe6, 0, 0.62, 0.29), box(0.2, 0.025, 0.02, 0x1c4a2e, 0, 0.62, 0.3),
+    cyl(0.31, 0.3, 0.1, 0x245f3c, 0, 0.94, 0, 16), cyl(0.26, 0.31, 0.1, 0x245f3c, 0, 1.04, 0, 16), cyl(0.12, 0.2, 0.06, 0x245f3c, 0, 1.12, 0, 16),
+    box(0.3, 0.16, 0.06, 0x14201a, 0, 1.0, 0.3), box(0.34, 0.03, 0.07, 0x9aa0a6, 0, 1.09, 0.3), cyl(0.03, 0.03, 0.08, 0x9aa0a6, 0, 1.17, 0, 8),
+  ]);
   // benches face the water
   const benches = walkLine(WALK, 12, 12).map((p) => ({ x: p.x - p.nx * 1.9, z: p.z - p.nz * 1.9, ry: Math.atan2(p.nx, p.nz) + Math.PI }))
     .filter((b) => inside(ZONE, b.x, b.z));
@@ -484,7 +507,11 @@ function streetDetails(random) {
   g.add(instances(bin, PAINT, walkLine(WALK, 36, 18).map((p) => ({ x: p.x + p.nx * 2.9, z: p.z + p.nz * 2.9 }))));
 
   // bollards where the walk meets the crossings
-  const bollard = merge([cyl(0.11, 0.13, 0.9, 0xe0852a, 0, 0.45, 0), cyl(0.12, 0.12, 0.16, 0xf5f2ea, 0, 0.68, 0), ball(0.12, 0xe0852a, 0, 0.9, 0)]);
+  const bollard = merge([
+    cyl(0.17, 0.18, 0.05, 0x2f3236, 0, 0.025, 0, 12), cyl(0.12, 0.14, 0.8, 0xe0852a, 0, 0.45, 0, 12),
+    cyl(0.125, 0.125, 0.14, 0xf5f2ea, 0, 0.58, 0, 12), cyl(0.121, 0.121, 0.08, 0xf5f2ea, 0, 0.8, 0, 12),
+    cyl(0.1, 0.12, 0.07, 0xe0852a, 0, 0.88, 0, 12), cyl(0.06, 0.1, 0.06, 0xe0852a, 0, 0.945, 0, 12), cyl(0.02, 0.06, 0.04, 0xe0852a, 0, 0.995, 0, 12),
+  ]);
   const posts = [];
   for (const at of [58, 128]) {
     const p = walkLine(ROAD, at)[1];
@@ -818,7 +845,7 @@ function market(random, smoke, seats) {
     return { solid: merge(parts), glass: merge(glass) };
   };
   const cartKits = [buildCart(false), buildCart(true)];
-  const carts = [{ x: 206, z: 214, ry: 0.3, style: 0 }, { x: 144.5, z: 196, ry: 1.35, style: 1 }];
+  const carts = [{ x: 206, z: 214, ry: 0.3, style: 0 }, { x: 181, z: 199, ry: -1.4, style: 1 }];
   const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xcfe6ec, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, clearcoat: 1 });
   carts.forEach((c, i) => {
     g.add(instances(cartKits[i].solid, solid, [c]), instances(cartKits[i].glass, glassMat, [c], false));
