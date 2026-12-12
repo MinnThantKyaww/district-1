@@ -7,7 +7,7 @@ import { v3, rng, box, cyl, merge, mesh, solid, inside, distToLine, walkLine, ca
 import { flatPolygons, ribbons } from './shapes.js';
 import { heroTrees } from './herotrees.js';
 import { airLife } from './airlife.js';
-import { parkForest, grassTuft, shrub, flowerClump, leafMaterial, grassMaterial } from './plants.js';
+import { parkForest, grassTuft, shrub, flowerClump, leafMaterial, grassMaterial, shadeTree, plant } from './plants.js';
 import { lightWindows, NOISE } from './paint.js';
 import { ZONE, EDGE, inGalleria, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild } from './layout.js';
 import { skyled } from './skyled.js';
@@ -237,6 +237,8 @@ export async function buildFar(map) {
   await breathe();
   skyline(g, random, map);
   lots(g, map);
+  lawnZone(g, map, RIVER_LAWN, 9301, 22);
+  lawnZone(g, map, EXPO_LAWN, 9302, 0, (x, z) => inside(EXPO_BIG, x, z));
   // one hero tree on each big open lawn of the Thủ Thiêm bank: [x, z, kind, turn, scale]
   const heroes = heroTrees([[342, 152, 'rain', 0.4, 1.1], [354, 112, 'flame', 1.7, 1.0], [110, 518, 'flame', 0.8, 1.05], [30, 575, 'rain', 2.1, 1.1], [28, 545, 'flame', 4.0, 1.0]]);
   g.add(heroes);
@@ -500,6 +502,43 @@ function keepClear(map) {
   const builtNear = (x, z, pad) => map.buildings.some((b) => b.some(([bx, bz]) => Math.abs(bx - x) < pad && Math.abs(bz - z) < pad) || inside(b, x, z));
   return { roadNear, builtNear };
 }
+
+// the bare riverside ground behind the SKY LED park was map ground showing through (a flat tan field with trees on a grid): a mown
+// lawn in 6 m cells (kept off roads, buildings and the river), trees in irregular groves with room between crowns, and edge planting
+function lawnZone(g, map, RL, seed, maxGroves, skip = () => false) {
+  const { roadNear, builtNear } = keepClear(map);
+  const cells = [], ok = (x, z) => !outside(x, z) && !inRiver(x, z) && !roadNear(x, z, 6) && !builtNear(x, z, 12) && !inSkyled(x, z, 8) && !inCentral(x, z) && !inStageArea(x, z) && !skip(x, z);
+  for (let x = RL.x0; x < RL.x1; x += 5) for (let z = RL.z0; z < RL.z1; z += 5) {
+    if ([[0, 0], [5, 0], [0, 5], [5, 5], [2.5, 2.5]].every(([dx, dz]) => ok(x + dx, z + dz))) cells.push([[x, z], [x + 5, z], [x + 5, z + 5], [x, z + 5]]);
+  }
+  if (!cells.length) return;
+  g.add(flatPolygons(cells, 0.05, keepInside(lotGround(new THREE.MeshStandardMaterial({ color: 0x6fa83a, roughness: 0.95 }), 'lawn'))));
+  const rnd = rng(seed), kept = [], trees = [], tufts = [], shrubs = [], blooms = [[], [], []];
+  const cx = (c) => c[0][0] + 2.5, cz = (c) => c[0][1] + 2.5;
+  const room = (x, z, s) => !kept.some((q) => Math.hypot(x - q.x, z - q.z) < 3.4 * (s + q.s));
+  // groves: a centre, then 2 to 3 more trees 5 to 8 m round it, each with its own size and turn; singles between the groves
+  for (let n = 0, groves = 0; n < 900 && groves < maxGroves; n++) {
+    const c = cells[Math.floor(rnd() * cells.length)], gx = cx(c), gz = cz(c);
+    if (!room(gx, gz, 1.1) || kept.some((q) => Math.hypot(gx - q.x, gz - q.z) < 17)) continue;
+    const members = 3 + Math.floor(rnd() * 2);
+    for (let k = 0; k < members; k++) {
+      const a = rnd() * 6.3, r = k ? 4.5 + rnd() * 2.5 : 0, x = gx + Math.cos(a) * r, z = gz + Math.sin(a) * r, s = 0.85 + rnd() * 0.45;
+      if (!ok(x, z) || !room(x, z, s)) continue;
+      kept.push({ x, z, s }); trees.push({ x, z, ry: rnd() * 6.3, s });
+      for (let b = 0; b < 3; b++) { const bx = x + (rnd() - 0.5) * 7, bz = z + (rnd() - 0.5) * 7; if (ok(bx, bz) && kept.every((q) => Math.hypot(bx - q.x, bz - q.z) > 1.6)) (rnd() < 0.7 ? tufts : shrubs).push({ x: bx, z: bz, s: 0.9 + rnd() * 0.9, ry: rnd() * 6.3 }); }
+      if (rnd() < 0.5) blooms[Math.floor(rnd() * 3)].push({ x: x + 1.5, y: 0.05, z: z + 1.2, s: 1.0, ry: rnd() * 6 });
+    }
+    groves++;
+  }
+  if (trees.length) g.add(plant(shadeTree(seed % 97, [0x4a9a20, 0x62ad24]), trees));
+  if (tufts.length) g.add(instances(grassTuft(41), grassMaterial, tufts, false));
+  if (shrubs.length) g.add(instances(shrub(43), leafMaterial, shrubs, false));
+  [0xf2c230, 0xff9ac8, 0xf4fbff].forEach((c, i) => { if (blooms[i].length) g.add(instances(flowerClump(45 + i, c), leafMaterial, blooms[i], false)); });
+}
+const RIVER_LAWN = { x0: -40, x1: 70, z0: 648, z1: 905 };   // bounds of the riverside lawn; the cells are cut to the bank, roads and buildings
+const EXPO_LAWN = { x0: 170, x1: 345, z0: 385, z1: 535 };    // the Exhibition Center's side lawns (its own groves are planted in exhibition.js)
+const EXPO_FOOT = [[225, 426], [301, 442], [293, 482], [216, 465]];
+const EXPO_BIG = EXPO_FOOT.map(([x, z]) => [259 + (x - 259) * 1.25, 454 + (z - 454) * 1.25]);
 
 // winding stepping-stone paths across the big lawns (the Glass House recipe: separate stones, sand between them, fallen petals);
 // each stone is dropped if it would land on a road, a hand-built place or the river

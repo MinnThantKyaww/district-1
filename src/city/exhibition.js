@@ -5,7 +5,7 @@
 // side carries the screen is my reading of those photos.
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, instances, canvasTexture, rng } from './kit.js';
-import { shrub, leafMaterial, shadeTree, plant } from './plants.js';
+import { shrub, leafMaterial, shadeTree, plant, grassTuft, grassMaterial, flowerClump } from './plants.js';
 import { boostAtNight, glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
 
@@ -250,6 +250,37 @@ export function exhibition() {
     return { x: p.x, z: p.z, s: 0.6, ry: i * 2 };
   });
   g.add(plant(shadeTree(71, [0x4a9a20, 0x62ad24]), trees));
+  // the side lawns were plain mown grass: irregular groves of two to four trees 16 to 34 m off each wall (never two crowns fused),
+  // with shrubs, grass drifts and one-colour flower clumps round each grove (Glass House recipe: layers, drifts, no bare floor)
+  {
+    const gr = rng(213), kept = [], gt = [], gs = [], gb = [], gf = [[], [], []];
+    const centre = v3(EXHIBITION.x, 0, EXHIBITION.z);
+    const walls = [[sw, nw], [nw, ne], [ne, se], [se, sw]];
+    const spacious = (x, z, s) => !kept.some((q) => Math.hypot(x - q.x, z - q.z) < 3.4 * (s + q.s));
+    walls.forEach(([a, b], wi) => {
+      const mid = v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), along = v3(b.x - a.x, 0, b.z - a.z), len = along.length();
+      along.normalize();
+      const nrm = mid.clone().sub(centre).normalize();   // away from the building
+      for (let n = 0, groves = 0; n < 120 && groves < (wi === 0 ? 4 : 7); n++) {
+        const lat = (gr() - 0.5) * (len + 30), fwd = 16 + gr() * 22;
+        if (wi === 0 && Math.abs(lat) < 26 && fwd < 40) continue;   // the forecourt in front of the west cleft stays open
+        const cx = mid.x + along.x * lat + nrm.x * fwd, cz = mid.z + along.z * lat + nrm.z * fwd;
+        if (!spacious(cx, cz, 1.1) || kept.some((q) => Math.hypot(cx - q.x, cz - q.z) < 12)) continue;
+        for (let k = 0, m = 2 + Math.floor(gr() * 3); k < m; k++) {
+          const ang = gr() * 6.3, r = k ? 4.5 + gr() * 2.5 : 0, x = cx + Math.cos(ang) * r, z = cz + Math.sin(ang) * r, sc = 0.7 + gr() * 0.45;
+          if (!spacious(x, z, sc)) continue;
+          kept.push({ x, z, s: sc }); gt.push({ x, z, ry: gr() * 6.3, s: sc });
+          for (let t = 0; t < 4; t++) { const bx = x + (gr() - 0.5) * 8, bz = z + (gr() - 0.5) * 8; if (kept.every((q) => Math.hypot(bx - q.x, bz - q.z) > 1.7)) (gr() < 0.65 ? gb : gs).push({ x: bx, z: bz, s: 0.9 + gr() * 0.9, ry: gr() * 6.3 }); }
+          if (gr() < 0.55) gf[Math.floor(gr() * 3)].push({ x: x + 1.6, y: 0.05, z: z + 1.3, s: 1.0, ry: gr() * 6 });
+        }
+        groves++;
+      }
+    });
+    if (gt.length) g.add(plant(shadeTree(75, [0x4a9a20, 0x62ad24]), gt));
+    if (gb.length) g.add(instances(grassTuft(51), grassMaterial, gb, false));
+    if (gs.length) g.add(instances(shrub(53), leafMaterial, gs, false));
+    [0xf2c230, 0xff9ac8, 0xf4fbff].forEach((c, i) => { if (gf[i].length) g.add(instances(flowerClump(55 + i, c), leafMaterial, gf[i], false)); });
+  }
   // after dark: warm light spilling from the lobby onto the forecourt
   g.add(lightPools([-12, -4, 4, 12].map((side) => { const p = put(side, 6, 0.35); return { x: p.x, y: p.y, z: p.z, r: 9 }; }), { power: 0.6, color: 0xffd9a0 }));
   // night: the panel skin is lit cold blue-white from below, the roof edges carry an LED line, and a row of uplights along
