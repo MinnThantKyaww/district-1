@@ -160,7 +160,8 @@ const FIT = { head: new THREE.Matrix4().makeTranslation(0, 0.07, 0.022),
 
 // moving poses are a row of frames, and the phase (radians) picks one
 const FRAMES = { walk: 8, aero: 24, play: 2 };
-const poseName = (pose, phase) => (FRAMES[pose] ? pose + (((Math.floor((phase / (Math.PI * 2)) * FRAMES[pose]) % FRAMES[pose]) + FRAMES[pose]) % FRAMES[pose]) : pose);
+const frameOf = (pose, phase) => { const n = FRAMES[pose]; return ((Math.floor((phase / (Math.PI * 2)) * n) % n) + n) % n; };
+const poseName = (pose, phase) => (FRAMES[pose] ? pose + frameOf(pose, phase) : pose);
 
 // a soft dark patch where the feet meet the ground
 const FEET = new Set(['stand', 'walk', 'phone', 'crossed', 'cook', 'aero', 'play', 'wave', 'cheer']);

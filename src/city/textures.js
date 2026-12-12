@@ -270,21 +270,27 @@ export function surfaced(material, kind = 'soft') {
 // lots sit in it instead of lying on it like flat colour: mown lawn (broad stripes, deep moss to sunny green), dry grass
 // (olive and straw with green patches), crop field (rows) and bare earth (cracked, with weed patches)
 export function lotGround(material, kind) {
-  const K = { lawn: 0, dry: 1, field: 2, earth: 3 }[kind];
+  const K = { lawn: 0, dry: 1, field: 2, earth: 3, lite: 4 }[kind];
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = 'varying vec3 vGrain;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n' + WORLD_VERTEX);
     shader.fragmentShader = 'varying vec3 vGrain;\n' + SURFACE_LIB + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       {
         vec2 p = vGrain.xz;
         float px = length(fwidth(p));
-        float wide = sNoise(p / 23.0) * 0.6 + sNoise(p / 7.0 + 3.1) * 0.4;
-        float mid = sNoise(p / 2.6 + 1.7) * 0.6 + sNoise(p / 0.9) * 0.4;
+        float wide = ${K} == 4 ? 0.0 : sNoise(p / 23.0) * 0.6 + sNoise(p / 7.0 + 3.1) * 0.4;
+        float mid = ${K} == 4 ? sNoise(p / 3.0 + 1.7) : sNoise(p / 2.6 + 1.7) * 0.6 + sNoise(p / 0.9) * 0.4;
         vec3 c;
         if (${K} == 0) {
           c = mix(vec3(0.200, 0.352, 0.086), vec3(0.330, 0.470, 0.120), smoothstep(0.25, 0.75, mid));
           float stripe = smoothstep(0.35, 0.65, abs(fract(p.y / 5.5) - 0.5) * 2.0);
           c *= 0.9 + 0.16 * stripe;
           c = mix(c, vec3(0.40, 0.40, 0.15), smoothstep(0.62, 0.85, wide) * 0.5);
+        } else if (${K} == 4) {
+          // the cheap lawn for big areas seen from the air: two noise reads, soft mowing stripes, no blades (fewer pixel costs than 'lawn')
+          float w2 = sNoise(p / 17.0);
+          c = mix(vec3(0.215, 0.360, 0.094), vec3(0.320, 0.462, 0.118), smoothstep(0.25, 0.75, mid));
+          c *= 0.92 + 0.12 * smoothstep(0.35, 0.65, abs(fract(p.y / 6.0) - 0.5) * 2.0);
+          c = mix(c, vec3(0.38, 0.40, 0.15), smoothstep(0.6, 0.85, w2) * 0.4);
         } else if (${K} == 1) {
           c = mix(vec3(0.36, 0.38, 0.13), vec3(0.50, 0.46, 0.20), smoothstep(0.25, 0.75, mid));
           c = mix(c, vec3(0.24, 0.40, 0.09), smoothstep(0.5, 0.78, wide) * 0.7);
@@ -299,7 +305,7 @@ export function lotGround(material, kind) {
           c *= 0.82 + 0.18 * crack;
           c = mix(c, vec3(0.26, 0.40, 0.10), smoothstep(0.66, 0.86, wide + (mid - 0.5) * 0.3) * 0.8);
         }
-        float near_ = 1.0 - smoothstep(0.03, 0.22, px);
+        float near_ = ${K} == 4 ? 0.0 : 1.0 - smoothstep(0.03, 0.22, px);
         if (near_ > 0.0) {
           float blade = sNoise(vec2(p.x * 17.0 + p.y * 3.0, p.y * 6.0)) * 0.5 + sNoise(vec2(p.x * 5.0, p.y * 19.0 - p.x * 4.0)) * 0.5;
           c *= 1.0 + (blade - 0.5) * 0.7 * near_;

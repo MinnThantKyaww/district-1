@@ -12,6 +12,16 @@ import { plant, shadeTree, palm, youngTree, shrub, flowerClump, leafMaterial } f
 import { glowAtNight } from './paint.js';
 
 export const ROW = { x: -230, z: 139, ry: -0.253 };
+// the motorbikes parked in a row on the footway in front of the cream café block (Street View: a packed row under the café); world spots
+// for life.js to build with parkedBikes(), the same way as BD_BIKES
+export const TDT_BIKES = (() => {
+  const c = Math.cos(ROW.ry), sn = Math.sin(ROW.ry), out = [];
+  for (let i = 0; i < 15; i++) {
+    const lx = -30 + 5.6 + (i % 2) * 0.5, lz = 275.2 + i * 1.12;
+    out.push({ x: ROW.x + lx * c + lz * sn, y: 0.3, z: ROW.z - lx * sn + lz * c, ry: ROW.ry + Math.PI / 2 + (i % 3 - 1) * 0.12, base: ROW.ry + Math.PI / 2 });
+  }
+  return out;
+})();
 export function inSouthRow(x, z) {
   const c = Math.cos(ROW.ry), s = Math.sin(ROW.ry), dx = x - ROW.x, dz = z - ROW.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
@@ -25,6 +35,13 @@ const sign = (text, w, h, size, color = 0xffffff) => {
     transparent: true, depthWrite: false, toneMapped: false,
   });
   m.color = new THREE.Color(color);
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+  p.rotation.y = Math.PI / 2;
+  return p;
+};
+// a flat board painted with a canvas (facing +x like sign()): backgrounds and text drawn by `paint`
+const board = (w, h, px, paint) => {
+  const m = new THREE.MeshBasicMaterial({ map: canvasTexture(px, Math.max(32, Math.round(px * h / w)), (c, cw, ch) => paint(c, cw, ch)), toneMapped: false });
   const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
   p.rotation.y = Math.PI / 2;
   return p;
@@ -211,12 +228,12 @@ export function southRow() {
       // --- tall cream block z 274..294 (Street View): eight floors, five tall arched dark-glass strips between wide cream piers, a ground floor of
       // open shops with festive red lanterns, pink flowers and umbrellas, a dark timber pergola on the roof and a blank red-and-white billboard
       { const z0w = 274, z1w = 294, d = 14, zc = (z0w + z1w) / 2, H = 27, GF = 4.6;
-        P.wall.push(box(d, H, z1w - z0w, 0xf0e2b0, OX - d / 2, H / 2, zc));
+        P.wall.push(box(d, H, z1w - z0w, 0xebe5d0, OX - d / 2, H / 2, zc));   // Street View: off-white cream, not yellow
         const n = 5, pitch = (z1w - z0w) / n;
         for (let k = 0; k < n; k++) { const z = z0w + (k + 0.5) * pitch;
           P.dark.push(box(0.14, H - GF - 3.2, 2.3, 0x27384a, OX + 0.06, GF + (H - GF - 3.2) / 2, z), cyl(1.15, 1.15, 0.14, 0x27384a, OX + 0.06, H - 3.2, z, 16, 0, Math.PI / 2));
           for (let y = GF + 3.2; y < H - 3.2; y += 3.2) P.trim.push(box(0.1, 0.12, 2.3, 0xcfc6ac, OX + 0.12, y, z));
-          P.trim.push(box(0.45, H - GF, 0.7, 0xf4ead0, OX + 0.22, GF + (H - GF) / 2, z0w + k * pitch)); }
+          P.trim.push(box(0.45, H - GF, 0.7, 0xf1ecda, OX + 0.22, GF + (H - GF) / 2, z0w + k * pitch)); }
         P.trim.push(box(0.45, H - GF, 0.7, 0xf4ead0, OX + 0.22, GF + (H - GF) / 2, z1w), box(0.9, 0.5, z1w - z0w + 0.5, 0xf4ead0, OX + 0.3, H + 0.2, zc), box(0.6, 0.25, z1w - z0w, 0xf4ead0, OX + 0.2, GF, zc));
         P.dark.push(box(0.14, 3.4, z1w - z0w - 1.6, 0x2d2622, OX + 0.06, 2.1, zc));
         // festive paper lanterns on a cord under the first-floor line: red drums with gold caps, bases and short tassels
@@ -230,6 +247,28 @@ export function southRow() {
         for (let z = z0w + 1; z < z1w; z += 1.2) P.wall.push(box(d - 2, 0.12, 0.2, 0x3a281c, OX - d / 2 - 1.2, H + 1.15, z));
         P.wall.push(box(0.3, 1.2, z1w - z0w - 6, 0x2c2c2c, OX - 1.4, H + 1.4, zc), box(0.25, 3.4, z1w - z0w - 5.5, 0x1d4e9e, OX - 1.2, H + 3.3, zc), box(0.3, 0.3, z1w - z0w - 5.4, 0xf6f0e4, OX - 1.2, H + 5.1, zc), box(0.3, 0.3, z1w - z0w - 5.4, 0xf6f0e4, OX - 1.2, H + 1.7, zc));
         for (let z = z0w + 3.6; z < z1w - 3; z += 1.7) { P.wall.push(box(1.0, 0.06, 0.06, 0x3a3a3a, OX - 0.7, H + 5.55, z)); P.trim.push(box(0.22, 0.14, 0.22, 0xfff3cf, OX - 0.15, H + 5.62, z)); }
+        // Street View (Jun 2024): the roof carries a stack of boards: a big orange one, a strip of red and blue over a dark frame, and the GS25
+        // letters at the left end; the ground floor has a black fascia with the café name. Brand names used: KIM NGÂN, itel, METRANG COFFEE, GS25
+        // (no phone numbers or web addresses).
+        const bw = z1w - z0w - 5.4, bd = z1w - z0w - 6;
+        const orange = board(bw, 3.0, 1024, (c, cw, ch) => { c.fillStyle = '#ef8a22'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#fbe3b4'; c.fillRect(0, 0, cw, ch * 0.09); c.fillRect(0, ch * 0.91, cw, ch * 0.09);
+          c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(cw * 0.17, ch * 0.5); c.lineTo(cw * 0.25, ch * 0.2); c.lineTo(cw * 0.33, ch * 0.5); c.lineTo(cw * 0.25, ch * 0.8); c.closePath(); c.fill();
+          c.fillStyle = '#c8202a'; c.beginPath(); c.moveTo(cw * 0.2, ch * 0.5); c.lineTo(cw * 0.25, ch * 0.34); c.lineTo(cw * 0.30, ch * 0.5); c.lineTo(cw * 0.25, ch * 0.66); c.closePath(); c.fill();
+          c.fillStyle = '#ffffff'; c.font = `800 ${ch * 0.42}px "Helvetica Neue", Arial, sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText('KIM NGÂN', cw * 0.37, ch * 0.5); });
+        orange.position.set(OX - 1.2 + 0.135, H + 3.3, zc);
+        const strip = board(bd, 1.1, 1024, (c, cw, ch) => { c.fillStyle = '#d8232a'; c.fillRect(0, 0, cw * 0.4, ch); c.fillStyle = '#1d4e9e'; c.fillRect(cw * 0.4, 0, cw * 0.6, ch);
+          c.fillStyle = '#ffffff'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.font = `italic 800 ${ch * 0.62}px "Helvetica Neue", Arial, sans-serif`; c.fillText('itel', cw * 0.2, ch * 0.52);
+          c.font = `800 ${ch * 0.5}px "Helvetica Neue", Arial, sans-serif`; c.fillText('METRANG COFFEE', cw * 0.7, ch * 0.52); });
+        strip.position.set(OX - 1.4 + 0.155, H + 1.4, zc);
+        const gs = board(3.0, 1.3, 256, (c, cw, ch) => { c.clearRect(0, 0, cw, ch); c.font = `900 ${ch * 0.78}px "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = ch * 0.1; c.strokeStyle = '#ffffff'; c.strokeText('GS25', cw / 2, ch / 2); c.fillStyle = '#1aa3c7'; c.fillText('GS25', cw / 2, ch / 2); });
+        gs.material.transparent = true; gs.material.depthWrite = false;
+        gs.position.set(OX - 1.2 + 0.2, H + 1.9, z0w + 1.5);
+        const fascia = board(z1w - z0w - 1.6, 0.8, 1024, (c, cw, ch) => { c.fillStyle = '#16120f'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#d9b345'; c.fillRect(0, 0, cw, 3); c.fillRect(0, ch - 3, cw, 3);
+          c.strokeStyle = '#d9b345'; c.lineWidth = ch * 0.07; c.beginPath(); c.arc(cw * 0.1, ch / 2, ch * 0.34, 0, Math.PI * 2); c.stroke();
+          c.fillStyle = '#d9b345'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.font = `700 ${ch * 0.4}px "Helvetica Neue", Arial, sans-serif`; c.fillText('M', cw * 0.1, ch * 0.54);
+          c.fillStyle = '#f1ecda'; c.font = `800 ${ch * 0.5}px "Helvetica Neue", Arial, sans-serif`; c.fillText('METRANG COFFEE', cw * 0.55, ch * 0.54); });
+        fascia.position.set(OX + 0.22, 4.2, zc);
+        G.add(orange, strip, gs, fascia);
       }
       // --- red cafe z 294..306: two floors in red, a big red ribbon bow on the roof, a dark gold-framed board, wide dark-wood windows, planters
       const cafeShrubs = [], cafeFlowers = [];

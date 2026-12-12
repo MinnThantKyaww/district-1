@@ -512,7 +512,7 @@ function lawnZone(g, map, RL, seed, maxGroves, skip = () => false) {
     if ([[0, 0], [5, 0], [0, 5], [5, 5], [2.5, 2.5]].every(([dx, dz]) => ok(x + dx, z + dz))) cells.push([[x, z], [x + 5, z], [x + 5, z + 5], [x, z + 5]]);
   }
   if (!cells.length) return;
-  g.add(flatPolygons(cells, 0.05, keepInside(lotGround(new THREE.MeshStandardMaterial({ color: 0x6fa83a, roughness: 0.95 }), 'lawn'))));
+  g.add(flatPolygons(cells, 0.05, keepInside(lotGround(new THREE.MeshStandardMaterial({ color: 0x6fa83a, roughness: 0.95 }), 'lite'))));
   const rnd = rng(seed), kept = [], trees = [], tufts = [], shrubs = [], blooms = [[], [], []];
   const cx = (c) => c[0][0] + 2.5, cz = (c) => c[0][1] + 2.5;
   const room = (x, z, s) => !kept.some((q) => Math.hypot(x - q.x, z - q.z) < 3.4 * (s + q.s));

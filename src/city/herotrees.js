@@ -116,6 +116,7 @@ export function heroTrees(spots) {
     const centre = im.boundingSphere.center.clone();
     swaps.push((cam) => {
       const far_ = cam.position.distanceTo(centre) - im.boundingSphere.radius > 130;
+      im.castShadow = cam.position.distanceTo(centre) < 70;   // leaf shadows cost about 3M triangles for five trees: only when someone is near
       if (far_ !== im.userData.far) { im.userData.far = far_; im.geometry = far_ ? far : near; im.count = far_ ? Math.floor(total * 0.4) : total; }
     });
     g.add(im);

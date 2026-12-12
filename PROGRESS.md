@@ -1939,3 +1939,39 @@ Same Poly Haven `granite_wall` scan, via `grain3d` (world triplanar, colour only
 - exhibition.js: groves of 2–4 trees 16–38 m off each wall (four on the west side, seven on the others; the forecourt in front of the west cleft kept open), with shrubs, tufts and flower clumps; trees by shadeTree seed 75.
 - Checked: expo, skyled, drone in day, sunset, night: no console errors; drone 27.9M → 27.4–27.7M tris (the lawns replace the old dot trees' cost). Road scan on both zones: 7 hits at 3.8–4.8 m, all crowns over road, none lower.
 - Still weak: a patch of tan map ground still shows between the SKY LED park and the new lawn (cells near the bank and the road are skipped); the lawn cells show faint patch edges from above; no stepping path on either lawn. Not committed.
+
+## 2026-12-12 — Lag report at the Exhibition lawns: two cheap fixes
+- User: "this place is lagging" (aerial view over the Exhibition Center's lawns and the striped lot beside it).
+- Suspects (new this session): the lawn-zone cells (a second full ground shader drawn over the meadow slab, so every pixel there paid for two noise-heavy shaders), and the hero-tree leaves casting shadows (five trees at about 10,000 leaves × 66 triangles is about 3.3M shadow triangles).
+- Changes: `textures.js lotGround` has a new cheap kind `'lite'` (3 noise reads, no blades) now used by `far.js lawnZone()`; `herotrees.js` leaf meshes cast shadows only when the camera is within 70 m.
+- Checked: `npm run check` expo, galleria, drone in day and night: no console errors; expo/day 40 → 51 fps in headless Chrome (noisy), drone about the same (28 fps). In-browser A/B timing was too noisy to trust. Profile: no single mesh of mine is the top cost in the drone view.
+- Not measured: the real lag on the user's screen. If it still stutters, next suspects are the stripe-lot shader (`lots()`, 26 big plots) and the shadow map (13M shadow-caster triangles in the drone view, mostly older modules).
+
+## 2026-12-12 — Aerobics class moves more; Exhibition cleft lag looked at
+- User screenshot of the class (all arms up at once) and "make these people don't just ..." (message cut off); answered "Move, not freeze". The class already cycled 24 arm frames in unison, so in a still it looked frozen.
+- `life.js aerobics()`: each person now steps side to side (step-touch, 13.6 s cycle, 0.4 m; leader 0.7 m), bounces twice per cycle (6 cm; leader 9 cm), twists the shoulders a little, and is up to 0.5 rad out of step with the neighbour so the rows ripple. Two screenshots 1.7 s apart show different frames and positions. Checked aerobics in day and sunset: no console errors.
+- Exhibition cleft close-up lag ("this also lagging"): the building itself is only about 22,000 triangles (31 meshes; one 9,400-triangle roof mesh is the largest), so it is not the cause. The shadow map already refreshes every other frame at 4096. Probable cause is scene-wide (about 13M shadow-caster triangles in the drone view, mostly older modules) plus the large glass and reflection fill. Not fixed; no cheap single culprit found.
+
+## 2026-12-12 — Aerobics class stands (no jumping) + plaza tidy (scene-tidy, Glass House)
+- User: the characters should not jump, just stand and move their hands, then analyse the side with the skills. `life.js aerobics()`: removed the bounce, the side step and the shoulder twist; people stand on their spot, the 24 arm frames play, and each person is up to 0.5 rad out of step with the neighbour (ripple).
+- Scans of the plaza (x 110–215, z 140–240): 38 tall trees, no real duplicates or fused crowns (the three hits were the trunk and crown meshes of one tree). The plaza itself was a wide bare brick floor with no tree or seat near the class.
+- Added `life.js classPlanters()`: four stone-kerbed planters with a shade tree each, 13–14 m round the class, soil, three shrubs each, and two teak benches; no crown over the rows.
+- Checked: aerobics and drone in day, sunset and night, no console errors; eye/aerial view of the plaza. Not checked: the plaza stalls, umbrellas and courts beside it (left as they are).
+
+## 2026-12-12 — Aerobics: no more jumping (frames limited to the arm moves)
+- User: still jumping. Cause: frames 0–11 of the class model (`aero1/2/3.glb`) are jumping jacks (arms over the head and the feet flung from 0.35 m to 0.61 m apart); the body never leaves the ground (feet y ≈ 0 in all 24 frames), so it was the leg spread that read as jumping. Frames 12–23 keep the feet together (0.11–0.35 m) and move the forearms.
+- `people.js`: new `frameOf()`; the class pose `aero` now plays only frames 12–23 (12 frames, one cycle every 3.0 s from `life.js`). Walk and play poses unchanged.
+- Checked: aerobics view in day and night, two screenshots 0.2 s apart show different arm poses with feet planted; no console errors. Not checked: whether the leader's model (aero3) frames 12–23 read as a good lead move.
+
+## 2026-12-12 — Aerobics class frozen
+- User: make the aerobics girls freeze. `life.js aerobics()`: no animation; each person holds one fixed arm pose picked from six standing frames (feet together) by their index, so the class is not copied; the leader holds her own. Two screenshots a fraction of a second apart are identical. Aerobics day check: no console errors.
+
+## 2026-12-12 — Aerobics: girls "in the air" fixed
+- Cause: the frozen poses I had picked (frames 13, 17, 19, 23 of the class model) lift one knee 11 cm, and frames 14–16 and 20–22 lift it 30–38 cm (a marching move), so those girls stood on one leg with the other foot in the air. Measured by loading the GLB in the page and taking the lowest vertex of each leg per frame. The floor under the class is flat at y 0.08 (ray scan of 35 points), so it was not the ground.
+- Fix (`life.js`, `people.js`): `people.js` goes back to all 24 frames; the class holds only frames 12, 18 (arms bent), 2, 3 (arms out) and 4 (arms in a V), where both feet are on the ground. Checked aerobics in day and sunset: all feet on the bricks, no console errors.
+
+## 2026-12-12 — Corner place: the cream café block on Tôn Đức Thắng (1 Tôn Đức Thắng)
+- Reference: user's Street View (Jun 2024) of the cream 8-floor block with tall arched dark-glass strips, a black ground-floor fascia with the café name, a stack of rooftop boards (orange board, red-and-blue strip, GS25 letters), a packed row of parked motorbikes under it, the yellow building to its right. Parts I am guessing: sign text layout, bike count and colours, board proportions.
+- `tdtrow.js`: facade cream from yellow 0xf0e2b0 to off-white 0xebe5d0 (piers 0xf1ecda); new `board()` painted-canvas helper; roof: orange board with a white-and-red diamond logo and "KIM NGÂN", a red/blue strip with "itel" and "METRANG COFFEE", the "GS25" letters; ground floor: black fascia with a gold ring "M" and "METRANG COFFEE". Brand names used (real, on signs): KIM NGÂN, itel, METRANG COFFEE, GS25; no phone numbers or web addresses.
+- `tdtrow.js` exports `TDT_BIKES` (15 spots, world coordinates, in two slightly staggered rows 5.6 m off the wall); `life.js` builds them with `parkedBikes()` like the Bạch Đằng lot.
+- Checked: eye-level view from the road (boards, fascia, bikes read well); `npm run check` drone, d1bank and d1walk in day, sunset, night (my first run named a view "riverside" that does not exist; rerun). Still weak: the front trees are smaller and lighter than the big dark rain tree in the photo; the red-blue strip and GS25 are small from the road; boards are unlit-style (always bright, also at night); the right-hand yellow building and the red café with the bow were not re-checked this pass.

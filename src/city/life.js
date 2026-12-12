@@ -6,12 +6,13 @@ import { soft } from './shape3d.js';
 import { sedan, suv, taxi, bus, truck, motorbike, foodTruck } from './vehicles.js';
 import { doubleDecker, DECK_SEATS, DECK_FLOOR, GUIDE_SPOT } from './tourbus.js';
 import { WALK, ROAD, TENTS, MARKET, inCrescent, SUNDAY, ZONE, EDGE, DJOY, djoyAt, PIER, pierAt } from './layout.js';
-import { shrub, leafMaterial } from './plants.js';
+import { shrub, leafMaterial, shadeTree, plant } from './plants.js';
 import { grabBike } from './grabbike.js';
 import { dog } from './dog.js';
 import { djoy, TUNNEL } from './djoy.js';
 import { poolGuests } from './residence.js';
 import { bachDang, BD_BIKES } from './bachdang.js';
+import { TDT_BIKES } from './tdtrow.js';
 import { riverTaxi, flowWake, TAXI_SEATS, CAPTAIN, CABIN_FLOOR } from './waterbus.js';
 import { pier } from './pier.js';
 import { parkedBikes } from './parking.js';
@@ -218,14 +219,19 @@ function aerobics(crowd) {
   let n = 0;
   const add = (x, z, ry, model, scale) => {
     const k = n++, leader = model === 'aero3';
-    const matrix = new THREE.Matrix4().makeRotationY(ry + (leader ? 0 : Math.sin(k * 7.3) * 0.13)).setPosition(x, 0.08, z);
+    const ry0 = ry + (leader ? 0 : Math.sin(k * 7.3) * 0.13), matrix = new THREE.Matrix4().makeRotationY(ry0).setPosition(x, 0.08, z);
     const late = leader ? 0 : Math.sin(k * 3.1) * 0.16; // not quite in step
     const extra = leader ? { hat: 'visor', helmet: 0xffffff } : {
       shirt: TOPS[(k * 4) % TOPS.length],
       hat: k % 4 === 1 ? 'cap' : k % 4 === 3 ? 'visor' : null,
       helmet: TOPS[(k * 7 + 3) % TOPS.length],
     };
-    crowd.add(lookFor(8500, { model, pose: 'aero', backpack: false, mask: !leader && k % 6 === 2 ? 0x9fd0ea : null, shades: !leader && k % 7 === 4, scale, ...extra }), (t) => ({ matrix, phase: t * ((Math.PI * 2) / 3.4) + late }));
+    crowd.add(lookFor(8500, { model, pose: 'aero', backpack: false, mask: !leader && k % 6 === 2 ? 0x9fd0ea : null, shades: !leader && k % 7 === 4, scale, ...extra }), (t) => {
+      // frozen: each person holds one pose of the class model in which BOTH feet are on the ground (frames 13–17 and 19–23 lift one
+      // knee 11–38 cm, which read as girls hanging in the air): arms bent (12, 18), arms out to the sides (2, 3) or in a V (4)
+      const HOLD = [12, 2, 18, 3, 4], ph = ((HOLD[(leader ? 4 : k * 3 + 1) % HOLD.length] + 0.5) / 24) * Math.PI * 2;
+      return { matrix, phase: ph };
+    });
   };
   add(AEROBICS.x, AEROBICS.z - 5.2, 0, 'aero3', 1.02); // facing her class
   for (let row = 0; row < 4; row++) {
@@ -233,6 +239,24 @@ function aerobics(crowd) {
       add(AEROBICS.x + (i - 2) * 1.9 + (row % 2) * 0.8 - 0.4 + random.range(-0.15, 0.15), AEROBICS.z - 2.2 + row * 1.8 + random.range(-0.15, 0.15), Math.PI, (row + i * 3) % 4 === 1 ? 'aero2' : 'aero1', random.range(0.9, 1.03));
     }
   }
+}
+
+// four planters with a shade tree each frame the class on the open bricks (a plaza with no tree or seat is a bare floor: Glass House
+// recipe), 6 to 12 m from the rows so nobody exercises under a crown; low stone kerb, soil, shrubs and one bench between each pair
+function classPlanters() {
+  const g = new THREE.Group(), parts = [], soil = [], trees = [], bushes = [];
+  for (const [dx, dz, i] of [[-13, -4, 0], [14, -3, 1], [-12, 11, 2], [13, 12, 3]]) {
+    const x = AEROBICS.x + dx, z = AEROBICS.z + dz;
+    parts.push(soft(3.4, 0.55, 3.4, 0.12, 0xcdc6b4, x, 0.36, z), box(3.0, 0.04, 3.0, 0x4a3a28, x, 0.64, z));
+    trees.push({ x, z, ry: i * 1.7, s: 0.8 + (i % 2) * 0.12 });
+    for (let k = 0; k < 3; k++) bushes.push({ x: x + Math.cos(k * 2.1 + i) * 1.1, z: z + Math.sin(k * 2.1 + i) * 1.1, y: 0.62, s: 0.5 + k * 0.08, ry: k * 2 });
+  }
+  for (const [dx, dz, ry] of [[-13, 3.5, Math.PI / 2], [14, 4.5, -Math.PI / 2]]) {
+    const x = AEROBICS.x + dx, z = AEROBICS.z + dz;
+    parts.push(box(0.5, 0.06, 1.9, 0x8a5a34, x, 0.46, z), box(0.5, 0.42, 0.08, 0x3a3d42, x, 0.22, z - 0.75), box(0.5, 0.42, 0.08, 0x3a3d42, x, 0.22, z + 0.75));
+  }
+  g.add(mesh(merge(parts)), plant(shadeTree(61, [0x4a9a20, 0x62ad24]), trees), instances(shrub(62), leafMaterial, bushes, false));
+  return g;
 }
 
 function loudspeaker() {
@@ -467,6 +491,7 @@ export function buildLife(bridge, seats) {
   children(crowd);
   for (const guest of poolGuests()) crowd.add(guest.look, guest.place); // swimwear guests at the Opera Residence pool
   group.add(loudspeaker());
+  group.add(classPlanters());
 
   // the red two-floor sightseeing buses, with riders on the open deck
   const tourModel = doubleDecker();
@@ -556,6 +581,7 @@ export function buildLife(bridge, seats) {
     crowd.add(lookFor(7300 + k, { model: 'grab1', pose: 'nap', hat: null, backpack: false, mask: null, shades: false, scale: 1 }), () => ({ matrix: nap, phase: 0 }));
   });
   group.add(parkedBikes(bike, parked, bikeColors, random));
+  group.add(parkedBikes(bike, TDT_BIKES, bikeColors, random));   // the row in front of the cream café block on Tôn Đức Thắng
   if (BD_BIKES.length) group.add(parkedBikes(bike, BD_BIKES, bikeColors, random));   // the Bạch Đằng station car park (removed; guarded because an empty list cannot be merged)
 
   // a camera spot beside the waiting Grab bike
