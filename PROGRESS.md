@@ -2073,3 +2073,32 @@ Same Poly Haven `granite_wall` scan, via `grain3d` (world triplanar, colour only
 - Loop: (1) night render purple and blown out → (2) glass emissive was always on and the LED was additive over blue glass: glass now dims at night (`boostAtNight` 0.28 → 0), window overlay lowered, LED red deepened, (3) the lobby "NEXUS" sign sat on the star → moved to the roof of the flag block, (4) windows and red tuned. Lit-window overlay added on both towers (warm and white offices, night only). The flag block is wider (28 m on the river face, 95 m tall); the taller tower is 125 m.
 - Matches the photo: red flag block with a pale yellow star and vertical LED lines, dark blue tower beside it with warm lit windows and a lit "THE NEXUS" sign. Differs: star is a flatter yellow, windows look like rectangles not small dots, no green logo on the flag block roof, the glass at night is not reflecting the river.
 - Checked: close night view from the river after each build (four passes); `npm run check` d1bank, drone, d1walk in day, sunset, night.
+
+## 2026-12-12 — Nexus: web check, comparison, bolder LED (nexus.js)
+- Web (saigonoffice.com.vn, a contractor-linked CafeF piece): 3A-3B Tôn Đức Thắng, developer Refico, 35 upper floors, 5 basements, GFA over 133,000 m², in use since late 2023. No architect, parcel breakdown or metre height found; no facade description.
+- Compared with the build: floors fit if the taller tower is about 140 m (it was 125 m, now 140 m). Footprint 38 × 40 m (OSM) and two towers match. The facade colour and pane size come from the user's photos, not the web.
+- LED: the red looked pink because the additive panel was washed by the sky-blue glass behind it. The panel is now opaque at night (its opacity follows the night glow, so it is absent by day), base red #b6000c, star #ffe814, fewer lit-office rects. Day view checked: no trace of the panel.
+- Still to fix on the Nexus: glass has no river reflections, roof frame and corner fins are plain boxes, lobby is still a guess from one Street View, no green logo on the flag block roof, no animation.
+- Checked: night and day close views; `npm run check` d1bank and drone, day, sunset, night.
+
+## 2026-12-12 — Nexus recoloured from the aerial photo (nexus.js)
+- Reference: the user's aerial photo from the land side (dark green-teal reflective glass, tall black vertical fins, solar panels and plant on the taller roof, a parapet on the lower roof). The user said the Nexus has only two towers, front and behind, and that the colour was the problem; the photo's third, far-left tower is not built.
+- Changed: pane texture is dark green-teal (sky-bright at the top of each pane), small day emissive in the same green (dims at night), black fins every 4.2 m on all four faces and thicker at the corners, grey instead of mint roof trim, solar panel rows on the taller roof. Heights stay 140 m and 95 m; LED, lit windows and signs unchanged.
+- Checked: one day view from the land side; `npm run check` d1bank and drone in day, sunset, night.
+- Not checked: the night look of the new glass against the LED, the real podium (low brown-roofed blocks), the real roof crown of the taller tower.
+
+## 2026-12-12 — Nexus: colour from the street photo, gap between the towers (nexus.js)
+- Reference: Maison Office daytime photo from Lotte's side. Glass reads bright blue with a teal base (it mirrors sky above and trees below, so the aerial photo looks green), dark vertical fins, a flat roof with a thin parapet on the front tower, "THE NEXUS" in white near the top of the taller tower, seen on its south face. A narrow slit separates the two towers.
+- Changed: glass palette is now blue (top) to teal-blue (base) with dark fins (the dark green from the aerial photo was too dark from the street), the front tower moved north (z -19, 24 m deep, 105 m tall) so a 4 m gap shows between the towers (before they overlapped), a dark base under it, a second "THE NEXUS" sign on the south face of the taller tower.
+- Checked: one day view of the gap and colour; `npm run check` d1bank and drone in day, sunset, night.
+- Not checked: the LED panel position after the move at night (it follows the tower), the horizontal light bands seen on the real front tower.
+
+## 2026-12-12 — Nexus: the gap is between front and back, not left and right (nexus.js)
+- The user corrected my last move: the space belongs between the front tower (toward the road) and the back tower (toward the river-less side), not between left and right. TB is back at z -9 (24 m deep, 105 m) with its face on the road; the taller tower TA moved back to x -18.5 so a 4 m gap shows between them in depth; a dark base under TA.
+- Checked: one raised view from the Lotte side shows the gap and the two heights as in the Maison Office photo; `npm run check` d1bank and drone, day, sunset, night.
+- Not checked: the night view of the gap, and the taller tower's sign facing the road is now partly behind the front tower.
+
+## 2026-12-12 — Nexus: both towers full width (nexus.js)
+- The user's screenshot showed the two towers offset along the road with blank space beside each. Now both stand on the same centre line and are full width: 36 m across the road face (z -18..18), 18 m deep each, the front tower (x -1..17, 105 m) and the back tower (x -23..-5, 140 m) with a 4 m gap between them in depth. The LED flag panel (35.4 × 104 m) now has a ~2.9 : 1 shape, close to the night photo. The "THE NEXUS" sign on the east face of the taller tower stands above the front tower's roof so the road can see it.
+- Checked: raised day view from the road side (full-width front block, the gap shows as a slit at the side), night close view of the flag; `npm run check` d1bank, drone, d1walk in day, sunset, night.
+- Weak: from straight on the gap is hidden behind the front tower (as in the photo); the lobby base is still the old glass box with extra dark bases.

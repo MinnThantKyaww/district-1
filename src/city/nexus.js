@@ -55,22 +55,25 @@ export function nexus() {
   });
 
   // ---- the two towers (aerials and river-side photo: two rectangular blue-teal glass towers with thin white vertical mullions) ----
-  const LOBBY = 8, MINT = 0x5fcab8;
-  const TA = { x: -4, z: 8, w: 24, d: 22, H: 125, glass: 0xb7d2e6 };      // the taller one, set back from the river road
-  const TB = { x: 8, z: -9, w: 21, d: 28, H: 95, glass: 0x9fc0dc };      // the lower one beside it, nearer the road
+  const LOBBY = 8, MINT = 0x9aa5a3;
+  const TA = { x: -14, z: 0, w: 18, d: 36, H: 140, glass: 0xb7d2e6 };      // the taller one, set back from the river road
+  const TB = { x: 8, z: 0, w: 18, d: 36, H: 105, glass: 0x9fc0dc };      // the lower one beside it, nearer the road
   solid.push(box(40, 0.5, 42, 0xcfc8b8, 0, 0.25, 0));                                   // plinth
   solid.push(box(37, LOBBY, 39, 0x2f5058, 0, 0.5 + LOBBY / 2, 0));                      // dark glass lobby
-  steel.push(box(38.5, 0.5, 40.5, MINT, 0, LOBBY + 0.8, 0));                            // thin mint canopy edge
+  steel.push(box(38.5, 0.5, 40.5, MINT, 0, LOBBY + 0.8, 0));
+  solid.push(box(TA.w + 1.5, LOBBY, TA.d + 1.5, 0x2f5058, TA.x, 0.5 + LOBBY / 2, TA.z));      // the dark glass base of the back tower; a 4 m gap runs between the back and front towers (front toward the road)
+  solid.push(box(TB.w + 1.5, LOBBY, TB.d + 1.5, 0x2f5058, TB.x, 0.5 + LOBBY / 2, TB.z));      // the dark glass base of the front tower, now a 4 m gap north of the taller one                            // thin mint canopy edge
   // Street View (daytime photo from the river): pale blue, highly reflective curtain wall in large square panes with hairline light mullions and no dark
   // spandrel bands; the lower block has a flat roof with a thin frame and a dark blue fin strip at each corner. One canvas texture per tower.
   const paneTex = canvasTexture(256, 192, (c, w, h) => {
     const rr = rng(9);
     for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) {
-      const gr = c.createLinearGradient(0, y * 64, 0, y * 64 + 64), t = rr() * 0.12; gr.addColorStop(0, `rgb(${210 - t * 60 | 0},${228 - t * 50 | 0},${244 - t * 30 | 0})`); gr.addColorStop(1, `rgb(${150 - t * 60 | 0},${186 - t * 50 | 0},${222 - t * 30 | 0})`);
+      const gr = c.createLinearGradient(0, y * 64, 0, y * 64 + 64), t = rr() * 0.12;
+      gr.addColorStop(0, `rgb(${70 - t * 40 | 0},${150 - t * 60 | 0},${215 - t * 50 | 0})`); gr.addColorStop(1, `rgb(${36 - t * 10 | 0},${104 - t * 30 | 0},${150 - t * 40 | 0})`);
       c.fillStyle = gr; c.fillRect(x * 64, y * 64, 64, 64);
     }
-    c.fillStyle = 'rgba(235,242,248,0.95)'; for (let x = 0; x < 4; x++) c.fillRect(x * 64 - 1, 0, 3, h);
-    c.fillStyle = 'rgba(70,100,130,0.5)'; for (let y = 0; y < 3; y++) c.fillRect(0, y * 64 + 62, w, 3);
+    c.fillStyle = 'rgba(20,34,34,0.9)'; for (let x = 0; x < 4; x++) c.fillRect(x * 64 - 1, 0, 2, h);
+    c.fillStyle = 'rgba(12,28,28,0.7)'; for (let y = 0; y < 3; y++) c.fillRect(0, y * 64 + 62, w, 3);
   });
   const litTex = canvasTexture(256, 192, (c, w, h) => {
     c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
@@ -80,34 +83,42 @@ export function nexus() {
   for (const t of [TA, TB]) {
     const y0 = LOBBY + 1, cy = y0 + t.H / 2;
     const tex = paneTex.clone(); tex.needsUpdate = true; tex.repeat.set(t.w / 16.8, t.H / 11.7);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.H, t.d), boostAtNight(new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, roughness: 0.18, metalness: 0.12, emissive: 0x6f94b4, emissiveMap: tex }), 0.28, -0.28));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.H, t.d), boostAtNight(new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, roughness: 0.1, metalness: 0.35, emissive: 0x2f6aa0, emissiveMap: tex }), 0.3, -0.3));
     m.position.set(t.x, cy, t.z); g.add(m);
     // night: warm and white lit offices on every face (Street View at night: many lit windows, dark floors between), invisible by day
     const lit = litTex.clone(); lit.needsUpdate = true; lit.repeat.set(t.w / 16.8, t.H / 11.7);
     const lm = new THREE.Mesh(new THREE.BoxGeometry(t.w + 0.3, t.H, t.d + 0.3), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x000000, emissiveMap: lit, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, roughness: 1 }), 0xffffff, t === TB ? 0.12 : 0.45));
     lm.position.set(t.x, cy, t.z); g.add(lm);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) solid.push(box(1.5, t.H, 1.5, t === TB ? 0x1d4a78 : 0x3b6e98, t.x + sx * (t.w / 2 - 0.6), cy, t.z + sz * (t.d / 2 - 0.6)));
+    // tall black vertical fins every 4.2 m on all four faces (Google aerial photo), thicker at the corners
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) solid.push(box(1.1, t.H, 1.1, 0x0d1514, t.x + sx * (t.w / 2 - 0.3), cy, t.z + sz * (t.d / 2 - 0.3)));
+    for (let u = -t.w / 2 + 4.2; u < t.w / 2 - 1; u += 4.2) for (const sz of [-1, 1]) solid.push(box(0.45, t.H, 0.6, 0x0d1514, t.x + u, cy, t.z + sz * (t.d / 2 + 0.15)));
+    for (let u = -t.d / 2 + 4.2; u < t.d / 2 - 1; u += 4.2) for (const sx of [-1, 1]) solid.push(box(0.6, t.H, 0.45, 0x0d1514, t.x + sx * (t.w / 2 + 0.15), cy, t.z + u));
   }
   // ---- the night LED facade on the river face of the lower block (the user's night photo from the Thủ Thiêm side: the whole face is the Vietnamese flag,
   //      a red field with a yellow star, drawn in fine vertical LED lines with some office windows showing through). Invisible by day. ----
   {
     const LW = TB.d - 0.6, LH = TB.H - 1;
-    const led = canvasTexture(256, 880, (c, w, h) => {
-      c.fillStyle = '#d3101c'; c.fillRect(0, 0, w, h);
+    const led = canvasTexture(256, 752, (c, w, h) => {
+      c.fillStyle = '#b6000c'; c.fillRect(0, 0, w, h);
       const rr = rng(23);
-      for (let y = 18; y < h - 20; y += 22) for (let x = 14; x < w - 20; x += 34) if (rr() < 0.38) { c.fillStyle = rr() < 0.7 ? 'rgba(255,225,200,0.38)' : 'rgba(255,150,140,0.3)'; c.fillRect(x, y, 22 + rr() * 6, 10); }   // lit offices on the floor lines
-      c.fillStyle = '#d9d25c'; c.beginPath();
+      for (let y = 18; y < h - 20; y += 22) for (let x = 14; x < w - 20; x += 34) if (rr() < 0.3) { c.fillStyle = rr() < 0.7 ? 'rgba(255,200,170,0.3)' : 'rgba(255,90,80,0.25)'; c.fillRect(x, y, 22 + rr() * 6, 10); }   // lit offices on the floor lines
+      c.fillStyle = '#ffe814'; c.beginPath();
       for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? 52 : 126; c.lineTo(w * 0.5 + Math.cos(a) * r, h * 0.6 + Math.sin(a) * r); } c.closePath(); c.fill();
-      for (let y = 18; y < h - 20; y += 22) for (let x = 14; x < w - 20; x += 34) if (rr() < 0.25) { c.fillStyle = 'rgba(255,240,220,0.5)'; c.fillRect(x, y, 22, 10); }   // offices over the star
+      for (let y = 18; y < h - 20; y += 22) for (let x = 14; x < w - 20; x += 34) if (rr() < 0.18) { c.fillStyle = 'rgba(255,170,0,0.45)'; c.fillRect(x, y, 22, 10); }   // offices over the star
       for (let x = 0; x < w; x += 3) { c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(x + 2, 0, 1, h); }
     }, { repeat: false });
-    const ledMat = glowAtNight(new THREE.MeshStandardMaterial({ color: 0x000000, emissiveMap: led, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, roughness: 1 }), 0xffffff, 0.9);
+    const ledMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissiveMap: led, transparent: true, opacity: 0, depthWrite: false, roughness: 1 });
+    // opaque at night (so the blue glass behind cannot wash the red to pink), absent by day: the night glow value also drives the opacity
+    let ei = 0; Object.defineProperty(ledMat, 'emissiveIntensity', { get: () => ei, set: (v) => { ei = v; ledMat.opacity = Math.min(1, v * 1.2); } });
+    glowAtNight(ledMat, 0xffffff, 1.1);
     const ledPanel = new THREE.Mesh(new THREE.PlaneGeometry(LW, LH), ledMat);
     ledPanel.rotation.y = Math.PI / 2; ledPanel.position.set(TB.x + TB.w / 2 + 0.35, LOBBY + 1 + TB.H / 2, TB.z);
     g.add(ledPanel);
     // the lit white "THE NEXUS" sign high on the taller tower
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.2), lettering2n('THE NEXUS'));
     sign.rotation.y = Math.PI / 2; sign.position.set(TA.x + TA.w / 2 + 0.35, LOBBY + 1 + TA.H - 5, TA.z); g.add(sign);
+    const sign2 = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.2), lettering2n('THE NEXUS'));   // the photo from Lotte's side shows the name on the south face too
+    sign2.position.set(TA.x, LOBBY + 1 + TA.H - 5, TA.z + TA.d / 2 + 0.35); g.add(sign2);
   }
   // ---- the road-side lobby front (Street View Jun 2024): smoked teal curtain wall with dark fins, big round white marble columns,
   //      a deep dark cantilever canopy, a corten-red sign planter, stone forecourt with dark stripes, bollards ----
@@ -155,6 +166,7 @@ export function nexus() {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) steel.push(box(0.4, 7, 0.4, MINT, TA.x + sx * (TA.w / 2 - 0.5), top + 4.5, TA.z + sz * (TA.d / 2 - 0.5)));
     for (const y of [top + 8, top + 4.5]) steel.push(box(TA.w, 0.35, 0.4, MINT, TA.x, y, TA.z + TA.d / 2 - 0.5), box(TA.w, 0.35, 0.4, MINT, TA.x, y, TA.z - TA.d / 2 + 0.5), box(0.4, 0.35, TA.d, MINT, TA.x + TA.w / 2 - 0.5, y, TA.z), box(0.4, 0.35, TA.d, MINT, TA.x - TA.w / 2 + 0.5, y, TA.z));
     glassParts.push(box(TA.w - 0.6, 7, 0.1, 0x8fe6d8, TA.x, top + 4.5, TA.z + TA.d / 2 - 0.5));
+    for (let k = -2; k <= 2; k++) solid.push(box(TA.w - 5, 0.25, 2.2, 0x1b2638, TA.x, top + 1.15, TA.z + k * 3.6 - 2));     // solar panel rows on the roof of the taller tower
     const tb = LOBBY + 1 + TB.H;
     solid.push(box(TB.w - 1, 1, TB.d - 1, 0xc9d1d3, TB.x, tb + 0.5, TB.z), box(9, 2.5, 7, 0xdfe3e3, TB.x + 2, tb + 2.2, TB.z - 1));
     steel.push(box(TB.w, 2.2, 0.35, MINT, TB.x, tb + 1.1, TB.z + TB.d / 2 - 0.3), box(TB.w, 2.2, 0.35, MINT, TB.x, tb + 1.1, TB.z - TB.d / 2 + 0.3), box(0.35, 2.2, TB.d, MINT, TB.x + TB.w / 2 - 0.3, tb + 1.1, TB.z), box(0.35, 2.2, TB.d, MINT, TB.x - TB.w / 2 + 0.3, tb + 1.1, TB.z));
