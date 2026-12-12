@@ -365,6 +365,15 @@ function trees(g, map, random) {
     const s = inside(map.river[0], p.x + p.nx * 6, p.z + p.nz * 6) ? -1 : 1;
     add(p.x + p.nx * s * random.range(5, 12), p.z + p.nz * s * random.range(5, 12), 0.5, 0.9);
   }
+  // Thủ Thiêm's new quarter (east bank): only a green fringe along each side of the river. The far field stays bare on purpose (every tree
+  // costs triangles and the drone view must keep its frame rate). The fringe is invented from the satellite look, not surveyed.
+  const newTown = (x, z) => z > 200;   // any river bank beyond the centre: both sides, to the end of the channel
+  const lot = rng(4417);
+  for (const p of walkLine([...map.river[0], map.river[0][0]], 9)) {
+    if (!newTown(p.x, p.z) || nearCentre(p.x, p.z)) continue;
+    const sg = inside(map.river[0], p.x + p.nx * 6, p.z + p.nz * 6) ? -1 : 1, d = lot.range(6, 16);
+    if (!inRiver(p.x + p.nx * sg * d, p.z + p.nz * sg * d)) add(p.x + p.nx * sg * d, p.z + p.nz * sg * d, 0.6, 1.0);
+  }
   const forest = parkForest([...spots[0], ...spots[1]]);
   g.add(forest);
   return forest;
@@ -376,6 +385,12 @@ function tower(random, w, h, color, x, z, turn) {
   const base = random.range(7, 14), trim = 0xe9e6dd, dark = 0x5d6f7c;
   const parts = [box(w * 1.35, base, d * 1.35, 0xd9d3c4, 0, base / 2, 0), box(w * 1.42, 0.9, d * 1.42, trim, 0, base, 0)];
   const slab = (sw, sh, sd, c, y, sx = 0, sz = 0) => parts.push(box(sw, sh, sd, c, sx, y + sh / 2, sz));
+  // the podium is no longer a bare slab: a glazed ground-floor shopfront on every face, a canopy, a string course and corner piers
+  { const pw = w * 1.35 / 2 + 0.05, pd = d * 1.35 / 2 + 0.05, gh = Math.min(4.2, base - 1.5);
+    parts.push(box(w * 1.35 - 1.2, gh, 0.12, 0x3a4a52, 0, gh / 2 + 0.3, pd), box(w * 1.35 - 1.2, gh, 0.12, 0x3a4a52, 0, gh / 2 + 0.3, -pd),
+      box(0.12, gh, d * 1.35 - 1.2, 0x3a4a52, pw, gh / 2 + 0.3, 0), box(0.12, gh, d * 1.35 - 1.2, 0x3a4a52, -pw, gh / 2 + 0.3, 0),
+      box(w * 1.35 + 1.6, 0.25, d * 1.35 + 1.6, 0xd8d0be, 0, gh + 0.7, 0), box(w * 1.35 + 0.4, 0.4, d * 1.35 + 0.4, 0xf1ece0, 0, gh + 1.4, 0));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.push(box(0.8, gh + 0.7, 0.8, 0xe9e1d0, sx * pw, (gh + 0.7) / 2, sz * pd)); }
   let top = h;
   if (kind === 0) { // stepped glass tower with an open crown
     slab(w, h * 0.68, d, color, base);
@@ -406,6 +421,15 @@ function tower(random, w, h, color, x, z, turn) {
     parts.push(cyl(w * 0.34, w * 0.48, 5, color, 0, base + h + 2.5, 0, 8), cyl(0.3, 0.8, h * 0.14, trim, 0, base + h + 5 + h * 0.07, 0, 6));
     top = h + 5;
   }
+  // shaft detail, all plain boxes: a sky-lobby band every ~26 m, slim corner fins, and a parapet with a crown lip, so the
+  // shaft is no longer one smooth block (kinds 0, 1 and 3; kind 2 already has its balcony slabs)
+  if (kind !== 2) {
+    for (let y = 26; y < h - 8; y += 26) slab(w * 1.03, 0.7, d * 1.03, trim, base + y);
+    if (kind !== 3) for (const sx of [-1, 1]) for (const sz of [-1, 1]) slab(0.7, h * 0.97, 0.7, trim, base, sx * w * 0.5, sz * d * 0.5);
+  }
+  slab(w * 0.7, 0.9, d * 0.7, trim, base + top);
+  slab(w * 0.5, 0.5, d * 0.5, dark, base + top + 0.9);
+  top += 1.4;
   for (let i = 0; i < 3; i++) slab(random.range(2, 5), random.range(1.2, 3), random.range(2, 4), i ? 0xb9bfc2 : dark, base + top, random.range(-0.18, 0.18) * w, random.range(-0.18, 0.18) * d);
   const place = new THREE.Matrix4().makeRotationY(turn).setPosition(x, 0, z);
   return parts.map((g) => g.applyMatrix4(place));
@@ -429,7 +453,7 @@ function keepClear(map) {
 // the far city: Landmark 81 and the towers around it
 function skyline(g, random, map) {
   const { roadNear, builtNear } = keepClear(map);
-  const glass = [0x8fb0c4, 0x9fbccb, 0xb9c6cc, 0x7d9db4, 0xd8d3c4];
+  const glass = [0x8fb0c4, 0x9fbccb, 0xb9c6cc, 0x7d9db4, 0xd8d3c4, 0x6f98b4, 0x86b3ab, 0xcbb99c];
   const parts = [], bd = g.userData.bounds;
   const onGround = (x, z, w) => !outside(x - w, z - w) && !outside(x + w, z + w);   // towers hanging past the cropped ground are not built
   const cluster = (cx, cz, spread, count, lo, hi) => {

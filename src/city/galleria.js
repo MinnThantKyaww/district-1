@@ -572,11 +572,67 @@ function frontage(rings) {
   return g;
 }
 
+// ---- the river front: only the faces that look toward the river (west), never the courtyard or back sides ----
+// Judged from the photos and the model's own shop row, not measured: shop bays of smoked glass between bronze fins under a dark fascia,
+// a deep entrance canopy on slim bronze posts over each door, pale stone piers that tie the three glass floors of the base together,
+// and benches and bollard lights on the apron. No lettering (the name wall already carries it).
+const bronzeMat = std({ color: BRONZE, roughness: 0.35, metalness: 0.7, envMapIntensity: 1.2 });
+const smokedMat = std({ color: 0x2c2622, roughness: 0.1, metalness: 0.55, envMapIntensity: 1.8 });
+const litMat = glowAtNight(std({ color: 0x4a3a2e, roughness: 0.12, metalness: 0.5, envMapIntensity: 1.6 }), 0xffc27a, 1.1);
+function riverFront(rings) {
+  const g = new THREE.Group();
+  const stone = [], bronze = [], smoked = [], lit = [], bench = [], lamps = [];
+  for (const ring of rings) {
+    for (const s of sides(ring)) {
+      if (s.len < 8 || s.nx > -0.3 || facesCourt(s)) continue;
+      const at = (d, out) => beside(s, d, out);
+      // shop bays: a smoked-glass pane in each, bronze fins between, a dark fascia over them
+      const bays = Math.max(2, Math.round(s.len / 3.6)), bw = s.len / bays;
+      for (let b = 0; b < bays; b++) {
+        const [x, z] = at((b + 0.5) * bw, -1.62);
+        (random() < 0.7 ? lit : smoked).push(box(bw - 0.28, GF - 1.35, 0.05, 0x2c2622, x, 0.35 + (GF - 1.35) / 2, z, s.ry));
+      }
+      for (let b = 0; b <= bays; b++) {
+        const [x, z] = at(b * bw, -1.58);
+        bronze.push(box(0.14, GF - 0.7, 0.3, BRONZE, x, (GF - 0.7) / 2 + 0.2, z, s.ry));
+      }
+      { const [x, z] = at(s.len / 2, -1.55); bronze.push(box(s.len - 0.2, 0.75, 0.34, 0x3a2a22, x, GF - 0.95, z, s.ry), box(s.len - 0.2, 0.1, 0.38, BRONZE, x, GF - 1.37, z, s.ry)); }
+      // pale stone piers up the three glass floors of the base, every two bays
+      const piers = Math.max(1, Math.round(s.len / 14.4));
+      for (let i = 0; i <= piers; i++) {
+        const [x, z] = at((i * s.len) / piers, -0.1);
+        stone.push(box(0.9, BASE - GF - 0.4, 0.7, 0xded8cb, x, GF + (BASE - GF) / 2, z, s.ry));
+      }
+      // an entrance every ~36 m: a deep canopy blade on two slim bronze posts, with a stone surround on the door
+      const doors = Math.max(1, Math.round(s.len / 36));
+      for (let i = 0; i < doors; i++) {
+        const d = ((i + 0.5) * s.len) / doors;
+        const [cx, cz] = at(d, 0.9);
+        stone.push(box(8.4, 0.5, 3.4, 0xe4dfd2, cx, GF - 0.8, cz, s.ry));
+        for (const k of [-3.7, 3.7]) { const [px, pz] = at(d + k, 2.3); bronze.push(cyl(0.09, 0.09, GF - 1.05, BRONZE, px, (GF - 1.05) / 2, pz, 10)); }
+        for (const k of [-1.9, 1.9]) { const [px, pz] = at(d + k, -1.6); stone.push(box(0.5, GF - 0.8, 0.5, 0xded8cb, px, (GF - 0.8) / 2, pz, s.ry)); }
+        const [lx, lz] = at(d, 2.4); lamps.push(box(7.6, 0.05, 0.18, 0xfff0d0, lx, GF - 1.08, lz, s.ry));
+      }
+      // benches and bollard lights on the apron, between the kerb trees
+      const spots = Math.max(1, Math.floor(s.len / 11));
+      for (let i = 1; i < spots; i++) {
+        const [bx, bz] = at((i * s.len) / spots, 2.7);
+        bench.push(box(1.9, 0.07, 0.5, TEAK, bx, 0.47, bz, s.ry), box(0.12, 0.45, 0.45, 0x3a3733, bx + s.tx * 0.8, 0.22, bz + s.tz * 0.8, s.ry), box(0.12, 0.45, 0.45, 0x3a3733, bx - s.tx * 0.8, 0.22, bz - s.tz * 0.8, s.ry));
+        const [lx, lz] = at(((i + 0.3) * s.len) / spots, 2.7);
+        lamps.push(cyl(0.1, 0.12, 0.85, 0xfff0d0, lx, 0.5, lz, 10));
+      }
+    }
+  }
+  const add = (list, mat, cast = true) => { if (list.length) g.add(shell(flat(list), mat, cast)); };
+  add(stone, slabMat); add(bronze, bronzeMat); add(smoked, smokedMat, false); add(lit, litMat, false); add(bench, slabMat); add(lamps, lamp, false);
+  return g;
+}
+
 export function galleria() {
   const g = new THREE.Group();
   const towers = RINGS.map((r, i) => building(r, i));
   const court = courtyard(), front = frontage(RINGS);
-  g.add(...towers, court, front);
+  g.add(...towers, court, front, riverFront(RINGS));
   // all the shrubs and flowers, planted in two instanced batches
   const bushes = [...towers.flatMap((t) => t.userData.bushes), ...court.userData.bushes, ...front.userData.bushes];
   const flowers = [...towers.flatMap((t) => t.userData.flowers), ...court.userData.flowers];

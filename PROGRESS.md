@@ -1807,3 +1807,53 @@ Same Poly Haven `granite_wall` scan, via `grain3d` (world triplanar, colour only
 - `far.js`: before the land is cut, the south end of `map.river[0]` is spliced to continue as a 340 m wide channel bending east to z ≈ 1960 (points [215,1560], [300,1760], [410,1960], [70,1960], [-40,1760], [-120,1560]). The ground fade from the previous entry hides the far end in haze. **The channel is invented**; the real Saigon River bends toward the south-east here, but its exact line is not from the map data.
 - Checked: drone, bird, river, top, quay, d1wall in day, sunset and night, plus the user's angle in day. No console errors; triangles about the same.
 - Still weak: the extended river has no embankment walls or boats; the flat Thủ Thiêm meadow on the left is sparse; the far glass towers are smooth boxes. Not committed (with the earlier glass, podium, distant-block and horizon work).
+
+## 2026-12-12 — River-bank tree fringe (far field kept bare)
+- First tried tree clumps and boulevard trees across the Thủ Thiêm field. The user said no: trees far from the river make the scene heavy, only the two river sides should have them. Removed both.
+- `far.js trees()`: only a green fringe (5-16 m off the water) along both river banks beyond the centre (z > 200), including the extended channel. Invented from the satellite look, not surveyed.
+- Checked: drone, bird, top, river in day, sunset and night. No console errors; drone triangles 27.6–28.0M, the same as before this change.
+- Not done: the Thủ Thiêm field is still flat meadow with simple towers (kept on purpose for performance). Not committed.
+
+## 2026-12-12 — Focus set: Thủ Thiêm "Galleria–SKY LED riverfront", river-facing sides only
+- The user set the work area: the Thủ Thiêm (east) bank from Galleria (north) to SKY LED (south), fixing only each building's side that faces the river, never the back. When it is done they will name the next side. Saved in memory.
+- Survey (day): the hand-built fronts (Opera Residence, Galleria, City Planning Exhibition Center, SKY LED screen) already look solid. The weakest are the generic filler towers in the second row behind them, with flat cream bases.
+- `far.js tower()`: the filler towers' bases now have a glazed ground-floor shopfront on each face, a canopy, a string course and corner piers (same recipe as the District 1 tower podiums). Applies to every skyline tower, not only the river-facing side; the towers are rotated at random, so their river face cannot be picked out.
+- Checked: skyled, drone, opera, river in day and night. No console errors; triangles about +0.05M. The change is barely visible in these views (the bases are far or behind SKY LED); closer views of those towers were not made.
+- Not committed (with the river-bank tree change before it).
+
+## 2026-12-12 — Galleria river front (Galleria–SKY LED riverfront, first building)
+- Reference: the model's own header notes (rust-bronze framed glass under deep pale slab edges; name wall among trees) and the project's earlier photos. The shop row, fins, entrances and apron furniture are judged by eye, not measured.
+- `galleria.js riverFront(RINGS)`, new; only faces whose outward normal points west (nx < -0.3) and that do not face the courtyard get it:
+  - the ground row: smoked-glass shop panes (70% lit warm at night) between bronze fins every ~3.6 m, under a dark bronze fascia with a bronze lip
+  - pale stone piers every ~14 m up the three glass floors of the base
+  - an entrance about every 36 m: a deep stone canopy blade on two slim bronze posts, a stone surround on the door, a warm light strip under the canopy
+  - teak-and-steel benches and bollard lights on the apron between the kerb trees
+- No lettering added (the name wall already carries it).
+- Checked: galleria, opera, drone in day, sunset and night; galleria close up at eye height in day. No console errors; galleria 14.9M → 15.1M triangles, drone unchanged (27.6–27.9M).
+- My scores (galleria day): construction 7, materials 7, colour 7, lighting 7 (night warm shop row works), beauty 7.
+- Still weak: the tower floors above the base are unchanged; the ground-floor texture on the courtyard and back faces is still the old beige (left alone on purpose); the apron paving is thin. Not committed (also uncommitted: the filler-tower bases and the river-bank tree change).
+
+## 2026-12-12 — Opera Residence river front (Galleria–SKY LED riverfront, second building)
+- Reference: the model's own header notes and the earlier photos; all additions are by eye, not measured.
+- `residence.js riverFront()`, new; only west-facing sides (nx < -0.3, longer than 12 m): two smoked-glass shop windows per colonnade bay (2 in 3 warm-lit at night) between bronze mullions, a transom rail and dark plinth; warm light strips under the three loggia floors; stone planters with a green top between the columns; teak benches and bollard lights on the pavement.
+- Checked: opera and drone in day, sunset, night; opera close-up at eye height in day. No console errors; opera 20.50M → 20.51M tris, drone unchanged.
+- Scores (opera): construction 7, materials 7, colour 7, lighting 8 (night shop row and loggia strips work), beauty 7.
+- Still weak: in day the ground row is dark and subtle; the dark pool fascia over the loggias is heavy; road and back sides untouched on purpose. Not committed (also uncommitted: Galleria front, filler-tower bases, river-bank trees).
+
+## 2026-12-12 — Exhibition Center river end (Galleria–SKY LED riverfront, third building)
+- Reference: the file's own notes (two leaning silver wings, tall triangular cleft, recessed glass ground floor). The panel joints, cleft mullions and the plaza are by eye, not measured.
+- `exhibition.js`: only the west end (the one that faces the river) changed.
+  - `face()` has a new `joints` option: 27 fine vertical panel joints, stopping where the cleft opens, so the face reads as long metal panels.
+  - Cleft: 13 dark vertical mullions in the back glass.
+  - Forecourt: a wider pale plaza with a darker band, four low stone planters with shrubs, six bollard lights (warm at night).
+  - The other faces, the screen front and the roof are untouched.
+- Checked: expo and drone in day, sunset, night. No console errors; expo 13.75M tris (before the change not recorded in this log; drone unchanged at 27.7M).
+- Scores (expo day/night): construction 7, materials 7, colour 7, lighting 7, beauty 7.
+- Still weak: the ground floor glass is still a thin dark band; the clean white arrises are bright; panel texture is still the old canvas. Not committed (with the Galleria, Opera, tower bases and bank trees).
+
+## 2026-12-12 — Filler towers rebuilt a step further (Galleria–SKY LED riverfront, second row)
+- Reference: the generic towers in `far.js tower()` are not real buildings, so there is no reference to match; this is shape variety only.
+- `far.js tower()`: kinds 0, 1 and 3 get a sky-lobby band every ~26 m; kinds 0 and 1 get four slim corner fins; every tower gets a parapet, a dark crown cap and a slightly higher top for the plant rooms. `glass` tints gain three richer colours (deeper blue, soft teal, champagne) for a brighter palette.
+- Checked: skyled, drone, opera in day and night. No console errors; skyled 12.70M tris, drone 27.77M (about +0.1M).
+- Scores (skyled day): construction 6, materials 6, colour 7, lighting 6, beauty 7.
+- Still weak: the shafts are still smooth curtain-wall boxes with plain tops (no setbacks varied per tower, no signs or lit crowns at night); far towers of the other three clusters also changed, not only this stretch. Not committed (with the five earlier pieces).

@@ -93,6 +93,15 @@ function face(g, parts, point, cleft) {
   for (const [a, b] of [[[0, 0], [0, 1]], [[1, 0], [1, 1]], [[0, 1], [1, 1]], [[0, 0], [1, 0]]]) {
     parts.push(rod(point(...a), point(...b), 0.2, 0.2, 0xe6ebee, 8));
   }
+  if (cleft && cleft.joints) {
+    // the river end: fine vertical panel joints, so the wing reads as a rain-screen of long metal panels (by eye)
+    for (let i = 1; i < 28; i++) {
+      const sj = i / 28, d = Math.abs(sj - mid);
+      const t0 = d < cleft.half ? cleft.top * (1 - d / cleft.half) : 0;
+      if (t0 > 0.97) continue;
+      parts.push(rod(point(sj, t0).addScaledVector(n, 0.07), point(sj, 1).addScaledVector(n, 0.07), 0.035, 0.035, 0xe2e8ec, 4));
+    }
+  }
   if (!cleft) return;
   const deep = (s, t, d) => point(s, t).addScaledVector(n, -d);
   const D = 5;
@@ -101,6 +110,12 @@ function face(g, parts, point, cleft) {
   for (const side of [-1, 1]) {
     g.add(surface(1, 16, (s, t) => deep(mid + side * half(t * cleft.top), t * cleft.top, s * D), new THREE.MeshStandardMaterial({ color: 0x5b6671, roughness: 0.45, metalness: 0.4, side: THREE.DoubleSide })));
     parts.push(rod(point(mid + side * cleft.half, 0), point(mid, cleft.top), 0.22, 0.22, 0xe6ebee, 8));
+  }
+  if (cleft.joints) {
+    for (let k = -6; k <= 6; k++) {
+      const ds = (k / 6) * cleft.half * 0.96, tMax = cleft.top * (1 - Math.abs(ds) / cleft.half);
+      parts.push(rod(deep(mid + ds, 0, D - 0.3), deep(mid + ds, tMax, D - 0.3), 0.05, 0.05, 0x59646e, 4));
+    }
   }
   for (let k = 1; k < 22; k++) {
     const t = (k / 22) * cleft.top, h = half(t) * 0.97;
@@ -145,7 +160,7 @@ export function exhibition() {
   const g = new THREE.Group();
   const parts = [];
   // west end toward the plaza and the temple, and the far east end: clefts
-  face(g, parts, wall(sw, nw, NWt, SWt), { at: 0.47, half: 0.2, top: 0.86 });
+  face(g, parts, wall(sw, nw, NWt, SWt), { at: 0.47, half: 0.2, top: 0.86, joints: true });
   face(g, parts, wall(ne, se, SEt, NEt), { at: 0.55, half: 0.15, top: 0.7 });
   face(g, parts, wall(se, sw, SWt, SEt));
   screenFront(g, parts, wall(nw, ne, NEt, NWt));
@@ -194,6 +209,21 @@ export function exhibition() {
     parts.push(box(w, h, d, color, p.x, p.y, p.z, turn));
   };
   slab(30, 0.16, 8, STONE, 0, 1.5, 0.14);
+  // a wider plaza in front, pale paving with a darker band, low stone planters and bollard lights along the edge (by eye)
+  slab(48, 0.12, 8, 0xd6d1c3, 0, 10.2, 0.1);
+  slab(48, 0.13, 0.5, 0x8d8a82, 0, 14.4, 0.11);
+  const lampPts = [], planters = [], bush = [];
+  for (const side of [-22, -15, -8, 8, 15, 22]) {
+    const p = put(side, 13.6, 0.5);
+    lampPts.push(cyl(0.1, 0.12, 0.9, 0xfff0d0, p.x, p.y, p.z, 10));
+  }
+  for (const side of [-20, -13, 13, 20]) {
+    const p = put(side, 8.5, 0.35);
+    planters.push(box(4.2, 0.6, 1.2, 0xcfc9ba, p.x, p.y, p.z, turn));
+    bush.push({ x: p.x, y: p.y + 0.3, z: p.z, s: 1.3, ry: side });
+  }
+  g.add(mesh(merge(planters)), mesh(merge(lampPts), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0d0, roughness: 0.4 }), 0xffc878, 1.8), false));
+  g.add(instances(shrub(143, [0x3f8f2a, 0x6cb424]), leafMaterial, bush));
   for (let k = 0; k < 3; k++) slab(13 - k, 0.15, 0.55, 0xdedacd, 0, 3.2 - k * 0.5, 0.28 + k * 0.13);
   slab(11, 1.25, 0.5, 0x3a424b, -9.5, 6, 0.7);
   const name = canvasTexture(1024, 112, (c) => {

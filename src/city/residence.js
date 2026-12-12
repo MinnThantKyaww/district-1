@@ -1274,9 +1274,52 @@ function terraces() {
   return g;
 }
 
+// ---- the river front: only the faces that look toward the river (west), never the road or back sides ----
+// By eye, not measured: lit shop windows between bronze mullions behind the colonnade, warm light strips under the
+// loggia floors, stone planters between the columns, benches and bollard lights on the pavement.
+const operaBronze = std({ color: BRONZE, roughness: 0.35, metalness: 0.7, envMapIntensity: 1.2 });
+const operaGlass = std({ color: 0x2a2420, roughness: 0.1, metalness: 0.5, envMapIntensity: 1.7 });
+const operaLit = glowAtNight(std({ color: 0x4a3a2e, roughness: 0.12, metalness: 0.5, envMapIntensity: 1.5 }), 0xffc27a, 1.0);
+const operaStrip = glowAtNight(std({ color: 0xfff0d0, roughness: 0.4 }), 0xffc878, 1.6);
+function riverFront() {
+  const g = new THREE.Group();
+  const bronze = [], glass = [], lit = [], stone = [], strips = [], wood = [], green = [];
+  sides.forEach((s) => {
+    if (s.nx > -0.3 || s.len < 12) return;
+    const at = (d, out) => alongSide(s, d, out);
+    const bays = Math.max(1, Math.round(s.len / 6.2)), w = s.len / bays;
+    // two shop windows in every bay, bronze mullions between, a transom rail above
+    for (let b = 0; b < bays; b++) for (let k = 0; k < 2; k++) {
+      const d = w * (b + 0.25 + 0.5 * k), [x, z] = at(d, -GLASS_IN + 0.08);
+      ((b * 2 + k) % 3 ? lit : glass).push(box(w / 2 - 0.3, 3.25, 0.05, 0x2a2420, x, 0.45 + 1.62, z, s.ry));
+    }
+    for (let b = 0; b <= bays * 2; b++) { const [x, z] = at((w * b) / 2, -GLASS_IN + 0.1); bronze.push(box(0.1, 3.9, 0.22, BRONZE, x, 2.0, z, s.ry)); }
+    { const [x, z] = at(s.len / 2, -GLASS_IN + 0.1); bronze.push(box(s.len - 0.2, 0.12, 0.26, BRONZE, x, 3.78, z, s.ry), box(s.len - 0.2, 0.18, 0.3, 0x3a2a22, x, 0.3, z, s.ry)); }
+    // warm light strips under each loggia floor
+    for (const y of [4.58, 8.68, 12.68]) { const [x, z] = at(s.len / 2, -1.3); strips.push(box(s.len - 1.4, 0.05, 0.16, 0xfff0d0, x, y, z, s.ry)); }
+    // stone planters between the columns, with a low green top
+    for (let b = 0; b < bays; b++) {
+      const [x, z] = at(w * (b + 0.5), -0.55);
+      stone.push(box(w * 0.5, 0.55, 0.7, 0xcfc6b5, x, 0.5, z, s.ry));
+      green.push(box(w * 0.5 - 0.15, 0.2, 0.55, 0x4f8a2a, x, 0.85, z, s.ry));
+    }
+    // benches and bollard lights on the pavement
+    const spots = Math.max(1, Math.floor(s.len / 12));
+    for (let i = 1; i <= spots; i++) {
+      const [bx, bz] = at((i * s.len) / (spots + 1), 2.6);
+      wood.push(box(1.9, 0.07, 0.5, TEAK, bx, 0.47, bz, s.ry), box(0.12, 0.45, 0.45, 0x3a3733, bx + s.tx * 0.8, 0.22, bz + s.tz * 0.8, s.ry), box(0.12, 0.45, 0.45, 0x3a3733, bx - s.tx * 0.8, 0.22, bz - s.tz * 0.8, s.ry));
+      const [lx, lz] = at(((i + 0.45) * s.len) / (spots + 1), 2.6);
+      strips.push(cyl(0.1, 0.12, 0.85, 0xfff0d0, lx, 0.5, lz, 10));
+    }
+  });
+  const add = (list, mat, cast = true) => { if (list.length) { const m = mesh(flat(list), mat); m.castShadow = cast; g.add(m); } };
+  add(bronze, operaBronze); add(glass, operaGlass, false); add(lit, operaLit, false); add(stone, matte); add(strips, operaStrip, false); add(wood, matte); add(green, matte, false);
+  return g;
+}
+
 export function residence() {
   const g = new THREE.Group();
-  g.add(podium(), street(), poolDeck(), court(), terraces(), tower(336.4, 241.4, 1, 0), tower(304, 316.7, -1, -1));
+  g.add(riverFront(), podium(), street(), poolDeck(), court(), terraces(), tower(336.4, 241.4, 1, 0), tower(304, 316.7, -1, -1));
   return g;
 }
 
