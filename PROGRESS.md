@@ -1878,3 +1878,24 @@ Same Poly Haven `granite_wall` scan, via `grain3d` (world triplanar, colour only
 - `far.js lots()`, new, called after `skyline()`: up to 26 flat rectangles (36–96 m by 28–64 m) in x 160–430, z 545–790 in four tones (mown lawn, dry grass, darker field, bare earth), each with a thin pale kerb (0.6 m, merged into one mesh). They are kept off roads, buildings, the river, SKY LED and the hand-built places, and do not overlap. Own rng (9091), so no other random layout moved.
 - Checked: skyled and drone in day, sunset and night; the aerial angle over the meadow in day. No console errors; triangles unchanged within noise (drone 27.87M).
 - Still weak: the lots are flat rectangles with no texture of their own (no mow stripes, no weeds at the edges); the dark roads there still end in the grass; tower bases stand in plain meadow. Not committed.
+
+## 2026-12-12 — Lots redone to the Glass House recipe (flat neon squares were an error)
+- Problem (user screenshot): the new lots behind SKY LED were hard-edged flat squares in one bright colour, and the kite-lawn extension was neon; the recipe says ground is never one flat colour, no neon, no bare kerbs.
+- `textures.js lotGround(material, kind)`, new: world-space ground shader for four kinds, using the same noise as the meadow: lawn (mow stripes, deep moss to sunny green, straw patches), dry grass (olive and straw with green patches), crop field (1.7 m rows), bare earth (cracked, with weed patches); blades near the camera.
+- `far.js lots()`: uses `lotGround`; plus planting round the lots in drifts (no trees): grass tufts (wind shader), a few shrubs and one-colour flower clumps (yellow, pink, white) along about two-thirds of the sides, three instanced batches.
+- `centralpark.js`: the two kite-lawn strips toned from 0x78b83f to 0x5f9a35 (garden range).
+- Checked: skyled, drone, park in day, sunset, night; the user's angle in day at eye-high height. No console errors; drone 27.95M tris day (was 27.87M).
+- Scores (meadow, day): ground 7, planting 6, colour 7, beauty 6.
+- Still weak: the planting along the lots is sparse next to the Glass House; the filler towers stand on bare meadow with no landscaping; roads there still end in the grass; no light shafts or pollen over this ground. Not committed.
+
+## 2026-12-12 — Lotus ponds off the service road
+- Problem (user screenshot): the two lotus ponds beside the temple ran over the OSM service road (way 5, z about 555–559) at their south end, so the pond bank cut across the asphalt.
+- `temple.js lotus()`: ponds shortened from 40 m to 34 m (water now z 516–550, centre 533), banks and end banks moved to match (north bank 515.4, south bank 550.6), lily pads and lanterns kept inside the new extent, glow spots moved to z 533. The road stays where the map has it, about 5 m clear of the south bank.
+- Checked: temple, park, drone in day and night; an aerial view of the ponds and the road in day. No console errors; drone 27.86M tris (unchanged).
+- Not checked: other places where a map road could clip a hand-built plot; I only fixed this one. Not committed (with the lot ground redo).
+
+## 2026-12-12 — Road clash scan, Thủ Thiêm bank
+- Method: in the running scene, a ray dropped from 120 m onto 1,115 points spaced 5 m along every map road (x 60–560, z 30–780, widths 4.5 m and up); the topmost surface at each point was read.
+- Result: nothing else covers a road at ground level. Only 4 points were hit by something between 0.5 and 6 m, all at 4–5 m (tree canopies overhanging, not trunks); 3 of them were fine, 1 pair was my kite-lawn grove at (92, 558), standing on service road 5. That grove moved to (96, 546).
+- The points that read lower than the road (roads 578 and 1733 near the bank) are the detailed bank road, which other modules draw lower; checked from above, the road is there.
+- Not covered: road edges (only centre points), footways and paths, and clashes between two hand-built places. Checked park and drone in day, no console errors. Not committed.

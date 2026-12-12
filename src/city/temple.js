@@ -250,11 +250,11 @@ function court(out) {
 function lotus(g) {
   const pads = [], blooms = [], stalks = [], water = [], bank = [];
   for (const [x0, x1] of [[117, 139], [143, 166]]) {
-    water.push(box(x1 - x0, 0.12, 40, 0x3f6b52, (x0 + x1) / 2, 0.1, 536));
-    for (const x of [x0 - 0.6, x1 + 0.6]) bank.push(box(1.2, 0.5, 41, 0x9a8a68, x, 0.2, 536));
-    for (const z of [515.4, 556.6]) bank.push(box(x1 - x0 + 2.4, 0.5, 1.2, 0x9a8a68, (x0 + x1) / 2, 0.2, z));
+    water.push(box(x1 - x0, 0.12, 34, 0x3f6b52, (x0 + x1) / 2, 0.1, 533)); // 34 m long: the ponds used to run over the service road at z 555
+    for (const x of [x0 - 0.6, x1 + 0.6]) bank.push(box(1.2, 0.5, 35, 0x9a8a68, x, 0.2, 533));
+    for (const z of [515.4, 550.6]) bank.push(box(x1 - x0 + 2.4, 0.5, 1.2, 0x9a8a68, (x0 + x1) / 2, 0.2, z));
     for (let i = 0; i < 520; i++) {
-      const x = random.range(x0 + 0.7, x1 - 0.7), z = random.range(516.8, 555.2), high = random() < 0.45 ? random.range(0.25, 0.85) : 0;
+      const x = random.range(x0 + 0.7, x1 - 0.7), z = random.range(516.8, 549.2), high = random() < 0.45 ? random.range(0.25, 0.85) : 0;
       pads.push({ x, y: 0.2 + high, z, s: random.range(0.6, 1.35), ry: random() * 6, color: random.pick([0x5f9c58, 0x74ae60, 0x4c8a50, 0x86b866]) });
       if (high) stalks.push({ x, y: 0.15, z, sy: high });
       if (random() < 0.13) blooms.push({ x: x + 0.4, y: 0.35 + random.range(0, 0.9), z: z + 0.3, s: random.range(0.8, 1.2), ry: random() * 6 });
@@ -277,8 +277,8 @@ function lotus(g) {
   const lanterns = [], glowSpots = [], lights = [];
   for (const [x0, x1] of [[117, 139], [143, 166]]) {
     const cx = (x0 + x1) / 2;
-    glowSpots.push({ x: cx, y: 0.3, z: 536, r: 36, halo: 0 });
-    for (let i = 0; i < 16; i++) { const lx = random.range(x0 + 1.5, x1 - 1.5), lz = random.range(518, 554); lanterns.push(orb(0.22, 0.26, 0.22, i % 3 ? 0xff8ac0 : 0xffc060, lx, 0.5, lz, 10)); lights.push({ x: lx, y: 0.3, z: lz, r: 3.4, hy: 0.55, halo: 0.75 }); }
+    glowSpots.push({ x: cx, y: 0.3, z: 533, r: 32, halo: 0 });
+    for (let i = 0; i < 16; i++) { const lx = random.range(x0 + 1.5, x1 - 1.5), lz = random.range(518, 548); lanterns.push(orb(0.22, 0.26, 0.22, i % 3 ? 0xff8ac0 : 0xffc060, lx, 0.5, lz, 10)); lights.push({ x: lx, y: 0.3, z: lz, r: 3.4, hy: 0.55, halo: 0.75 }); }
   }
   g.add(new THREE.Mesh(merge(lanterns), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffb070, emissiveIntensity: 0.2 }), 0xffb070, 3.2)));
   g.add(lightPools(glowSpots, { power: 0.45, color: 0x6fd8ff }), lightPools(lights, { power: 0.4, color: 0xffa8c8 }));

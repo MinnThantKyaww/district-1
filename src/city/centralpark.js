@@ -558,8 +558,8 @@ export function centralPark(crowd) {
     for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? 'rgba(120,150,60,0.16)' : 'rgba(255,255,200,0.12)'; c.fillRect(0, i * 64, 256, 64); }
     for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${90 + (i * 7) % 60},${130 + (i * 11) % 50},50,0.10)`; c.beginPath(); c.ellipse((i * 97) % 256, (i * 57) % 256, 6 + (i % 5) * 3, 3 + (i % 3) * 2, i, 0, 6.3); c.fill(); }
   });
-  g.add(strip(at(road, 7), () => 125, 500, 562, 0.08, 0x78b83f, mow));
-  g.add(strip(at(road, 7), () => 100, 484, 501, 0.08, 0x78b83f, mow)); // the bare corner beside the temple wall
+  g.add(strip(at(road, 7), () => 125, 500, 562, 0.08, 0x5f9a35, mow));
+  g.add(strip(at(road, 7), () => 100, 484, 501, 0.08, 0x5f9a35, mow)); // the bare corner beside the temple wall
   g.add(strip(at(road, 7), at(road, 9.6), 500, 562, 0.11, 0xcfc4ae));
   g.add(mesh(merge(parts)));
 
@@ -595,7 +595,7 @@ export function centralPark(crowd) {
     }
   }
   // groves on the kite lawn: clumps along its far edge and two in the open, leaving the middle clear for the kites
-  for (const [gx, gz, n] of [[118, 508, 4], [119, 528, 3], [118, 548, 4], [92, 558, 3], [70, 504, 3], [96, 505, 3]]) {
+  for (const [gx, gz, n] of [[118, 508, 4], [119, 528, 3], [118, 548, 4], [96, 546, 3], [70, 504, 3], [96, 505, 3]]) {
     for (let k = 0; k < n; k++) {
       const x = gx + random.range(-4.5, 4.5), z = gz + random.range(-4.5, 4.5);
       shade.push({ x, z, s: random.range(0.5, 0.9), ry: x });

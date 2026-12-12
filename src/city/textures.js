@@ -266,6 +266,51 @@ export function surfaced(material, kind = 'soft') {
 }
 
 // open land: patches of lush and dry grass and worn earth, with blades up close
+// ground for the planned lots behind SKY LED, one look per kind, all by the same world-space noise as the meadow so the
+// lots sit in it instead of lying on it like flat colour: mown lawn (broad stripes, deep moss to sunny green), dry grass
+// (olive and straw with green patches), crop field (rows) and bare earth (cracked, with weed patches)
+export function lotGround(material, kind) {
+  const K = { lawn: 0, dry: 1, field: 2, earth: 3 }[kind];
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying vec3 vGrain;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n' + WORLD_VERTEX);
+    shader.fragmentShader = 'varying vec3 vGrain;\n' + SURFACE_LIB + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        vec2 p = vGrain.xz;
+        float px = length(fwidth(p));
+        float wide = sNoise(p / 23.0) * 0.6 + sNoise(p / 7.0 + 3.1) * 0.4;
+        float mid = sNoise(p / 2.6 + 1.7) * 0.6 + sNoise(p / 0.9) * 0.4;
+        vec3 c;
+        if (${K} == 0) {
+          c = mix(vec3(0.200, 0.352, 0.086), vec3(0.330, 0.470, 0.120), smoothstep(0.25, 0.75, mid));
+          float stripe = smoothstep(0.35, 0.65, abs(fract(p.y / 5.5) - 0.5) * 2.0);
+          c *= 0.9 + 0.16 * stripe;
+          c = mix(c, vec3(0.40, 0.40, 0.15), smoothstep(0.62, 0.85, wide) * 0.5);
+        } else if (${K} == 1) {
+          c = mix(vec3(0.36, 0.38, 0.13), vec3(0.50, 0.46, 0.20), smoothstep(0.25, 0.75, mid));
+          c = mix(c, vec3(0.24, 0.40, 0.09), smoothstep(0.5, 0.78, wide) * 0.7);
+        } else if (${K} == 2) {
+          float row = smoothstep(0.2, 0.8, abs(fract(p.x / 1.7) - 0.5) * 2.0);
+          c = mix(vec3(0.150, 0.300, 0.060), vec3(0.290, 0.420, 0.100), row);
+          c = mix(c, vec3(0.38, 0.40, 0.13), smoothstep(0.55, 0.85, wide) * 0.45);
+          c *= 0.92 + 0.14 * mid;
+        } else {
+          c = mix(vec3(0.360, 0.250, 0.140), vec3(0.480, 0.350, 0.200), smoothstep(0.2, 0.8, mid));
+          float crack = smoothstep(0.46, 0.5, abs(sNoise(p / 1.4) - 0.5));
+          c *= 0.82 + 0.18 * crack;
+          c = mix(c, vec3(0.26, 0.40, 0.10), smoothstep(0.66, 0.86, wide + (mid - 0.5) * 0.3) * 0.8);
+        }
+        float near_ = 1.0 - smoothstep(0.03, 0.22, px);
+        if (near_ > 0.0) {
+          float blade = sNoise(vec2(p.x * 17.0 + p.y * 3.0, p.y * 6.0)) * 0.5 + sNoise(vec2(p.x * 5.0, p.y * 19.0 - p.x * 4.0)) * 0.5;
+          c *= 1.0 + (blade - 0.5) * 0.7 * near_;
+        }
+        diffuseColor.rgb = c;
+      }`);
+  };
+  material.customProgramCacheKey = () => 'lot-' + kind;
+  return material;
+}
+
 export function meadow(material) {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = 'varying vec3 vGrain;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n' + WORLD_VERTEX);

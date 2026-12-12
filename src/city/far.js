@@ -1,11 +1,11 @@
 // Everything around the detailed area: simpler land, buildings, trees, skyline.
-import { meadow } from './textures.js';
+import { meadow, lotGround } from './textures.js';
 import { grainGround, texture } from './textures.js';
 import { facades, showNear } from './facades.js';
 import * as THREE from 'three';
-import { v3, rng, box, cyl, merge, mesh, solid, inside, distToLine, walkLine, canvasTexture, paint } from './kit.js';
+import { v3, rng, box, cyl, merge, mesh, solid, inside, distToLine, walkLine, canvasTexture, paint, instances } from './kit.js';
 import { flatPolygons, ribbons } from './shapes.js';
-import { parkForest } from './plants.js';
+import { parkForest, grassTuft, shrub, flowerClump, leafMaterial, grassMaterial } from './plants.js';
 import { lightWindows, NOISE } from './paint.js';
 import { ZONE, EDGE, inGalleria, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild } from './layout.js';
 import { skyled } from './skyled.js';
@@ -495,7 +495,28 @@ function lots(g, map) {
   for (const [cx, cz, w, d] of placed) for (const [kx, kz, kw, kd] of [[0, -d / 2, w, 0.6], [0, d / 2, w, 0.6], [-w / 2, 0, 0.6, d], [w / 2, 0, 0.6, d]]) { const b = box(kw, 0.12, kd, 0xcfc9b8, cx + kx, 0.1, cz + kz); b.deleteAttribute('uv'); kerb.push(b.index ? b.toNonIndexed() : b); }
   if (kerb.length) g.add(mesh(merge(kerb), flat(0xcfc9b8), false));
   const tone = { lawn: 0x6fa83a, dry: 0xa9a45c, field: 0x4d8a2c, earth: 0xae8a5c };
-  for (const [kind, rings] of Object.entries(groups)) if (rings.length) g.add(flatPolygons(rings, 0.05, flat(tone[kind])));
+  for (const [kind, rings] of Object.entries(groups)) if (rings.length) g.add(flatPolygons(rings, 0.05, keepInside(lotGround(new THREE.MeshStandardMaterial({ color: tone[kind], roughness: 0.95 }), kind))));
+  // planting round the lots in drifts (no trees): grass tufts, a few shrubs and one-colour flower clumps along two sides of each,
+  // so no kerb stands bare; few instances, all in three batches
+  const tufts = [], shrubs = [], blooms = [[], [], []], pr = rng(9092);
+  placed.forEach(([cx, cz, w, d], i) => {
+    for (const side of [0, 1, 2, 3]) {
+      if (pr() < 0.35) continue;
+      const along = side < 2, len = along ? w : d, n = 5 + Math.floor(pr() * 5), start = pr() * len * 0.5;
+      for (let k = 0; k < n; k++) {
+        const t = start + (k / n) * len * 0.5 + pr() * 2, off = 1.0 + pr() * 2.2, sgn = side % 2 ? 1 : -1;
+        const x = along ? cx - w / 2 + t : cx + sgn * (w / 2 + off), z = along ? cz + sgn * (d / 2 + off) : cz - d / 2 + t;
+        if (outside(x, z) || inRiver(x, z) || roadNear(x, z, 6)) continue;
+        const r = pr();
+        if (r < 0.62) tufts.push({ x, z, s: 0.9 + pr() * 1.0, ry: pr() * 6 });
+        else if (r < 0.8) shrubs.push({ x, z, s: 0.8 + pr() * 0.9, ry: pr() * 6 });
+        else blooms[(i + side) % 3].push({ x, y: 0.05, z, s: 0.9 + pr() * 0.6, ry: pr() * 6 });
+      }
+    }
+  });
+  if (tufts.length) g.add(instances(grassTuft(31), grassMaterial, tufts, false));
+  if (shrubs.length) g.add(instances(shrub(33), leafMaterial, shrubs, false));
+  [0xf2c230, 0xff9ac8, 0xf4fbff].forEach((c, i) => { if (blooms[i].length) g.add(instances(flowerClump(35 + i, c), leafMaterial, blooms[i], false)); });
 }
 
 // the far city: Landmark 81 and the towers around it
