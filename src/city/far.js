@@ -238,7 +238,9 @@ export async function buildFar(map) {
   skyline(g, random, map);
   lots(g, map);
   // one hero tree on each big open lawn of the Thủ Thiêm bank: [x, z, kind, turn, scale]
-  g.add(heroTrees([[342, 152, 'rain', 0.4, 1.1], [354, 112, 'flame', 1.7, 1.0], [110, 518, 'flame', 0.8, 1.05], [30, 575, 'rain', 2.1, 1.1], [28, 545, 'flame', 4.0, 1.0]]));
+  const heroes = heroTrees([[342, 152, 'rain', 0.4, 1.1], [354, 112, 'flame', 1.7, 1.0], [110, 518, 'flame', 0.8, 1.05], [30, 575, 'rain', 2.1, 1.1], [28, 545, 'flame', 4.0, 1.0]]);
+  g.add(heroes);
+  { const prev = g.userData.update; g.userData.update = (camera) => { prev?.(camera); heroes.userData.update(camera); }; }
   steppingPaths(g, map);
   g.add(airLife());
   return g;

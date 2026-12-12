@@ -295,14 +295,22 @@ function bridgeBelt(random) {
   };
   // the photos (drone shots down the Thủ Thiêm ramp) show both sides lined end to end with tall, dense,
   // dark round crowns whose tops reach the parapet: an even front row hard against the deck, a looser row behind
+  // rule (scene-tidy): crowns may touch but not fuse and must not hang over the carriageway. The front row stands 19.4 m from the
+  // deck centre line (crown radius is about 5 m, the deck edge about 14.5 m), and no two trunks are closer than 3 m per unit of
+  // combined scale, so a 1.35-scale pair keeps about 8 m between trunks.
+  const kept = [];
+  const room = (x, z, s) => !kept.some((q) => Math.hypot(x - q.x, z - q.z) < 3.0 * (s + q.s));
   for (const side of [1, -1]) for (let x = 96; x < 340; x += 2.6) {
     for (let k = 0; k < 4; k++) {
-      const tx = x + random.range(-0.6, 0.6), tz = BRIDGE_AT(tx) + side * (17.2 + k * 4.6 + random.range(-0.6, 0.6) * (k + 0.5));
+      const tx = x + random.range(-0.6, 0.6), tz = BRIDGE_AT(tx) + side * (19.4 + k * 5.2 + random.range(-0.6, 0.6) * (k + 0.5));
       const ok = side > 0 ? free(tx, tz) : isOpen(tx, tz, 0.5, 14.5);
-      if (random() < (side > 0 ? 0.45 : 0.5)) continue; // the lot side is thinned out: air, lamps and flower beds between the trees
-      if ((k > 1 && random() < 0.35) || !ok) continue;
-      trees[k === 0 ? 1 : random() < 0.85 ? 0 : 2].push({ x: tx, z: tz, ry: random() * 6.3, s: k === 0 ? random.range(1.25, 1.45) : random.range(0.9, 1.3) });
-      for (let b = 0; b < 2; b++) { const bx = tx + random.range(-2, 2), bz = tz + random.range(-2, 2); if (free(bx, bz)) bushes.push({ x: bx, z: bz, ry: random() * 6.3, s: random.range(0.6, 1.1) }); }
+      if (random() < (side > 0 ? 0.25 : 0.3)) continue; // the lot side keeps some air, lamps and flower beds between the trees
+      if ((k > 1 && random() < 0.3) || !ok) continue;
+      const sc = k === 0 ? random.range(1.1, 1.3) : random.range(0.9, 1.2);
+      if (!room(tx, tz, sc)) continue;
+      kept.push({ x: tx, z: tz, s: sc });
+      trees[k === 0 ? 1 : random() < 0.85 ? 0 : 2].push({ x: tx, z: tz, ry: random() * 6.3, s: sc });
+      for (let b = 0; b < 2; b++) { const bx = tx + random.range(-2.4, 2.4), bz = tz + random.range(-2.4, 2.4); if (free(bx, bz) && kept.every((q) => Math.hypot(bx - q.x, bz - q.z) > 1.4)) bushes.push({ x: bx, z: bz, ry: random() * 6.3, s: random.range(0.6, 1.1) }); }
     }
   }
   g.add(plant(shadeTree(13, [0x2e7419, 0x3b8420]), trees[0]), plant(shadeTree(17, [0x27691a, 0x347a1e]), trees[1]), plant(shadeTree(19, [0x33791c, 0x428a24]), trees[2]));

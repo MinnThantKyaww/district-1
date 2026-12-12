@@ -1910,3 +1910,21 @@ Same Poly Haven `granite_wall` scan, via `grain3d` (world triplanar, colour only
 - Checked: galleria, opera, park, drone, skyled in day, sunset and night; Galleria lawn at eye height in day. No console errors. Cost: drone 27.87M → about 28.4M tris (+0.5M, mostly the hero trees), skyled 12.9M → 13.4M.
 - Scores (Galleria lawn, day): hero tree 6, path 6, air and life 6, ground 6, beauty 7.
 - Still weak: hero crowns are thin next to the banyan (no hanging roots, no moss); shafts are faint in day and hard to see from above; I did not check the sunset look of the stepping stones close up; the hero trees have no far copy yet. Not committed.
+
+## 2026-12-12 — Hero crowns filled, with a lighter far copy
+- `herotrees.js`: each arm now carries four leaf clouds (tip 800, middle 380, an underskirt 220, plus two side twigs with their own 200-leaf crowns), a filler cloud on the trunk top (420) and a bigger top crown (640); the rain tree gets two thin hanging roots per arm (as on the Glass House banyan). About 10,000 leaves per tree, up from about 7,000.
+- Far copy: leaves are one InstancedMesh per tree, shuffled; beyond 130 m a tree draws 40% of its leaves, each larger (`leafShape` 0.6 vs 0.42), swapped from `g.userData.update` in `far.js` each frame, like `farCopy`.
+- Checked: galleria, park, drone, skyled in day, sunset, night; the Galleria lawn rain tree at eye height in day. No console errors. Drone 28.4M → 27.9M tris (fuller crowns, but the far copy more than pays for them), draws +about 20.
+- Still weak: the flame trees and the kite lawn / riverside park hero trees not looked at closely this pass; no moss or vines on the rain tree trunk; the swap pops slightly at exactly 130 m. Not committed.
+
+## 2026-12-12 — New skill: scene-tidy
+- `.claude/skills/scene-tidy/SKILL.md` and `references/scans.md`: a method to find and fix unrealistic creation errors (trees merging with each other, fences, walls or roads; ponds or plots over roads; floating or duplicate objects; uneven rhythm; dead-end roads) and to keep the place tidy. Scope first, scan with numbers, look at each hit, fix the rule at the source, re-scan, log.
+- Two scans were run on the real scene before writing them down: the road cover scan (1,115 road points) and the tree spacing scan (203 close pairs in one planting in the far south, not yet looked at). A third scan for trunks on obstacles errored in the browser pane ("Internal error"), so it is NOT in the skill; that check is described as a by-eye step.
+- Not yet used on the user's screenshot (a street-tree row whose trunks fuse into each other and the fence). Not committed.
+
+## 2026-12-12 — scene-tidy first use: the tree belt along the bridge end (Thủ Thiêm ramp)
+- Error (user screenshot, from above the deck): the two tree rows beside the Cầu Ba Son ramp were so dense that crowns fused into one green wall, hung over the deck edge and railing, and a palm stood through the deck side.
+- Source: `bank.js bridgeBelt()` (trees every 2.6 m in four rows with only random thinning, front row 17.2 m from the deck centre line "hugging the edge of the deck").
+- Rule changed: front row now 19.4 m from the centre line (crown radius about 5 m, deck edge about 14.5 m); rows 5.2 m apart; a trunk is rejected if closer than 3 m per unit of combined scale to one already kept (about 8 m between big trees); crown scales 1.1–1.3 (front) and 0.9–1.2; shrubs also kept 1.4 m from any trunk. Lot side keeps its air gaps.
+- Checked: eye-high-above views of both sides of the ramp (clean, separate trees, lawn visible); `npm run check` drone and bridge in day, sunset, night, no console errors. Drone 27.9M → 27.2–27.7M tris (fewer trees).
+- Not checked: the instanced-tree overlap scan only found 4 crowns over the deck before the fix, because the belt trees are merged plants (the scan misses them): the scan skill should add a crown-versus-deck test using rendered bounds. The palm through the deck side was not hunted down separately. Not committed.
