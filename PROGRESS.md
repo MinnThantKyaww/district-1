@@ -1857,3 +1857,18 @@ Same Poly Haven `granite_wall` scan, via `grain3d` (world triplanar, colour only
 - Checked: skyled, drone, opera in day and night. No console errors; skyled 12.70M tris, drone 27.77M (about +0.1M).
 - Scores (skyled day): construction 6, materials 6, colour 7, lighting 6, beauty 7.
 - Still weak: the shafts are still smooth curtain-wall boxes with plain tops (no setbacks varied per tower, no signs or lit crowns at night); far towers of the other three clusters also changed, not only this stretch. Not committed (with the five earlier pieces).
+
+## 2026-12-12 — Galleria–SKY LED riverfront: whole-strip audit (trees, lawns, roads)
+- Method: eye-level and aerial passes along the strip in day (bridge ramp, Galleria lawn, Riverstage plaza, kite lawn, lotus pond, SKY LED), then fixes for what looked wrong.
+- Found and fixed:
+  - The kite lawn (`centralpark.js`) was one flat neon green with a bare brown strip beside it and no trees. `strip()` now takes an optional map (with uv); the lawn is mown in broad stripes with soft patches, runs z 500–562 and out to x 125, and has six groves of 3–4 trees on its far edge, leaving the middle clear for the kites.
+  - The big lawn in front of the Galleria had single trees scattered like dots. `far.js trees()`: on the Thủ Thiêm bank (x > 150, z 40–620) each scattered tree now brings two neighbours within 6 m, so they read as groves.
+- Checked OK, left alone: the riverside road and its kerbs, the Riverstage plaza, the pier and café fronts, the street trees in front of the Galleria and Opera, the lotus pond.
+- Checked: park, drone, skyled, galleria in day and night, no console errors. Triangles: drone 27.77M → 27.86M, skyled 12.70M → 12.89M.
+- Still weak: a bare brown patch of ground remains between the temple court and the kite lawn (OSM ground, not touched); the far meadow behind SKY LED is still flat and sparse; the road in front of the Galleria has no lane markings. Not committed.
+
+## 2026-12-12 — Brown patch and lane markings (Galleria–SKY LED riverfront)
+- `centralpark.js`: a second mown lawn strip (z 484–501, out to x 100) covers the bare brown corner beside the temple wall; checked top-down, the lawn is now continuous.
+- `far.js`: the plain OSM side streets east of x 150 (kind width ≥ 7 m, z -20 to 640, not the ways `streets.js` already marks) now carry white lane markings: a dashed centre line (3 m dash, 6 m pitch) and solid edge lines, merged into one mesh. Left out within about 12 m of any junction (vertices shared by two roads) and on segments under 12 m. The road in front of the Galleria has them now.
+- Checked: galleria, park, drone in day and night; the lawn corner top-down in day. No console errors; drone 27.86M tris (unchanged by this step).
+- Still weak: markings are plain dashes, with no crossings or stop lines; the far meadow behind SKY LED is still flat and sparse. Not committed (with the kite lawn and Galleria grove changes before it).

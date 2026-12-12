@@ -18,19 +18,21 @@ const FOUNTAIN = { x: 28.5, z: 545.5, r: 9.5 }; // the basin OpenStreetMap has
 const random = rng(113);
 
 // a strip between two lines that follow the bank, from z0 to z1
-function strip(left, right, z0, z1, y, color) {
-  const pos = [], idx = [];
+function strip(left, right, z0, z1, y, color, map = null) {
+  const pos = [], idx = [], uv = [];
   const n = Math.max(1, Math.ceil((z1 - z0) / 8));
   for (let i = 0; i <= n; i++) {
     const z = z0 + ((z1 - z0) * i) / n;
     pos.push(left(z), y, z, right(z), y, z);
+    uv.push(left(z) / 9, z / 9, right(z) / 9, z / 9);
     if (i) idx.push(i * 2 - 2, i * 2, i * 2 - 1, i * 2 - 1, i * 2, i * 2 + 1);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  if (map) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, map, roughness: 0.95, side: THREE.DoubleSide }));
   m.receiveShadow = true;
   return m;
 }
@@ -550,8 +552,15 @@ export function centralPark(crowd) {
     parts.push(cyl(0.07, 0.1, 5, 0xd9dde0, x, 2.5, z, 8), box(1.2, 0.07, 0.7, 0x1f3a66, x, 5.15, z), soft(0.45, 0.16, 0.25, 0.06, 0xfff3cf, x + 0.2, 4.7, z));
   }
   // the kite lawn across the road, with beds of flowers beside it
-  g.add(strip(at(road, 7), () => 113, 513, 556, 0.08, 0x74b53c));
-  g.add(strip(at(road, 7), at(road, 9.6), 505, 556, 0.11, 0xcfc4ae));
+  // mown in broad stripes and patched, so it is not one flat green (by eye); the lawn now also covers the bare ground beside it
+  const mow = canvasTexture(256, 256, (c) => {
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? 'rgba(120,150,60,0.16)' : 'rgba(255,255,200,0.12)'; c.fillRect(0, i * 64, 256, 64); }
+    for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${90 + (i * 7) % 60},${130 + (i * 11) % 50},50,0.10)`; c.beginPath(); c.ellipse((i * 97) % 256, (i * 57) % 256, 6 + (i % 5) * 3, 3 + (i % 3) * 2, i, 0, 6.3); c.fill(); }
+  });
+  g.add(strip(at(road, 7), () => 125, 500, 562, 0.08, 0x78b83f, mow));
+  g.add(strip(at(road, 7), () => 100, 484, 501, 0.08, 0x78b83f, mow)); // the bare corner beside the temple wall
+  g.add(strip(at(road, 7), at(road, 9.6), 500, 562, 0.11, 0xcfc4ae));
   g.add(mesh(merge(parts)));
 
   // trees by the water and along both pavements: unevenly spaced, in clumps with gaps, and each
@@ -583,6 +592,14 @@ export function centralPark(crowd) {
         shade.push({ x, z: zz, s: random.range(0.5, 0.95) - k * 0.05, ry: x });
         understorey(x, zz);
       }
+    }
+  }
+  // groves on the kite lawn: clumps along its far edge and two in the open, leaving the middle clear for the kites
+  for (const [gx, gz, n] of [[118, 508, 4], [119, 528, 3], [118, 548, 4], [92, 558, 3], [70, 504, 3], [96, 505, 3]]) {
+    for (let k = 0; k < n; k++) {
+      const x = gx + random.range(-4.5, 4.5), z = gz + random.range(-4.5, 4.5);
+      shade.push({ x, z, s: random.range(0.5, 0.9), ry: x });
+      understorey(x, z);
     }
   }
   g.add(plant(shadeTree(67, [0x4a9a20, 0x62ad24]), shade), plant(shadeTree(71, [0x58a522, 0x7cb52c]), young));

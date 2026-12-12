@@ -159,7 +159,7 @@ export async function buildFar(map) {
 
   g.add(flatPolygons(map.green.filter((r) => !r.every(detailed) && !outside(r[0][0], r[0][1])), 0.03, flat(0x4c8226)));   // Glass House greens, not neon (was 0x52a62a)
   g.add(flatPolygons(map.water.filter((r) => clear(r) && !r.some(([x, z]) => inNexusBlock(x, z) || inSouthRow(x, z)) && !inCentral(r[0][0], r[0][1]) && !r.some(([x, z]) => Math.hypot(x - STATUE.x, z - STATUE.z) < 52) && r.every(([x, z]) => inSlab(x, z))), 0.25, new THREE.MeshStandardMaterial({ color: 0x2f8f94, roughness: 0.3 })));
-  const roads = [], paths = [];
+  const roads = [], paths = [], marked = [];
   for (const [ri, r] of map.roads.entries()) {
     for (let i = 1; i < r.pts.length; i++) {
       const seg = [r.pts[i - 1], r.pts[i]];
@@ -170,9 +170,28 @@ export async function buildFar(map) {
       if (ri === 951 || ri === 952) continue;   // the little service loop that turned off the main road into the Bạch Đằng lawn at z 468 is closed: the lawn is not open to traffic
       { const mx = (seg[0][0] + seg[1][0]) / 2, mz = (seg[0][1] + seg[1][1]) / 2; if (mx > -299 && mx < -279 && mz > 450 && mz < 546) continue; }   // the Bạch Đằng verge is grass with its own brick path
       (SOFT.has(r.kind) ? paths : roads).push({ pts: seg, width: ROAD_WIDTH[r.kind] ?? 5 });
+      if (!SOFT.has(r.kind) && !(ri in STREET_WAYS) && (ROAD_WIDTH[r.kind] ?? 5) >= 7 && seg[0][0] > 150 && seg[0][1] > -20 && seg[0][1] < 640) marked.push({ a: seg[0], b: seg[1], ri });
     }
   }
   g.add(ribbons(paths, 0.2, flat(0xe6d9b8)), ribbons(roads, 0.3, flat(0x55565a)));
+  // lane markings on the Thủ Thiêm side streets (x > 150): a white dashed centre line and solid edge lines; left out near junctions
+  {
+    const count = new Map(), key = (p) => `${Math.round(p[0] / 4)},${Math.round(p[1] / 4)}`;
+    for (const r of map.roads) for (const p of r.pts) count.set(key(p), (count.get(key(p)) ?? 0) + 1);
+    const junction = (x, z) => { for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) if ((count.get(`${Math.round(x / 4) + dx},${Math.round(z / 4) + dz}`) ?? 0) > 1) return true; return false; };
+    const marks = [];
+    for (const { a, b, ri } of marked) {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 12) continue;
+      const tx = (b[0] - a[0]) / len, tz = (b[1] - a[1]) / len, ry = Math.atan2(-tz, tx), hw = (ROAD_WIDTH[map.roads[ri].kind] ?? 7) / 2 - 0.5;
+      for (let d = 7; d < len - 7; d += 6) {
+        const x = a[0] + tx * (d + 1.5), z = a[1] + tz * (d + 1.5);
+        if (junction(x, z)) continue;
+        marks.push(box(3, 0.02, 0.15, 0xe8e4d8, x, 0.325, z, ry));
+      }
+      if (len > 24) for (const s of [-1, 1]) marks.push(box(len - 14, 0.02, 0.14, 0xe8e4d8, (a[0] + b[0]) / 2 - tz * hw * s, 0.325, (a[1] + b[1]) / 2 + tx * hw * s, ry));
+    }
+    if (marks.length) g.add(mesh(merge(marks.map((m) => { m.deleteAttribute('uv'); return m.index ? m.toNonIndexed() : m; })), flat(0xe8e4d8), false));
+  }
   { const patch = box(9.0, 0.04, 1.8, 0x55565a, -328.25, 0.3, 454.25); patch.deleteAttribute('uv'); const pm = new THREE.Mesh(patch.index ? patch.toNonIndexed() : patch, flat(0x4a4b4f)); pm.receiveShadow = true; g.add(pm); }   // a thin gap between two road ribbons let the green map ground show as a stray sliver on the road (x -332..-324.5, z 453.75..454.75)
   await breathe();
 
@@ -345,7 +364,11 @@ function trees(g, map, random) {
     const area = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
     for (let i = 0; i < Math.min(260, area / 90); i++) {
       const x = random.range(Math.min(...xs), Math.max(...xs)), z = random.range(Math.min(...zs), Math.max(...zs));
-      if (nearCentre(x, z) && inside(ring, x, z) && !inside(map.river[0], x, z)) add(x, z);
+      if (nearCentre(x, z) && inside(ring, x, z) && !inside(map.river[0], x, z)) {
+        add(x, z);
+        // on the Thủ Thiêm bank, trees stand in small groves instead of single dots on a flat lawn
+        if (x > 150 && z > 40 && z < 620) for (let k = 0; k < 2; k++) add(x + random.range(-6, 6), z + random.range(-6, 6), 0.5, 1.0);
+      }
     }
   }
   for (const r of map.roads) {
