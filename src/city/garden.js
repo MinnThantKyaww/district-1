@@ -23,7 +23,7 @@ const hash = (x, y, z) => {
   const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
   return n - Math.floor(n);
 };
-function noise(x, y, z) {
+export function noise(x, y, z) {
   const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
   const s = (t) => t * t * (3 - 2 * t);
   const fx = s(x - ix), fy = s(y - iy), fz = s(z - iz);
@@ -180,7 +180,7 @@ function flagstones(group) {
 }
 
 // ---- leaves, one by one ----
-function leafShape(long, wide, fold) {
+export function leafShape(long, wide, fold) {
   const pts = [[0, 0, 0], [wide * 0.8, fold, long * 0.3], [wide * 0.65, fold * 0.8, long * 0.68], [0, 0, long], [-wide * 0.65, fold * 0.8, long * 0.68], [-wide * 0.8, fold, long * 0.3], [0, 0, long * 0.5]];
   const pos = [];
   for (let i = 0; i < 6; i++) pos.push(...pts[6], ...pts[i], ...pts[(i + 1) % 6]);
@@ -189,7 +189,7 @@ function leafShape(long, wide, fold) {
   g.computeVertexNormals();
   return g;
 }
-const foliage = new THREE.ShaderMaterial({
+export const foliage = new THREE.ShaderMaterial({
   side: THREE.DoubleSide,
   uniforms: { uTime: windTime, uSun: { value: SUN_DIR }, ...MOOD },
   vertexShader: `
@@ -237,7 +237,7 @@ function leafCloud(clouds, colors, size = 1) {
 }
 
 // ---- bark ----
-const bark = new THREE.MeshStandardMaterial({
+export const bark = new THREE.MeshStandardMaterial({
   map: texture('bark_brown_02'), normalMap: texture('bark_brown_02', 'normal'), roughnessMap: texture('bark_brown_02', 'rough'),
   color: 0xe8d8c4, normalScale: new THREE.Vector2(1.6, 1.6),
 });

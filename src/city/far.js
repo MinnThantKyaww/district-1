@@ -5,6 +5,8 @@ import { facades, showNear } from './facades.js';
 import * as THREE from 'three';
 import { v3, rng, box, cyl, merge, mesh, solid, inside, distToLine, walkLine, canvasTexture, paint, instances } from './kit.js';
 import { flatPolygons, ribbons } from './shapes.js';
+import { heroTrees } from './herotrees.js';
+import { airLife } from './airlife.js';
 import { parkForest, grassTuft, shrub, flowerClump, leafMaterial, grassMaterial } from './plants.js';
 import { lightWindows, NOISE } from './paint.js';
 import { ZONE, EDGE, inGalleria, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild } from './layout.js';
@@ -37,6 +39,7 @@ const outside = (x, z) => crop && !(x > crop.x0 && x < crop.x1 && z > crop.z0 &&
 // the full slab keeps the river holes intact; fragments beyond the crop are discarded in the shader
 let riverRing = null;
 const inRiver = (x, z) => riverRing && inside(riverRing, x, z);
+const towerBases = [], endShrubs = [];   // filled while building: filler tower podiums and the ends of dead-end roads, planted later
 function keepInside(m) {
   const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey ? m.customProgramCacheKey() : '', c = ground;
   m.onBeforeCompile = (sh, r) => {
@@ -191,6 +194,23 @@ export async function buildFar(map) {
       if (len > 24) for (const s of [-1, 1]) marks.push(box(len - 14, 0.02, 0.14, 0xe8e4d8, (a[0] + b[0]) / 2 - tz * hw * s, 0.325, (a[1] + b[1]) / 2 + tx * hw * s, ry));
     }
     if (marks.length) g.add(mesh(merge(marks.map((m) => { m.deleteAttribute('uv'); return m.index ? m.toNonIndexed() : m; })), flat(0xe8e4d8), false));
+    // dead-end roads stop in a turning bulb with two bollards and a few shrubs, not in the bare grass
+    const bulbs = [], posts = [];
+    for (const r of map.roads) {
+      if (SOFT.has(r.kind) || (ROAD_WIDTH[r.kind] ?? 5) < 4.5) continue;
+      for (const [i, j] of [[0, 1], [r.pts.length - 1, r.pts.length - 2]]) {
+        const [ex, ez] = r.pts[i], [px, pz] = r.pts[j];
+        if (ex < 150 || ez < -20 || ez > 800 || (count.get(key(r.pts[i])) ?? 0) > 1 || junction(ex, ez) || outside(ex, ez) || inRiver(ex, ez)) continue;
+        const L = Math.hypot(ex - px, ez - pz) || 1, dx = (ex - px) / L, dz = (ez - pz) / L, rad = (ROAD_WIDTH[r.kind] ?? 5) / 2 + 2.6;
+        const cx = ex + dx * rad * 0.55, cz = ez + dz * rad * 0.55;
+        const disc = new THREE.CircleGeometry(rad, 28).rotateX(-Math.PI / 2).translate(cx, 0.305, cz);
+        disc.deleteAttribute('uv'); bulbs.push(disc);
+        for (const sgn of [-1, 1]) { const bx = cx + dx * (rad + 0.6) - dz * sgn * 1.6, bz = cz + dz * (rad + 0.6) + dx * sgn * 1.6; const b = box(0.3, 0.9, 0.3, 0xd8d3c4, bx, 0.75, bz); b.deleteAttribute('uv'); posts.push(b.index ? b.toNonIndexed() : b); }
+        for (let k = 0; k < 5; k++) { const a = -1.2 + k * 0.6; endShrubs.push({ x: cx + dx * (rad + 2.4) * Math.cos(a) - dz * (rad + 2.4) * Math.sin(a), z: cz + dz * (rad + 2.4) * Math.cos(a) + dx * (rad + 2.4) * Math.sin(a), s: 0.9 + (k % 3) * 0.25, ry: k * 1.7 }); }
+      }
+    }
+    if (bulbs.length) g.add(mesh(merge(bulbs), flat(0x55565a), false));
+    if (posts.length) g.add(mesh(merge(posts), flat(0xd8d3c4), false));
   }
   { const patch = box(9.0, 0.04, 1.8, 0x55565a, -328.25, 0.3, 454.25); patch.deleteAttribute('uv'); const pm = new THREE.Mesh(patch.index ? patch.toNonIndexed() : patch, flat(0x4a4b4f)); pm.receiveShadow = true; g.add(pm); }   // a thin gap between two road ribbons let the green map ground show as a stray sliver on the road (x -332..-324.5, z 453.75..454.75)
   await breathe();
@@ -217,6 +237,10 @@ export async function buildFar(map) {
   await breathe();
   skyline(g, random, map);
   lots(g, map);
+  // one hero tree on each big open lawn of the Thủ Thiêm bank: [x, z, kind, turn, scale]
+  g.add(heroTrees([[342, 152, 'rain', 0.4, 1.1], [354, 112, 'flame', 1.7, 1.0], [110, 518, 'flame', 0.8, 1.05], [30, 575, 'rain', 2.1, 1.1], [28, 545, 'flame', 4.0, 1.0]]));
+  steppingPaths(g, map);
+  g.add(airLife());
   return g;
 }
 
@@ -455,6 +479,7 @@ function tower(random, w, h, color, x, z, turn) {
   slab(w * 0.5, 0.5, d * 0.5, dark, base + top + 0.9);
   top += 1.4;
   for (let i = 0; i < 3; i++) slab(random.range(2, 5), random.range(1.2, 3), random.range(2, 4), i ? 0xb9bfc2 : dark, base + top, random.range(-0.18, 0.18) * w, random.range(-0.18, 0.18) * d);
+  towerBases.push({ x, z, turn, w: w * 1.35, d: d * 1.35 });
   const place = new THREE.Matrix4().makeRotationY(turn).setPosition(x, 0, z);
   return parts.map((g) => g.applyMatrix4(place));
 }
@@ -472,6 +497,37 @@ function keepClear(map) {
   });
   const builtNear = (x, z, pad) => map.buildings.some((b) => b.some(([bx, bz]) => Math.abs(bx - x) < pad && Math.abs(bz - z) < pad) || inside(b, x, z));
   return { roadNear, builtNear };
+}
+
+// winding stepping-stone paths across the big lawns (the Glass House recipe: separate stones, sand between them, fallen petals);
+// each stone is dropped if it would land on a road, a hand-built place or the river
+function steppingPaths(g, map) {
+  const { roadNear } = keepClear(map);
+  const random = rng(6612), stones = [], sand = [], petals = [];
+  const paths = [
+    [[334, 130], [340, 140], [343, 151], [349, 162], [356, 176]],      // Galleria lawn, past the two hero trees
+    [[64, 524], [78, 530], [92, 536], [104, 530], [110, 520]],          // kite lawn, to the flame tree
+    [[38, 553], [32, 563], [30, 573], [34, 585]],                       // riverside park, between the two hero trees
+  ];
+  const tints = [0xb9b4a6, 0xc6c0b0, 0xaaa597, 0xcfc9ba, 0xbdb6a2];
+  for (const pts of paths) {
+    const line = [];
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, az] = pts[i - 1], [bx, bz] = pts[i], L = Math.hypot(bx - ax, bz - az);
+      for (let t = 0; t < L; t += 0.95) { const k = t / L; line.push([ax + (bx - ax) * k + Math.sin(t * 1.3 + ax) * 0.25, az + (bz - az) * k + Math.cos(t * 1.1 + az) * 0.25, Math.atan2(-(bz - az), bx - ax)]); }
+    }
+    const kept = line.filter(([x, z]) => !outside(x, z) && !inRiver(x, z) && !roadNear(x, z, 4) && !inGalleria(x, z) && !inOpera(x, z));
+    for (const [x, z, ry] of kept) {
+      const w = 0.55 + random() * 0.3, d = 0.4 + random() * 0.25;
+      const b = box(w, 0.07, d, tints[Math.floor(random() * tints.length)], x, 0.1, z, ry + (random() - 0.5) * 0.6);
+      b.deleteAttribute('uv'); stones.push(b.index ? b.toNonIndexed() : b);
+      const sd = box(w + 0.5, 0.02, d + 0.5, 0xdccfa8, x, 0.07, z, ry); sd.deleteAttribute('uv'); sand.push(sd.index ? sd.toNonIndexed() : sd);
+      if (random() < 0.35) { const p = box(0.14, 0.012, 0.09, random() < 0.5 ? 0xf2a0b8 : 0xf7f2ea, x + (random() - 0.5) * 1.6, 0.115, z + (random() - 0.5) * 1.6, random() * 6); p.deleteAttribute('uv'); petals.push(p.index ? p.toNonIndexed() : p); }
+    }
+  }
+  if (sand.length) g.add(mesh(merge(sand), flat(0xdccfa8), false));
+  if (stones.length) g.add(mesh(merge(stones), flat(0xbdb6a2)));
+  if (petals.length) g.add(mesh(merge(petals), flat(0xf2a0b8), false));
 }
 
 // the open ground behind SKY LED, laid out as planned city lots (by eye): mown lawn blocks, dry grass, a darker field and
@@ -514,6 +570,20 @@ function lots(g, map) {
       }
     }
   });
+  // planting at the foot of each filler tower on the Thủ Thiêm bank, and at the ends of dead-end roads
+  for (const t of towerBases) {
+    if (t.x < 150 || t.z < 40 || t.z > 900) continue;
+    const c = Math.cos(t.turn), sn = Math.sin(t.turn), hw = t.w / 2 + 2.2, hd = t.d / 2 + 2.2, per = 2 * (hw + hd), n = Math.min(22, Math.round(per / 4));
+    for (let k = 0; k < n; k++) {
+      const u = (k / n) * per, lx = u < 2 * hw ? -hw + u : u < 2 * hw + 2 * hd ? hw : u < 4 * hw + 2 * hd ? hw - (u - 2 * hw - 2 * hd) : -hw;
+      const lz = u < 2 * hw ? -hd : u < 2 * hw + 2 * hd ? -hd + (u - 2 * hw) : u < 4 * hw + 2 * hd ? hd : hd - (u - 4 * hw - 2 * hd);
+      const x = t.x + lx * c + lz * sn, z = t.z - lx * sn + lz * c;
+      if (outside(x, z) || inRiver(x, z) || roadNear(x, z, 5)) continue;
+      (k % 3 === 0 ? shrubs : tufts).push({ x, z, s: k % 3 === 0 ? 1.0 + (k % 4) * 0.2 : 1.1 + (k % 3) * 0.3, ry: k * 1.3 });
+      if (k % 5 === 0) blooms[k % 3].push({ x: x + 0.8, y: 0.05, z: z + 0.6, s: 1.1, ry: k });
+    }
+  }
+  shrubs.push(...endShrubs);
   if (tufts.length) g.add(instances(grassTuft(31), grassMaterial, tufts, false));
   if (shrubs.length) g.add(instances(shrub(33), leafMaterial, shrubs, false));
   [0xf2c230, 0xff9ac8, 0xf4fbff].forEach((c, i) => { if (blooms[i].length) g.add(instances(flowerClump(35 + i, c), leafMaterial, blooms[i], false)); });

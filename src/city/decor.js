@@ -165,6 +165,7 @@ function shrine(out) {
   }
   for (let x = -50; x <= -20; x += 1.9) for (const z of [-16, 16]) { const [wx, wz] = at(x, z); pot(out, wx, 0.34, wz, Math.round(x) % 2 ? 1 : 5, 0.75); }
   out.haunts.push([95, 480, 10], [152, 536, 14]);
+  out.haunts.push([352, 140, 16], [345, 185, 14], [240, 280, 14], [232, 322, 12]); // the Galleria lawn and the Opera park
 }
 
 // the central park: picnics on the kite lawn, blossom along the road side
