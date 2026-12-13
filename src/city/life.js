@@ -12,6 +12,7 @@ import { dog } from './dog.js';
 import { djoy, TUNNEL } from './djoy.js';
 import { poolGuests } from './residence.js';
 import { bachDang, BD_BIKES } from './bachdang.js';
+import { bdParkPeople, BDPARK_BIKES } from './bdpark.js';
 import { TDT_BIKES } from './tdtrow.js';
 import { riverTaxi, flowWake, TAXI_SEATS, CAPTAIN, CABIN_FLOOR } from './waterbus.js';
 import { pier } from './pier.js';
@@ -115,6 +116,19 @@ function rampPlan(road, speed) {
   const L = road.length;
   [-2.75, 2.75].forEach((lane, li) => { const n = Math.floor(L / 8); for (let i = 0; i < n; i++) plan.bike.push({ dir: 1, lane, start: i * (L / n) + li * 3, speed }); });
   [-0.95, 0.95].forEach((lane, li) => { const n = Math.floor(L / 16); for (let i = 0; i < n; i++) plan[kinds[(i * 3 + li * 2) % kinds.length]].push({ dir: 1, lane, start: i * (L / n) + li * 7, speed }); });
+  return plan;
+}
+// the ring road round the Trần Hưng Đạo statue (the OpenStreetMap ways, in driving order: anticlockwise on the map)
+const MELINH_RING = [[-322, 464], [-336, 464], [-349, 465], [-359, 469], [-367, 474], [-374, 481], [-380, 488], [-385, 497], [-388, 507], [-390, 516], [-390, 525], [-389, 534], [-387, 542], [-384, 548], [-379, 554], [-373, 561], [-365, 568], [-357, 572], [-349, 575], [-343, 576], [-334, 577],
+  [-327, 576], [-319, 572], [-314, 565], [-311, 559], [-310, 547], [-309, 534], [-309, 529], [-306, 499], [-306, 490], [-309, 481], [-312, 474], [-317, 468], [-322, 464]];
+// one speed for everyone and even gaps in each lane, so nobody drives through anybody: motorbikes on the outer lanes, cars and buses between
+function ringPlan(road) {
+  const plan = { bike: [], sedan: [], suv: [], taxi: [], bus: [] }, speed = 6;
+  const lane = (offset, count, kind, shift) => { for (let i = 0; i < count; i++) plan[typeof kind === 'string' ? kind : kind[i % kind.length]].push({ dir: 1, lane: offset, start: ((i + shift) / count) * road.length, speed }); };
+  lane(-5.4, 16, 'bike', 0);
+  lane(-1.8, 9, ['sedan', 'suv', 'taxi'], 0.3);
+  lane(1.8, 9, ['suv', 'sedan', 'bus', 'sedan', 'taxi', 'suv', 'sedan', 'taxi', 'sedan'], 0.7);
+  lane(5.4, 22, 'bike', 0.5);
   return plan;
 }
 // lanes for a road with the bridge ramp alongside on its east (right-hand, northbound) side: the east lanes stay close to the centre line, the west lanes may spread
@@ -475,10 +489,13 @@ export function buildLife(bridge, seats) {
   // the same road carried on south, past the cafe, 4B, The Landmark and the museum, to the edge of the built area (the asphalt there is about 32 m wide)
   const tdtS = path([[-296.6, 380], [-290.8, 355], [-284.9, 330], [-278.9, 305], [-272.7, 280], [-266.3, 255], [-259.8, 230], [-253.2, 205], [-246.4, 180], [-240.8, 160], [-235.7, 142]].map(([x, z]) => ({ x, y: 0.31, z })));
   const street = path(walkLine(ROAD, 3).map((p) => ({ x: p.x, y: 0.08, z: p.z })));
+  const ring = path(MELINH_RING.map(([x, z]) => ({ x, y: 0.31, z }))), ringP = ringPlan(ring);
+  const ringBikes = traffic(bike, ring, ringP.bike, bikeColors);
   const deckBikes = traffic(bike, deck, lanes(deck, 110, [8.4, 10.4], 8.5), bikeColors);
   const streetBikes = traffic(bike, street, lanes(street, 14, [2.0, 3.8], 6), bikeColors);
   const crowd = new Crowd();
   riders(crowd, deckBikes);
+  riders(crowd, ringBikes);
   riders(crowd, streetBikes);
   const rampP = ramp ? rampPlan(ramp, 7) : null;
   const rampBikes = ramp ? traffic(bike, ramp, rampP.bike, bikeColors) : null;   // Ton Duc Thang ramp and the ground road in front of the towers: their bikes carry riders too
@@ -524,6 +541,7 @@ export function buildLife(bridge, seats) {
   taxiPeople(crowd, river.taxis);
   group.add(pier(crowd));
   group.add(bachDang(crowd));
+  bdParkPeople(crowd, lookFor);
   visitors(crowd);
   marinaPeople(crowd);
   group.add(highlands(crowd));
@@ -554,6 +572,7 @@ export function buildLife(bridge, seats) {
       traffic(taxi(), tdt, lanes(tdt, 6, [2.6, 4.6], 7), [0x17b3a6, 0xf2c230]), traffic(bus(), tdt, lanes(tdt, 3, [3.0], 6), [0x2f9a5c, 0x2f7ec0])] : []),   // Ton Duc Thang in front of Lotte, Nexus, Le Meridien and the Waterfront
     traffic(sedan(), street, lanes(street, 2, [2.6], 7), carColors),
     traffic(taxi(), street, lanes(street, 2, [2.6], 6.4), [0x17b3a6]),
+    ringBikes, traffic(sedan(), ring, ringP.sedan, carColors), traffic(suv(), ring, ringP.suv, carColors), traffic(taxi(), ring, ringP.taxi, [0x17b3a6, 0xf2c230]), traffic(bus(), ring, ringP.bus, [0x2f9a5c]),
     river,
     birds(),
   ];
@@ -583,6 +602,7 @@ export function buildLife(bridge, seats) {
     crowd.add(lookFor(7300 + k, { model: 'grab1', pose: 'nap', hat: null, backpack: false, mask: null, shades: false, scale: 1 }), () => ({ matrix: nap, phase: 0 }));
   });
   group.add(parkedBikes(bike, parked, bikeColors, random));
+  group.add(parkedBikes(bike, BDPARK_BIKES, bikeColors, random));   // the riverside park kerb
   group.add(parkedBikes(bike, TDT_BIKES, bikeColors, random));   // the row in front of the cream café block on Tôn Đức Thắng
   if (BD_BIKES.length) group.add(parkedBikes(bike, BD_BIKES, bikeColors, random));   // the Bạch Đằng station car park (removed; guarded because an empty list cannot be merged)
 

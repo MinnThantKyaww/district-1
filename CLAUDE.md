@@ -9,6 +9,7 @@ Three.js + Vite, plain JavaScript. Most code is in `src/city/`, one file per pla
    Also in `.claude/skills/` (from Meng To's MIT skills): `3d-harbour-water` for the river and quays, `3d-sky-rays` for sun shafts, `3d-modular-buildings` for facades.
 
 ## Working rules
+- **Beauty first, on every generation.** Use the `beauty-first` skill for everything built or changed: keep it recognisable (place, shape, names), then make it prettier than real.
 - **Research first.** Check the real place on Google Maps satellite, Street View and photos before building. Photos are reference only, never textures. Say which parts are guesses.
 - **Rebuild, don't decorate.** Fix placement, then silhouette and construction, then materials and light. A box with a texture is still a box.
 - **Ask first** before downloading any file (name, source, size), before spending paid credits, and before committing. Never paste API keys into chat.

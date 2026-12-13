@@ -2102,3 +2102,124 @@ Same Poly Haven `granite_wall` scan, via `grain3d` (world triplanar, colour only
 - The user's screenshot showed the two towers offset along the road with blank space beside each. Now both stand on the same centre line and are full width: 36 m across the road face (z -18..18), 18 m deep each, the front tower (x -1..17, 105 m) and the back tower (x -23..-5, 140 m) with a 4 m gap between them in depth. The LED flag panel (35.4 × 104 m) now has a ~2.9 : 1 shape, close to the night photo. The "THE NEXUS" sign on the east face of the taller tower stands above the front tower's roof so the road can see it.
 - Checked: raised day view from the road side (full-width front block, the gap shows as a slit at the side), night close view of the flag; `npm run check` d1bank, drone, d1walk in day, sunset, night.
 - Weak: from straight on the gap is hidden behind the front tower (as in the photo); the lobby base is still the old glass box with extra dark bases.
+
+## 2026-12-13 — Trần Hưng Đạo statue rebuilt in Blender (tools/statue_model.py, public/models/statue.glb, circletowers.js)
+- Reference: the user's close photo of the figure and Street View from the road (Jun 2024). Web: bronze about 6 m, pedestal about 10 m, 1967, sculptor Phạm Thông; several pages call the pedestal triangular.
+- Changed: figure modelled in Blender 5.3 (background mode, the MCP add-on was not listening): near-black bronze, smooth breastplate, baggy trousers, tall boots, hanging armour flaps, long robe and cloak, helmet with finial and neck flaps, beard, right hand forward, left hand on an upright sword (22k tris). Eight relief panels with boats, stakes, soldiers and banners (5.8k each). Pedestal is now one tapering speckled granite shaft on three low steps, raised silver lettering; no plinth or cornices. Front: brick forecourt, urn on a table, cycads, golden shrubs, flower bed with three clipped cones, hedge block, lamps (trees cleared there through inMeLinh). Glass House layers: leafy clipped hedges instead of boxes, planted ring round the pool. Lamp discs and a warm floodlight glow at night.
+- Re-export: /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/statue_model.py
+- Checked: day front and close views, one night view; `npm run check` d1bank, drone, d1walk in day, sunset, night, no console errors.
+- Guesses or weak: the pedestal stays four-sided (not confirmed either way), relief scenes and the back of the figure are invented, night floodlight is assumed, relief soldiers are simple close up, sunset close view not looked at.
+
+## 2026-12-13 — Vietcombank Tower rebuilt front and side (circletowers.js)
+- Reference: the user's Street Views (Mar 2026, Jun 2024) of the front, the Hai Bà Trưng side, the Phan Văn Đạt side and the crown; web: 206 m, Pelli Clarke Pelli, completed 2015 (Wikipedia, Savills, Skyscraper Center).
+- Changed: six round stone columns with joints, stone spandrels, name beam and cornice, bank mark plaque, glass and steel canopy, doors, forecourt with red brick drive, steps, green "Vietcombank" letters, clipped columns, six flags, red stone marker, two trees; shaft of glass between stone piers and fine fins with a glazed strip up the middle; stepped crown and flat white spire to 206 m; lower wing behind (74 m and 62 m) with close louvres; lit offices and sign at night.
+- Brand names shown: Vietcombank ("Ngân hàng TMCP Ngoại thương Việt Nam"). No phone numbers or websites.
+- Built in three.js (repeated straight parts, lighter than a model file); no Blender this time.
+- Checked: day views front, side, far crown; one night front view; `npm run check` d1bank, drone, d1walk in day, sunset, night, then d1bank and drone day and night after the last glow change.
+- Weak: widths, step heights and the wing depth are judged from photos; flag designs are simplified; no people or cars at the entrance; the roof of the wing is plain.
+
+## 2026-12-13: District 1 side, statue square to the Ba Son bridge (fix pass)
+
+Reference: the user's "check and fix the weak places" request; scene-tidy method. No new downloads.
+
+Changed:
+- `circletowers.js`: Vietcombank Tower turned to face the statue (`VCB` x -436, z 478, ry 1.18); rear wing shortened so it stays off the roads.
+- `d1streets.js` (new): pale city paving west of Tôn Đức Thắng; kerbs, edge lines, lane dashes on the plain map roads; zebra crossings round the statue square.
+- `d1streets.js d1Infill`: small houses and low offices fill the empty blocks. **Invented**, not surveyed. Crossing places are also by rule, not surveyed.
+- `far.js trees`: one trunk per 4 m at most.
+- `carpet.js`: no grass blades on the paved area.
+- `tdtrow.js`: the bare river platform got planters, flowers, benches and lamps (dressing is a guess).
+
+Checked: `npm run check` d1bank, drone, d1walk in day, sunset, night: no console errors (headless fps 28-53, d1walk lowest). Screenshots from above of the square, the bridge end and the frontage; one night view.
+Tree scan (thickness over 1.2 m) after: 2 close pairs, 13 same-spot entries, not all looked at. The earlier larger counts were facade panels, not trees.
+
+Still weak: road-cover hits on the minor service road under the Nexus base not fixed; some paved blocks are still empty and plain; infill houses repeat the same facades; eye-level views of the new streets not checked.
+
+## 2026-12-13: Mê Linh square rebuilt from satellite and drone photos
+
+Reference: the user's Google Maps satellite crop; Google Images drone photos of Công trường Mê Linh (a TikTok still dated 2023, and news thumbnails from Lao Động, Tuổi Trẻ, 24H). Reference only, not used as textures.
+
+Changed:
+- `circletowers.js statue()`: the brick parterres, causeway and small round pool replaced with pale stone paving, a wide half-round pool (radius 22 m) with two darker water rings, six star-shaped hedge gardens, seven curved rim beds, grey paving bands, lamps, four flat-side hedge beds, two red zebra crossings on Tôn Đức Thắng.
+- `d1streets.js`: big shade trees on the pavement outside the ring road.
+
+Checked: `npm run check` d1bank, drone, d1walk in day, sunset, night: no console errors. Top and 3/4 views of the square in day, compared with the photos.
+
+Guesses and still weak: sizes judged from pictures; crossing positions judged from the satellite crop; the key pattern on the paving is only plain grey bands; fewer and smaller trees round the square than in the photos; no people or traffic on the square; square not looked at from eye height.
+
+## 2026-12-13: Bến Bạch Đằng lawn park south of Katinat
+
+Reference: the user's three Street Views at 3, 4 and 10 Tôn Đức Thắng (Jun 2024). Reference only.
+
+Changed: `bdpark.js` (new): lawn, winding grey paths, kerb hedge, framed trees, twin lantern lamps, bollard lights, granite block seats, entrance paving with a blue flower sculpture and round flower bed, green bin, bus shelter, two-arm street lights (z 580 to 728). `far.js` and `carpet.js` keep their trees and grass off it.
+
+Checked: `npm run check` d1bank, drone, d1walk (day, sunset, night before the leaf colour change; day and night after). View from above and from the road in day.
+
+Guesses and still weak: path shapes and positions judged from the photos; no people, bikes or overhead sign gantry; the speed ferry terminal south of the park (red banners, name) is not rebuilt.
+
+## 2026-12-13: speed ferry terminal and life in the riverside park (weak points)
+
+Reference: the user's Street View at 10 Tôn Đức Thắng; threejs-hifi-polish scorecard, glasshouse-recipe layering.
+
+Changed:
+- `bachdang.js speedTerminal()` replaces the small glazed pavilion at the second wharf: long ticket hall, red ticket banners, roof name, glass and open bays, rails, picture board, steel canopy, window wall on the river side, roof seams and units, lit inside at night.
+- `bdpark.js`: people (standing, on phones, seated), parked scooters (drawn by `life.js`), the steel frame over the road, flower drifts and low shrubs, one big old tree; park now ends at z 718 to clear the terminal.
+
+Scores by eye (park, then terminal): placement 7/7, silhouette 8/7, materials 7/6, colour 7/7, life 6/4, beauty 7/6.
+Checked: `npm run check` d1bank, drone, d1walk in day, sunset, night (before the last night-light edit), then d1bank and drone day and night; no console errors. fps varied a lot between runs (15 to 53) with the machine busy after an app restart; draws and triangles barely changed, so this looks like noise but was not proven.
+Then added eight travellers at the terminal (life 4 to 6).
+Weak: terminal position and length judged from the photo; boats there are generic; flower drifts hardly show from above.
+
+## 2026-12-13: road speed, and a clear bus stop
+
+Reference: the user's screenshots ("the road in here lagging", clear the bush at the bus stop).
+
+Changed: hedge shrubs (square and park) spaced wider with no second shadow pass, fewer grass tufts, square paint pieces merged by colour, filler houses more than 130 m from the statue use the plain textured blocks (`far.js`). `bdpark.js`: paved apron at the bus stop, no hedge, tree, tufts or bollards there.
+
+Measured (headless, same session, now vs commit 5fb9e4a), fps: road view 47 vs 49, road by the park 45 vs 47, drone over the square 54 vs 58. Before this fix: 41/34, 33/46, 39/59.
+Checked: `npm run check` d1bank, drone, d1walk in day, sunset, night. Weak: the street views still draw about 3,600-4,000 calls, as they did before today.
+
+## 2026-12-13: the pool behind the statue, and the beauty-first skill
+
+Reference: the user's Street View of the pool, and "adding aesthetic more than reality" on every generation.
+
+Changed: new `src/city/poolwater.js` (mirror water, curved jade rings on the floor, fountain jets, warm underwater lamps at night). `circletowers.js`: raised basin with stone face and granite coping, curved steps into the water, rim bowls and benches, copper reliefs, leafy bushes instead of smooth green balls, one flower colour per garden. New skill `.claude/skills/beauty-first/`, rule added to CLAUDE.md.
+
+More beautiful than real on purpose: the water is clearer and jade (real: olive), it has fountains and lamps, and the flower beds are fuller.
+
+Cost: the mirror is a second render, so it only redraws within 30 m of the pool, every 2nd or 3rd frame; further off the water shows a painted sky tone.
+Checked: `npm run check` d1bank, drone, d1walk in day, sunset, night; headless close shots of the pool in day, sunset, night. Weak: jets and stone joints are simple; the reflection switches on as you come near.
+
+## 2026-12-13: square kerbs, lamps, urns, benches
+
+Reference: the user's screenshot (planting past the road); web search on the 2022 Mê Linh renovation (granite paving, new benches, new lighting: tuoitre.vn, vneconomy.vn). No new photo was matched for lamp or bench shape.
+
+Changed: `circletowers.js`: roadside beds moved inside the kerb and filled with flowers; lantern posts, moulded stone urns and slatted benches replace the box and disc shapes. `d1streets.js`: kerb and edge-line pieces that lie on asphalt are dropped, so lines no longer cross at corners.
+
+Checked: top-down and eye-level headless shots; `npm run check` d1bank, drone, d1walk in day, sunset, night. Weak: lamp and bench design is invented (more beautiful than real on purpose); small gaps between kerb pieces at bends; hoarding lot north of the square is still plain; far buildings repeat.
+
+## 2026-12-13: the offering in front of the statue
+
+Reference: znews.vn, 17/3/2022, "Lư hương Đức thánh Trần về lại vị trí cũ" (photos of the golden incense urn and flower stands). Photos used for shape only.
+
+Changed (`circletowers.js`): the small table, ball fruit, white boxes and stick palms are replaced by a large gilt three-legged incense urn on a round plinth with incense sticks, two flower stands with red ribbons, and two stone pots of yellow chrysanthemums; the bronze figure is warmer and lighter. Removed the now-empty `bronze` merge list (it crashed the load once).
+
+Checked: headless close shots day and night; `npm run check` d1bank, drone, d1walk in day, sunset, night. Weak: urn size and leg detail judged from distant photos; flower stands are simpler than real wreaths.
+
+## 2026-12-13: lighter, and the zebra crossings
+
+Lighter: `kit.js` new `batch()` bakes look-alike static meshes (used by the statue square, riverside park, District 1 streets, speed terminal); hedges and flower beds swap to light copies beyond 70 m. Effect is small: about 6% fewer triangles around the square, draw calls about unchanged. Over the square the frame rate matches commit 5fb9e4a in a same-session test (35 vs 30, noisy, capped near 30 in the second run); beside the pool the mirror still adds about 750 draw calls.
+
+Crossings: fitted to the road's middle, width and slope (`CROSSINGS` in `circletowers.js`); lane dashes are left out there; the statue's steps were pulled back inside the kerb (radius 9 m) and the pool's side walls lengthened to meet them.
+
+Checked: headless shots; `npm run check` d1bank, drone, d1walk in day, sunset, night.
+
+## 2026-12-13: ring-road traffic and the buildings round the statue
+Reference: the owner's Street View picture of Melinh Point (March 2026), Frasers Property's street photo and a drone photo on an office-listing page. Pictures were reference only. Heights and sizes are judged from them, not surveyed.
+Changed:
+- `life.js`: bikes, cars, taxis and a bus now drive the ring road round the statue, anticlockwise.
+- `melinhsquare.js` (new): Melinh Point rebuilt. Front: tall middle arch with fan window and gold Roman-numeral clock, name plate, two side arches with terracotta lattice, shop signs, slit windows, awning, stairs, planters. Above: open loggia floor, shallow bowed glass bay, round crown. Renaissance Riverside rebuilt: rose base with arched shopfronts, cream shaft with a small-window grid, name on the roof storey.
+- `circletowers.js`: Hilton has an open louvre crown, glazed end walls and mullions, lit windows at night, and its name on the podium. `inMelinhDoors` keeps ring trees off the Melinh Point entrance (`d1streets.js`).
+Brand names on signs (plain lettering, not logos): Melinh Point, Starbucks, Frasers Property, VIB, Renaissance, Hilton, Vietcombank.
+Checked: `npm run check` d1bank, drone, d1walk in day, sunset and night, no console errors. Headless fps: drone 40/34/31, d1bank 45/37/33, d1walk 26/19/21.
+Weak: Renaissance and Hilton are built from less reference than Melinh Point (their own pages did not load). Side and back faces of Melinh Point are invented. Times Square and Vietcombank were not changed. d1walk is still the slowest view.

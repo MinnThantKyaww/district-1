@@ -9,7 +9,7 @@
 // Local frame: origin on the quay edge at world (BD.x, BD.z); +x points at the river (east), +z runs south along the bank;
 // the road-side hedge wall is at local x -26 (world -279).
 import * as THREE from 'three';
-import { v3, box, cyl, rod, ball, merge, mesh, instances, canvasTexture, rng, paint } from './kit.js';
+import { v3, box, cyl, rod, ball, merge, mesh, instances, canvasTexture, rng, paint, batch } from './kit.js';
 import { soft, orb } from './shape3d.js';
 import { shrub, shadeTree, palm, oilPalm, fanPalm, plant, leafMaterial, flowerClump } from './plants.js';
 import { glowAtNight, boostAtNight } from './paint.js';
@@ -37,7 +37,7 @@ const grassMat = () => grassCache ??= (() => {
   map.repeat.set(4, 4);
   return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, map });
 })();
-export const inBachDang = (x, z) => (x > -301 && x < -241 && z > 448 && z < 498) || (x > BDP.x0 - 1 && x < BDP.x1 && z > BDP.z0 && z < BDP.z1) || (x > MAJ.x0 - 1 && x < MAJ.x1 + 1 && z > MAJ.z0 && z < MAJ.z1) || (x > BD.x - 27 && x < BD.x + 4 && z > BD.z - 30 && z < BD.z + 50) || (x > PIER3.x - 14 && x < PIER3.x + 4 && z > PIER3.z - 24 && z < PIER3.z + 24) || (x > PIER2.x - 14 && x < PIER2.x + 4 && z > PIER2.z - 24 && z < PIER2.z + 24);
+export const inBachDang = (x, z) => (x > -301 && x < -241 && z > 448 && z < 498) || (x > BDP.x0 - 1 && x < BDP.x1 && z > BDP.z0 && z < BDP.z1) || (x > MAJ.x0 - 1 && x < MAJ.x1 + 1 && z > MAJ.z0 && z < MAJ.z1) || (x > BD.x - 27 && x < BD.x + 4 && z > BD.z - 30 && z < BD.z + 50) || (x > PIER3.x - 14 && x < PIER3.x + 4 && z > PIER3.z - 24 && z < PIER3.z + 24) || (x > PIER2.x - 14 && x < PIER2.x + 4 && z > PIER2.z - 24 && z < PIER2.z + 30);
 
 const WATER = -2.5, G = 0.0, DOCK = -1.5;                     // river surface, quay level, pontoon deck
 const WHITE = 0xf4f3ee, STEEL = 0x8d959c, DARK = 0x2a2e34, SLAB = 0xc9c6bd, YELLOW = 0xe3ad2c;
@@ -901,9 +901,65 @@ function cruiseBoat() {
 // a pier: plaza, gangway and floating pontoon with a canopy. Pier no. 3 beside Bitexco (-312, 910) has a cruise boat alongside; with `small`
 // it is the second wharf (PIER2) with a ticket pavilion and two small sightseeing boats
 const PAVING = grainGround(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+// a long low ticket hall: white columns, glass and dark open bays, red ticket banners, a flat roof with the name standing on it, a picture
+// board at the north end and a dark steel canopy at the south end. Route names are public place names; no operator brands.
+function speedTerminal(g, parts, plaza) {
+  const L = 38, FX = -7, D = 7.4, H = 4.0, cx = FX + D / 2, glass = [];
+  plaza.push(box(D + 1.4, 0.16, L + 2, 0xb9b6ad, cx, 0.1, 0));
+  parts.push(box(0.2, H, L, 0x3b4147, FX + D - 0.1, H / 2, 0));
+  for (let z = -L / 2; z <= L / 2 + 0.1; z += 3.8) for (const x of [FX + 0.15, FX + D - 0.3]) parts.push(box(0.26, H, 0.26, 0xf1f0ea, x, H / 2, z));
+  for (let z = -L / 2 + 1.9; z < L / 2; z += 3.8) {
+    const k = Math.round((z + L / 2) / 3.8);
+    if (k % 3 === 1) parts.push(box(0.1, 2.7, 3.4, 0x20262c, FX + 1.6, 1.55, z));   // an open bay
+    else { glass.push(box(0.06, 2.7, 3.4, 0x86a6b4, FX + 0.5, 1.55, z)); for (const o of [-1.1, 0, 1.1]) parts.push(box(0.1, 2.7, 0.07, 0xdfe2e3, FX + 0.45, 1.55, z + o)); }
+    parts.push(box(0.14, 0.08, 3.5, 0xf1f0ea, FX + 0.45, 2.95, z));
+  }
+  parts.push(box(D + 1.6, 0.3, L + 0.8, 0xe9e7e0, cx - 0.4, H + 0.15, 0), box(D + 1.4, 0.06, L + 0.6, 0x8b9096, cx - 0.4, H - 0.02, 0));
+  // the river side is a window wall too, and the roof has its seams, an edge upstand and plant boxes (seen from above)
+  for (let z = -L / 2 + 1.9; z < L / 2; z += 3.8) { glass.push(box(0.05, 1.7, 3.0, 0x8fb2c2, FX + D + 0.02, 2.0, z)); for (const o of [-1.5, -0.5, 0.5, 1.5]) parts.push(box(0.09, 1.8, 0.07, 0xdfe2e3, FX + D + 0.05, 2.0, z + o)); parts.push(box(0.12, 0.08, 3.1, 0xf1f0ea, FX + D + 0.05, 1.1, z), box(0.12, 0.08, 3.1, 0xf1f0ea, FX + D + 0.05, 2.9, z)); }
+  for (let z = -L / 2 + 1; z < L / 2; z += 1.6) parts.push(box(D + 1.4, 0.05, 0.07, 0xc9c8c1, cx - 0.4, H + 0.32, z));
+  for (const x of [cx - 0.4 - (D + 1.6) / 2, cx - 0.4 + (D + 1.6) / 2]) parts.push(box(0.14, 0.22, L + 0.8, 0xbdbcb5, x, H + 0.4, 0));
+  for (const [z, w] of [[-12, 2.2], [-6, 1.6], [4, 2.4], [13, 1.8]]) parts.push(box(1.4, 0.7, w, 0xc3c7ca, cx + 1.2, H + 0.68, z), box(1.2, 0.04, w - 0.3, 0x50575c, cx + 1.2, H + 1.05, z));
+  // white barriers with blue rails along the front, and the blue fence toward the river walk
+  for (let z = -L / 2; z < L / 2; z += 2.2) { if (Math.abs(z + 1) < 3) continue; parts.push(box(0.06, 0.06, 2.0, 0x2a5fae, FX - 1.6, 0.95, z + 1), box(0.06, 0.06, 2.0, 0x2a5fae, FX - 1.6, 0.45, z + 1)); for (let q = 0; q <= 8; q++) parts.push(box(0.04, 0.85, 0.04, 0xf2f3f0, FX - 1.6, 0.55, z + q * 0.25)); }
+  const sign = (text, w, h, ink, bg, x, y, z) => { const m = lettering(w, h, text, ink, bg); m.rotation.y = -Math.PI / 2; m.position.set(x, y, z); g.add(m); };
+  sign('NƠI BÁN VÉ TÀU CAO TỐC SÀI GÒN - CÔN ĐẢO', 11, 0.85, '#ffffff', '#c22a26', FX - 0.05, 3.45, -8);
+  sign('NƠI BÁN VÉ TÀU CAO TỐC SÀI GÒN - VŨNG TÀU', 11, 0.85, '#ffffff', '#c22a26', FX - 0.05, 3.45, 7);
+  // the standing name on the roof, on its own thin rail
+  parts.push(box(0.08, 0.08, 27, 0x8b9096, FX - 0.2, H + 0.45, 0));
+  for (let z = -13; z <= 13; z += 3.25) parts.push(box(0.06, 0.4, 0.06, 0x8b9096, FX - 0.2, H + 0.35, z));
+  sign('BẾN TÀU CAO TỐC BẠCH ĐẰNG  •  BACH DANG SPEED FERRY TERMINAL', 27, 1.15, '#3c454d', null, FX - 0.3, H + 1.05, 0);
+  glowAtNight(g.children.at(-1).material, 0xffffff, 9);   // the dark roof letters read as lit after dark
+  {   // the lit hall: a warm back wall behind the glass bays and lamps under the eave, dim by day
+    const wall = [], lamps = [];
+    for (let z = -L / 2 + 1.9; z < L / 2; z += 3.8) { if (Math.round((z + L / 2) / 3.8) % 3 !== 1) wall.push(box(0.04, 2.5, 3.4, 0xcdbb98, FX + 1.9, 1.5, z)); lamps.push(box(0.3, 0.04, 1.6, 0xfff0c8, FX - 0.45, H - 0.07, z)); }
+    g.add(new THREE.Mesh(merge(wall.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), 0xffcf8a, 0.9)), new THREE.Mesh(merge(lamps.map(clean)), warmGlow()));
+  }
+  // the picture board: sky, river and a white ferry, drawn
+  {
+    const map = canvasTexture(512, 256, (c, w, h) => {
+      c.fillStyle = '#a9d3ee'; c.fillRect(0, 0, w, h); c.fillStyle = '#2f7f9f'; c.fillRect(0, h * 0.55, w, h * 0.45);
+      c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(70, 150); c.lineTo(440, 150); c.lineTo(400, 195); c.lineTo(120, 195); c.fill();
+      c.fillRect(150, 112, 210, 40); c.fillStyle = '#24476a'; for (let k = 0; k < 8; k++) c.fillRect(162 + k * 24, 122, 15, 14);
+      c.fillStyle = '#d8352b'; c.fillRect(100, 165, 320, 7); c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 5; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(20, 205 + k * 11); c.lineTo(150 + k * 40, 205 + k * 11); c.stroke(); }
+    }, { repeat: false });
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), new THREE.MeshStandardMaterial({ map, roughness: 0.6, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.15 }));
+    b.rotation.y = -Math.PI / 2; b.position.set(FX - 0.6, 2.6, -L / 2 - 4); g.add(b);
+    parts.push(box(0.16, 3.4, 6.6, 0x2a2f34, FX - 0.5, 2.6, -L / 2 - 4));
+    for (const o of [-2.6, 2.6]) parts.push(box(0.16, 1.0, 0.16, 0x2a2f34, FX - 0.5, 0.5, -L / 2 - 4 + o));
+  }
+  // the dark steel canopy at the south end
+  const zc = L / 2 + 5;
+  parts.push(box(D + 1, 0.22, 9, 0x33393f, cx - 0.4, 3.7, zc), box(D + 1.2, 0.5, 0.12, 0x33393f, cx - 0.4, 3.5, zc + 4.5));
+  for (const x of [FX, FX + D - 0.6]) for (const z of [zc - 4, zc + 4]) parts.push(cyl(0.1, 0.1, 3.7, 0x33393f, x, 1.85, z, 8));
+  g.add(new THREE.Mesh(merge(glass.map(clean)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.6 })));
+  g.add(new THREE.Mesh(merge([box(0.05, 0.12, L - 1, 0xfff0c8, FX + 0.1, H - 0.2, 0)].map(clean)), warmGlow()));
+}
+
 function pier3(P = PIER3, small = false) {
   const g = new THREE.Group(), parts = [], plaza = [], glazing = [], planted = [], shrubs = [];
-  plaza.push(box(16, 0.12, 34, 0xc6c3ba, -8, 0, 0), box(0.7, 0.3, 34, 0xc7bba3, 0.2, 0.15, 0));
+  const PL = small ? 52 : 34;
+  plaza.push(box(16, 0.12, PL, 0xc6c3ba, -8, 0, small ? 3 : 0), box(0.7, 0.3, PL, 0xc7bba3, 0.2, 0.15, small ? 3 : 0));
   for (const z of [-15, 15]) rail(parts, [[0.1, 0.3, z], [0.1, 0.3, z * 0.12]]);
   const top = 0.4, foot = 13, drop = G - DOCK, run = foot - top;
   const ramp = box(Math.hypot(run, drop), 0.18, 2.8, STEEL, 0, 0, 0);
@@ -919,23 +975,9 @@ function pier3(P = PIER3, small = false) {
   // a light white canopy over the waiting end
   for (const z of [-15, -9, -3]) for (const x of [X0 + 1.2, X1 - 1.5]) parts.push(cyl(0.07, 0.07, 2.8, WHITE, x, DOCK + 1.4, z, 10));
   parts.push(soft(5.0, 0.16, 14, 0.08, WHITE, mid - 0.2, DOCK + 2.9, -9), box(5.02, 0.26, 14.02, 0x2f6fb0, mid - 0.2, DOCK + 2.7, -9));
-  if (small) {   // the second wharf: a small glazed ticket pavilion on the plaza and two small sightseeing boats
-    // modular-buildings method: a stone plinth, slim columns, glass between mullions, a thin roof that overhangs with a warm timber soffit
-    const PX = -6, PZ = -9, W = 7, D = 5;
-    parts.push(box(W + 0.8, 0.22, D + 0.8, 0xb9b3a6, PX, 0.17, PZ));
-    for (const sx of [-1, 1]) for (const sz of [-1, 0, 1]) parts.push(cyl(0.12, 0.12, 2.9, 0xf2f1ec, PX + sx * W / 2, 1.73, PZ + sz * D / 2, 12));
-    for (const sz of [-1, 1]) for (let x = -W / 2 + 1.4; x < W / 2; x += 1.4) parts.push(box(0.06, 2.6, 0.08, 0xf2f1ec, PX + x, 1.6, PZ + sz * (D / 2 - 0.15)));
-    for (const sx of [-1, 1]) for (let z = -D / 2 + 1.25; z < D / 2; z += 1.25) parts.push(box(0.08, 2.6, 0.06, 0xf2f1ec, PX + sx * (W / 2 - 0.15), 1.6, PZ + z));
-    glazing.push(box(W - 0.3, 2.6, D - 0.3, 0x9fb8c4, PX, 1.6, PZ));
-    parts.push(box(1.8, 1.0, 0.12, 0x2f6fb0, PX - 1.2, 1.4, PZ + D / 2 - 0.05), box(2.0, 0.08, 0.45, 0xc9c3b4, PX - 1.2, 1.05, PZ + D / 2 + 0.1)); // ticket window and its sill
-    parts.push(box(W + 1.6, 0.16, D + 1.6, 0xf4f3ee, PX, 3.25, PZ), box(W + 1.5, 0.05, D + 1.5, 0x9a6a40, PX, 3.15, PZ), box(W + 1.62, 0.32, 0.06, 0x2f6fb0, PX, 3.3, PZ + D / 2 + 0.8));
-    // the land side of the plaza: square planters with a shade tree and shrubs, benches between them
-    for (let z = -14; z <= 14; z += 7) {
-      parts.push(box(2.2, 0.55, 2.2, 0xc9c3b4, -14.2, 0.3, z), box(1.9, 0.05, 1.9, 0x4a3424, -14.2, 0.58, z));
-      planted.push({ x: -14.2, y: 0.58, z, ry: z, s: 0.62 });
-      for (const o of [-0.55, 0.55]) shrubs.push({ x: -14.2 + o, y: 0.58, z: z + o, ry: z + o, s: 0.75 });
-      if (z < 14) parts.push(box(0.55, 0.08, 1.9, 0x9a7048, -14.4, 0.48, z + 3.5), box(0.08, 0.42, 1.9, 0x9a7048, -14.66, 0.74, z + 3.5), box(0.5, 0.44, 0.08, 0x3a3f44, -14.4, 0.22, z + 2.7), box(0.5, 0.44, 0.08, 0x3a3f44, -14.4, 0.22, z + 4.3));
-    }
+  if (small) {   // the second wharf: the Bạch Đằng speed ferry terminal (user's Street View, Jun 2024), its front to the road
+    speedTerminal(g, parts, plaza);
+    batch(g);
     for (const z of [-12, 5]) { const b = cruiseBoat(); b.scale.setScalar(0.62); b.rotation.y = 0; b.position.set(X1 + 2.6, WATER, z); g.add(b); }
   } else {
     const boat = cruiseBoat();

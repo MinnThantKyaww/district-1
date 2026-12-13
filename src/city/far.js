@@ -22,6 +22,8 @@ import { southRow, inSouthRow } from './tdtrow.js';
 import { inBachDang } from './bachdang.js';
 import { BANK } from './riverwalk.js';
 import { circleTowers, inCircleTowers, inMeLinh, STATUE } from './circletowers.js';
+import { d1Streets, d1Infill } from './d1streets.js';
+import { bdPark, inBdPark } from './bdpark.js';
 import { melinhSite, MELINH_LOT, inMelinhLot } from './melinhsite.js';
 import { riverWalk, inRiverWalk, inBankSouth } from './riverwalk.js';
 import { quayWall } from './quaywall.js';
@@ -216,6 +218,7 @@ export async function buildFar(map) {
   { const patch = box(9.0, 0.04, 1.8, 0x55565a, -328.25, 0.3, 454.25); patch.deleteAttribute('uv'); const pm = new THREE.Mesh(patch.index ? patch.toNonIndexed() : patch, flat(0x4a4b4f)); pm.receiveShadow = true; g.add(pm); }   // a thin gap between two road ribbons let the green map ground show as a stray sliver on the road (x -332..-324.5, z 453.75..454.75)
   await breathe();
 
+  map.buildings.push(...d1Infill(map).map((ring) => Object.assign(ring, { filler: Math.hypot(ring[0][0] - STATUE.x, ring[0][1] - STATUE.z) > 130 })));
   const levels = buildings(g, map, random, clear);
   await breathe();
   const forest = trees(g, map, random);
@@ -227,7 +230,7 @@ export async function buildFar(map) {
   };
   g.add(residence(), galleria(), circleTowers(), melinhSite());
   await breathe();
-  g.add(streets(map), stagePark(map));
+  g.add(streets(map), stagePark(map), d1Streets(map), bdPark());
   await breathe();
   g.add(exhibition(), skyled());
   await breathe();
@@ -312,7 +315,7 @@ function buildings(g, map, random, clear) {
     // close enough to see: real windows and balconies
     // the District 1 riverfront (Tôn Đức Thắng to Ba Son) is 800-1,100 m out but faces the promenade and the river views: real fronts there too
     const d1River = cx > -700 && cx < -150 && cz > 400 && cz < 1150;
-    if (Math.hypot(cx - 60, cz - 60) < 850 || d1River) detailed3d.push({ ring, height, look: style });
+    if (!ring.filler && (Math.hypot(cx - 60, cz - 60) < 850 || d1River)) detailed3d.push({ ring, height, look: style });
     else {
       byStyle[style].push(extrude(ring, height));
       // distant blocks are no longer bare boxes: a darker stone base, a cornice band under the roof and a parapet lip (grown 0.2-0.35 m past the wall)
@@ -382,11 +385,21 @@ function trees(g, map, random) {
     const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l));
     return Math.hypot(x - ax - dx * t, z - az - dz * t) < m;
   });
+  // one trunk per 4 m cell at most: double-mapped roads and overlapping rules stacked trees inside each other
+  const taken = new Map(), GAP = 4;
+  const crowded = (x, z) => {
+    const i = Math.floor(x / GAP), j = Math.floor(z / GAP);
+    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) if ((taken.get(`${a},${b}`) ?? []).some(([px, pz]) => Math.hypot(px - x, pz - z) < GAP)) return true;
+    const k = `${i},${j}`; if (!taken.has(k)) taken.set(k, []); taken.get(k).push([x, z]);
+    return false;
+  };
   const add = (x, z, a = 0.6, b = 1.1) => {
     if (onRoad(x, z)) return;
     if (outside(x, z)) return;
+    if (inBdPark(x, z)) return;
     if (inMelinhLot(x, z, 3) || inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z) || inRiverWalk(x, z) || inBachDang(x, z) || inMeLinh(x, z)) return; // those places plant their own
-    spots[random() < 0.5 ? 0 : 1].push({ x, z, ry: random() * 6, s: random.range(a, b) });
+    const spot = { x, z, ry: random() * 6, s: random.range(a, b) }, kind = random() < 0.5 ? 0 : 1;
+    if (!crowded(x, z)) spots[kind].push(spot);
   };
   const nearCentre = (x, z) => Math.hypot(x - 60, z - 60) < 1100;
   for (const ring of map.green) {

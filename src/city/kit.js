@@ -206,3 +206,32 @@ export function speckle(ctx, x, y, w, h, count, colors, size, random) {
     ctx.fillRect(x + random() * w, y + random() * h, s, s);
   }
 }
+
+// Fewer draw calls for a finished static group: meshes that look the same are baked into one.
+// Plain paint materials match by their settings; anything with a map, a glow or its own shader only matches itself.
+export function batch(root) {
+  root.updateMatrixWorld(true);
+  const back = root.matrixWorld.clone().invert(), groups = new Map();
+  root.traverse((o) => {
+    const m = o.material;
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.isReflector || o.children.length || Array.isArray(m)) return;
+    if (m.transparent || m.isShaderMaterial || o.renderOrder || !o.visible || Object.hasOwn(o, 'onBeforeRender') || o.customDepthMaterial) return;
+    const plain = m.type === 'MeshStandardMaterial' && !m.map && !m.normalMap && !m.roughnessMap && !Object.hasOwn(m, 'onBeforeCompile') && m.emissive.getHex() === 0;
+    const look = plain ? [m.color.getHex(), m.roughness, m.metalness, m.vertexColors, m.side, m.polygonOffset && m.polygonOffsetFactor, m.envMapIntensity].join() : m.uuid;
+    const key = [look, o.castShadow, o.receiveShadow, Object.keys(o.geometry.attributes).sort().join()].join('|');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(o);
+  });
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const parts = list.map((o) => (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(back.clone().multiply(o.matrixWorld)));
+    const geo = mergeGeometries(parts);
+    if (!geo) continue;
+    const one = new THREE.Mesh(geo, list[0].material);
+    one.castShadow = list[0].castShadow;
+    one.receiveShadow = list[0].receiveShadow;
+    for (const o of list) o.removeFromParent();
+    root.add(one);
+  }
+  return root;
+}

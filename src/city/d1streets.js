@@ -1,0 +1,128 @@
+// District 1 between the Trần Hưng Đạo square and the Ba Son bridge: paved city ground in place of bare lawn, and the plain map roads
+// given kerbs, edge lines, lane dashes and zebra crossings (the real streets have them; positions of the crossings are by rule, not surveyed).
+import * as THREE from 'three';
+import { box, merge, mesh, inside, rng, batch } from './kit.js';
+import { grainGround } from './textures.js';
+import { plant, shadeTree } from './plants.js';
+import { pavers } from './residence.js';
+import { STATUE, inCircleTowers, inMelinhDoors, onCrossing } from './circletowers.js';
+import { inMelinhLot } from './melinhsite.js';
+
+// west of Tôn Đức Thắng's river frontage, from below the square to the bridge landing
+export const D1_PAVED = [[-520, -270], [-300, -270], [-262, -60], [-288, 380], [-292, 470], [-350, 640], [-520, 640]];
+export const inD1Paved = (x, z) => inside(D1_PAVED, x, z);
+
+const WIDTH = { primary: 18, secondary: 14, tertiary: 11, residential: 7, unclassified: 7 };
+const Y = 0.315;
+
+export function d1Streets(map) {
+  const g = new THREE.Group();
+  // the ground: pale grey city paving under everything else (mapped parks sit a little above it and stay green)
+  const tile = pavers(0xb9b4a9, 128, 64, 0.05, '#8d897f');
+  tile.repeat.set(1 / 3.2, 1 / 1.6);
+  const shape = new THREE.Shape(D1_PAVED.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const ground = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), grainGround(new THREE.MeshStandardMaterial({ map: tile, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
+  ground.position.y = 0.022; ground.receiveShadow = true; g.add(ground);
+
+  const segs = [];
+  map.roads.forEach((r, id) => {
+    const w = WIDTH[r.kind]; if (!w) return;
+    for (let i = 1; i < r.pts.length; i++) {
+      const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], L = Math.hypot(bx - ax, bz - az);
+      if (L > 0.5) segs.push({ id, ax, az, ux: (bx - ax) / L, uz: (bz - az) / L, L, w });
+    }
+  });
+  // true where another way's asphalt covers this point, so paint and kerbs stop at junctions
+  const crossed = (x, z, s, pad) => segs.some((o) => {
+    if (o.id === s.id) return false;
+    const t = (x - o.ax) * o.ux + (z - o.az) * o.uz;
+    if (t < -1 || t > o.L + 1) return false;
+    const d = Math.abs((x - o.ax) * o.uz - (z - o.az) * o.ux);
+    if (Math.abs(o.ux * s.ux + o.uz * s.uz) > 0.95) return d < o.w / 2 - 1.2;   // the same street carrying on
+    return d < o.w / 2 + pad;
+  });
+  const paint = [], kerb = [], zebra = [], done = [];
+  const flat = (w, l, x, z, ry) => new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2).rotateY(ry).translate(x, Y, z);
+  for (const s of segs) {
+    const mx = s.ax + s.ux * s.L / 2, mz = s.az + s.uz * s.L / 2;
+    if (mx > -288 || mx < -520 || mz < -270 || mz > 640) continue;   // the river road has its own detail
+    const ry = Math.atan2(s.ux, s.uz), nx = -s.uz, nz = s.ux, half = s.w / 2;
+    for (let t = 0; t < s.L; t += 2) {
+      const len = Math.min(2, s.L - t), x = s.ax + s.ux * (t + len / 2), z = s.az + s.uz * (t + len / 2);
+      // a kerb or line piece is left out where any part of it would lie on asphalt, of another street or the next bend of this one
+      const onAsphalt = (px, pz, inset) => [-0.5, 0, 0.5].some((k) => {
+        const qx = px + s.ux * len * k, qz = pz + s.uz * len * k;
+        return segs.some((o) => {
+          if (o === s) return false;
+          const t = Math.max(0, Math.min(o.L, (qx - o.ax) * o.ux + (qz - o.az) * o.uz));
+          return Math.hypot(qx - o.ax - o.ux * t, qz - o.az - o.uz * t) < o.w / 2 - inset;
+        });
+      });
+      for (const side of [-1, 1]) {
+        const ex = x + nx * side * (half + 0.18), ez = z + nz * side * (half + 0.18);
+        if (!onAsphalt(ex, ez, 0.15)) kerb.push(box(0.36, 0.14, len + 0.04, 0xc9c5ba, ex, 0.32, ez, ry));
+        const lx = x + nx * side * (half - 0.55), lz = z + nz * side * (half - 0.55);
+        if (!onAsphalt(lx, lz, 0.8)) paint.push(flat(0.14, len + 0.04, lx, lz, ry));
+      }
+      if (s.w >= 11 && t % 6 === 0 && !crossed(x, z, s, 3) && !onCrossing(x, z)) paint.push(flat(0.16, len * 1.4, x, z, ry));
+    }
+    // a zebra where the street meets the square
+    for (let t = 0; t < s.L; t += 1) {
+      const x = s.ax + s.ux * t, z = s.az + s.uz * t, d = Math.hypot(x - STATUE.x, z - STATUE.z);
+      if (Math.abs(d - 72) > 0.6 || done.some(([a, b]) => Math.hypot(a - x, b - z) < 24) || crossed(x, z, s, 1)) continue;
+      done.push([x, z]);
+      for (let o = -half + 0.9; o <= half - 0.9; o += 1.1) zebra.push(flat(0.55, 3.6, x + nx * o, z + nz * o, ry));
+    }
+  }
+  const paintMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
+  const marks = [...paint, ...zebra];
+  if (marks.length) { const m = new THREE.Mesh(merge(marks), paintMat); m.receiveShadow = true; g.add(m); }
+  if (kerb.length) g.add(mesh(merge(kerb), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), false));
+  // big shade trees on the pavement outside the ring road round the square (drone photos); spots by rule
+  const ringTrees = [], tr = rng(91);
+  for (let r = 62; r <= 82; r += 3) for (let a = -1.75; a <= 1.75; a += 3.2 / r) {
+    const x = STATUE.x - Math.cos(a) * r, z = STATUE.z + Math.sin(a) * r;
+    const gap = Math.min(...segs.map((s) => { const t = Math.min(s.L, Math.max(0, (x - s.ax) * s.ux + (z - s.az) * s.uz)); return Math.hypot(x - s.ax - s.ux * t, z - s.az - s.uz * t) - s.w / 2; }));
+    if (gap < 1.6 || gap > 6 || inCircleTowers(x, z) || inMelinhDoors(x, z) || inMelinhLot(x, z, 2) || map.buildings.some((b) => inside(b, x, z)) || ringTrees.some((t) => Math.hypot(t.x - x, t.z - z) < 6.5)) continue;
+    ringTrees.push({ x, y: 0.02, z, ry: tr() * 6.3, s: 0.85 + tr() * 0.3 });
+  }
+  if (ringTrees.length) g.add(plant(shadeTree(87, [0x3f7f22, 0x5c9c2a]), ringTrees, false));
+  batch(g);
+  return g;
+}
+
+// The mapped footprints leave many blocks empty here, where the real city is packed with narrow houses and low offices. Fill them with small
+// footprints aligned to the nearest street (invented, not surveyed); far.js builds them with the same facades and roofs as the mapped ones.
+export function d1Infill(map) {
+  const segs = [];
+  for (const r of map.roads) for (let i = 1; i < r.pts.length; i++) {
+    const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], L = Math.hypot(bx - ax, bz - az);
+    if (L > 0.5) segs.push({ ax, az, ux: (bx - ax) / L, uz: (bz - az) / L, L, hw: (WIDTH[r.kind] ?? 5) / 2 });
+  }
+  const near = (x, z) => {   // clearance past the nearest kerb, and that street's direction
+    let best = 1e9, seg = segs[0];
+    for (const s of segs) {
+      const t = Math.min(s.L, Math.max(0, (x - s.ax) * s.ux + (z - s.az) * s.uz));
+      const d = Math.hypot(x - s.ax - s.ux * t, z - s.az - s.uz * t) - s.hw;
+      if (d < best) { best = d; seg = s; }
+    }
+    return [best, seg];
+  };
+  const taken = map.buildings.map((ring) => { const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]); return [Math.min(...xs) - 3, Math.min(...zs) - 3, Math.max(...xs) + 3, Math.max(...zs) + 3]; })
+    .filter(([x0, z0, x1, z1]) => x1 > -540 && x0 < -260 && z1 > -290 && z0 < 660);
+  const random = rng(512), out = [];
+  for (let gx = -510; gx <= -300; gx += 6) for (let gz = -262; gz <= 632; gz += 6) {
+    const x = gx + random.range(-2, 2), z = gz + random.range(-2, 2), [clear, s] = near(x, z);
+    if (clear < 9) continue;
+    const w = random.range(7, 14), d = random.range(10, 17), ux = s.ux, uz = s.uz;
+    const corner = (a, b) => [x + ux * a - uz * b, z + uz * a + ux * b];
+    const ring = [corner(-w / 2, -d / 2), corner(w / 2, -d / 2), corner(w / 2, d / 2), corner(-w / 2, d / 2)];
+    const probe = [...ring, corner(0, 0), corner(0, -d / 2), corner(0, d / 2), corner(-w / 2, 0), corner(w / 2, 0)];
+    const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), x1 = Math.max(...xs), z1 = Math.max(...zs);
+    if (probe.some(([px, pz]) => !inD1Paved(px, pz) || near(px, pz)[0] < 6 || Math.hypot(px - STATUE.x, pz - STATUE.z) < 92 || inMelinhLot(px, pz, 4) || inCircleTowers(px, pz) || map.green.some((g) => inside(g, px, pz)))) continue;
+    if (taken.some(([a, b, c, e]) => x0 < c && x1 > a && z0 < e && z1 > b)) continue;
+    taken.push([x0 - 0.6, z0 - 0.6, x1 + 0.6, z1 + 0.6]);
+    out.push(ring);
+  }
+  return out;
+}

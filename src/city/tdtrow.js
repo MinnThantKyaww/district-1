@@ -405,6 +405,20 @@ export function southRow() {
     const dk = [];
     for (let z = Z0 + 8; z < Z1 - 6; z += 18) dk.push({ x: X0 + 4, y: TOP, z, ry: z, s: 0.8 });
     G.add(plant(youngTree(35), dk));
+    // dress the empty platform: planters of shrubs and flowers along both long sides, benches facing the water, lamps (glass house layering)
+    const so = [], wood = [], post = [], lamp = [], green = [], reds = [], golds = [];
+    for (let z = Z0 + 5; z < Z1 - 3; z += 8) {
+      for (const x of [X0 + 1.6, X1 - 1.6]) {
+        so.push(box(1.3, 0.55, 3.2, 0xd8d2c2, x, TOP + 0.33, z), box(1.1, 0.06, 3.0, 0x4a3626, x, TOP + 0.62, z));
+        for (const dz of [-0.9, 0.9]) green.push({ x, y: TOP + 0.55, z: z + dz, ry: z + dz, s: 0.75 });
+        for (let k = 0; k < 3; k++) (z % 16 < 8 ? reds : golds).push({ x, y: TOP + 0.6, z: z - 0.5 + k * 0.5, ry: k * 2 + z, s: 0.75 });
+      }
+      wood.push(box(0.55, 0.1, 2.2, 0x9a6a3c, X1 - 3.4, TOP + 0.55, z + 4), box(0.08, 0.5, 2.2, 0x9a6a3c, X1 - 3.7, TOP + 0.85, z + 4));
+      for (const dz of [-0.9, 0.9]) post.push(box(0.5, 0.45, 0.1, 0x2b3033, X1 - 3.4, TOP + 0.3, z + 4 + dz));
+    }
+    for (let z = Z0 + 9; z < Z1 - 4; z += 16) for (const x of [X0 + 3, X1 - 2.8]) { post.push(cyl(0.06, 0.1, 4.4, 0x2b3033, x, TOP + 2.2, z, 8)); lamp.push(ball(0.22, 0xfff0d0, x, TOP + 4.55, z, 1)); }
+    G.add(mesh(merge(so), std({ roughness: 0.8 })), mesh(merge(wood), std({ roughness: 0.7 })), mesh(merge(post), std({ roughness: 0.45, metalness: 0.5 })), mesh(merge(lamp), glowAtNight(std({ roughness: 0.4 }), 0xffe2a8, 1.6)),
+      instances(shrub(58, [0x2f6d24, 0x4f9430]), leafMaterial, green), instances(flowerClump(33, 0xe8506a), leafMaterial, reds, false), instances(flowerClump(34, 0xf2c230), leafMaterial, golds, false));
   }
   return G;
 }

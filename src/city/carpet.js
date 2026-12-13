@@ -8,6 +8,8 @@ import { grassTuft, grassMaterial } from './plants.js';
 import { BANK, inRiverWalk } from './riverwalk.js';
 import { inBachDang, PIER2, PIER3 } from './bachdang.js';
 import { inMeLinh } from './circletowers.js';
+import { inD1Paved } from './d1streets.js';
+import { inBdPark } from './bdpark.js';
 import { inMelinhLot } from './melinhsite.js';
 import { ROAD_WIDTH } from './far.js';
 
@@ -36,7 +38,7 @@ const nearBank = (x, z) => {
   return false;
 };
 const pierZone = (x, z) => [PIER2, PIER3].some((P) => x > P.x - 14 && x < P.x + 4 && z > P.z - 24 && z < P.z + 24);
-const pierPlaza = (x, z) => [PIER2, PIER3].some((P) => x > P.x - 16.8 && x < P.x + 0.8 && z > P.z - 17.8 && z < P.z + 17.8);
+const pierPlaza = (x, z) => [PIER2, PIER3].some((P) => x > P.x - 16.8 && x < P.x + 0.8 && z > P.z - 24 && z < P.z + 30);
 function riversideLawn(map) {
   if (!map) return () => false;
   const buckets = new Map();
@@ -65,7 +67,7 @@ function riversideLawn(map) {
     const cell = buckets.get(Math.floor(x / BUCKET) * 7919 + Math.floor(z / BUCKET));
     if (!cell || !cell.green.some((r) => inside(r, x, z))) return false;
     if (cell.solid.some((r) => inside(r, x, z)) || cell.lines.some((l) => onLine(l, x, z))) return false;
-    if (!nearBank(x, z) || pierPlaza(x, z) || inMeLinh(x, z) || inMelinhLot(x, z)) return false;
+    if (!nearBank(x, z) || pierPlaza(x, z) || inMeLinh(x, z) || inMelinhLot(x, z) || inD1Paved(x, z) || inBdPark(x, z)) return false;
     if ((inBachDang(x, z) || inRiverWalk(x, z)) && !pierZone(x, z)) return false;
     return true;
   };
