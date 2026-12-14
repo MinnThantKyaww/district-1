@@ -5,11 +5,11 @@ Three.js + Vite, plain JavaScript. Most code is in `src/city/`, one file per pla
 ## Read first
 1. `docs/ART_DIRECTION.md`: the standing art rules (premium stylised realism, not low-poly, no "AI slop", no Chinese-style motifs).
 2. `PROGRESS.md`: "START HERE" at the top, then the newest notes at the end.
-3. For any polish or "make it real" request, use the `threejs-hifi-polish` skill (`.claude/skills/`).
+3. For any polish or "make it real" request, use the `1-hifi-polish` skill (`.claude/skills/`).
    Also in `.claude/skills/` (from Meng To's MIT skills): `3d-harbour-water` for the river and quays, `3d-sky-rays` for sun shafts, `3d-modular-buildings` for facades.
 
 ## Working rules
-- **Beauty first, on every generation.** Use the `threejs-hifi-polish` skill (Part B, beauty first; Part C, planted places) for everything built or changed: keep it recognisable (place, shape, names), then make it prettier than real.
+- **Beauty first, on every generation.** Use the `1-hifi-polish` skill (Part B, beauty first; Part C, planted places) for everything built or changed: keep it recognisable (place, shape, names), then make it prettier than real.
 - **Research first, every time, and look at the photos.** Search online for everything you build or change (also statues, props, plants): open real photos in the browser pane, look at 3 or more angles, write down what you saw, and compare your screenshot to them before saying done. Text from a search result is not enough. Check the real place on Google Maps satellite, Street View and photos before building. Photos are reference only, never textures. Say which parts are guesses.
 - **Rebuild, don't decorate.** Fix placement, then silhouette and construction, then materials and light. A box with a texture is still a box.
 - **Ask first** before downloading any file (name, source, size), before spending paid credits, and before committing. Never paste API keys into chat.

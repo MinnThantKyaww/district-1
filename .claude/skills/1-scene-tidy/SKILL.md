@@ -1,11 +1,11 @@
 ---
-name: scene-tidy
+name: 1-scene-tidy
 description: Find and fix unrealistic creation errors in the Saigon 3D world and make the place tidy. Trees merging into each other, fences, walls, cars or buildings; trunks or canopies on roads; props floating or sunk; things overlapping or clipping through each other (ponds over roads, pavement over kerbs); roads that stop in nothing; stacked or duplicate objects; uneven, messy or cluttered placement. Use when the user says something "merges", "overlaps", "goes through", "is not tidy", "looks like an error or a mistake", shows a screenshot with clipping, or asks for a clean-up or an error check of an area.
 ---
 
 # Scene tidy: find the error, fix it at the source, check it stayed fixed
 
-This is the clean-up pass. It is not decoration: it removes things that look wrong. Do it after building, and before saying an area is finished. Read `docs/ART_DIRECTION.md` first; use `glasshouse-recipe` for planting and `threejs-hifi-polish` for rebuilding a weak asset.
+This is the clean-up pass. It is not decoration: it removes things that look wrong. Do it after building, and before saying an area is finished. Read `docs/ART_DIRECTION.md` first; use `glasshouse-recipe` for planting and `1-hifi-polish` for rebuilding a weak asset.
 
 ## What counts as an error (look for these)
 1. **Merging:** two trees whose trunks or root flares fuse; a trunk through a fence, kerb, wall, bench or lamp; a canopy cutting through a facade or sign; a tree standing in a carriageway or on a pavement joint.

@@ -2461,3 +2461,131 @@ Weak: Renaissance and Hilton are built from less reference than Melinh Point (th
 - Audit: the tower shaft, terrace band, LED skin and fireworks already match; user said it is mostly good, so the shaft, colours and LED were left alone. The weak part was the lawn in front: large and flat, few trees.
 - `src/city/marina.js` `front()`: shade trees and young trees in loose groups along the two cross paths and the lawn edges (kept clear of the parterre, brick house and pavilions), and eleven timber benches facing the lawn along the podium path.
 - Checked: river view from the air in day and night. Not checked: sunset, eye level, fps in a real window. Still weak (not done): the parterre is a flat texture, no musical fountain (press says there is one; position unknown), the white tree-canopy sculptures from the render are not built.
+
+## 2026-12-14 (14) Marina tower base, glass skirt and parterre
+- Reference: same VnExpress render and Tuổi Trẻ photo as entry 13 (planted cascading podium terraces; lawn at the foot). Guessed: exact planting.
+- `src/city/marina.js`: leafy shrubs (a few in magenta bloom) on the edge and side strips of the four podium terraces (instanced, no shadows); the glass skirt gets a pale steel frame (edge rails, 7 mullions, 3 transoms) so it reads as a glazed canopy; the diamond parterre gets real flower clumps, one colour per ring, in the same ring order as the painted texture.
+- Checked: river view from the air in day, sunset and night; `npm run check` stage, river, drone, bird in all lights. Not checked: eye level, real-window fps. Still weak: no musical fountain, no white canopy sculptures, sky-garden ledges high on the shaft are plain.
+
+## 2026-12-14 (15) Marina tower: fountain and sky-garden edges
+- Reference: Tuổi Trẻ (Aug 2025): "a modern musical fountain plaza" and the stepped planted floors; VnExpress render. Guessed: the fountain's exact spot (between the podium path and the granite steps, local x 43.8) and its jet pattern.
+- `src/city/marina.js`: round stone fountain basin with teal water, 14 arching jets that meet over the middle plus a tall centre jet (animated streaks, shader like poolwater.js), cyan light pool at night; low planted edge on the nine projecting sky-garden ledges (about 600 instanced shrubs, no shadows).
+- Checked: river view from the air in day and night; `npm run check` stage, river, drone, bird in all lights. Not built on purpose: the white tree-shaped canopy sculptures from the render (one render only, would be a pure guess). Not checked: eye level, real-window fps; the jets do not follow music.
+
+## 2026-12-14 (16) Marina tower: eye-level audit and night podium
+- Reference: same as entries 13-15. Audit at eye level in day and night: the terraces, shrubs, fountain, benches and parterre read well; the weak part was the podium at night (dark tiers, only sparse white window blobs).
+- `src/city/marina.js`: warm soffit light line under the front edge of each of the four terraces and a warm line in the planting at the back of each tier.
+- Checked: eye level day and night, `npm run check` stage, river, drone, bird, postcard in all lights. Not checked: sunset at eye level, real-window fps. Still weak: some lit windows in the shared window system are blown-out white (left alone, the user likes the night look); white canopy sculptures not built (guess).
+
+## 2026-12-14 (17) Marina tower: tree through the glass skirt
+- Audit from the west side at eye level in day: a street tree stood just behind the glass skirt and its crown poked through the glass; three more stood on the tower's own footprint.
+- `src/city/treefix.js`: four more spots switched off ([-160.4,-203.9], [-159.7,-211.8], [-153.5,-208.2], [-155.9,-215.9]), using the project's existing tree-removal list.
+- Checked: west eye-level view in day; `npm run check` stage, river, drone, bird, postcard in all lights. Not checked: the same corner at sunset and night.
+
+## 2026-12-14 (18) Marina plaza: people walk
+- User: the people in the tower plaza were frozen. Cause: `marinaPeople` placed everyone as a fixed matrix, and the 'walk' pose was a frozen mid-stride.
+- `src/city/marina.js`: static 'walk' people now stand (same random draws, so nobody else moves); 19 strollers walk back and forth along the quay walk (5), the podium path (4), the two lawn cross paths (3+3) and across the striped paving (4), facing the way they go, at 0.8-1.35 m/s, using the shared crowd's moving-person hook.
+- Checked: two screenshots 5 s apart in the river view (walkers had moved); `npm run check` stage, river, drone, postcard in all lights. Not checked: sunset and night close-ups of the walkers; walkers do not step around each other or the benches.
+- (18b) User: lag and a crowd at the metro entrance. Standing people cut from 52 to about 20 (paving 12, steps and quay 8) and strollers from 19 to 14, so there are about 34 people in the plaza instead of 52. Checked: river eye-level view in day (no crowd), `npm run check` stage, river, drone, postcard.
+
+## 2026-12-14 (19) Marina front: the two weakest buildings rebuilt
+- Reference: the user's screenshots and the earlier Ba Son brick building notes; no new photo (guess: window and roof details).
+- Weak: the blue-roof pavilion was a white box under a flat blue slab; the red-brick Ba Son house had flat slab roofs and no windows.
+- `src/city/marina.js`: new `hip()` hipped-roof helper. Pavilion: glazed room on a stone plinth, white mullions and rails, blue hipped roof with a lantern, counter, two tables, planters with shrubs, warm floor and shelf glow at night. Brick house: clay-tile hipped roof, two chimneys, plinth, string course, six arched windows with white frames and sills, a pedimented door (the pilaster in front of it removed), small upper windows, lit windows at night.
+- Checked: both from eye level in day, the house and pavilion at night; `npm run check` stage, river, drone, bird, postcard in all lights. Not checked: sunset close-ups, the granite steps (still plain slabs).
+
+## 2026-12-14 (20) Marina parterre: tree in the bed, hedge
+- User screenshot from the quay. Errors found: a street tree standing in the middle of the flower bed; the box hedge round the bed read as a plain dark-green wall.
+- `src/city/treefix.js`: the tree at [-87,-201.8] switched off. `src/city/marina.js`: about 105 clipped shrubs along the hedge (instanced, no shadows) so it reads as a hedge.
+- Checked: the user's quay view in day; `npm run check` stage, river, drone, postcard in all lights. Not checked: the long steel rail near the white pavilion the user's screenshot shows (it looked like the normal quay railing; not changed), sunset and night close-ups of the hedge.
+
+## 2026-12-14 (21) Marina lawn: granite steps rebuilt
+- Weak: five plain stacked slabs across the lawn.
+- `src/city/marina.js`: dark risers, pale treads, a proud nosing and cut joints every 4 m on each of the five steps; a back wall with coping on the top terrace; two steel handrails (rail and posts) dividing the flight in three; granite planters with clipped shrubs at both ends. Sizes unchanged, so nothing else moved.
+- Checked: aerial view in day; `npm run check` stage, river, drone, postcard in all lights. Not checked: sunset and night close-ups, eye level (trees block the near angles).
+
+## 2026-12-14 (22) Marina parterre floating over the river, steps terrace
+- User screenshot: the flower garden stuck out over the river wall ("floating in the air") and people walked through its hedge. Cause: the parterre was 30 m wide (x 51-81), the lawn ends at x 77 and the quay walk runs at x 76.
+- `src/city/marina.js`: the whole parterre (bed, flowers, hedge, hedge shrubs) scaled to 0.46 so it sits between the granite steps and the quay walk (x 59-73); the quay strollers no longer cross it. Steps: warmer granite colours; the top terrace now has a clipped shrub strip with pink and white flower drifts along the back wall and five timber benches facing the river.
+- Checked: river view from the water and an aerial of the whole front in day; `npm run check` stage, river, drone, postcard in all lights. Not checked: sunset and night close-ups. The parterre is now much smaller than the first design (a guess either way).
+
+## 2026-12-14 (23) Marina fountain rebuilt, trees standing inside things
+- Reference (looked at, Wikimedia Commons): Margaret Island musical fountain, Budapest (wide shallow round basin, low rim, jets in rings under a tall centre column, pale paving round it, coloured light at night); Republic Square fountains, Yerevan (basin flush with the paving, many thin white columns of different heights); Fountains in Ho Chi Minh City category (only jar fountains, not usable). Tower coverage (VnExpress, Masterise) only says "musical fountain plaza", no photo. Guessed: the spot and the jet pattern.
+- `src/city/marina.js`: fountain rebuilt: a paved disc (r 5.4) with inlaid rings and radial joints, a low rim, clear teal water, a tall centre column, six columns round it, 12 and 16 arching jets and a ring of 24 low sprays (tapering shapes, animated streaks), ripple rings where they land, sunk lights; the night glow cut so it no longer blows out. Cost: a few merged meshes.
+- `src/city/treefix.js`: found by a scan of tree positions against the footprints of the buildings and beds: 12 street trees standing inside the parterre, the white pavilion, the blue pavilion, the glass skirt and on the steps' end planter, switched off. A second scan finds none left in those places.
+- Checked: day and night eye views of the fountain, aerial of the lawn; `npm run check` stage, river, drone, bird, postcard in all lights. Not checked: sunset close-up of the fountain; the jets do not follow music.
+
+## 2026-12-14 (24) Marina fountain redone from real photos (second pass)
+- Reference, actually opened at 1280 px and compared: Wikimedia Commons Budapest_fontanna_muzyczna_01, _03, _07 (Margaret Island musical fountain, day and dusk). Saw: wide shallow two-tier basin, thick pale slab coping, one thick white centre column, soft fan plumes, thick arcs thrown outward, foam at jet feet, violet light at dusk. My first version had a tiny basin and thin wire jets.
+- `src/city/marina.js`: two-tier basin with 28 coping slabs and a raised inner pool, thick tapering centre column plus inner column, 8 + 10 fan plumes, 14 thick outward arcs, 28 rim sprays, foam discs and ripples, violet sunk lights at night.
+- Guessed: position and layout at Marina. Still weak: fan plumes look a bit like cups from close up; the jets do not follow music; the real basin is far bigger than the gap on the lawn allows.
+
+## 2026-12-14 (25) Tidy pass: Marina towers and front (skill 1-scene-tidy)
+- Scope: x -240..-50, z -300..-110 (lead tower, apartment towers 2-4, park in front). Scans (browser pane): tree spacing (2.4 m), trees inside tower footprints, trees within 3 m of the pavilions, brick house, fountain, parterre, steps.
+- Found and fixed (treefix.js spots): 10 trees standing inside apartment tower 4 (a row of the 183-instance south planting passing through it), 4 trees inside the lead tower's front corner (one grew out of the terrace wall), 6 trees touching or inside the white pavilion, blue pavilion and brick house footprints.
+- Fine, left: 2 close pairs (1.8 m) at the far south edge, part of that same south planting; the steps end-planter shrubs; trees about 3 m from the pavilions.
+- After: footprint scan returns 0 hits. Checked eye view of the lead tower base and aerial of the front in day; npm run check stage, river, drone, postcard in all lights. Not checked: sunset close-ups; road cover scan (the Marina area is outside the old map roads); the fix is by spot list, not a rule in the planting code, because the source of the trees is the shared south planting.
+
+## 2026-12-14 (26) Polish pass on Marina front: floating fairy lights
+- Looked at the white quay pavilion and the lawn from eye level in day. Found: ~15 cream balls floating in mid-air next to the pavilion (night fairy lights in `marina.js` wrapped round trees that the tidy pass had switched off, and visible as beads by day).
+- Fix: `treefix.js` exports `treeRemoved(x, z)`; the fairy-light `wrap()` in `marina.js` skips any tree that is switched off; the bulbs are smaller (r 0.09). 
+- Reference: searched for a real photo of a white pavilion in the Grand Marina / La Sen park (Masterise, VnExpress, Newtecons pages): none found, so the white pavilion (two-tier white roof on four posts) is still my guess from the user's earlier photo and was NOT rebuilt. Need a photo from the user.
+- Checked: eye-level day view of the pavilion (balls gone); npm run check stage, river, drone, postcard all lights. Not checked: night view of the fairy lights after the change.
+
+## 2026-12-14 (27) Marina quay: white pavilion canopy, lamp posts, bollards (1-hifi-polish)
+- Reference, opened large on Wikimedia Commons: Boat_Quay_11.JPG (white tensile sail canopies peaking to a mast with concave sides; dark multi-lantern lamp post; low planted beds) and Coleman_Bridge_2.JPG (dark tapered iron lamp post, flared base, collars, curved arms with lantern heads), Singapore street-lights category. No photo of the real Marina pavilion exists online, so its position and footprint stay as before; only its roof and the street furniture follow the references.
+- `src/city/marina.js`: white pavilion roof replaced by a sagging fabric canopy (custom 18x14 grid surface, concave sides, drooping edges, peak 7.2 m), mast with finial, corner stays; promenade lamp posts rebuilt (flared base, collars, tapered pole, two curved arms with lantern roofs and glowing glass); bollards got a pale reflective band and a cap.
+- Checked: eye-level day and night views of the pavilion, lamp and bollards; npm run check stage, river, drone, postcard in all lights. Not checked: sunset close-up. Still weak: quay railing (thin posts and rail), the stage speaker stacks, white pavilion furniture is plain.
+
+## 2026-12-14 (28) Marina quay railing and granite seats (1-hifi-polish)
+- Reference: Wikimedia Commons 2011-12-17_Singapore_11.JPG (Boat Quay promenade: stainless railing with round posts, top handrail, thin horizontal rods; dark granite block seats), plus the two photos from entry (27).
+- `src/city/marina.js`: quay railing rebuilt: round stainless posts with base plates and ball caps every 3 m, a 4 cm top handrail and three 1.4 cm rods; dark granite block seats along the rail every 18 m.
+- Checked: eye-level day view; npm run check stage, river, drone, postcard in all lights. Not checked: sunset and night close-ups of the railing. Still weak: Riverstage speaker stacks (a different place), white pavilion furniture, people on the quay.
+
+## 2026-12-14 (29) Fountain jets and white pavilion furniture (1-hifi-polish)
+- Reference: same Margaret Island photos as (24) (the fan plumes there are soft sprays, not solid cups) and the Boat Quay photo (tables and white chairs under the canopy).
+- `src/city/marina.js`: the 18 cup-like fan plumes replaced by 18 nozzle bouquets of thin arcs (6 to 7 each); basin water more saturated turquoise; coping and slabs warmer sandstone; three café tables (coral cloth, steel pedestal) with 12 white chairs under the white canopy.
+- Checked: eye-level day views of the fountain and the pavilion; npm run check stage, river, drone, postcard all lights. Not checked: fountain at night after the change, sunset. Still weak: Riverstage speaker stacks (a different place), people on the quay.
+
+## 2026-12-14 (30) Deeper pass: parterre planters, fountain benches, violet night jets (1-hifi-polish)
+- Reference: Margaret Island photos 01, 03, 07 (dusk photo 07: jets lit violet and pink, dim surroundings; stone coping), Yerevan Republic Square (stone benches round the plaza), Boat Quay photos.
+- `src/city/marina.js`: the four flat painted orange discs of the parterre removed from the texture and replaced by four raised round stone planters (rim, dark soil, clipped shrub, ring of yellow and red flower clumps); two curved sandstone benches (6 blocks each) on the fountain paving; fountain jets now tint violet and pink at night (shader uses MOOD.uNight, alpha cut 40%), foam discs dimmer, so the jets no longer blow out to white.
+- Checked: sunset aerial, night eye view, day aerial and eye view; npm run check stage, river, drone, bird, postcard in all lights. Not checked: fountain at sunset close-up. Still weak: Riverstage speaker stacks (a different place), steps are a large plain field, people on the quay.
+
+## 2026-12-14 (31) Fountain water was hidden: fixed; steps and speakers (1-hifi-polish)
+- Bug found from the user's sunset screenshot: the fountain basin showed no water. The stone wall of the basin is a solid cylinder whose top (y 0.56) sat above the water disc (y 0.52 to 0.54), so it covered the water. Water, inner pool, glow ring, foam, ripples, jet landing points and the bouquet bases were all raised above the wall (outer water y 0.585, inner 0.725, jets start 0.76). The basin now shows clear turquoise water with ripples in day, sunset and night.
+- Granite steps: a warm LED line under each of the five nosings (on at night) and a darker granite band inlaid down the middle of each tread.
+- Stage speakers: the four delay stacks per side got a grille face, two woofer cones with dust caps and corner fittings; the line-array cabinets got three grille ribs each. No reference photo was found (Wikimedia search for line arrays returned nothing usable), so these are general-knowledge detail, not copied from a photo.
+- Reference for the water and jets: Margaret Island photos 01, 03, 07 (as in entries 24 and 30).
+- Checked: day close-up of the basin, night aerial of the whole front; npm run check stage, river, drone, bird, postcard in all lights. Not checked: sunset close-up after the water fix; the speakers at eye level. Still weak: people on the quay, the stage itself (Riverstage place).
+
+## 2026-12-14 (32) Speaker hangs rebuilt from Google Images photos; skill updated
+- Reference (Google Images, opened large): a Facebook post by Beta Three Audio (curved flown array with sub cabinets at the top), the ElectronicsHub by Alibaba.com 4-way line array guide (arrays hung from a truss), Q-SYS flown vs floor-stack page, and delay tower photos. Seen: wide short trapezoid cabinets, J-curve fan, subs on top, rigging frame, hoist chains, dark grille with slot rows, black cables. Guess: exact cabinet sizes.
+- `src/city/marina.js`: each stage-side hang is now rigging frame + chains + 3 deeper sub cabinets with ports + 12 cabinets that fan in a J-curve, with grille plates, slot rows, corner rigging strips and cables.
+- `.claude/skills/1-hifi-polish/SKILL.md` and `references/research.md`: added the Google Images research method.
+
+## 2026-12-14 (33) Steps with seating and planters; glowing floor slab removed (1-hifi-polish)
+- Reference (Google Images, opened large): Shutterstock "sunlit urban plaza staircase" (staggered terraces, timber bench blocks and planter boxes set into the flight, thin black rails), Chief Bricks granite steps (LED line under the nosing), Wuhan MixC terraced steps (planting pockets).
+- `src/city/marina.js`: six timber bench blocks on the lower treads and four stone planter boxes with clipped shrubs on the higher treads, set into the granite flight, away from the handrails.
+- Found at sunset eye level: a 3 x 3 m glowing slab on the floor under the white pavilion (a leftover floor glow part). Removed; the canopy underside glow stays.
+- Checked: day aerial of the steps; sunset eye view of the pavilion and quay; npm run check stage, river, drone, bird, postcard in all lights. Not checked: steps at night close up. Still weak: quay people are the same shared figure models; plain square pavilion posts.
+
+## 2026-12-14 (34) Stage frame rebuilt as aluminium box truss (1-hifi-polish)
+- Reference (Google Images, opened large): Guangzhou Meile aluminium portable LED-screen truss (Made-in-China), Made-in-China outdoor concert line array stage, Shutterstock stage truss banner. Seen: silver square-section chords with zigzag diagonals, base plates and angled leg stays, roof beams around the edge, cross trusses carrying lights. Guess: the 0.9 m post and 1.1 m beam sizes.
+- `src/city/marina.js`: the four solid black posts, the solid black roof slab and its edge beams are replaced by a `lattice()` helper (four chords + diagonals, rods merged into the steel mesh): 4 posts with base plates and leg stays, 4 roof beams, 7 cross trusses. The roof panel and spot-light bars stay.
+- Checked: day aerial and close view of the stage; npm run check stage, river, drone, bird, postcard in all lights. Not checked: the stage at night close up. Still weak: large plain lawn stretches east of the stage, blue pavilion roof is a flat blue.
+
+## 2026-12-14 (35) Blue pavilion roof and lawn flower beds (1-hifi-polish)
+- Reference: the blue glazed-tile hip roofs seen in earlier entries (guess for tile courses and cream caps; no new photos opened for this roof). The lawn planting follows the Glass House recipe (one colour per bed, packed drifts, low kerb).
+- `src/city/marina.js`: blue pavilion roof gets six tile courses on each slope, cream hip and ridge caps and a gold finial; four single-colour flower beds (pink, white, yellow, coral) with stone kerbs, soil and a clipped shrub row, on the plain grass strip between the podium path and the granite steps. The strip was chosen by a numeric scan of all instanced objects in the lawn (4 m grid), so no bed sits on a tree or prop.
+- Checked: day aerial of the beds and roof, close views of the roof; npm run check stage, river, drone, bird, postcard in all lights. Not checked: beds at sunset and night close up; the end-slope tile courses (hidden behind a tree in the views I took). Still weak: wide plain grass to the north of the steps, white pavilion posts are plain squares.
+
+## 2026-12-14 (36) White pavilion posts and domes, kerbed beds, north lavender bed (1-hifi-polish)
+- Reference: Google Images hit a CAPTCHA (not solved); used Wikimedia Commons instead: Category "Structures with tent-roofs", Ver-o-Peso Market tensile structures: Ver_o_peso_-_panoramio_(6).jpg and Mercado-02.jpg. Seen: thick round grey steel posts with collars, a dome cap ring at each membrane peak, hemmed edges. Guess: post and collar sizes.
+- `src/city/marina.js`: the four square posts of the white pavilion are now round steel tubes with base plates, two collars and head brackets; a dome cap ring sits under the mast finial. The five flower beds were half buried in the lawn (lawn top is y 0.18): kerbs, soil and flowers raised above it and flowers packed tighter, so each bed now reads as a kerbed single-colour bed. New lavender bed (7 x 9 m) with a clipped shrub rim and two timber benches on the empty north lawn, placed by scan away from two real trees and the road.
+- Checked: day views of the pavilion, the north bed (top and angled) and the fountain beds; npm run check stage, river, drone, bird, postcard in all lights. Not checked: beds and pavilion posts at sunset and night close up. Still weak: wide grass further north of the lavender bed; pavilion membrane edge has no visible hem or cable.
+
+## 2026-12-14 (37) Fireworks barges and jetty rebuilt from photos (1-hifi-polish)
+- Reference: Google was blocked by a CAPTCHA (not solved), so Bing Images: Flickr "7-2-11 Marquette fireworks platform. Mortars on barge" (timber-framed racks of green fibre tubes in two rows either side of a central aisle, yellow cable, yellow control cabin at the stern), Getty Images (Bloomberg) Sydney harbour mortar racks (low timber crates of tan and orange tubes on a flat pale deck with painted lines). Guess: exact tube diameters and rack sizes.
+- `src/city/marina.js`: the 27 tall, black, outward-leaning tubes per barge are replaced by 16 timber-framed racks of nine coloured tubes (green, tan, orange; two heights) with open dark mouths, firing cables along the aisle, orange firing boxes, a yellow control cabin with window strip, yellow safety lines, and five tyre fenders on each hull side. Jetty: dark plank joints every 0.55 m, pile caps and a wet band, cross braces between piles, two bollards on the end.
+- Checked: day close-up of the barge, day view along the jetty; npm run check stage, river, drone, bird, postcard in all lights. Not checked: the fireworks barges at night close up (rockets still launch from the same points). Still weak: barge hull is a plain box; no rail or ropes on the barge.

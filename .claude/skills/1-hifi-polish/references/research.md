@@ -44,3 +44,12 @@ To change the mood, click the Day, Sunset or Night buttons:
 ```
 
 Read console errors after every reload. A stuck loading screen usually means a crash during the build, often from merging an empty geometry list or using an undefined variable.
+
+## Google Images (works when Wikimedia has no photos)
+1. Navigate the browser pane to `https://www.google.com/search?q=<specific+words>&tbm=isch`.
+2. Take a screenshot, click one result: a side panel opens with a large picture and the source page. Use the panel's Next arrow, or click other results, to get 3 or more angles (front, side, in use, close-up).
+3. Write what you saw in the spec (proportions, parts, materials, colours, how it is mounted), and note each source page name for `PROGRESS.md`.
+4. Reference only: no downloads, no use as textures. No sign-in, no CAPTCHA.
+Worked example: `line array speakers concert stage hanging flown and ground stack delay tower` gave the curved J-shaped flown arrays used for the Riverstage speaker hangs.
+
+If Google shows a CAPTCHA, do not solve it: use Bing Images (`https://www.bing.com/images/search?q=<words>`; click a result to open the large viewer, arrows for other angles). Worked example: `fireworks launch barge mortar racks river daytime` gave the Flickr and Getty photos used for the launch barges.

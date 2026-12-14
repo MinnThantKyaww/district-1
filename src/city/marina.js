@@ -6,12 +6,14 @@
 // stage, are my reading of the satellite view and the Maps photo (a big LED wall, side screens, a truss).
 // Local frame of the site: +x toward the river, +z along the bank toward the bridge, origin at the pin.
 import * as THREE from 'three';
-import { v3, box, cyl, ball, rod, merge, mesh, canvasTexture, rng } from './kit.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { v3, box, cyl, ball, rod, merge, mesh, canvasTexture, rng, instances, paint } from './kit.js';
 import { glowAtNight, boostAtNight, lightWindows, MOOD } from './paint.js';
 import { lightPools } from './glow.js';
 import { lookFor } from './people.js';
-import { plant, youngTree, shadeTree, shrub, palm } from './plants.js';
+import { plant, youngTree, shadeTree, shrub, palm, flowerClump, leafMaterial, windTime } from './plants.js';
 import { parasol } from './parasol.js';
+import { treeRemoved } from './treefix.js';
 
 export const MARINA = { x: -132, z: -153, ry: -0.2403 }; // site origin and the turn that lines +x up with the river
 const SB = { x: -206.8, z: -65.3, ry: -0.347, k: 0.62 }; // Starbucks - The Waterfront Saigon (Google Maps pin 10.78059, 106.70775); set at the foot of the OSM Waterfront block, which stands about 60 m south-west of the pin
@@ -108,6 +110,17 @@ function slab(parts, { x, z, w, d, floors, glass }) {
   for (const g of out) parts.push(g.applyMatrix4(new THREE.Matrix4().makeRotationY(MARINA.ry).setPosition(x, 0, z)));
 }
 
+// a hipped roof: a w x d base with a ridge 2*rl long along x, h high (flat-shaded, built from triangles so it reads as a real roof)
+function hip(w, d, h, rl, color, x = 0, y = 0, z = 0) {
+  const A = [-w / 2, 0, d / 2], B = [w / 2, 0, d / 2], C = [w / 2, 0, -d / 2], D = [-w / 2, 0, -d / 2], R1 = [rl, h, 0], R0 = [-rl, h, 0];
+  const tris = [A, B, R1, A, R1, R0, C, D, R0, C, R0, R1, B, C, R1, D, A, R0];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(), 3));
+  g.computeVertexNormals();
+  g.translate(x, y, z);
+  return paint(g, color);
+}
+
 // the real tower (photos): a plain square shaft with a bronze edge column, a band of nine projecting gold ledges,
 // a slightly narrower upper block and a helipad roof. About 240 m, 55 floors, screens on all four faces.
 const ICON = { lower: 140, ledges: 26, upper: 62 };
@@ -163,36 +176,171 @@ function front(g, lead) {
   ground.push(box(3.6, 0.2, 100, 0xd8d0be, 38.5, 0.14, 0));                                  // path along the podium
   f.add(mesh(merge(ground), std({ roughness: 0.95 })));
   // the parterre: concentric diamonds of red, yellow and pink bedding on a green field
+  const stairShrubs = [], PS = 0.46;   // the parterre is scaled to fit between the granite steps and the quay walk (it used to reach out over the river wall)
   const bed = canvasTexture(512, 448, (c, w, h) => {
     c.fillStyle = '#4f8f36'; c.fillRect(0, 0, w, h);
     c.translate(w / 2, h / 2);
     const cols = ['#c8303a', '#f2c230', '#e86aa0', '#f7f1d8', '#c8303a', '#f2c230'];
     for (let k = 6; k >= 1; k--) { c.save(); c.rotate(Math.PI / 4); c.fillStyle = cols[6 - k]; c.fillRect(-k * 26, -k * 26, k * 52, k * 52); c.restore(); }
     c.fillStyle = '#3f7a2d'; c.beginPath(); c.arc(0, 0, 22, 0, 6.3); c.fill();
-    for (const [x, y] of [[-190, -150], [190, -150], [-190, 150], [190, 150]]) { c.fillStyle = '#f2c230'; c.beginPath(); c.arc(x, y, 26, 0, 6.3); c.fill(); c.fillStyle = '#c8303a'; c.beginPath(); c.arc(x, y, 12, 0, 6.3); c.fill(); }
   }, { repeat: false });
-  const bedMesh = new THREE.Mesh(new THREE.PlaneGeometry(30, 26).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: bed, roughness: 0.95 }));
+  const bedMesh = new THREE.Mesh(new THREE.PlaneGeometry(30 * PS, 26 * PS).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: bed, roughness: 0.95 }));
   bedMesh.position.set(66, 0.22, 0);
   bedMesh.receiveShadow = true;
   f.add(bedMesh);
   // box hedge round the parterre
-  for (const sz of [-1, 1]) hedge.push(box(31, 0.8, 0.9, 0x2f6a2a, 66, 0.6, sz * 13.6), box(0.9, 0.8, 27.6, 0x2f6a2a, 66 + sz * 15.4, 0.6, 0));
+  for (const sz of [-1, 1]) hedge.push(box(31 * PS, 0.8, 0.9, 0x2f6a2a, 66, 0.6, sz * 13.6 * PS), box(0.9, 0.8, 27.6 * PS, 0x2f6a2a, 66 + sz * 15.4 * PS, 0.6, 0));
   // the old red-brick building at the corner, hipped roof and white trim
-  brick.push(box(17, 6.5, 9, 0xb55c48, 54, 3.4, -44), box(17.6, 0.5, 9.6, 0xe9e3d4, 54, 6.8, -44), box(16.6, 0.4, 8.6, 0xcfc9ba, 54, 7.2, -44));
-  for (let i = 0; i < 9; i++) brick.push(box(0.5, 6.4, 0.4, 0xdfd0bb, 46.6 + i * 1.85, 3.4, -39.3));
-  brick.push(box(17, 0.4, 0.2, 0xe9e3d4, 54, 7.6, -39.6), box(17, 0.4, 0.2, 0xe9e3d4, 54, 7.6, -48.4));
+  brick.push(box(17, 6.5, 9, 0xb55c48, 54, 3.4, -44), box(17.6, 0.5, 9.6, 0xe9e3d4, 54, 6.8, -44), box(17.4, 0.9, 9.4, 0x9a8f80, 54, 0.55, -44));
+  // hipped clay-tile roof with two chimneys, tall arched windows with white frames and sills, a pedimented door, a string course
+  const tile = [hip(19.4, 11, 3.3, 3.4, 0xa4442e, 54, 7.05, -44), box(7.4, 0.22, 0.5, 0x8c3a28, 54, 10.4, -44), box(1, 2.4, 1, 0x9a4a38, 50.5, 9.3, -44.6), box(1.3, 0.2, 1.3, 0xe9e3d4, 50.5, 10.5, -44.6), box(1, 2.4, 1, 0x9a4a38, 57.5, 9.3, -44.6), box(1.3, 0.2, 1.3, 0xe9e3d4, 57.5, 10.5, -44.6)];
+  const trim = [box(17.3, 0.22, 0.24, 0xe9e3d4, 54, 5.0, -39.4)], glass = [];
+  for (let i = 0; i < 8; i++) {
+    const wx = 47.525 + i * 1.85;
+    if (i === 3 || i === 4) { if (i === 3) { trim.push(box(2.1, 2.7, 0.14, 0xf0ebdc, 54, 2.35, -39.48), box(2.6, 0.3, 0.45, 0xf0ebdc, 54, 3.85, -39.4), box(1.8, 0.3, 0.9, 0xcdc6b6, 54, 0.95, -39.1)); glass.push(box(0.85, 2.4, 0.08, 0x2a3a4a, 53.5, 2.2, -39.4), box(0.85, 2.4, 0.08, 0x2a3a4a, 54.5, 2.2, -39.4)); } continue; }
+    trim.push(box(1.05, 2.1, 0.12, 0xf0ebdc, wx, 2.95, -39.47), cyl(0.525, 0.525, 0.12, 0xf0ebdc, wx, 3.98, -39.47, 16, Math.PI / 2), box(1.3, 0.12, 0.3, 0xe9e3d4, wx, 1.85, -39.4));
+    glass.push(box(0.8, 2.0, 0.06, 0x2a3a4a, wx, 2.95, -39.4), cyl(0.4, 0.4, 0.06, 0x2a3a4a, wx, 3.95, -39.4, 16, Math.PI / 2));
+    trim.push(box(0.95, 1.0, 0.1, 0xf0ebdc, wx, 5.75, -39.45)); glass.push(box(0.75, 0.8, 0.06, 0x2a3a4a, wx, 5.75, -39.4));
+  }
+  f.add(mesh(merge(tile), std({ roughness: 0.75, side: THREE.DoubleSide })), mesh(merge(trim), std({ roughness: 0.7 })),
+    new THREE.Mesh(merge(glass), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x2a3a4a, roughness: 0.2, metalness: 0.4 }), 0xffd890, 1.1)));
+  for (let i = 0; i < 9; i++) if (i !== 4) brick.push(box(0.5, 6.4, 0.4, 0xdfd0bb, 46.6 + i * 1.85, 3.4, -39.3));   // (none in front of the door)
   // a second low pavilion with a blue roof, and wide granite steps up to the podium
-  brick.push(box(9, 3, 5, 0xf4efe4, 60, 1.6, 36), box(9.8, 0.5, 5.8, 0x4a78b8, 60, 3.4, 36));
-  for (let i = 0; i < 5; i++) brick.push(box(3.4, 0.3 + i * 0.3, 52, i % 2 ? 0xbfb8a8 : 0xcdc6b6, 49 + i * 1.7, (0.3 + i * 0.3) / 2, 0));
+  {   // the garden pavilion: a glazed room on a stone plinth under a blue hipped roof with a lantern, a counter inside, planters at both ends
+    const cx = 60, cz = 36, wh = [], gl = [], blue = [], inside = [], pl = [];
+    wh.push(box(9.6, 0.3, 5.6, 0xcfc8b8, cx, 0.3, cz), box(9.2, 0.2, 5.2, 0xe9e3d4, cx, 0.5, cz));
+    for (const sz of [-1, 1]) {
+      for (let i = 0; i <= 6; i++) wh.push(box(0.14, 2.7, 0.14, 0xf4efe4, cx - 4.5 + i * 1.5, 1.95, cz + sz * 2.4));
+      wh.push(box(9.1, 0.12, 0.16, 0xf4efe4, cx, 3.25, cz + sz * 2.4), box(9.1, 0.1, 0.14, 0xf4efe4, cx, 1.1, cz + sz * 2.4), box(9.1, 0.08, 0.12, 0xf4efe4, cx, 2.5, cz + sz * 2.4));
+      gl.push(box(8.9, 2.1, 0.04, 0x9fd3d8, cx, 2.15, cz + sz * 2.4));
+    }
+    for (const sx of [-1, 1]) {
+      for (let k = 0; k <= 3; k++) wh.push(box(0.14, 2.7, 0.14, 0xf4efe4, cx + sx * 4.5, 1.95, cz - 2.4 + k * 1.6));
+      wh.push(box(0.16, 0.12, 4.9, 0xf4efe4, cx + sx * 4.5, 3.25, cz), box(0.14, 0.1, 4.9, 0xf4efe4, cx + sx * 4.5, 1.1, cz));
+      gl.push(box(0.04, 2.1, 4.7, 0x9fd3d8, cx + sx * 4.5, 2.15, cz));
+      pl.push(box(0.9, 0.55, 5.4, 0xdad7cf, cx + sx * 5.5, 0.4, cz));
+    }
+    inside.push(box(5.2, 1.0, 0.7, 0x6f5a45, cx, 1.0, cz - 1.3), box(5.4, 0.08, 0.9, 0xd8cfbf, cx, 1.54, cz - 1.3), box(4.6, 0.1, 0.4, 0x8a6a48, cx, 2.2, cz - 2.2), box(0.06, 0.5, 0.06, 0x3a3d44, cx - 1.6, 0.95, cz + 0.2), box(1.1, 0.06, 1.1, 0x8a6a48, cx - 1.6, 1.25, cz + 0.2), box(1.1, 0.06, 1.1, 0x8a6a48, cx + 1.6, 1.25, cz + 0.2), box(0.06, 0.5, 0.06, 0x3a3d44, cx + 1.6, 0.95, cz + 0.2));
+    blue.push(hip(11.2, 7.4, 1.7, 3.0, 0x4a78b8, cx, 3.3, cz), box(11.2, 0.2, 7.4, 0xf4efe4, cx, 3.2, cz), box(3.6, 0.5, 2.4, 0xf4efe4, cx, 5.2, cz), hip(4.4, 3.2, 0.9, 0.4, 0x4a78b8, cx, 5.45, cz));
+    {   // glazed-tile roof detail: horizontal tile courses on every slope, cream hip and ridge caps, a finial on the lantern (the roof used to be one flat blue)
+      const A1 = Math.atan(1.7 / 3.7), A2 = Math.atan(1.7 / 4.1), rn = [], capc = 0xf1ead8;
+      for (let q = 1; q <= 6; q++) {
+        const t = q * 0.135, y = 3.3 + 1.7 * t + 0.045, len = 11.2 - 8.2 * t;
+        for (const sz of [-1, 1]) rn.push(box(len, 0.05, 0.16, 0x6d97d2, cx, y, cz + sz * 3.7 * (1 - t), 0, -sz * A1));
+        const lz = 7.4 * (1 - t);
+        for (const sx of [-1, 1]) rn.push(box(0.16, 0.05, lz, 0x6d97d2, cx + sx * (5.6 - 4.1 * t), y, cz, 0, 0, -sx * A2));
+      }
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) rn.push(rod(v3(cx + sx * 5.6, 3.3, cz + sz * 3.7), v3(cx + sx * 1.5, 5.0, cz), 0.09, 0.07, capc, 5));
+      rn.push(box(3.0, 0.14, 0.22, capc, cx, 5.0, cz));
+      rn.push(rod(v3(cx, 6.2, cz), v3(cx, 7.1, cz), 0.07, 0.015, 0xe0b24a, 6), ball(0.14, 0xe0b24a, cx, 6.25, cz));
+      blue.push(...rn);
+    }
+    glowParts.push(box(8.8, 0.06, 4.6, 0xffffff, cx, 3.1, cz));
+    glowParts.push(box(8.4, 0.05, 4.3, 0xffffff, cx, 0.62, cz), box(4.4, 0.4, 0.06, 0xffffff, cx, 2.0, cz - 1.9));   // warm floor and a lit shelf, seen through the glass at night
+    f.add(mesh(merge(wh), std({ roughness: 0.6 })), mesh(merge(pl), std({ roughness: 0.85 })), mesh(merge(inside), std({ roughness: 0.8 })), mesh(merge(blue), std({ roughness: 0.55, side: THREE.DoubleSide })),
+      new THREE.Mesh(merge(gl), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.04, metalness: 0.4, transparent: true, opacity: 0.38, depthWrite: false })));
+    const sp = []; for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) sp.push({ x: cx + sx * 5.5, y: 0.65, z: cz - 2.1 + k * 1.05, ry: k * 1.9, s: 0.8 });
+    f.add(instances(shrub(822, [0x3f8a2e, 0x57a23a]), leafMaterial, sp, false));
+  }
+  // wide granite steps: dark risers, pale treads with a proud nosing, cut joints every 4 m, steel handrails dividing the flight into three,
+  // low planters with clipped shrubs at both ends of the top terrace
+  const stepLeds = [];
+  for (let i = 0; i < 5; i++) {
+    const h = 0.3 + i * 0.3, x0 = 47.3 + i * 1.7;
+    stepLeds.push(box(0.03, 0.04, 51.6, 0xffffff, x0 - 0.02, h - 0.13, 0));                              // warm LED line under each nosing, on at night
+    brick.push(box(i === 4 ? 3.0 : 1.5, 0.01, 8, 0x8a8273, i === 4 ? 49 + i * 1.7 : x0 + 0.9, h + 0.004, 0));   // a darker granite band inlaid down the middle of each tread
+    brick.push(box(3.4, h - 0.06, 52, 0x9a9080, 49 + i * 1.7, (h - 0.06) / 2, 0));                     // riser block
+    brick.push(box(3.4, 0.07, 52, i % 2 ? 0xc4b89e : 0xcbbfa6, 49 + i * 1.7, h - 0.035, 0));         // tread slab
+    brick.push(box(0.14, 0.09, 52.2, 0xe2d8c2, x0 + 0.03, h - 0.02, 0));                               // nosing
+    for (let z = -24; z <= 24; z += 4) brick.push(box(i === 4 ? 3.2 : 1.6, 0.012, 0.03, 0x8f887a, i === 4 ? 49 + i * 1.7 : x0 + 0.9, h + 0.002, z));
+  }
+  f.add(new THREE.Mesh(merge(stepLeds), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d6 }), 0xffc680, 2.4)));
+  // seating and planting set into the flight (Google Images: Shutterstock "sunlit urban plaza staircase", Chief Bricks granite steps, Wuhan MixC terraces): timber bench blocks on the lower treads and planter boxes with grasses higher up, staggered so the long flight is no longer one plain slab
+  for (const sz of [-1, 1]) {
+    for (const zz of [11.5, 17, 22.5]) {
+      const z = sz * zz, th = 0.3 + 1 * 0.3;                                                      // lower treads: benches
+      brick.push(box(1.1, 0.4, 3.2, 0x8a8a86, 51.2, th + 0.2, z));
+      for (let q = 0; q < 4; q++) brick.push(box(1.18, 0.05, 0.7, q % 2 ? 0x9a6b3e : 0xa8764a, 51.2, th + 0.43, z - 1.2 + q * 0.8));
+    }
+    for (const zz of [13.5, 20]) {
+      const z = sz * zz, th = 0.3 + 3 * 0.3;                                                      // higher treads: planter boxes
+      brick.push(box(1.5, 0.55, 3.4, 0xb8b2a4, 54.6, th + 0.275, z), box(1.6, 0.06, 3.5, 0xd8d2c4, 54.6, th + 0.58, z), box(1.2, 0.03, 3.0, 0x3b2f26, 54.6, th + 0.57, z));
+      for (let q = -1; q <= 1; q++) stairShrubs.push({ x: 54.6, y: th + 0.58, z: z + q * 1.0, ry: q * 2 + sz, s: 0.75 });
+    }
+  }
+  brick.push(box(0.4, 1.6, 52.6, 0xcfc8b8, 58.1, 0.8, 0), box(0.5, 0.1, 52.8, 0xe9e3d4, 58.1, 1.62, 0));  // the back wall of the top terrace, with a coping
+  for (const zr of [-8.7, 8.7]) {
+    steel.push(rod(v3(47.5, 1.2, zr), v3(54.3, 2.4, zr), 0.035, 0.035, 0xc9d0d4, 8));
+    for (let i = 0; i < 5; i++) steel.push(rod(v3(47.5 + i * 1.7, 0.3 + i * 0.3, zr), v3(47.5 + i * 1.7, 1.2 + i * 0.3, zr), 0.03, 0.03, 0xaeb6bb, 6));
+  }
+  // the top terrace is planted and furnished, so the long flight does not read as a bare grey slab: a clipped shrub strip with flower drifts along the back wall, and timber benches facing the river
+  const terraceFlowers = [[], []], tr = rng(909);
+  for (let z = -23; z <= 23; z += 0.95) { stairShrubs.push({ x: 57.45, y: 1.5, z: z + tr.range(-0.12, 0.12), ry: tr() * 6.3, s: 0.8 }); if (Math.abs(z) < 21) terraceFlowers[Math.floor((z + 23) / 6) % 2].push({ x: 56.5, y: 1.5, z: z + 0.4, ry: tr() * 6.3, s: 0.7 }); }
+  for (let z = -18; z <= 18; z += 9) { if (Math.abs(z) < 1) continue; brick.push(box(0.5, 0.08, 2.0, 0x9a6b3e, 55.6, 1.95, z), box(0.08, 0.5, 2.0, 0x8a5c32, 55.95, 2.2, z, 0, 0, -0.15), box(0.1, 0.45, 0.1, 0x2f3238, 55.6, 1.72, z - 0.8), box(0.1, 0.45, 0.1, 0x2f3238, 55.6, 1.72, z + 0.8)); }
+  for (const sz of [-1, 1]) brick.push(box(2.4, 0.7, 2.4, 0xcfc8b8, 56.4, 1.85, sz * 24.2), box(2.6, 0.08, 2.6, 0xe9e3d4, 56.4, 2.23, sz * 24.2));
+  for (const sz of [-1, 1]) for (const dz of [-0.6, 0.6]) stairShrubs.push({ x: 56.4, y: 2.2, z: sz * 24.2 + dz, ry: dz * 3, s: 0.8 });
+  // four single-colour flower beds on the plain grass strip between the podium path and the granite steps (found with a numeric scan: no trees or props there),
+  // each with a low stone kerb, dark soil, a clipped shrub row at the back and a packed drift of one flower colour (Glass House recipe: one colour per bed)
+  const bedFlowers = [[], [], [], []], bedRng = rng(931);
+  [[12.5, 0, 0xe0407a], [20.5, 1, 0xf7f1d8], [-12.5, 2, 0xf2c230], [-20.5, 3, 0xe8563c]].forEach(([bz, bi]) => {
+    const bx = 43.6, bw = 4.2, bd = 6.4;
+    brick.push(box(bw + 0.5, 0.2, 0.22, 0xcfc8b8, bx, 0.28, bz - bd / 2), box(bw + 0.5, 0.2, 0.22, 0xcfc8b8, bx, 0.28, bz + bd / 2), box(0.22, 0.2, bd, 0xcfc8b8, bx - bw / 2, 0.28, bz), box(0.22, 0.2, bd, 0xcfc8b8, bx + bw / 2, 0.28, bz), box(bw, 0.1, bd, 0x4a3a2c, bx, 0.23, bz));
+    for (let k = 0; k < 4; k++) stairShrubs.push({ x: bx + bw / 2 - 0.55, y: 0.26, z: bz - bd / 2 + 0.8 + k * (bd - 1.6) / 3, ry: k * 2, s: 0.7 });
+    for (let k = 0; k < 120; k++) bedFlowers[bi].push({ x: bx - bw / 2 + 0.35 + bedRng() * (bw - 1.5), y: 0.26, z: bz - bd / 2 + 0.4 + bedRng() * (bd - 0.8), ry: bedRng() * 6.3, s: 0.5 + bedRng() * 0.25 });
+  });
+  {   // the empty north lawn (scan: nothing at x 62..76, z -46..-36): a wide lavender bed with a kerb, a clipped shrub rim, and two timber benches facing the river
+    const bx = 67, bz = -48.4, bw = 7, bd = 9, lav = [];
+    brick.push(box(bw + 0.5, 0.2, 0.22, 0xcfc8b8, bx, 0.28, bz - bd / 2), box(bw + 0.5, 0.2, 0.22, 0xcfc8b8, bx, 0.28, bz + bd / 2), box(0.22, 0.2, bd, 0xcfc8b8, bx - bw / 2, 0.28, bz), box(0.22, 0.2, bd, 0xcfc8b8, bx + bw / 2, 0.28, bz), box(bw, 0.1, bd, 0x4a3a2c, bx, 0.23, bz));
+    for (let k = 0; k < 7; k++) stairShrubs.push({ x: bx - bw / 2 + 0.6, y: 0.26, z: bz - bd / 2 + 0.7 + k * (bd - 1.4) / 6, ry: k * 2.3, s: 0.7 });
+    for (let k = 0; k < 220; k++) lav.push({ x: bx - bw / 2 + 1.1 + bedRng() * (bw - 1.7), y: 0.26, z: bz - bd / 2 + 0.4 + bedRng() * (bd - 0.8), ry: bedRng() * 6.3, s: 0.42 + bedRng() * 0.22 });
+    f.add(instances(flowerClump(950, 0x9b6bd6), leafMaterial, lav, false));
+    for (const bzz of [-52, -45]) brick.push(box(0.5, 0.08, 2.0, 0x9a6b3e, bx + bw / 2 + 1.6, 0.5, bzz), box(0.08, 0.5, 2.0, 0x8a5c32, bx + bw / 2 + 1.95, 0.75, bzz, 0, 0, -0.15), box(0.1, 0.45, 0.1, 0x2f3238, bx + bw / 2 + 1.6, 0.25, bzz - 0.8), box(0.1, 0.45, 0.1, 0x2f3238, bx + bw / 2 + 1.6, 0.25, bzz + 0.8));
+  }
+  for (let bi = 0; bi < 4; bi++) f.add(instances(flowerClump(940 + bi, [0xe0407a, 0xf7f1d8, 0xf2c230, 0xe8563c][bi]), leafMaterial, bedFlowers[bi], false));
   f.add(mesh(merge(brick), std({ roughness: 0.85 })), mesh(merge(hedge), std({ roughness: 1 })));
+  f.add(instances(shrub(824, [0x3a7a30, 0x4a8f34]), leafMaterial, stairShrubs, false), instances(flowerClump(825, 0xe0407a), leafMaterial, terraceFlowers[0], false), instances(flowerClump(826, 0xf7f1d8), leafMaterial, terraceFlowers[1], false));
+  {   // the box hedge round the parterre gets leaves: a close row of clipped shrubs on top of the green core, so it reads as a hedge and not a green wall
+    const hs = [], hr = rng(707);
+    for (let x = 66 - 15.4 * PS; x <= 66 + 15.4 * PS + 0.01; x += 0.9) for (const sz of [-1, 1]) hs.push({ x, y: 0.82, z: sz * 13.6 * PS + hr.range(-0.1, 0.1), ry: hr() * 6.3, s: 0.9 });
+    for (let z = -12.9 * PS; z <= 12.9 * PS + 0.01; z += 0.9) for (const sx of [-1, 1]) hs.push({ x: 66 + sx * 15.4 * PS + hr.range(-0.1, 0.1), y: 0.82, z, ry: hr() * 6.3, s: 0.9 });
+    f.add(instances(shrub(823, [0x2f6a2a, 0x3a7a30, 0x2a5e24]), leafMaterial, hs, false));
+  }
   // the lit pavilion on the quay: white tiered roof on posts, glowing from inside
   const px = 69, pz = 24;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) steel.push(box(0.3, 3.6, 0.3, 0xf4efe4, px + sx * 4.2, 1.9, pz + sz * 3));
+  // round grey steel tube posts with a base plate, two collars and a head bracket, as on the tensile market roofs in Wikimedia Commons (Ver-o-Peso Market, Belém: thick round posts with collars, a dome cap at each peak)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const qx = px + sx * 4.2, qz = pz + sz * 3;
+    steel.push(cyl(0.13, 0.15, 3.6, 0xaab0b6, qx, 1.9, qz, 12), cyl(0.3, 0.3, 0.06, 0x7a8087, qx, 0.33, qz, 12), cyl(0.18, 0.18, 0.1, 0x8d9399, qx, 0.55, qz, 12), cyl(0.17, 0.17, 0.1, 0x8d9399, qx, 3.35, qz, 12), box(0.5, 0.1, 0.5, 0x7a8087, qx, 3.72, qz));
+  }
   steel.push(box(9.6, 0.25, 7.2, 0xf4efe4, px, 3.8, pz), box(9, 0.15, 6.6, 0xf4efe4, px, 0.3, pz));
   roof.length = 0;
-  roof.push(cyl(0, 6.8, 2.6, 0xfbf4e2, px, 5.2, pz, 4, 0, 0, Math.PI / 4), cyl(0, 3.6, 1.6, 0xfbf4e2, px, 6.8, pz, 4, 0, 0, Math.PI / 4));
-  glowParts.push(box(8.6, 0.12, 6.2, 0xffffff, px, 3.62, pz), box(3, 0.1, 3, 0xffffff, px, 0.45, pz));
-  f.add(mesh(merge(steel), std({ roughness: 0.6 })), mesh(merge(roof), std({ roughness: 0.7 })));
+  {   // a tensile-fabric canopy like the white sails at Boat Quay (Wikimedia Commons photos): peaks to a mast, concave sides, edges that droop between the posts
+    const HX = 5.3, HZ = 4.1, sail = new THREE.PlaneGeometry(HX * 2, HZ * 2, 18, 14).rotateX(-Math.PI / 2), pa = sail.attributes.position;
+    for (let i = 0; i < pa.count; i++) {
+      const nx = pa.getX(i) / HX, nz = pa.getZ(i) / HZ, r = Math.min(1, Math.pow(Math.pow(Math.abs(nx), 4) + Math.pow(Math.abs(nz), 4), 0.25));
+      pa.setY(i, 3.95 + 3.2 * Math.pow(1 - r, 1.8) + 0.5 * Math.pow(Math.abs(nx * nz), 1.5));
+    }
+    sail.computeVertexNormals(); sail.translate(px, 0, pz);
+    roof.push(paint(sail, 0xfbf4e2));
+    steel.push(cyl(0.05, 0.09, 2.6, 0xdfdcd2, px, 7.4, pz, 8), ball(0.13, 0xdfdcd2, px, 8.75, pz));
+    steel.push(ball(0.55, 0xece8dc, px, 7.2, pz, 2, 1, 0.3, 1), cyl(0.62, 0.62, 0.05, 0xb8bdc2, px, 7.05, pz, 16));   // dome cap ring at the peak                                      // the mast and finial
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) steel.push(rod(v3(px + sx * 4.2, 3.9, pz + sz * 3), v3(px + sx * 5.25, 4.4, pz + sz * 4.05), 0.04, 0.04, 0xdfdcd2, 6));   // corner stays
+  }
+  glowParts.push(box(8.6, 0.12, 6.2, 0xffffff, px, 3.62, pz));
+  f.add(mesh(merge(steel), std({ roughness: 0.6 })), mesh(merge(roof), std({ roughness: 0.75, side: THREE.DoubleSide })));
+  {   // three café tables under the canopy: round top with a coral cloth, steel pedestal, four white chairs (Boat Quay photo: tables and white plastic chairs under the sails)
+    const fur = [];
+    for (const [tx, tz, rot] of [[-2.7, -0.9, 0.2], [2.6, 1.0, 0.9], [-0.2, 1.7, 0.5]]) {
+      const X = px + tx, Z = pz + tz;
+      fur.push(cyl(0.05, 0.05, 0.7, 0xbfc5cb, X, 0.65, Z, 8), cyl(0.28, 0.3, 0.05, 0xbfc5cb, X, 0.32, Z, 12), cyl(0.5, 0.5, 0.05, 0xf3efe6, X, 1.02, Z, 16), cyl(0.5, 0.58, 0.28, 0xd9604c, X, 0.88, Z, 16));
+      for (let k = 0; k < 4; k++) {
+        const a = rot + k * Math.PI / 2, cx = X + Math.cos(a) * 0.82, cz = Z + Math.sin(a) * 0.82;
+        fur.push(box(0.42, 0.05, 0.42, 0xf4f1ea, cx, 0.5, cz, -a), box(0.42, 0.42, 0.05, 0xf4f1ea, cx + Math.cos(a) * 0.19, 0.74, cz + Math.sin(a) * 0.19, -a));
+        for (const [qx, qz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) fur.push(cyl(0.02, 0.02, 0.5, 0xbfc5cb, cx + qx * Math.cos(-a) - qz * Math.sin(-a), 0.25, cz + qx * Math.sin(-a) + qz * Math.cos(-a), 6));
+      }
+    }
+    f.add(mesh(merge(fur), std({ roughness: 0.6 })));
+  }
   f.add(new THREE.Mesh(merge(glowParts), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff3d8 }), 0xffe2a8, 2.2)));
   // lamp bollards along the paths, with soft pools; low yellow-lit planters toward the podium
   const bol = [], pools = [];
@@ -242,6 +390,123 @@ function front(g, lead) {
     for (const dz of [-0.9, 0.9]) benchLeg.push(box(0.5, 0.45, 0.1, 0x2d3036, 40.6, 0.25, z + dz));
   }
   if (bench.length) f.add(mesh(merge(bench), std({ roughness: 0.8 })), mesh(merge(benchLeg), std({ roughness: 0.6 })));
+
+  // ---- the parterre gets real flowers: clumps of one colour per ring of the painted diamonds (same ring order as the texture),
+  // so the bed stands up from the grass instead of lying flat
+  {
+    const fr = rng(505), ringCol = [0xc8303a, 0xf2c230, 0xe86aa0, 0xf7f1d8, 0xc8303a, 0xf2c230];   // outside in, as in the texture
+    const buckets = new Map(), R1 = 2.15;                                                          // half-diagonal of one ring step, metres
+    for (let gx = -13; gx <= 13; gx += 0.95) for (let gz = -13; gz <= 13; gz += 0.95) {
+      const x = gx + fr.range(-0.3, 0.3), z = gz + fr.range(-0.3, 0.3), d = Math.abs(x) + Math.abs(z), k = Math.ceil(d / R1);   // k = 1 at the centre ... 6 at the rim
+      if (k < 1 || k > 6 || d < 1.5 || Math.abs(x) > 14.2 || Math.abs(z) > 12.2) continue;
+      const within = d - (k - 1) * R1;
+      if (within < 0.35 || within > R1 - 0.35) continue;                                           // leave the seam between rings clear
+      const col = ringCol[6 - k];
+      if (!buckets.has(col)) buckets.set(col, []);
+      buckets.get(col).push({ x: 66 + x * PS, y: 0.22, z: z * PS, ry: fr() * 6.3, s: fr.range(0.85, 1.2) * 0.7 });
+    }
+    let n = 0;
+    for (const [col, spots] of buckets) f.add(instances(flowerClump(610 + n++, col), leafMaterial, spots, false));
+    // four raised round planters in the corners of the bed (they were flat painted discs): stone rim, dark soil, a clipped shrub with a ring of flowers
+    const rim = [], soil = [], pFl = new Map(), pSh = [];
+    for (const [cx, cz] of [[-5.1, -4.0], [5.1, -4.0], [-5.1, 4.0], [5.1, 4.0]]) {
+      const X = 66 + cx, Z = cz;
+      rim.push(cyl(0.95, 1.02, 0.34, 0xe4dccb, X, 0.39, Z, 24), cyl(1.0, 1.0, 0.06, 0xf3eee2, X, 0.58, Z, 24));
+      soil.push(cyl(0.82, 0.82, 0.3, 0x4a3a2c, X, 0.42, Z, 20));
+      pSh.push({ x: X, y: 0.56, z: Z, ry: fr() * 6.3, s: 0.8 });
+      for (let k = 0; k < 11; k++) { const a = k / 11 * Math.PI * 2 + fr() * 0.3, col = k % 2 ? 0xf2c230 : 0xc8303a; if (!pFl.has(col)) pFl.set(col, []); pFl.get(col).push({ x: X + Math.cos(a) * 0.62, y: 0.56, z: Z + Math.sin(a) * 0.62, ry: fr() * 6.3, s: 0.65 }); }
+    }
+    f.add(mesh(merge(rim), std({ roughness: 0.75 })), mesh(merge(soil), std({ roughness: 1 })), instances(shrub(830, [0x2f6a2a, 0x3a7a30, 0x2a5e24]), leafMaterial, pSh, false));
+    for (const [col, spots] of pFl) f.add(instances(flowerClump(640 + n++, col), leafMaterial, spots, false));
+  }
+
+  // ---- the musical fountain plaza. Looked at three Wikimedia Commons photos of the Margaret Island musical fountain (Budapest, 01/03/07): a wide shallow
+  // two-tier basin with a thick pale stone coping of flat slabs, one tall THICK white centre column with foam at its foot, soft fan-shaped plumes in a
+  // ring, thick arcs flung outward over the water, small splashes on the surface, violet-pink light at dusk. Yerevan Republic Square for the paving.
+  // Guessed: the exact spot and jet layout at Marina (no photo of it was found).
+  {
+    const FX = 43.4, paving = [], stone = [], slabs = [], spots = [];
+    paving.push(cyl(5.3, 5.3, 0.1, 0xd6cdb9, FX, 0.2, 0, 56));
+    for (const r of [4.75, 5.15]) paving.push(paint(new THREE.RingGeometry(r - 0.05, r + 0.05, 56).rotateX(-Math.PI / 2).translate(FX, 0.256, 0), 0xb9ae98));
+    for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; paving.push(box(0.045, 0.012, 0.4, 0xb9ae98, FX + Math.cos(a) * 4.95, 0.256, Math.sin(a) * 4.95, -a + Math.PI / 2)); }
+    stone.push(cyl(3.95, 4.0, 0.36, 0xd8c8a2, FX, 0.38, 0, 56));                                       // outer wall of the basin
+    for (let k = 0; k < 28; k++) { const a = (k + 0.5) / 28 * Math.PI * 2; slabs.push(box(0.5, 0.14, 0.95, k % 2 ? 0xf0dfba : 0xe2cf9f, FX + Math.cos(a) * 3.98, 0.6, Math.sin(a) * 3.98, -a)); }   // coping slabs
+    stone.push(cyl(1.75, 1.8, 0.3, 0xcfc5ae, FX, 0.55, 0, 40));                                        // the raised inner basin
+    for (let k = 0; k < 16; k++) { const a = (k + 0.5) / 16 * Math.PI * 2; slabs.push(box(0.3, 0.1, 0.62, k % 2 ? 0xf0dfba : 0xe2cf9f, FX + Math.cos(a) * 1.83, 0.74, Math.sin(a) * 1.83, -a)); }
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + 0.3; spots.push(cyl(0.12, 0.12, 0.02, 0xffffff, FX + Math.cos(a) * 4.6, 0.262, Math.sin(a) * 4.6, 10)); }
+    f.add(mesh(merge(paving), std({ roughness: 0.85 })), mesh(merge(stone), std({ roughness: 0.75 })), mesh(merge(slabs), std({ roughness: 0.65 })));
+    f.add(new THREE.Mesh(merge(spots), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xcfd6d8 }), 0xd8a8ff, 2.0)));
+    // water: outer pool, and a raised inner pool; both clear turquoise like the photos
+    const wmat = new THREE.MeshStandardMaterial({ color: 0x1fb0c4, emissive: 0x0a5f6e, emissiveIntensity: 0.55, roughness: 0.05, metalness: 0.25, transparent: true, opacity: 0.97 });
+    const w1 = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.7, 0.04, 64), wmat); w1.position.set(FX, 0.585, 0);
+    const w2 = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.62, 0.04, 40), wmat); w2.position.set(FX, 0.725, 0);
+    f.add(w1, w2);
+    f.add(new THREE.Mesh(new THREE.RingGeometry(2.2, 3.5, 64).rotateX(-Math.PI / 2).translate(FX, 0.61, 0), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x7fd0d8, side: THREE.DoubleSide }), 0xb07cff, 0.8)));
+    const Y0 = 0.76, tubes = [];
+    const up = (g, x, z, y = Y0) => { g.translate(FX + x, y, z); tubes.push(g); };
+    up(new THREE.CylinderGeometry(0.1, 0.24, 5.6, 14, 1, true).translate(0, 2.8, 0), 0, 0);              // the thick centre column
+    up(new THREE.CylinderGeometry(0.06, 0.14, 3.4, 10, 1, true).translate(0, 1.7, 0), 0, 0);               // a second, shorter one inside it
+    const bouquet = (cx, cz, y, h, n, reach, phase) => {                                                // a nozzle throwing a fan of thin arcs, like the soft plumes in the photos
+      for (let k = 0; k < n; k++) {
+        const a = phase + k / n * Math.PI * 2, rr = reach * (0.6 + 0.4 * ((k * 7) % 5) / 4), hh = h * (0.65 + 0.35 * ((k * 3) % 4) / 3);
+        const from = new THREE.Vector3(FX + cx, y, cz), to = new THREE.Vector3(FX + cx + Math.cos(a) * rr, 0.62, cz + Math.sin(a) * rr);
+        tubes.push(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, from.clone().lerp(to, 0.5).setY(y + hh), to), 16, 0.032, 5));
+      }
+    };
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + 0.2; bouquet(Math.cos(a) * 1.05, Math.sin(a) * 1.05, Y0, 1.7, 7, 0.9, a); }
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; bouquet(Math.cos(a) * 2.7, Math.sin(a) * 2.7, 0.62, 1.2, 6, 0.8, a); }
+    const arc = (r0, r1, a, h, r) => {
+      const from = new THREE.Vector3(FX + Math.cos(a) * r0, Y0, Math.sin(a) * r0), to = new THREE.Vector3(FX + Math.cos(a) * r1, 0.63, Math.sin(a) * r1);
+      tubes.push(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, from.clone().lerp(to, 0.5).setY(Y0 + h), to), 24, r, 7));
+    };
+    for (let k = 0; k < 14; k++) arc(1.5, 3.4, k / 14 * Math.PI * 2 + 0.22, 2.1 + (k % 2) * 0.6, 0.065);   // thick arcs flung outward, as in photo 1
+    for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2 + 0.1; up(new THREE.CylinderGeometry(0.05, 0.1, 0.5, 6, 1, true).translate(0, 0.25, 0), Math.cos(a) * 3.5, Math.sin(a) * 3.5, 0.62); }   // short nozzle sprays on the rim
+    const jetMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: windTime, uNight: MOOD.uNight }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uTime; uniform float uNight; varying vec2 vUv;
+        void main(){
+          float run = 0.5 + 0.5 * sin(vUv.y * 24.0 + vUv.x * 6.0 - uTime * 9.0);
+          float edge = 0.55 + 0.45 * sin(vUv.x * 40.0 + uTime * 3.0);
+          vec3 col = mix(vec3(0.7, 0.86, 0.94), vec3(1.0), run * 0.7);
+          vec3 tint = mix(vec3(0.62, 0.38, 1.0), vec3(1.0, 0.4, 0.72), 0.5 + 0.5 * sin(vUv.x * 9.0 + uTime * 0.6));
+          col = mix(col, tint, uNight * 0.75);
+          gl_FragColor = vec4(col, (0.3 + 0.2 * run + 0.06 * edge) * (1.0 - 0.45 * vUv.y) * (1.0 - 0.4 * uNight));
+          #include <colorspace_fragment>
+        }`,
+    });
+    f.add(new THREE.Mesh(mergeGeometries(tubes.map((g) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('normal'); return n; })), jetMat));
+    // foam at the foot of the big jets and splashes where the arcs land
+    const foam = [];
+    foam.push(new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2).translate(FX, 0.745, 0));
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + 0.2; foam.push(new THREE.CircleGeometry(0.4, 14).rotateX(-Math.PI / 2).translate(FX + Math.cos(a) * 1.05, 0.745, Math.sin(a) * 1.05)); }
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + 0.22; foam.push(new THREE.CircleGeometry(0.34, 12).rotateX(-Math.PI / 2).translate(FX + Math.cos(a) * 3.4, 0.62, Math.sin(a) * 3.4)); }
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; foam.push(new THREE.CircleGeometry(0.3, 12).rotateX(-Math.PI / 2).translate(FX + Math.cos(a) * 2.7, 0.62, Math.sin(a) * 2.7)); }
+    f.add(new THREE.Mesh(mergeGeometries(foam.map((g) => { const n = g.toNonIndexed(); n.deleteAttribute('normal'); n.deleteAttribute('uv'); return n; })), new THREE.MeshBasicMaterial({ color: 0xdfe6f2, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide })));
+    const ripples = [];
+    for (const [rr, cnt] of [[2.0, 10], [3.0, 18]]) for (let k = 0; k < cnt; k++) { const a = k / cnt * Math.PI * 2 + 0.4; ripples.push(new THREE.RingGeometry(0.26, 0.36, 20).rotateX(-Math.PI / 2).translate(FX + Math.cos(a) * rr, 0.615, Math.sin(a) * rr)); }
+    f.add(new THREE.Mesh(mergeGeometries(ripples.map((g) => { const n = g.toNonIndexed(); n.deleteAttribute('normal'); n.deleteAttribute('uv'); return n; })), new THREE.MeshBasicMaterial({ color: 0xeaffff, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide })));
+    const seats = [];                                                                                    // two curved stone benches on the paving, as at plaza fountains (Yerevan photos)
+    for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) {
+      const a = sd * Math.PI / 2 + (k - 2.5) * 0.17, bx = FX + Math.cos(a) * 5.9, bz = Math.sin(a) * 5.9;
+      seats.push(box(0.55, 0.12, 1.05, 0xe9dcc0, bx, 0.62, bz, -a), box(0.4, 0.38, 0.9, 0xcdbf9d, bx, 0.4, bz, -a));
+    }
+    f.add(mesh(merge(seats), std({ roughness: 0.7 })));
+    f.add(lightPools([{ x: FX, y: 0.65, z: 0, r: 8, hy: 1.4, halo: 0.3 }], { power: 0.5, color: 0xc9a8ff }));
+  }
+
+  // ---- the glass skirt gets a steel frame: edge rails and mullions, so it reads as a glazed canopy and not a loose plank
+  {
+    const sk = new THREE.Group(), W = lead.w * 0.92, fr = [];
+    sk.position.set(0, 8.5, lead.d / 2 + 4.3);
+    sk.rotation.x = 0.9;
+    for (const z of [-7, 7]) fr.push(box(W + 0.3, 0.34, 0.3, 0xdfe6e8, 0, 0.05, z));
+    for (const x of [-W / 2, W / 2]) fr.push(box(0.3, 0.34, 14.2, 0xdfe6e8, x, 0.05, 0));
+    for (let i = 1; i < 8; i++) fr.push(box(0.14, 0.3, 14, 0xdfe6e8, -W / 2 + (W / 8) * i, 0.05, 0));
+    for (const z of [-3.5, 0, 3.5]) fr.push(box(W, 0.26, 0.12, 0xdfe6e8, 0, 0.05, z));
+    sk.add(mesh(merge(fr), std({ roughness: 0.35, metalness: 0.5 })));
+    f.add(sk);
+  }
 }
 
 export function marina() {
@@ -261,6 +526,38 @@ export function marina() {
   const goldLines = [];
   iconTower(gl, leds, goldLines, sites[0]);
   for (const s of sites.slice(1)) slab(gl, { ...s, glass: 0x5a92c8 });
+  // the podium terraces are planted: leafy shrubs on the edge strips of the four cream slabs (same numbers as iconTower), a few in flower
+  {
+    const T = sites[0], R = new THREE.Matrix4().makeRotationY(MARINA.ry), tr = rng(808), shr = [], blm = [];
+    for (let t = 0; t < 4; t++) {
+      const ext = 26 - t * 6, y = 2.6 + t * 1.85 + 0.45 + 1.15, z0 = -(T.d / 2 + ext), z1 = T.d * 0.6, xw = T.w * 1.25 - t * 1.5;
+      const put = (lx, lz, list) => { const v = new THREE.Vector3(lx, 0, lz).applyMatrix4(R); list.push({ x: T.x + v.x, y, z: T.z + v.z, ry: tr() * 6.3, s: tr.range(1.15, 1.6) }); };
+      for (let lx = -xw / 2 + 1.2; lx <= xw / 2 - 1.2; lx += 1.9) put(lx + tr.range(-0.3, 0.3), z0 + 0.75, tr() < 0.18 ? blm : shr);
+      for (let lz = z0 + 3; lz < z1 - 1; lz += 2.1) for (const sx of [-1, 1]) put(sx * (xw / 2 - 0.7), lz + tr.range(-0.3, 0.3), tr() < 0.12 ? blm : shr);
+    }
+    // warm soffit light under the front edge of each terrace and a low uplight row in the planting, so the stepped podium reads at night
+    {
+      const warm = [], soft = new THREE.Group();
+      for (let t = 0; t < 4; t++) {
+        const ext = 26 - t * 6, y = 2.6 + t * 1.85 + 0.45, z0 = -(T.d / 2 + ext), xw = T.w * 1.25 - t * 1.5;
+        warm.push(box(xw - 1.2, 0.14, 0.32, 0xffffff, 0, y - 0.55, z0 + 0.35), box(xw - 1.2, 0.1, 0.22, 0xffffff, 0, y + 0.55, z0 + 1.6));
+      }
+      soft.position.set(T.x, 0, T.z); soft.rotation.y = MARINA.ry;
+      soft.add(new THREE.Mesh(merge(warm), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d6 }), 0xffd89a, 1.5)));
+      g.add(soft);
+    }
+    // the sky gardens high on the shaft: the nine projecting ledges get a low planted edge too (same numbers as iconTower)
+    const sky = [], y1 = 10 + ICON.lower;
+    for (let i = 0; i < 9; i++) {
+      const y = y1 + 1.2 + i * (ICON.ledges - 2.4) / 8 + 1.3, k = 1.1 + (i % 2) * 0.09 - Math.abs(i - 4) * 0.012;
+      for (const side of [-1, 1]) {
+        for (let lx = -T.w * k / 2 + 1.2; lx <= T.w * k / 2 - 1.2; lx += 2.4) { const v = new THREE.Vector3(lx, 0, side * (T.d * k / 2 - 0.4)).applyMatrix4(R); sky.push({ x: T.x + v.x, y, z: T.z + v.z, ry: tr() * 6.3, s: tr.range(0.85, 1.2) }); }
+        for (let lz = -T.d * k / 2 + 3.6; lz <= T.d * k / 2 - 3.6; lz += 2.4) { const v = new THREE.Vector3(side * (T.w * k / 2 - 0.4), 0, lz).applyMatrix4(R); sky.push({ x: T.x + v.x, y, z: T.z + v.z, ry: tr() * 6.3, s: tr.range(0.85, 1.2) }); }
+      }
+    }
+    g.add(instances(shrub(813, [0x4a8f34, 0x64a83e, 0x3a7a2c]), leafMaterial, sky, false));
+    g.add(instances(shrub(811, [0x3f8a2e, 0x57a23a, 0x2f7a24]), leafMaterial, shr, false), instances(flowerClump(812, 0xe0407a), leafMaterial, blm.map((p) => ({ ...p, s: p.s * 1.1 })), false));
+  }
   const goldMoved = goldLines.map((m) => m.applyMatrix4(new THREE.Matrix4().makeRotationY(MARINA.ry).setPosition(sites[0].x, 0, sites[0].z)));
   g.add(mesh(merge(gl), glass, false));
   if (leds.band.length) g.add(new THREE.Mesh(merge(leds.band), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xdfeaff, roughness: 0.4 }), 0x7fa4e0, 0.9)));
@@ -334,37 +631,68 @@ export function marina() {
   ground.push(box(SW, SH, SD, DARK, SX, SH / 2, 0), box(SW + 0.6, 0.3, SD + 0.6, STEEL, SX, SH + 0.05, 0));
   ground.push(box(2, 1.1, SD - 6, 0x3a3d46, SX + SW / 2 + 1.6, 0.55, 0));                   // front step
   trim.push(box(SW - 2, 0.12, SD - 2, 0x3b3e47, SX, SH + 0.28, 0));
-  // back truss frame
-  for (const sz of [-1, 1]) {
-    black.push(box(0.9, 20, 0.9, BLACK, SX - SW / 2 + 1, 10, sz * (SD / 2 - 1.2)));
-    black.push(box(0.9, 20, 0.9, BLACK, SX + SW / 2 - 1, 10, sz * (SD / 2 - 1.2)));
+  // back truss frame: aluminium box truss (four chords with zigzag diagonals), as in the Google Images photos of outdoor concert stages
+  // (Guangzhou Meile aluminium LED-screen truss, Made-in-China outdoor concert line array stage, Shutterstock stage truss banner)
+  const lattice = (x0, y0, z0, x1, y1, z1, side, col = 0xb9bfc6) => {
+    const a = v3(x1 - x0, y1 - y0, z1 - z0), len = a.length(); a.normalize();
+    const up = Math.abs(a.y) < 0.9 ? v3(0, 1, 0) : v3(1, 0, 0), u = up.clone().cross(a).normalize(), w = a.clone().cross(u).normalize(), h = side / 2;
+    const cs = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => u.clone().multiplyScalar(i * h).add(w.clone().multiplyScalar(j * h)));
+    const n = Math.max(1, Math.round(len / side)), at = (t, c) => v3(x0 + (x1 - x0) * t + c.x, y0 + (y1 - y0) * t + c.y, z0 + (z1 - z0) * t + c.z);
+    for (const c of cs) steel.push(rod(at(0, c), at(1, c), 0.04, 0.04, col, 4));
+    for (let k = 0; k < n; k++) for (let f = 0; f < 4; f++) {
+      const c0 = cs[f], c1 = cs[(f + 1) % 4], t0 = k / n, t1 = (k + 1) / n;
+      steel.push(k % 2 ? rod(at(t0, c1), at(t1, c0), 0.022, 0.022, col, 4) : rod(at(t0, c0), at(t1, c1), 0.022, 0.022, col, 4));
+    }
+  };
+  for (const sz of [-1, 1]) for (const sx of [-1, 1]) {
+    const px = SX + sx * (SW / 2 - 1), pz = sz * (SD / 2 - 1.2);
+    lattice(px, SH, pz, px, 19.4, pz, 0.9);
+    steel.push(box(1.6, 0.12, 1.6, 0x6b717a, px, SH + 0.06, pz), rod(v3(px, 7, pz), v3(px + sx * 2.4, SH, pz + sz * 2.4), 0.05, 0.05, 0xb9bfc6, 5));   // base plate and an angled leg stay
   }
-  black.push(box(SW - 2, 1.2, SD - 2, BLACK, SX, 20, 0));
-  for (const z of [-SD / 2 + 1.2, SD / 2 - 1.2]) black.push(box(SW - 2, 1.2, 1.2, BLACK, SX, 20, z));
-  for (let i = -3; i <= 3; i++) black.push(box(SW - 2, 0.6, 0.6, BLACK, SX, 19.2, i * 4.6));
+  for (const sz of [-1, 1]) lattice(SX - SW / 2 + 1, 20, sz * (SD / 2 - 1.2), SX + SW / 2 - 1, 20, sz * (SD / 2 - 1.2), 1.1);   // roof beams along the stage front and back
+  for (const sx of [-1, 1]) lattice(SX + sx * (SW / 2 - 1), 20, -(SD / 2 - 1.2), SX + sx * (SW / 2 - 1), 20, SD / 2 - 1.2, 1.1);   // and along both sides
+  for (let i = -3; i <= 3; i++) lattice(SX - SW / 2 + 1, 19.2, i * 4.6, SX + SW / 2 - 1, 19.2, i * 4.6, 0.6);                   // cross trusses that carry the lights
   black.push(box(0.8, 14, SD - 4, BLACK, SX - SW / 2 + 0.6, 7.5 + SH, 0));                   // the wall behind the screen
   // roof panels over the stage (a flat acoustic roof with a slight pitch)
   black.push(box(SW - 1, 0.4, SD - 1.4, 0x1c1f24, SX, 20.8, 0));
   // spot-light bars on the front truss and delay speaker stacks on both sides
   const spots = [];
   for (let i = -6; i <= 6; i++) { black.push(box(0.9, 0.9, 0.9, 0x23262c, SX + SW / 2 - 2, 18.5, i * 2.4)); spots.push(box(0.5, 0.5, 0.35, 0xffffff, SX + SW / 2 - 1.5, 18.5, i * 2.4)); }
-  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) black.push(box(2.2, 2.4, 2.2, 0x1c1f24, SX + 2, SH + 1.4 + k * 2.5, s * (SD / 2 + 3)));
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
+    const sy = SH + 1.4 + k * 2.5, sz = s * (SD / 2 + 3);
+    black.push(box(2.2, 2.4, 2.2, 0x1c1f24, SX + 2, sy, sz));
+    steel.push(box(0.06, 2.1, 1.95, 0x3a3e46, SX + 3.13, sy, sz), box(0.12, 0.18, 0.5, 0x5a5f68, SX + 2, sy + 1.12, sz - 0.7), box(0.12, 0.18, 0.5, 0x5a5f68, SX + 2, sy + 1.12, sz + 0.7));   // grille face and corner fittings
+    for (const dy of [-0.55, 0.55]) { black.push(cyl(0.5, 0.42, 0.08, 0x121418, SX + 3.17, sy + dy, sz, 14, 0, Math.PI / 2)); steel.push(cyl(0.14, 0.14, 0.1, 0x6b717a, SX + 3.2, sy + dy, sz, 8, 0, Math.PI / 2)); }   // two woofer cones with dust caps
+  }
   // two tall LED columns on either side of the stage
   const columns = [];
   for (const s of [-1, 1]) {
     black.push(box(2.6, 15, 1.4, BLACK, SX + SW / 2 + 2, 7.5 + SH, s * (SD / 2 + 8)));
     columns.push(box(2.0, 13.6, 0.2, 0xffffff, SX + SW / 2 + 2 + 0.75, 7.6 + SH, s * (SD / 2 + 8)));
   }
-  // line-array speaker hangs beside each LED column: twelve cabinets that fan downward, each with a grille, rigged from a bar,
-  // and a row of subwoofers on the deck below
+  // line-array speaker hangs beside each LED column, built from Google Images photos (Facebook / Beta Three Audio post, ElectronicsHub 4-way guide, Q-SYS flown vs floor):
+  // a rigging frame under the truss with two hoist chains, three deeper subwoofer cabinets at the top, then twelve wide trapezoid cabinets that fan open in a J-curve,
+  // each with a dark grille and slot rows, and a black cable run down the back
   for (const s of [-1, 1]) {
     const hx = SX + SW / 2 + 3.9, hz = s * (SD / 2 + 8);
-    black.push(box(0.5, 0.5, 3.2, 0x2c2f35, hx, 19.2, hz));
-    for (let k = 0; k < 12; k++) {
-      const y = 18 - k * 1.05, tilt = -0.02 * k;
-      black.push(box(1.4, 1.0, 3.0, 0x1b1d22, hx, y, hz, 0, 0, tilt));
-      steel.push(box(0.06, 0.78, 2.6, 0x4a4f58, hx + 0.72, y, hz, 0, 0, tilt));
+    black.push(box(0.7, 0.35, 3.4, 0x2c2f35, hx, 19.35, hz), box(0.35, 0.9, 0.3, 0x23262c, hx, 19.75, hz - 1.2), box(0.35, 0.9, 0.3, 0x23262c, hx, 19.75, hz + 1.2));
+    for (const dz of [-1.2, 1.2]) steel.push(rod(v3(hx, 19.9, hz + dz), v3(hx, 20.2, hz + dz), 0.05, 0.05, 0xaeb6bb, 6), box(0.16, 0.16, 0.16, 0xd8d8d8, hx, 19.2, hz + dz));   // chains up to the truss and shackles
+    let cx = 0, cy = 18.7, prev = 0;
+    for (let k = 0; k < 15; k++) {
+      const sub = k < 3, th = sub ? -0.01 * k : -(0.008 * (k - 3) + 0.0032 * (k - 3) * (k - 3)), hh = sub ? 1.15 : 0.95, dd = sub ? 1.9 : 1.4, ww = sub ? 3.1 : 3.0;
+      const mid = (th + prev) / 2;
+      prev = th;
+      // step down by the previous cabinet's half height and this one's half height along the bent axis
+      if (k > 0) { const hp = (k - 1) < 3 ? 1.15 : 0.95; const step = (hp + hh) / 2 + 0.03; cx += Math.sin(mid) * step; cy -= Math.cos(mid) * step; }
+      const c = Math.cos(th), sn = Math.sin(th), px = hx + cx, py = cy;
+      black.push(box(dd, hh, ww, sub ? 0x15171b : 0x1b1d22, px, py, hz, 0, 0, th));
+      const fx = px + (dd / 2) * c, fy = py + (dd / 2) * sn;                                             // front face centre
+      steel.push(box(0.07, hh * 0.8, ww * 0.88, sub ? 0x32353c : 0x4a4f58, fx, fy, hz, 0, 0, th));                                         // grille plate
+      if (!sub) for (const dy of [-0.26, -0.09, 0.09, 0.26]) steel.push(box(0.05, 0.035, ww * 0.84, 0x2a2d33, fx + 0.04 * c - dy * sn, fy + 0.04 * sn + dy * c, hz, 0, 0, th));   // slot rows
+      else for (const dz of [-0.9, 0.9]) black.push(cyl(0.38, 0.38, 0.06, 0x0b0c0f, fx + 0.04 * c, fy + 0.04 * sn, hz + dz, 14, 0, Math.PI / 2 + th));   // sub ports
+      steel.push(box(0.1, hh * 0.9, 0.12, 0x6b717a, px - (dd / 2) * c, py - (dd / 2) * sn, hz - ww / 2 - 0.04, 0, 0, th), box(0.1, hh * 0.9, 0.12, 0x6b717a, px - (dd / 2) * c, py - (dd / 2) * sn, hz + ww / 2 + 0.04, 0, 0, th));   // rigging strips on the back corners
     }
+    for (const dz of [-1.0, 0.3]) black.push(rod(v3(hx - 0.7, 19, hz + dz), v3(hx - 1.1 + 0.5, cy + 0.4, hz + dz + 0.1), 0.03, 0.03, 0x0e0f12, 5));   // cables down the back
   }
   for (let i = -4; i <= 4; i++) black.push(box(1.6, 1.2, 1.6, 0x1b1d22, SX + SW / 2 + 1.6, SH + 0.6, i * 3.4));
   // front of house tower
@@ -374,18 +702,25 @@ export function marina() {
 
   // promenade: railing, lamp posts, benches, bollards
   const lampHeads = [], lampSpots = [];
+  // stainless river railing as on the Boat Quay promenade (Wikimedia Commons, Singapore): round posts, a top handrail and three thin rods, with dark granite block seats
+  const RB = 0xc4cad0, RX = BANK - 0.6;
   for (let z = -57; z <= 57; z += 3) {
-    steel.push(box(0.1, 1.05, 0.1, STEEL, BANK - 0.6, 0.62, z));
-    trim.push(box(0.1, 0.1, 3.0, 0xf2efe6, BANK - 0.6, 1.12, z + 1.5));
+    steel.push(cyl(0.045, 0.055, 1.12, RB, RX, 0.62, z, 8), cyl(0.07, 0.07, 0.05, RB, RX, 0.08, z, 8), ball(0.06, RB, RX, 1.2, z));
+    if (z < 57) for (const [ry, rr] of [[1.14, 0.04], [0.86, 0.014], [0.6, 0.014], [0.34, 0.014]]) steel.push(rod(v3(RX, ry, z), v3(RX, ry, z + 3), rr, rr, RB, 6));
   }
+  for (let z = -45; z <= 45; z += 18) steel.push(box(0.75, 0.5, 2.2, 0x3a3d43, BANK - 1.9, 0.27, z + 9), box(0.8, 0.06, 2.3, 0x4a4d54, BANK - 1.9, 0.54, z + 9));
   for (let z = -54; z <= 54; z += 18) {
-    steel.push(cyl(0.1, 0.16, 6.2, 0x30343a, BANK - 5, 3.1, z, 8));
-    steel.push(box(0.14, 0.14, 1.6, 0x30343a, BANK - 5 + 0.7, 6.1, z, 0, 0, 0));
-    lampHeads.push(box(0.5, 0.2, 0.9, 0xffffff, BANK - 5 + 1.4, 6.05, z));
-    lampSpots.push({ x: BANK - 5 + 1.2, y: 0.25, z, r: 10, hy: 6, halo: 0.9 });
+    const LX = BANK - 5, DK = 0x2b2f35;                                                              // dark iron lamp post, after the Singapore river-quay lamps (Coleman Bridge, Boat Quay)
+    steel.push(cyl(0.3, 0.34, 0.5, DK, LX, 0.25, z, 12), cyl(0.2, 0.3, 0.5, DK, LX, 0.7, z, 12), cyl(0.07, 0.15, 5.6, DK, LX, 3.5, z, 12), cyl(0.15, 0.15, 0.14, DK, LX, 1.5, z, 12), cyl(0.13, 0.13, 0.12, DK, LX, 5.5, z, 12), cyl(0.1, 0.07, 0.3, DK, LX, 6.5, z, 12));
+    for (const sd of [-1, 1]) {                                                                         // two curved arms, a lantern at the end of each
+      steel.push(rod(v3(LX, 6.0, z), v3(LX + sd * 0.5, 6.45, z), 0.05, 0.04, DK, 6), rod(v3(LX + sd * 0.5, 6.45, z), v3(LX + sd * 1.1, 6.35, z), 0.04, 0.04, DK, 6));
+      steel.push(cyl(0.0, 0.3, 0.2, DK, LX + sd * 1.1, 6.82, z, 4, 0, 0, Math.PI / 4), cyl(0.2, 0.2, 0.05, DK, LX + sd * 1.1, 6.18, z, 8));   // roof and base plate of the lantern
+      lampHeads.push(box(0.3, 0.5, 0.3, 0xffffff, LX + sd * 1.1, 6.5, z));
+    }
+    lampSpots.push({ x: BANK - 5 + 1.1, y: 0.25, z, r: 10, hy: 6, halo: 0.9 }, { x: BANK - 5 - 1.1, y: 0.25, z, r: 8, hy: 6, halo: 0.5 });
     steel.push(box(2.2, 0.45, 0.6, 0x7a6248, BANK - 8, 0.3, z + 8), box(2.2, 0.8, 0.12, 0x7a6248, BANK - 8, 0.8, z + 8.3));
   }
-  for (let z = -57; z <= 57; z += 6) steel.push(cyl(0.2, 0.22, 0.7, 0x2d3036, BANK - 2.4, 0.45, z, 8));
+  for (let z = -57; z <= 57; z += 6) steel.push(cyl(0.2, 0.22, 0.7, 0x2d3036, BANK - 2.4, 0.45, z, 12), cyl(0.205, 0.205, 0.07, 0xe9e3d2, BANK - 2.4, 0.62, z, 12), cyl(0.12, 0.2, 0.1, 0x3b4048, BANK - 2.4, 0.84, z, 12));
 
   // jetty to the barges and the piles under it
   const JX0 = BANK + 0.5, JX1 = BANK + 30;
@@ -393,6 +728,13 @@ export function marina() {
   for (let x = JX0 + 1; x < JX1; x += 4) for (const s of [-1, 1]) steel.push(cyl(0.22, 0.26, 4.2, 0x4a4036, x, -2.0, s * 2.0, 8));
   for (let x = JX0 + 2; x < JX1; x += 6) steel.push(box(0.1, 1.0, 0.1, STEEL, x, 0.6, 2.1), box(0.1, 1.0, 0.1, STEEL, x, 0.6, -2.1));
   trim.push(box(JX1 - JX0, 0.08, 0.1, 0xf2efe6, (JX0 + JX1) / 2, 1.1, 2.1), box(JX1 - JX0, 0.08, 0.1, 0xf2efe6, (JX0 + JX1) / 2, 1.1, -2.1));
+  // jetty detail (Wikimedia / Bing photos of timber piers: boards with dark joints, capped piles with a wet band, cross braces, bollards on the end)
+  for (let x = JX0 + 0.4; x < JX1; x += 0.55) black.push(box(0.035, 0.012, 4.4, 0x5a432c, x, 0.158, 0));
+  for (let x = JX0 + 1; x < JX1; x += 4) for (const sd of [-1, 1]) {
+    black.push(box(0.5, 0.12, 0.5, 0x3a2f26, x, 0.0 - 0.04, sd * 2.0), cyl(0.27, 0.27, 0.35, 0x2e2a26, x, -1.85, sd * 2.0, 8));
+    if (x + 4 < JX1) steel.push(rod(v3(x, -1.8, sd * 2.0), v3(x + 4, -0.3, sd * 2.0), 0.04, 0.04, 0x5a4a3a, 5), rod(v3(x, -0.3, sd * 2.0), v3(x + 4, -1.8, sd * 2.0), 0.04, 0.04, 0x5a4a3a, 5));
+  }
+  for (const sd of [-1, 1]) steel.push(cyl(0.2, 0.26, 0.6, 0x2d3036, JX1 - 0.7, 0.45, sd * 1.6, 10), cyl(0.28, 0.2, 0.1, 0x3b4048, JX1 - 0.7, 0.8, sd * 1.6, 10));
 
   // trees on the lawn strips and a few along the promenade
   const crowns = [], trunks = [], lawnTrees = [], quayTrees = [];
@@ -402,7 +744,8 @@ export function marina() {
 
   // ---------- night decoration: fairy lights in the trees, LED edges, light arches ----------
   const fairy = [], strips = [], arches = [];
-  const wrap = (x, y, z, r) => { for (let k = 0; k < 16; k++) { const a = k * 2.4, e = (k % 5) / 5; fairy.push(new THREE.SphereGeometry(0.13, 5, 4).translate(x + Math.cos(a) * r * (0.55 + 0.4 * e), y + (e - 0.3) * r, z + Math.sin(a) * r * (0.55 + 0.4 * e))); } };
+  const siteWorld = (x, z) => [MARINA.x + x * Math.cos(MARINA.ry) + z * Math.sin(MARINA.ry), MARINA.z - x * Math.sin(MARINA.ry) + z * Math.cos(MARINA.ry)];
+  const wrap = (x, y, z, r) => { if (treeRemoved(...siteWorld(x, z))) return; for (let k = 0; k < 16; k++) { const a = k * 2.4, e = (k % 5) / 5; fairy.push(new THREE.SphereGeometry(0.09, 5, 4).translate(x + Math.cos(a) * r * (0.55 + 0.4 * e), y + (e - 0.3) * r, z + Math.sin(a) * r * (0.55 + 0.4 * e))); } };
   for (const s of [-1, 1]) for (let i = 0; i < 6; i += 2) wrap(i * 5.2, 5.6, s * 33, 3.2);
   for (let z = -48; z <= 48; z += 24) wrap(BANK - 11, 4.3, z, 2.4);
   for (let i = 0; i < 4; i++) strips.push(box(5.5, 0.06, 0.16, 0xffffff, 21 + i * 2.2, 0.18 + i * 0.34 + 0.38, -(56 - i * 6) / 2), box(5.5, 0.06, 0.16, 0xffffff, 21 + i * 2.2, 0.18 + i * 0.34 + 0.38, (56 - i * 6) / 2));
@@ -439,19 +782,37 @@ export function marina() {
   site.add(lightPools([{ x: JX0 + 10, y: 0.2, z: 0, r: 8, halo: 0 }, { x: JX1 - 6, y: 0.2, z: 0, r: 8, halo: 0 }], { power: 0.5, color: 0xffd9a0 }));
 
   // ---------- the launch barges out on the river ----------
-  const hull = [], deck = [], tubes = [], mast = [], red = [], green = [], work = [];
+  const hull = [], deck = [], tubes = [], mast = [], red = [], green = [], work = [], bargeBlack = [];
   for (const bz of [-36, 0, 36]) {
     const bx = BANK + 52;
     hull.push(box(24, 1.7, 8.4, 0x2f3a46, bx, -1.65, bz), box(24.6, 0.25, 8.9, 0x697682, bx, -0.74, bz));
     hull.push(box(1.4, 1.2, 8.6, 0x2f3a46, bx + 12.5, -1.35, bz, 0, 0, 0.5));
     deck.push(box(23.2, 0.12, 7.8, 0x4a4f55, bx, -0.6, bz));
-    for (let i = -4; i <= 4; i++) for (let j = -1; j <= 1; j++) tubes.push(cyl(0.34, 0.34, 3.4, 0x2d3036, bx + i * 2.3, 1.1, bz + j * 1.9, 8, 0, 0.14 * j));
+    // mortar racks, as on real fireworks barges (Flickr "Marquette fireworks platform: mortars on barge", Getty Sydney harbour mortar racks, found with Bing Images):
+    // timber-framed racks of 3 x 3 coloured fibre tubes with open dark mouths, in two rows either side of a central aisle, yellow cables along the aisle,
+    // a yellow control cabin at the stern, painted safety lines, and tyre fenders hung on the hull sides
+    const tubeCols = [0x4f9a4a, 0xb9855a, 0xc9622e];
+    for (const sd of [-1, 1]) for (let i = 0; i < 8; i++) {
+      const rx = bx - 8.4 + i * 2.4, rz = bz + sd * 1.95, tc = tubeCols[(i + (sd > 0 ? 1 : 0)) % 3], th = i % 2 ? 1.05 : 1.35;
+      deck.push(box(2.0, 0.14, 2.0, 0xb98f5a, rx, -0.46, rz));
+      for (const [ax, az] of [[-0.95, -0.95], [0.95, -0.95], [0.95, 0.95], [-0.95, 0.95]]) deck.push(box(0.1, th * 0.8, 0.1, 0xc8a06a, rx + ax, -0.39 + th * 0.4, rz + az));
+      deck.push(box(2.0, 0.08, 0.1, 0xc8a06a, rx, -0.39 + th * 0.6, rz - 0.95), box(2.0, 0.08, 0.1, 0xc8a06a, rx, -0.39 + th * 0.6, rz + 0.95));
+      for (let a2 = -1; a2 <= 1; a2++) for (let b2 = -1; b2 <= 1; b2++) {
+        tubes.push(cyl(0.25, 0.25, th, tc, rx + a2 * 0.62, -0.39 + th / 2, rz + b2 * 0.62, 7));
+        bargeBlack.push(cyl(0.19, 0.19, 0.02, 0x14161a, rx + a2 * 0.62, -0.38 + th, rz + b2 * 0.62, 7));
+      }
+    }
+    deck.push(box(2.6, 2.1, 3.0, 0xe2b934, bx - 10.4, 0.45, bz), box(2.8, 0.14, 3.2, 0x5d6469, bx - 10.4, 1.55, bz), box(0.04, 0.7, 2.2, 0x2a3138, bx - 9.08, 0.7, bz));   // yellow control cabin with a window strip
+    deck.push(box(23.2, 0.02, 0.16, 0xe6c84a, bx, -0.53, bz - 3.55), box(23.2, 0.02, 0.16, 0xe6c84a, bx, -0.53, bz + 3.55));   // painted safety lines
+    for (const cz of [-0.35, 0.35]) mast.push(rod(v3(bx - 8.8, -0.5, bz + cz), v3(bx + 10, -0.5, bz + cz), 0.03, 0.03, 0xe8c030, 4));   // firing cables along the aisle
+    for (let i = 0; i < 4; i++) deck.push(box(0.5, 0.25, 0.4, 0xd96a1e, bx - 6 + i * 4.2, -0.45, bz + (i % 2 ? 0.6 : -0.6)));   // firing boxes
+    for (const sd of [-1, 1]) for (let i = -2; i <= 2; i++) bargeBlack.push(cyl(0.36, 0.36, 0.3, 0x17181b, bx + i * 4.5, -1.25, bz + sd * 4.5, 10, Math.PI / 2));   // tyre fenders
     mast.push(cyl(0.12, 0.16, 5, 0x4a4f55, bx - 11, 1.9, bz, 6));
     work.push(box(0.9, 0.35, 0.5, 0xffffff, bx - 11, 4.6, bz));
     red.push(new THREE.SphereGeometry(0.28, 6, 4).translate(bx + 11.6, 0.3, bz - 3.7));
     green.push(new THREE.SphereGeometry(0.28, 6, 4).translate(bx + 11.6, 0.3, bz + 3.7));
   }
-  site.add(mesh(merge(hull), std({ roughness: 0.7 })), mesh(merge(deck), std({ roughness: 0.9 })), mesh(merge(tubes), std({ roughness: 0.5, metalness: 0.3 })), mesh(merge(mast), std()));
+  site.add(mesh(merge(hull), std({ roughness: 0.7 })), mesh(merge(deck), std({ roughness: 0.9 })), mesh(merge(tubes), std({ roughness: 0.8 })), mesh(merge(mast), std()), mesh(merge(bargeBlack), std({ roughness: 0.9 })));
   site.add(new THREE.Mesh(merge(work), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff }), 0xfff0d0, 3.2)));
   site.add(new THREE.Mesh(merge(red), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff3a2a }), 0xff2a1a, 3)), new THREE.Mesh(merge(green), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x40ff80 }), 0x30ff70, 3)));
   site.add(lightPools([-36, 0, 36].map((z) => ({ x: BANK + 52, y: -0.5, z, r: 16, halo: 0 })), { power: 0.35, color: 0xffd9a0 }));
@@ -839,6 +1200,34 @@ export function marinaPeople(crowd) {
   };
   for (let i = 0; i < 9; i++) random.pick(['stand', 'phone', 'crossed', 'sit']), random(), random();   // (the terrace crowd was removed; the draws stay so the other people keep their places)
   void putSb;
-  for (let i = 0; i < 30; i++) put(-36 + random() * 54, 32 + random() * 62, random.pick(poses));     // the paving and beds
-  for (let i = 0; i < 22; i++) put(20 + random() * 16, 6 + random() * 22, random.pick(poses));       // the lawn steps and the quay walk
+  // people who stand still do not freeze mid-stride: a 'walk' pose that goes nowhere is shown as standing (the draws stay the same)
+  const still = (pose) => (pose === 'walk' ? 'stand' : pose);
+  // fewer people standing about (the plaza was laggy and crowded at the metro entrance); the draws are kept
+  for (let i = 0; i < 30; i++) { const x = -36 + random() * 54, z = 32 + random() * 62, pose = still(random.pick(poses)); if (i % 5 < 2) put(x, z, pose); }   // the paving and beds
+  for (let i = 0; i < 22; i++) { const x = 20 + random() * 16, z = 6 + random() * 22, pose = still(random.pick(poses)); if (i % 3 === 0) put(x, z, pose); }   // the lawn steps and the quay walk
+  // strollers: they walk along the paths and turn at each end, so the plaza is alive (positions in the tower frame, like the rest)
+  const stroll = (pts, count, lane = 0.8) => {
+    const segs = [];
+    let L = 0;
+    for (let k = 0; k < pts.length - 1; k++) { const l = Math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]); segs.push([pts[k], pts[k + 1], l, L]); L += l; }
+    for (let i = 0; i < count; i++) {
+      const speed = random.range(0.8, 1.35), offset = random() * 2 * L, side = (i % 3 - 1) * lane, matrix = new THREE.Matrix4(), mySeed = seed++;
+      crowd.add(lookFor(mySeed, { pose: 'walk' }), (t) => {
+        const d = (offset + t * speed) % (2 * L), back = d > L, a = back ? 2 * L - d : d;
+        const sg = segs.find((q) => a <= q[3] + q[2]) ?? segs[segs.length - 1], f = Math.min(1, (a - sg[3]) / sg[2]);
+        let dx = (sg[1][0] - sg[0][0]) / sg[2], dz = (sg[1][1] - sg[0][1]) / sg[2];
+        const lx = sg[0][0] + dx * f * sg[2] - dz * side, lz = sg[0][1] + dz * f * sg[2] + dx * side;
+        if (back) { dx = -dx; dz = -dz; }
+        const wx = dx * c + dz * sn, wz = dz * c - dx * sn;
+        matrix.makeRotationY(Math.atan2(wx, wz)).setPosition(lead.x + lx * c + lz * sn, 0.12, lead.z - lx * sn + lz * c);
+        return { matrix, phase: t * speed * 4.6 + i };
+      });
+    }
+  };
+  stroll([[76, -52], [76, 52]], 4);                                  // the quay walk
+  stroll([[38.5, -54], [38.5, 54]], 3);                              // the path along the podium
+  stroll([[41, 30], [76, 30]], 2, 0.6);                              // the cross paths over the lawn
+  stroll([[41, -30], [76, -30]], 2, 0.6);
+  stroll([[-30, 40], [10, 40], [10, 88]], 3, 1.2);                   // across the striped paving
+
 }
