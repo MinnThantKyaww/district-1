@@ -106,7 +106,17 @@ export function buildBridge(map) {
     c.w += 15 * Math.exp(-(((c.s - base.s) / 13) ** 2)); // the deck swells around the tower legs
   }
   frames(centre);
-  group.add(deck(centre, { sidewalks: true, lamps: true, towerS: base.s }));
+  // where each side ramp turns into the main bridge the barrier is opened, so traffic can flow across
+  const merges = [];
+  for (const b of map.bridge.filter((b) => b.link && b.id !== 945317490)) {
+    const pts = resample(b.pts, 4).filter(([x, z]) => centre.reduce((m, c) => Math.min(m, Math.hypot(c.x - x, c.z - z) - c.w / 2), 1e9) > -6);
+    if (pts.length < 2) continue;
+    const dm = ([x, z]) => centre.reduce((m, c) => Math.min(m, Math.hypot(c.x - x, c.z - z)), 1e9);
+    const e = dm(pts[0]) < dm(pts.at(-1)) ? pts[0] : pts.at(-1);
+    merges.push({ x: e[0], z: e[1] });
+  }
+  const gaps = merges;
+  group.add(deck(centre, { sidewalks: true, lamps: true, towerS: base.s, gaps }));
   // the water glows in the bridge colour: a big pool round the pylon and a soft strip under the deck
   const glowMap = canvasTexture(128, 128, (c) => {
     const grad = c.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -141,7 +151,7 @@ export function buildBridge(map) {
     frames(line);
     ramps.push(line);
     const insideMain = (p) => centre.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.w / 2 - 0.3);
-    group.add(deck(line, { sidewalks: false, lamps: false, inside: insideMain }));
+    group.add(deck(line, { sidewalks: false, lamps: false, inside: insideMain, gaps }));
     // painted lanes so nothing drives on the fence: solid white edge lines, dashed lines between the bike lanes and the car lanes
     {
       const paint = new THREE.MeshStandardMaterial({ color: 0xf2f0e8, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -186,7 +196,7 @@ function strip(line, a, b, material, uv = (c) => [0, 1, c.s / 12]) {
   return mesh(g, material);
 }
 
-function deck(line, { sidewalks, lamps, towerS, inside }) {
+function deck(line, { sidewalks, lamps, towerS, inside, gaps = [] }) {
   const g = new THREE.Group();
   const half = (c) => c.w / 2;
   const road = (c) => (sidewalks ? Math.min(12.4, half(c) - 1.2) : half(c) - 0.4);
@@ -217,6 +227,9 @@ function deck(line, { sidewalks, lamps, towerS, inside }) {
       // a ramp edge lying on the main carriageway has no rails of its own; they stop exactly where the main deck's own barrier starts
       if (inside && inside(at(c, edge(c))) && inside(at(line[i + 1], edge(line[i + 1])))) continue;
       if (c.y < 1.0) continue;                         // the low end has no fence or kerb: it opens straight onto the road
+      // the opening where a ramp joins the main bridge: the edge facing the junction has no barrier within 17 m
+      const pm = at(c, edge(c)), pq = at(c, -edge(c));
+      if (gaps.some((m) => Math.hypot(pm.x - m.x, pm.z - m.z) < 17 && Math.hypot(pm.x - m.x, pm.z - m.z) < Math.hypot(pq.x - m.x, pq.z - m.z))) continue;
       span(rails, i, edge, 1.36, 0.17, 0.09);
       span(rails, i, edge, 1.17, 0.05);
       span(rails, i, edge, 0.34, 0.06);

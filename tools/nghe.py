@@ -95,7 +95,7 @@ def stroke(p,n,side,lean,L,w0,h0,layer):
         dirv=f
         w=w0*(0.7+0.3*math.sin(math.pi*min(1,0.4+t)))*(1-0.5*t)
         samples.append((p.copy(),w,h0,layer,0))
-        if 0.08<t<0.85: samples.append((p.copy(),0.017,h0*0.40,layer,1))   # furrow along the lock
+        if 0.08<t<0.85: samples.append((p.copy(),0.020,h0*0.62,layer,1))   # furrow along the lock
         if i<N:
             p,n=snap(p+f*step)
             if abs(p.x)<0.29 and p.z>1.22 and p.y>-0.05: break   # stop at the crown of spiral curls
@@ -113,6 +113,7 @@ RR=0.42
 for r,z0 in enumerate(rows):
     lim=ang_lim(z0-0.12)-(0.05 if z0>1.3 else 0.16)   # head rows start right behind the cheek
     if r==0: lim=min(lim,math.radians(84))              # keep the top row behind the horns
+    if r>=4: lim=min(lim,math.radians(70))               # lowest rows stay near the spine: no lumpy side tufts
     amin=0.0 if z0<1.25 else 0.30/RR                     # crown keeps the spiral curls
     sp=0.165/RR; k=0
     while True:
@@ -123,7 +124,7 @@ for r,z0 in enumerate(rows):
                 p,n=root(side*a,z0)
                 if p is None: continue
                 lean=min(1.0,a*RR/0.8)
-                stroke(p,n,side,lean,(0.24+0.04*(1-lean))*(0.8 if r==len(rows)-1 else 1),0.066,0.058,-r)
+                stroke(p,n,side,lean,(0.24+0.04*(1-lean))*(0.7 if r>=4 else 1),0.066,0.058,-r)
         k+=1
 kd=kdtree.KDTree(len(samples))
 for i,sm_ in enumerate(samples): kd.insert(sm_[0],i)

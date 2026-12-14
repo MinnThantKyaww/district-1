@@ -2435,3 +2435,10 @@ Weak: Renaissance and Hilton are built from less reference than Melinh Point (th
 - `tools/nghe.py` and `public/models/nghe.glb` (modeler, Opus): flame-shaped locks traced over the fused body surface with a groove and spiral tip each, pushed out about 5.5 cm so they are part of the stone (nothing floats); lower back ball rows replaced by a smooth pad; crown, shoulder and forehead curls, collar, ball and horns kept. 20,040 tris (was 16,314). Old model at `tmp/nghe.before.glb`. Debug env vars `CLOSE`, `RD`, `KEEP`.
 - `postcard.js`: plinth block taller (0.46), larger recessed panel, thicker spirals and wave arcs, lions lifted to match.
 - Checked: 3/4 front and side views in day in the browser (locks read as curled carved locks, attached). Agent also checked back, sunset and night 3/4. Weak (agent and me): lower side mane behind the shoulder is lumpy; lock grooves are subtle in flat light; triangle facets visible when very close; a smooth band between crown curls and back fan; lock rows and tip directions are guessed.
+
+## 2026-12-14 (11) Mane clean-up, ramp opening, island checks
+- Reference: earlier lion sheet and Ba Son bridge photos (VnExpress); the ramp-to-main-bridge junction as the user marked it in the Postcard and River views.
+- `tools/nghe.py` + `public/models/nghe.glb` (21.2k tris): lowest two lock rows stay near the spine and are shorter (no lumpy side tufts), furrows wider and deeper (0.020 wide, 62% of height) so they read at night, RATIO 0.13.
+- `src/city/bridge.js`: the barrier (rails, kerb, posts, edge lights) is opened where each side ramp turns into the main bridge (17 m on the edge facing the junction, on both decks) so traffic flows across.
+- Checked: `npm run check` passes (no console errors, 33 screenshots); island canopy from the air at sunset and night looks full; ramp junction in day from the air.
+- Not measured: fps in a real window (the browser pane was hidden, so rAF was throttled; headless drone 32-44 fps, bird 23-30). Still weak: the lower side mane is only partly smoother, grooves are subtle in flat light; opening checked in day only.
