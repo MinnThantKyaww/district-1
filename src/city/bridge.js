@@ -339,32 +339,6 @@ function roadWorks(line, towerS) {
   const arrow = new THREE.PlaneGeometry(0.95, 3.8).rotateX(-Math.PI / 2).rotateY(Math.PI);
   g.add(instances(arrow, new THREE.MeshStandardMaterial({ map: paintMap, transparent: true, alphaTest: 0.4, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3 }), arrows, false));
 
-  // blue boards with the bridge's name where each end of the deck lifts off
-  const name = canvasTexture(512, 192, (c) => {
-    c.fillStyle = '#10549c';
-    c.fillRect(0, 0, 512, 192);
-    c.strokeStyle = '#fff';
-    c.lineWidth = 8;
-    c.strokeRect(12, 12, 488, 168);
-    c.fillStyle = '#fff';
-    c.textAlign = 'center';
-    c.font = '800 82px system-ui, sans-serif';
-    c.fillText('CẦU BA SON', 256, 108);
-    c.font = '600 42px system-ui, sans-serif';
-    c.fillText('Sông Sài Gòn', 256, 158);
-  }, { repeat: false });
-  const board = new THREE.MeshStandardMaterial({ map: name, roughness: 0.4, emissive: 0xffffff, emissiveMap: name, emissiveIntensity: 0.12 });
-  for (const [s, offset] of [[towerS - 190, -1], [towerS + 105, 1]]) {
-    const c = line.reduce((a, b) => (Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a));
-    const across = offset * (c.w / 2 - 0.6), p = at(c, across, 0.2), turn = Math.atan2(c.tx, c.tz) + (offset > 0 ? Math.PI : 0);
-    const sign = new THREE.Group();
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.05), board);
-    face.position.set(0, 3, 0.07);
-    sign.add(face, mesh(merge([box(2.9, 1.15, 0.1, 0x9aa2a8, 0, 3, 0), cyl(0.07, 0.07, 2.6, 0x9aa2a8, -1, 1.3, 0, 8), cyl(0.07, 0.07, 2.6, 0x9aa2a8, 1, 1.3, 0, 8)])));
-    sign.position.copy(p);
-    sign.rotation.y = turn; // facing the traffic that comes to it
-    g.add(sign);
-  }
   return g;
 }
 

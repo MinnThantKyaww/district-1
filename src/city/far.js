@@ -244,7 +244,7 @@ export async function buildFar(map) {
   lawnZone(g, map, RIVER_LAWN, 9301, 22);
   lawnZone(g, map, EXPO_LAWN, 9302, 0, (x, z) => inside(EXPO_BIG, x, z));
   // one hero tree on each big open lawn of the Thủ Thiêm bank: [x, z, kind, turn, scale]
-  const heroes = heroTrees([[342, 152, 'rain', 0.4, 1.1], [354, 112, 'flame', 1.7, 1.0], [110, 518, 'flame', 0.8, 1.05], [30, 575, 'rain', 2.1, 1.1], [28, 545, 'flame', 4.0, 1.0]]);
+  const heroes = heroTrees([[342, 152, 'rain', 0.4, 1.1], [354, 112, 'flame', 1.7, 1.0], [110, 518, 'flame', 0.8, 1.05], [30, 575, 'rain', 2.1, 1.1], [17, 548, 'rain', 0.6, 1.0], [-1, 608, 'flame', 1.2, 0.95], [-6, 655, 'rain', 3.1, 1.1], [-8, 705, 'flame', 0.4, 1.0]]);   // more character trees on the bank lawns along the LED board
   g.add(heroes);
   { const prev = g.userData.update; g.userData.update = (camera) => { prev?.(camera); heroes.userData.update(camera); }; }
   steppingPaths(g, map);
@@ -301,6 +301,8 @@ function buildings(g, map, random, clear) {
     if (inGalleria(cx, cz) || inOpera(cx, cz) || inPier(cx, cz) || inStageArea(cx, cz) || inCentral(cx, cz) || inSkyled(cx, cz, 4)) continue;
     if (Math.hypot(cx - EXHIBITION.x, cz - EXHIBITION.z) < 12) continue; // built by hand
     if (inWaterfront(cx, cz)) continue; // The Waterfront Saigon, built by hand
+    if (Math.abs(cx + 328) < 6 && Math.abs(cz - 952) < 8) continue; // the blue four-storey block beside the Thủ Ngữ flagpole: removed at the user's request, the park is left open
+    if (cx > 404 && cx < 426 && cz > -50 && cz < -13) continue; // the peach six-storey block beside the Galleria: removed at the user's request
     if (inSouthRow(cx, cz) || inBankSouth(cx, cz) || inBachDang(cx, cz) || inCircleTowers(cx, cz)) continue; // the frontage south of Lotte, built by hand; the open bank with the floating restaurant
     if (inNexusBlock(cx, cz)) continue; // The Nexus, Lotte Hotel and Le Méridien, built by hand
     { // the Saigon Marina IFC tower stands alone on the riverfront: nothing beside it or in front, only blocks behind
@@ -528,6 +530,12 @@ function lawnZone(g, map, RL, seed, maxGroves, skip = () => false) {
   if (!cells.length) return;
   g.add(flatPolygons(cells, 0.05, keepInside(lotGround(new THREE.MeshStandardMaterial({ color: 0x6fa83a, roughness: 0.95 }), 'lite'))));
   const rnd = rng(seed), kept = [], trees = [], tufts = [], shrubs = [], blooms = [[], [], []];
+  if (seed === 9301) { // (the riverside lawn only: nothing is changed behind the river-front buildings) soft sun-dried, deep and clover patches over the mown lawn, so it is not one flat green (alpha falls to nothing at the rim)
+    const tex = canvasTexture(128, 128, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }, { repeat: false });
+    const pr = rng(seed + 5), sets = [[], [], []], pg = new THREE.PlaneGeometry(2, 1).rotateX(-Math.PI / 2);
+    for (const c of cells) if (pr() < 0.3) sets[Math.floor(pr() * 3)].push({ x: c[0][0] + 2.5 + (pr() - 0.5) * 4, y: 0.075, z: c[0][1] + 2.5 + (pr() - 0.5) * 4, ry: pr() * 3.1, s: 4 + pr() * pr() * 12 });
+    [0xa9a14a, 0x3f6a22, 0x86b83a].forEach((col, i) => { if (!sets[i].length) return; const m = new THREE.MeshStandardMaterial({ color: col, roughness: 1, transparent: true, opacity: 0.3, alphaMap: tex, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }); const im = instances(pg, m, sets[i], false); im.receiveShadow = true; g.add(im); });
+  }
   const cx = (c) => c[0][0] + 2.5, cz = (c) => c[0][1] + 2.5;
   const room = (x, z, s) => !kept.some((q) => Math.hypot(x - q.x, z - q.z) < 3.4 * (s + q.s));
   // groves: a centre, then 2 to 3 more trees 5 to 8 m round it, each with its own size and turn; singles between the groves
@@ -543,6 +551,18 @@ function lawnZone(g, map, RL, seed, maxGroves, skip = () => false) {
       if (rnd() < 0.5) blooms[Math.floor(rnd() * 3)].push({ x: x + 1.5, y: 0.05, z: z + 1.2, s: 1.0, ry: rnd() * 6 });
     }
     groves++;
+  }
+  if (seed === 9301) { // (riverside lawn only) one-colour flower drifts and shrub clumps between the groves, so the wide mown lawn has beds to look at and nothing bare in the middle
+    const dr = rng(seed + 9);
+    for (let n = 0, made = 0; n < 500 && made < 18; n++) {
+      const c = cells[Math.floor(dr() * cells.length)], gx = cx(c) + (dr() - 0.5) * 3, gz = cz(c) + (dr() - 0.5) * 3;
+      if (!ok(gx, gz) || kept.some((q) => Math.hypot(gx - q.x, gz - q.z) < 6) || kept.some((q) => q.drift && Math.hypot(gx - q.x, gz - q.z) < 18)) continue;
+      kept.push({ x: gx, z: gz, s: 0.3, drift: true });
+      const col = made % 3, count = 14 + Math.floor(dr() * 8);
+      for (let k = 0; k < count; k++) { const a = dr() * 6.3, r = Math.sqrt(dr()) * 3.2, x = gx + Math.cos(a) * r * 1.4, z = gz + Math.sin(a) * r; if (ok(x, z)) blooms[col].push({ x, y: 0.05, z, s: 1.0 + dr() * 0.6, ry: dr() * 6.3 }); }
+      for (let k = 0; k < 4; k++) { const a = dr() * 6.3, x = gx + Math.cos(a) * (2.6 + dr()), z = gz + Math.sin(a) * (2.2 + dr()); if (ok(x, z)) shrubs.push({ x, z, s: 1.0 + dr() * 0.8, ry: dr() * 6.3 }); }
+      made++;
+    }
   }
   if (trees.length) g.add(plant(shadeTree(seed % 97, [0x4a9a20, 0x62ad24]), trees));
   if (tufts.length) g.add(instances(grassTuft(41), grassMaterial, tufts, false));

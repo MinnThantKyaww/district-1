@@ -11,7 +11,7 @@
 // at the top. The courtyard pool deck, the planting and the exact setbacks are
 // judged by eye, not measured.
 import * as THREE from 'three';
-import { v3, box, cyl, merge, mesh, instances, canvasTexture, rng, paint, inside } from './kit.js';
+import { v3, box, cyl, ball, merge, mesh, instances, canvasTexture, rng, paint, inside } from './kit.js';
 import { shadeTree, plant, shrub, flowerClump, leafMaterial } from './plants.js';
 import { GALLERIA_N, GALLERIA_S, GALLERIA_COURT } from './layout.js';
 import { glowAtNight } from './paint.js';
@@ -532,11 +532,56 @@ function frontage(rings) {
       for (let i = 0; i < n; i++) {
         const [x, z] = beside(s, ((i + 0.5) * s.len) / n, 3.4);
         if (RINGS.some((r) => r !== ring && inside(r, x, z))) continue;
-        trees.push({ x, z, ry: random() * 6, s: random.range(0.7, 1.0) });
+        trees.push({ x, z, ry: random() * 6, s: random.range(0.95, 1.4) });
       }
     }
   }
   g.add(plant(shadeTree(83, [0x4a9a22, 0x6aa828]), trees, false));
+  // the kerb edge, from the street side in: a granite kerb line, a raised bed of clipped shrubs with pink and white flower drifts in front of
+  // them, then the apron; round stone bollards with a warm lamp stand between the trees. (Judged from the photos, not measured; the planting
+  // is richer than the real strip on purpose.)
+  const edgeStone = [], bed = [], hedge = [], pinks = [], whites = [], posts = []; const hedgeWall = [], lampPosts = [], lampHeads = [];
+  for (const ring of rings) {
+    for (const sd of sides(ring)) {
+      if (sd.len < 10 || facesCourt(sd, 5)) continue;
+      const ok = (x, z) => !RINGS.some((r) => r !== ring && inside(r, x, z));
+      const [mx, mz] = beside(sd, sd.len / 2, 4.4);
+      if (ok(mx, mz)) edgeStone.push(box(sd.len - 1, 0.16, 0.34, 0x8d8a82, mx, 0.1, mz, sd.ry), box(sd.len - 1, 0.04, 0.4, 0xc9c3b6, mx, 0.2, mz, sd.ry));
+      const [bx, bz] = beside(sd, sd.len / 2, 5.5);
+      if (ok(bx, bz)) bed.push(box(sd.len - 2, 0.2, 1.7, 0x5a4636, bx, 0.1, bz, sd.ry));
+      // a continuous clipped hedge wall (0.9 m high, a soft top) so the planting reads as one strong green line from the drone, and tall street lamps beyond it
+      const [hx, hz] = beside(sd, sd.len / 2, 5.7);
+      if (ok(hx, hz)) { hedgeWall.push(box(sd.len - 2.4, 0.9, 1.0, 0x2f6a24, hx, 0.65, hz, sd.ry), box(sd.len - 2.8, 0.18, 0.8, 0x3f7f2c, hx, 1.16, hz, sd.ry)); }
+      for (let d = 8, i = 0; d < sd.len - 4; d += 23, i++) {
+        const [x, z] = beside(sd, d, 6.9);
+        if (!ok(x, z)) continue;
+        lampPosts.push(cyl(0.07, 0.1, 5.2, 0x2b2f2c, x, 2.6, z, 8), cyl(0.2, 0.2, 0.3, 0x2b2f2c, x, 0.15, z, 8));
+        lampHeads.push(ball(0.28, 0xfff0d0, x, 5.35, z, 1));
+      }
+      for (let d = 1.5, i = 0; d < sd.len - 1; d += 1.5, i++) {
+        const [x, z] = beside(sd, d, 5.6);
+        if (!ok(x, z)) continue;
+        hedge.push({ x, y: 0.2, z, s: 1.1 + (i % 3) * 0.1, ry: i * 2.1 });
+      }
+      for (let d = 1.2, i = 0; d < sd.len - 1; d += 2.2, i++) {
+        const [x, z] = beside(sd, d, 4.9);
+        if (!ok(x, z)) continue;
+        (Math.floor(d / 12) % 2 ? whites : pinks).push({ x, y: 0.2, z, s: 1.2, ry: i * 1.7 });
+      }
+      const n2 = Math.floor(sd.len / 11);
+      for (let i = 0; i <= n2; i++) {
+        const [x, z] = beside(sd, (i * sd.len) / Math.max(n2, 1), 4.4);
+        if (!ok(x, z)) continue;
+        posts.push(cyl(0.16, 0.19, 0.8, 0xcfc9bb, x, 0.4, z, 14), cyl(0.12, 0.12, 0.06, 0x8d8a82, x, 0.83, z, 14), cyl(0.07, 0.07, 0.05, 0xfff0d0, x, 0.88, z, 10));
+      }
+    }
+  }
+  if (edgeStone.length) g.add(shell(flat(edgeStone), stoneMat));
+  if (bed.length) g.add(shell(flat(bed), matte, false));
+  if (posts.length) g.add(shell(flat(posts), lamp, false));
+  if (hedgeWall.length) g.add(shell(flat(hedgeWall), matte, false));
+  if (lampPosts.length) g.add(shell(flat(lampPosts), matte, false), shell(flat(lampHeads), lamp, false));
+  g.userData.hedge = hedge; g.userData.pinks = pinks; g.userData.whites = whites;
 
   // the name: gold letters on a long dark stone wall, set in front of the south tower
   const s = sides(RINGS[1]).filter((e) => e.nx < -0.6 && e.nz < 0).sort((p, q) => q.len - p.len)[0];
@@ -567,7 +612,7 @@ function frontage(rings) {
   const behind = [];
   for (let x = -12; x <= 12; x += 1.5) behind.push({ x: sx + s.tx * x - s.nx * 1.4, y: 0.12, z: sz + s.tz * x - s.nz * 1.4, s: random.range(1.1, 1.7), ry: random() * 6 });
   g.add(sign);
-  g.userData.bushes = behind;
+  g.userData.bushes = behind.concat(g.userData.hedge);
   g.userData.bushesOnly = true;
   return g;
 }
@@ -635,10 +680,11 @@ export function galleria() {
   g.add(...towers, court, front, riverFront(RINGS));
   // all the shrubs and flowers, planted in two instanced batches
   const bushes = [...towers.flatMap((t) => t.userData.bushes), ...court.userData.bushes, ...front.userData.bushes];
-  const flowers = [...towers.flatMap((t) => t.userData.flowers), ...court.userData.flowers];
+  const flowers = [...towers.flatMap((t) => t.userData.flowers), ...court.userData.flowers, ...front.userData.pinks];
   const small = new THREE.Group();
   small.userData.noMirror = true;
   small.add(instances(shrub(41, [0x58a522, 0x6fae24, 0x8cbc2a]), leafMaterial, bushes, false), instances(flowerClump(43, 0xf06aa8), leafMaterial, flowers, false));
+  if (front.userData.whites.length) small.add(instances(flowerClump(44, 0xf7f3e8), leafMaterial, front.userData.whites, false));
   g.add(small);
   return g;
 }

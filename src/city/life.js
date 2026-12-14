@@ -15,6 +15,8 @@ import { bachDang, BD_BIKES } from './bachdang.js';
 import { bdParkPeople, BDPARK_BIKES } from './bdpark.js';
 import { TDT_BIKES } from './tdtrow.js';
 import { riverTaxi, flowWake, TAXI_SEATS, CAPTAIN, CABIN_FLOOR } from './waterbus.js';
+import { ISLE_KEEPOUT } from './postcard.js';
+import { glowAtNight } from './paint.js';
 import { pier } from './pier.js';
 import { parkedBikes } from './parking.js';
 import { visitors } from './stage.js';
@@ -298,6 +300,19 @@ function taxiPeople(crowd, taxis) {
   }
 }
 
+// a boatman standing at the bow of each sampan (one of our people models, in a conical hat), and a passenger sitting under the canopy on the first
+function sampanPeople(crowd, boats) {
+  let seed = 9700;
+  boats.forEach((boat, k) => {
+    const place = (x, y, z, ry, look) => {
+      const local = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), out = new THREE.Matrix4();
+      crowd.add(lookFor(seed++, look), () => ({ matrix: out.multiplyMatrices(boat.matrix, local), phase: 0 }));
+    };
+    place(0.2, 0.45, 2.3, 0, { model: ['md2', 'md4'][k % 2], pose: 'stand', hat: 'nonla', backpack: false, shoulderBag: undefined, mask: undefined, shades: false, scale: 0.97 });
+    if (k === 0) place(0, 0.33, 0.55, 0, { model: 'md5', pose: 'sit', hat: null, backpack: false, scale: 0.97 });
+  });
+}
+
 function deckRiders(crowd, buses) {
   let seed = 5000;
   for (const bus of buses) {
@@ -380,11 +395,77 @@ function hull(length, width, height, color) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
-function sampan() {
-  const parts = [hull(8, 2, 0.8, 0x6a4a30), box(1.7, 0.08, 2.6, 0x8a6840, 0, 0.84, -0.6)];
-  parts.push(cyl(1, 1, 2.4, 0x4f7a58, 0, 1.1, -1.2, 10, Math.PI / 2));
-  parts.push(rod(v3(0, 0.9, 2), v3(0, 1.9, 2), 0.18, 0.2, 0x4a5a8a), ball(0.16, 0xc99270, 0, 2.1, 2, 1), cyl(0.02, 0.38, 0.24, 0xe8d6a0, 0, 2.3, 2, 12));
+// A Saigon river sampan (ghe): lofted hull with sheer, a painted body with a cream gunwale band and dark boot-top, plank strakes, an inner
+// liner and floor, thwarts, a woven-mat canopy on bamboo hoops with slats, painted bow eyes, tyre fenders, a long-tail diesel at the stern
+// and a boatman in a conical hat with an oar. Bow is +z. `body` and `mat` give each boat its own colours.
+function sampan(body = 0x2f6f86, mat = 0xb89a5a) {
+  const HL = 4, B = 1.0, NS = 28, NP = 10;
+  const half = (e) => B * Math.pow(1 - Math.pow(e, 2.6), 0.55);
+  const sheer = (e) => 0.78 + 0.42 * Math.pow(e, 2.4);
+  const keel = (e) => 0.4 * Math.pow(e, 1.8);
+  const cream = new THREE.Color(0xeee4cc), boot = new THREE.Color(0x6b2824), paintC = new THREE.Color(body), liner = new THREE.Color(0x9a7650), c = new THREE.Color();
+  const loft = (inset, flip, colour) => {
+    const pos = [], col = [], idx = [];
+    for (let i = 0; i <= NS; i++) {
+      const u = -1 + (2 * i) / NS, e = Math.abs(u);
+      for (let j = 0; j <= NP; j++) {
+        const sx = (2 * j) / NP - 1, f = Math.pow(Math.abs(sx), 1.6);
+        pos.push(sx * half(e) * (1 - inset), keel(e) + inset * 0.14 + (sheer(e) - 0.03 * inset - keel(e) - inset * 0.14) * f, u * HL * (1 - inset * 0.25));
+        colour(c, f); col.push(c.r, c.g, c.b);
+      }
+    }
+    for (let i = 0; i < NS; i++) for (let j = 0; j < NP; j++) {
+      const a = i * (NP + 1) + j, b = a + 1, d = a + NP + 1, e2 = d + 1;
+      if (flip) idx.push(a, d, b, b, d, e2); else idx.push(a, b, d, b, e2, d);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g.toNonIndexed();
+  };
+  const parts = [
+    loft(0, false, (k, f) => k.copy(f > 0.9 ? cream : f > 0.16 ? paintC : boot)),
+    loft(0.07, true, (k) => k.copy(liner)),
+    box(1.5, 0.05, 6.4, 0x7a5a38, 0, 0.42, -0.1),
+  ];
+  // plank strakes and a gunwale rail along both sides
+  for (const f of [0.35, 0.62]) for (const sd of [-1, 1]) {
+    const pts = []; for (let i = 0; i <= NS; i++) { const u = -1 + (2 * i) / NS, e = Math.abs(u); pts.push(v3(sd * Math.pow(f, 1 / 1.6) * half(e) * 1.012, keel(e) + (sheer(e) - keel(e)) * f, u * HL)); }
+    parts.push(paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 56, 0.016, 5), 0xe8dcc0));
+  }
+  for (const sd of [-1, 1]) {
+    const pts = []; for (let i = 0; i <= NS; i++) { const u = -1 + (2 * i) / NS, e = Math.abs(u); pts.push(v3(sd * half(e), sheer(e) + 0.02, u * HL)); }
+    parts.push(paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 56, 0.04, 6), 0x8a6840));
+  }
+  // thwarts and a bow platform
+  for (const z of [-3.0, 0.6, 1.8, 2.8]) parts.push(box(2.0, 0.07, 0.26, 0x8a6840, 0, 0.74, z));
+  // canopy: nine bamboo hoops, five slats along it, a woven mat with fine ribs
+  const R = 0.9, cy = 0.8, z0 = -2.5, z1 = 0.1;
+  for (let k = 0; k < 9; k++) parts.push(paint(new THREE.TorusGeometry(R, 0.03, 5, 18, Math.PI).translate(0, cy, z0 + ((z1 - z0) * k) / 8), 0xa07a3c));
+  for (let k = 0; k < 5; k++) { const a2 = (k / 4) * Math.PI; parts.push(paint(new THREE.CylinderGeometry(0.024, 0.024, z1 - z0, 5).rotateX(Math.PI / 2).translate(Math.cos(a2) * R, cy + Math.sin(a2) * R, (z0 + z1) / 2), 0xa07a3c)); }
+  parts.push(paint(new THREE.CylinderGeometry(R + 0.03, R + 0.03, z1 - z0, 20, 1, true, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).translate(0, cy, (z0 + z1) / 2), mat));
+  for (let k = 1; k < 18; k++) { const a2 = (k / 18) * Math.PI; parts.push(paint(new THREE.CylinderGeometry(0.012, 0.012, z1 - z0, 4).rotateX(Math.PI / 2).translate(Math.cos(a2) * (R + 0.035), cy + Math.sin(a2) * (R + 0.035), (z0 + z1) / 2), new THREE.Color(mat).multiplyScalar(0.72))); }
+  // painted eyes on the bow
+  const ue = 0.8, ex = half(ue) * 0.985, ey = keel(ue) + (sheer(ue) - keel(ue)) * 0.55, ez = ue * HL;
+  for (const sd of [-1, 1]) {
+    parts.push(paint(new THREE.CircleGeometry(0.15, 14).rotateY(sd * Math.PI / 2).translate(sd * (ex + 0.01), ey, ez), 0xf6f2e6), paint(new THREE.CircleGeometry(0.08, 12).rotateY(sd * Math.PI / 2).translate(sd * (ex + 0.02), ey, ez + 0.02), 0x15171a));
+  }
+  // tyre fenders on the side, a rope coil, a bow lamp post
+  for (const z of [-1.2, 1.4]) parts.push(paint(new THREE.TorusGeometry(0.2, 0.08, 6, 14).rotateY(Math.PI / 2).translate(half(Math.abs(z) / HL) + 0.04, 0.62, z), 0x1b1b1b));
+  parts.push(paint(new THREE.TorusGeometry(0.2, 0.04, 5, 14).rotateX(Math.PI / 2).translate(-0.4, 0.5, 2.3), 0xc8b27c), paint(new THREE.TorusGeometry(0.16, 0.04, 5, 14).rotateX(Math.PI / 2).translate(-0.4, 0.55, 2.3), 0xc8b27c));
+  parts.push(rod(v3(0, 1.0, 3.3), v3(0, 1.55, 3.3), 0.03, 0.03, 0x4a3a28), ball(0.1, 0xffe2a8, 0, 1.62, 3.3, 1));
+  // long-tail diesel at the stern: engine block, tank, a long shaft running down and aft to a small propeller
+  parts.push(box(0.55, 0.5, 0.7, 0x3d5a3a, 0.35, 1.05, -3.25), box(0.3, 0.3, 0.4, 0x8a2a22, 0.35, 1.45, -3.2), cyl(0.07, 0.07, 0.12, 0x777777, 0.35, 1.3, -3.2, 8));
+  parts.push(rod(v3(0.35, 1.0, -3.5), v3(0.35, -0.05, -5.6), 0.045, 0.045, 0x6a6a6a), box(0.03, 0.3, 0.12, 0x555555, 0.35, -0.08, -5.62, 0, 0, 0.4), box(0.03, 0.3, 0.12, 0x555555, 0.35, -0.08, -5.62, 0, 0, -0.4));
+  // a punting pole planted beside the bow, where the boatman stands
+  parts.push(rod(v3(0.62, 1.55, 2.2), v3(0.98, -0.4, 2.35), 0.03, 0.03, 0x8a6840));
   return merge(parts);
+}
+
+// the river island sits mid-stream: anything that would cross it is pushed out to the edge of its keep-out circle, so boats and weed go round
+function keepOffIsland(p) {
+  const dx = p.x - ISLE_KEEPOUT.x, dz = p.z - ISLE_KEEPOUT.z, d = Math.hypot(dx, dz);
+  if (d < ISLE_KEEPOUT.r) { const k = ISLE_KEEPOUT.r / (d || 1); p.x = ISLE_KEEPOUT.x + (d ? dx * k : ISLE_KEEPOUT.r); p.z = ISLE_KEEPOUT.z + (d ? dz * k : 0); }
 }
 
 function boats() {
@@ -393,17 +474,19 @@ function boats() {
   // the station's lawns, pontoon and docked taxis. Lanes (side offsets) were picked by raycasting each one down the whole route for land and piers.
   const route = path([[420, -420], [190, -190], [90, 0], [20, 150], [-120, 300], [-188, 420]].map(([x, z]) => ({ x, y: WATER_Y, z })));
   const wakeMat = new THREE.MeshBasicMaterial({ color: 0xe8e4d4, transparent: true, opacity: 0.28, depthWrite: false });
+  // after dark the sampans pick up a soft warm lift (lantern and moon on the hull) so they are not black shapes on the water
+  const sampanMat = glowAtNight(solid.clone(), 0x6e6a60, 0.16);
   const fleet = [
     // sides 24 to 85 are the open water between the tower footing and the first pier
     { taxi: true, start: 655, speed: 5, side: 56, dir: 1 }, // the one the River taxi view rides beside
     { taxi: true, start: 330, speed: 7, side: 68, dir: 1 },
     { taxi: true, start: 800, speed: 7, side: 80, dir: -1 },
-    { geo: sampan(), start: 470, speed: 1.6, side: 76, dir: -1 },
-    { geo: sampan(), start: 560, speed: 1.3, side: 72, dir: 1 },
+    { geo: sampan(0x2f6f86, 0xb89a5a), start: 470, speed: 1.6, side: 76, dir: -1 },
+    { geo: sampan(0x8a3a2e, 0x7e8a52), start: 560, speed: 1.3, side: 72, dir: 1 },
   ].map((b) => {
     const boat = b.taxi ? riverTaxi() : new THREE.Group();
     if (!b.taxi) {
-      const m = new THREE.Mesh(b.geo, solid);
+      const m = new THREE.Mesh(b.geo, sampanMat);
       m.castShadow = m.receiveShadow = true;
       b.geo.computeBoundingBox();
       const { min, max } = b.geo.boundingBox;
@@ -430,16 +513,19 @@ function boats() {
   return {
     group,
     taxis: fleet.filter((b) => b.taxi).map((b) => b.boat),
+    sampans: fleet.filter((b) => !b.taxi).map((b) => b.boat),
     update(t) {
       for (const b of fleet) {
         const p = route.at(b.start + t * b.speed * b.dir, b.side);
+        keepOffIsland(p);
         b.boat.position.set(p.x, WATER_Y - (b.taxi ? 0 : 0.35) + Math.sin(t * 1.2 + b.start) * 0.08, p.z);
         b.boat.rotation.set(0, Math.atan2(p.dx * b.dir, p.dz * b.dir), Math.sin(t * 0.9 + b.start) * 0.012);
       }
       clumps.forEach((c, i) => {
         const p = route.at(c.start + t * 0.35, c.side);
         quat.setFromAxisAngle(UP, c.ry);
-        weeds.setMatrixAt(i, m4.compose(v3(p.x, WATER_Y - 0.1, p.z), quat, v3(c.s, c.s * 0.3, c.s)));
+        const gone = Math.hypot(p.x - ISLE_KEEPOUT.x, p.z - ISLE_KEEPOUT.z) < ISLE_KEEPOUT.r + 4; // weed that would drift onto the island is not drawn
+        weeds.setMatrixAt(i, m4.compose(v3(p.x, WATER_Y - 0.1, p.z), quat, gone ? v3(0, 0, 0) : v3(c.s, c.s * 0.3, c.s)));
       });
       weeds.instanceMatrix.needsUpdate = true;
       flowWake(t);
@@ -539,6 +625,7 @@ export function buildLife(bridge, seats) {
   }).flat();
   const river = boats();
   taxiPeople(crowd, river.taxis);
+  sampanPeople(crowd, river.sampans);
   group.add(pier(crowd));
   group.add(bachDang(crowd));
   bdParkPeople(crowd, lookFor);

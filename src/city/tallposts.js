@@ -117,19 +117,22 @@ export function tallPosts() {
   if (bulbs.length) group.add(new THREE.Mesh(merge(bulbs), bulbMat(0xffd48a, 3.2)));
   if (pinks.length) group.add(new THREE.Mesh(merge(pinks), bulbMat(0xff7ac0, 3.2)));
   // glowing bollards every 7 m along both sides of the park path, each with a small amber pool
-  const bol = [], bolSpots = [];
+  const bol = [], bolPost = [], bolSpots = [];
   let rest = 0;
   for (let i = 0; i < PARK_PATH.length - 1; i++) {
     const [ax, az] = PARK_PATH[i], [bx, bz] = PARK_PATH[i + 1];
     const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
     for (let d = rest; d < len; d += 7) for (const s of [-1, 1]) {
       const x = ax + dx * d - dz * 2.4 * s, z = az + dz * d + dx * 2.4 * s;
-      bol.push(new THREE.CylinderGeometry(0.11, 0.14, 0.6, 8).translate(x, 0.3, z));
-      bolSpots.push({ x, y: 0.3, z, r: 3.6, hy: 0.62, halo: 0.55 });
+      // a dark bronze-green post on a round foot with a pale collar, and a small warm lens on top that only glows at night
+      bolPost.push(cyl(0.17, 0.2, 0.06, 0x2f3a36, x, 0.03, z, 10), cyl(0.09, 0.12, 0.5, 0x3a4742, x, 0.31, z, 10), cyl(0.125, 0.125, 0.05, 0xc9b88f, x, 0.43, z, 10), cyl(0.12, 0.1, 0.05, 0x2f3a36, x, 0.58, z, 10));
+      bol.push(new THREE.CylinderGeometry(0.075, 0.09, 0.14, 10).translate(x, 0.5, z));
+      bolSpots.push({ x, y: 0.3, z, r: 3.6, hy: 0.55, halo: 0.4 });
     }
     rest = (rest + Math.ceil((len - rest) / 7) * 7) - len;
   }
   if (bol.length) {
+    group.add(mesh(merge(bolPost)));
     group.add(new THREE.Mesh(merge(bol), bulbMat(0xffc27a, 2.4)));
     group.add(lightPools(bolSpots, { power: 0.32, color: 0xffb860 }));
   }

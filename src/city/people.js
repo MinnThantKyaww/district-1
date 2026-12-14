@@ -133,7 +133,7 @@ function worn(l) {
   const face = MALE.test(l.model) ? 'man' : 'woman';
   if (l.hat === 'helmet') list.push([l.grab || l.open ? make('openhelmet', openHelmet) : make('helmet', HAT.helmet), l.helmet ?? l.accent, l.child ?? (l.open ? 'lady' : l.grab ? 'snug' : 'head')]);
   if (l.hat === 'cap') list.push([make('cap', CAP), l.helmet ?? l.accent, l.child ?? face]);
-  if (l.hat === 'nonla') list.push([make('nonla', HAT.nonla), W, 'head']);
+  if (l.hat === 'nonla') list.push([make('nonla', HAT.nonla), W, l.child ?? (face === 'woman' ? 'woman' : 'head')]);   // women's heads are lower: the hat sat above the hair
   if (l.grab) list.push([make('helmetlogo', HELMET_LOGO), W, 'snug', logo()]);
   if (l.grab === 'driver') list.push([make('backlogo', BACK_LOGO), W, 'torso', logo()]);
   if (l.hat === 'visor') list.push([make('visor', VISOR), l.helmet ?? W, face]);

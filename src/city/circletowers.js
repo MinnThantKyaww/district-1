@@ -13,6 +13,7 @@ import { glassMaterial } from './marina.js';
 import { glowAtNight, lightWindows } from './paint.js';
 import { poolWater, poolJets } from './poolwater.js';
 import { melinhPoint, renaissance } from './melinhsquare.js';
+import { mystHotel, grandSaigon } from './melinhhotels.js';
 
 export const VCB = { x: -436, z: 478, ry: 1.18 };   // the front faces the statue; the wing and the yard stay inside the mapped plot, off the roads
 export const HILTON = { x: -415, z: 546, ry: 0.35 };
@@ -21,10 +22,12 @@ export const BITEXCO = { x: -551, z: 900 };      // Bitexco Financial Tower, 2 H
 // the other buildings round the square, from OSM names and positions (Overpass) and the mapped footprints' orientation
 const OTHERS = {
   renaissance: { x: -356, z: 626, ry: 1.11 },     // Khách sạn Renaissance Riverside Sài Gòn, 21 floors
-  melinh: { x: -398, z: 607, ry: -2.46 },         // Mê Linh Point
+  melinh: { x: -404, z: 606, ry: -2.46 },         // Mê Linh Point
   grand: { x: -371, z: 722, ry: -0.74 },          // Grand Hotel (1930 colonial)
   majestic: { x: -386, z: 781, ry: -0.73 },       // Majestic Hotel (1925 colonial)
   times: { x: -515, z: 670, ry: -2.33 },          // Times Square, about 165 m
+  myst: { x: -448, z: 584, ry: 2.25 },            // The Myst Đồng Khởi, on the triangular block north of Huấn Nghiệp (Google satellite)
+  grandsg: { x: -434, z: 650, ry: 2.454 },         // Hotel Grand Saigon, the wedge south of Huấn Nghiệp (OSM way 127)
 };
 // mapped footprints those buildings replace (skip rule used by far.js)
 export const inCircleTowers = (x, z) => Math.hypot(x - BITEXCO.x, z - BITEXCO.z) < 52 || Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || (Math.hypot(x - STATUE.x, z - STATUE.z) < 47 && x < STATUE.x + 8);
@@ -626,6 +629,7 @@ export function circleTowers() {
   g.add(vietcombank(), hilton(), statue(), bitexco());
   // front faces: Melinh Point to the statue, the Renaissance to Tôn Đức Thắng and the river
   g.add(renaissance(OTHERS.renaissance, 1.11), melinhPoint(OTHERS.melinh, 2.25));
+  g.add(mystHotel(OTHERS.myst, OTHERS.myst.ry), grandSaigon(OTHERS.grandsg, OTHERS.grandsg.ry));
   g.add(tower(OTHERS.times, { w: 38, d: 30, h: 165, wall: 0x6a7f92, glass: 0x34526a, band: 0xd8dde0, podium: 16, crown: 12 }));
   g.add(colonial(OTHERS.grand, { w: 56, d: 15, floors: 7, wall: 0xe6d6ac }));
   g.add(colonial(OTHERS.majestic, { w: 52, d: 15, floors: 7, wall: 0xf0e2b8, roof: 0xa84a2a }));

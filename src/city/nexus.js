@@ -3,7 +3,7 @@
 // lobby; on the Ton Duc Thang side a paved courtyard, "Nexus Square", with a silver ring sculpture, planters, young trees and benches.
 // Local frame: +x points at the road (east), +z runs along it.
 import * as THREE from 'three';
-import { v3, rod, box, cyl, ball, merge, mesh, canvasTexture, instances, rng } from './kit.js';
+import { v3, rod, box, cyl, ball, merge, mesh, canvasTexture, instances, rng, paint } from './kit.js';
 import { glassMaterial } from './marina.js';
 import { plant, youngTree, shadeTree, palm, shrub, flowerClump, leafMaterial } from './plants.js';
 import { lightPools } from './glow.js';
@@ -141,22 +141,27 @@ export function nexus() {
     // corten-red louvred sign planter, with black granite planter and low hedge
     const SX = 25.2, SZ = -9.5;
     fp.push(box(4.4, 0.9, 10.5, 0x2c3033, SX, 0.45, SZ), box(4.6, 0.1, 10.7, 0x3d4247, SX, 0.95, SZ));
-    fc.push(box(1.0, 2.5, 8.0, 0xa84a2c, SX - 0.9, 2.2, SZ));
-    for (let y = 1.2; y < 3.4; y += 0.28) fc.push(box(0.16, 0.12, 8.2, 0xc4562f, SX - 0.35, y, SZ));      // louvres
-    fc.push(box(0.1, 1.5, 2.1, 0x6e2d1b, SX - 0.32, 2.2, SZ - 2.4), box(0.1, 1.5, 2.1, 0x6e2d1b, SX - 0.32, 2.2, SZ + 2.4));
-    for (let k = 0; k < 14; k++) fs.push(ball(0.5, k % 3 ? 0x3f7a2e : 0x56933a, SX + 1.4 + (k % 2) * 0.4, 1.3, SZ - 4.6 + k * 0.72, 1, 1.1, 0.7, 1));
-    for (let k = 0; k < 5; k++) fs.push(ball(0.4, 0x2f6a2a, SX - 0.2 + (k % 2) * 0.5, 3.3, SZ - 3.2 + k * 1.6, 1, 1, 0.5, 1));
+    // corten-red wall of vertical louvres (as in the photo): a dark backing, a steel frame, 44 slats, and the name small and centred
+    fc.push(box(0.5, 2.7, 9.2, 0x3a1d14, SX - 0.9, 2.3, SZ), box(0.3, 0.14, 9.5, 0x2c2f33, SX - 0.5, 3.7, SZ), box(0.3, 0.14, 9.5, 0x2c2f33, SX - 0.5, 0.98, SZ));
+    for (let k = 0; k < 44; k++) fc.push(box(0.16, 2.6, 0.12, k % 5 === 0 ? 0xc45a32 : 0xb04c2a, SX - 0.55, 2.3, SZ - 4.4 + k * 0.2));
+    fc.push(box(0.3, 2.9, 0.16, 0x2c2f33, SX - 0.5, 2.35, SZ - 4.75), box(0.3, 2.9, 0.16, 0x2c2f33, SX - 0.5, 2.35, SZ + 4.75));
+    // a clipped hedge and soft shrubs of real leaf sprays, with white and yellow flowers at the foot
+    const hedge = [], blooms = [], bloomsY = [];
+    for (let k = 0; k < 13; k++) hedge.push({ x: SX + 1.5 + (k % 2) * 0.35, y: 0.98, z: SZ - 4.7 + k * 0.78, ry: k * 2.1, s: 0.78 + (k % 3) * 0.06 });
+    for (let k = 0; k < 9; k++) blooms.push({ x: SX + 0.4 + (k % 2) * 0.3, y: 0.98, z: SZ - 4 + k * 1.0, ry: k * 1.7, s: 0.8 });
+    for (let k = 0; k < 8; k++) bloomsY.push({ x: SX + 0.95, y: 0.98, z: SZ - 3.6 + k * 1.05, ry: k * 2.3, s: 0.75 });
+    g.add(instances(shrub(77, [0x2f6f2a, 0x3f8a32, 0x4f9a3c]), leafMaterial, hedge, false), instances(flowerClump(78, 0xf7f3e8), leafMaterial, blooms, false), instances(flowerClump(79, 0xf2c12b), leafMaterial, bloomsY, false));
     // dark stone stripes across the forecourt and bollards along its road edge
     for (let z = -15; z <= 15; z += 3) fp.push(box(12, 0.03, 0.9, 0x6c6e72, 26.8, 0.37, z));
     for (let z = -16; z <= 16; z += 3.2) fp.push(cyl(0.11, 0.11, 0.85, 0x9aa0a5, 33.1, 0.75, z, 8), cyl(0.12, 0.12, 0.08, 0x2a2d31, 33.1, 1.2, z, 8));
     g.add(mesh(merge(fg), glassMaterial()), mesh(merge(fd), std({ roughness: 0.35, metalness: 0.6 })), mesh(merge(fm), std({ roughness: 0.25, metalness: 0.1 })),
-      mesh(merge(fc), std({ roughness: 0.6, metalness: 0.3 })), mesh(merge(fp), std({ roughness: 0.85 })), mesh(merge(fs), std({ roughness: 0.95 })),
+      mesh(merge(fc), std({ roughness: 0.6, metalness: 0.3 })), mesh(merge(fp), std({ roughness: 0.85 })),
       mesh(merge(fl), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
     g.add(mesh(merge(wl), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2 }), 0xffd08a, 1.1)),
       mesh(merge(lamps), std({ roughness: 0.5, metalness: 0.5 })), mesh(merge(lampHeads), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xfff1d0, 3)));
     g.add(lightPools(lpools, { power: 0.55, color: 0xffe0a8 }));
     const nl = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.9), lettering2n('THE NEXUS'));
-    nl.rotation.y = Math.PI / 2; nl.position.set(SX - 0.25, 1.75, SZ + 2.2); g.add(nl);
+    nl.rotation.y = Math.PI / 2; nl.position.set(SX - 0.4, 2.0, SZ); nl.scale.setScalar(0.7); g.add(nl);
     g.add(lightPools([{ x: 24, y: 0.4, z: -12, r: 9, halo: 0.4, hy: 3 }, { x: 24, y: 0.4, z: 12, r: 9, halo: 0.4, hy: 3 }, { x: 29, y: 0.4, z: 0, r: 8, halo: 0.3, hy: 3 }], { power: 0.5, color: 0xffd9a0 }));
   }
   // crowns: the tall tower carries a mint glass-and-steel pergola on its roof, the lower one a mint glass parapet round a plant deck
@@ -252,20 +257,23 @@ export function nexus() {
 
   // ---- Nexus Square: kept to the building's own forecourt, clear of the roads ----
   const X0 = 20.5, X1 = 33, Z0 = -17, Z1 = 17, ringC = 27;
+  const benchWood = [], benchSteel = [];
   paving.push(box(X1 - X0, 0.34, Z1 - Z0, 0xa9a8a5, (X0 + X1) / 2, 0.17, 0));
   for (let z = Z0 + 3; z < Z1 - 2; z += 6) paving.push(box(X1 - X0 - 2, 0.04, 0.4, 0x8e8d8a, (X0 + X1) / 2, 0.36, z));
   for (let x = X0 + 4; x < X1 - 2; x += 6) paving.push(box(0.4, 0.04, Z1 - Z0 - 2, 0x8e8d8a, x, 0.36, 0));
-  paving.push(box(3.6, 0.7, 3.6, 0x6b6e72, ringC, 0.5, 0));
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    ring.push(ball(0.95, 0xdfe5e8, ringC, 3.9 + Math.cos(a) * 2.6, Math.sin(a) * 2.6, 2, 0.16, 1, 1));
-  }
-  ring.push(box(0.5, 0.6, 0.5, 0x8d939a, ringC, 0.9, 0));
+  paving.push(box(4.2, 0.3, 4.2, 0x8a8d90, ringC, 0.5, 0), box(3.4, 0.4, 3.4, 0x5f6368, ringC, 0.85, 0), box(3.5, 0.05, 3.5, 0x9a9ea2, ringC, 1.07, 0));   // stepped granite plinth
+  // the ring: one smooth polished-steel loop (not a chain of lumps), standing on a tapered steel foot, its face to the road
+  ring.push(paint(new THREE.TorusGeometry(2.55, 0.17, 24, 120).rotateY(Math.PI / 2).translate(ringC, 3.85, 0), 0xe4e9ec));
+  ring.push(paint(new THREE.CylinderGeometry(0.22, 0.34, 0.6, 16).translate(ringC, 1.38, 0), 0xc9d0d4), paint(new THREE.BoxGeometry(0.5, 0.06, 0.9).translate(ringC, 1.12, 0), 0x8d939a));
   for (const side of [-1, 1]) {
     green.push(box(X1 - X0 - 2, 0.7, 1.8, 0xe4dfd2, (X0 + X1) / 2, 0.45, side * 15.6), box(X1 - X0 - 3, 0.3, 1.3, 0x4f8f3a, (X0 + X1) / 2, 0.9, side * 15.6));
-    paving.push(box(2.4, 0.45, 0.7, 0x8c6a46, 30.5, 0.4, side * 11));
+    // a park bench along the road: five teak slats on a seat, a sloped back of three slats, steel legs and arms
+    const bx = 30.5, bz = side * 11;
+    for (let k = 0; k < 5; k++) benchWood.push(box(0.09, 0.05, 2.1, 0x9a6b3f, bx - 0.2 + k * 0.1, 0.81, bz));
+    for (let k = 0; k < 3; k++) benchWood.push(box(0.04, 0.12, 2.1, 0x9a6b3f, bx - 0.3 - k * 0.04, 1.08 + k * 0.17, bz, 0, 0, 0.2));
+    for (const dz of [-0.95, 0.95]) benchSteel.push(box(0.5, 0.05, 0.06, 0x2f3338, bx, 0.52, bz + dz), box(0.06, 0.46, 0.06, 0x2f3338, bx + 0.2, 0.58, bz + dz), box(0.06, 0.46, 0.06, 0x2f3338, bx - 0.25, 0.58, bz + dz), box(0.5, 0.05, 0.06, 0x2f3338, bx - 0.02, 0.84, bz + dz), box(0.05, 0.5, 0.05, 0x2f3338, bx - 0.28, 1.1, bz + dz, 0, 0, 0.2));
   }
-  g.add(mesh(merge(ring), std({ roughness: 0.25, metalness: 0.8 })), mesh(merge(paving), std({ roughness: 0.9 })), mesh(merge(green), std({ roughness: 0.85 })));
+  g.add(mesh(merge(ring), std({ roughness: 0.18, metalness: 0.95 })), mesh(merge(paving), std({ roughness: 0.9 })), mesh(merge(green), std({ roughness: 0.85 })), mesh(merge(benchWood), std({ roughness: 0.7 })), mesh(merge(benchSteel), std({ roughness: 0.4, metalness: 0.7 })));
   const trees = [];
   for (let k = 0; k < 3; k++) trees.push({ x: 23 + k * 3.4, y: 0.9, z: k % 2 ? -15.6 : 15.6, ry: k * 1.9, s: 0.8 });
   g.add(plant(youngTree(61), trees));

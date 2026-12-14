@@ -32,7 +32,10 @@ function strip(left, right, z0, z1, y, color, map = null) {
   if (map) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, map, roughness: 0.95, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, map, roughness: 0.95, side: THREE.DoubleSide,
+    // the road meshes beside the park are pulled toward the camera by their own polygon offset (-4 to -9); at a low angle that pushed
+    // the asphalt up through the lawn and made its edge blink as the camera moved, so each strip gets an offset that grows with its height
+    polygonOffset: true, polygonOffsetFactor: -(12 + y * 120), polygonOffsetUnits: -(12 + y * 120) }));
   m.receiveShadow = true;
   return m;
 }
@@ -53,8 +56,8 @@ function field(g, kits, z0, z1, from, to) {
   const wild = [[], [], []], tufts = [];
   for (let band = z0; band < z1; band += 22) { // in pieces, so unseen ones are skipped
     const groups = kits.map(() => []);
-    for (let z = band; z < Math.min(band + 22, z1); z += 0.76) {
-      for (let x = from(z); x < to(z); x += 0.98) {
+    for (let z = band; z < Math.min(band + 22, z1); z += 0.62) {
+      for (let x = from(z); x < to(z); x += 0.84) {
         if ((z - z0) % 24 < 2.2) continue; // a path across every so often
         const px = x + random.range(-0.3, 0.3), pz = z + random.range(-0.3, 0.3), d = drift(px, pz);
         if (d < 0.32 && random() < 0.7) { // a gap: grass and wildflowers instead
@@ -419,24 +422,61 @@ function fountain(g) {
   return flow;
 }
 
-// kites on long strings, swaying over the lawn
+// kites on long strings, swaying over the lawn. Each one is a real diamond kite: a sail in four panels of two colours that bellies away
+// from the flyer, a spine and a cross-spar on the near face, a two-leg bridle to one tow point, a tail of ribbon bows that hangs from the
+// lower tip, and a string that sags between the flyer's hand and the tow point (reference: ordinary Vietnamese paper diamond kites; the
+// colours are a guess)
 function kites(g) {
   const colors = [0xe8372c, 0xf2c230, 0x2f7ec0, 0xf26fa0, 0x35a853, 0xff7a1a, 0x7b4fc9];
+  const second = [0xfff1d6, 0xe8372c, 0xfff1d6, 0x7b4fc9, 0xf2c230, 0xfff1d6, 0xf2c230];
   const flyers = [[82, 519], [96, 530], [78, 540], [104, 517], [90, 551], [110, 540], [100, 548]];
+  const sailMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.1 });
   const list = flyers.map(([x, z], i) => {
     const kite = new THREE.Group();
     kite.position.set(x, 1.25, z);
     const end = v3(-4 - (i % 3) * 2, 12 + (i % 4) * 3.5, 5 + (i % 2) * 3);
-    const diamond = new THREE.BufferGeometry();
-    diamond.setAttribute('position', new THREE.Float32BufferAttribute([0, 1.1, 0, -0.8, 0.15, 0, 0, -0.9, 0, 0, 1.1, 0, 0, -0.9, 0, 0.8, 0.15, 0], 3));
-    diamond.computeVertexNormals();
-    const sail = new THREE.Mesh(diamond, new THREE.MeshStandardMaterial({ color: colors[i], emissive: colors[i], emissiveIntensity: 0.18, side: THREE.DoubleSide }));
-    sail.position.copy(end);
-    sail.rotation.y = i * 0.9 - 0.4;
-    sail.scale.setScalar(1.9);
-    const tail = [];
-    for (let k = 0; k < 9; k++) tail.push(soft(0.28, 0.1, 0.04, 0.02, colors[(i + k) % colors.length], end.x + Math.sin(k * 1.4) * 0.28, end.y - 2.1 - k * 0.34, end.z + k * 0.12, 0, 0.9, Math.sin(k * 1.4) * 0.5));
-    kite.add(sail, mesh(merge(tail), solid, false), mesh(merge([rod(v3(0, 0, 0), end, 0.012, 0.012, 0xf4f4f4, 3)]), solid, false));
+    const S = 1.9, q = new THREE.Quaternion().setFromUnitVectors(v3(0, 0, 1), end.clone().negate().normalize());
+    q.multiply(new THREE.Quaternion().setFromAxisAngle(v3(0, 0, 1), i * 0.55 - 1.0));
+    const toKite = (lx, ly, lz) => v3(lx * S, ly * S, lz * S).applyQuaternion(q).add(end);   // a point on the kite, in the flyer's frame
+    // sail: top, left, bottom, right around a belly point that sits behind the frame
+    const T = [0, 1.1, 0], L = [-0.8, 0.15, 0], B = [0, -0.9, 0], R = [0.8, 0.15, 0], C = [0, 0.15, -0.12];
+    const mid = (a2, b2, bow) => [(a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2, bow];
+    const panels = [[T, L, C, colors[i]], [T, R, C, second[i]], [B, L, C, second[i]], [B, R, C, colors[i]]];
+    const pos = [], col = [], tint = new THREE.Color();
+    for (const [p0, p1, c0, c] of panels) {
+      tint.set(c);
+      const m = mid(p0, p1, -0.04);
+      for (const tri of [[p0, m, c0], [m, p1, c0]]) for (const v of tri) { pos.push(v[0], v[1], v[2]); col.push(tint.r, tint.g, tint.b); }
+    }
+    const sailGeo = new THREE.BufferGeometry();
+    sailGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    sailGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    sailGeo.computeVertexNormals();
+    const sail = new THREE.Mesh(sailGeo, sailMat);
+    sail.position.copy(end); sail.quaternion.copy(q); sail.scale.setScalar(S);
+    // frame, bridle, tail and string, all in the flyer's frame and merged into one mesh
+    const parts = [];
+    const tip = toKite(0, -0.9, 0.02), top = toKite(0, 1.1, 0.02), cen = toKite(0, 0.15, 0.03), lft = toKite(-0.8, 0.15, 0.02), rgt = toKite(0.8, 0.15, 0.02), up = toKite(0, 0.7, 0.03), low = toKite(0, -0.35, 0.03);
+    const tow = toKite(0, 0.1, 0.62);
+    parts.push(rod(top, cen, 0.018, 0.018, 0xc9a86a, 4), rod(cen, tip, 0.018, 0.018, 0xc9a86a, 4), rod(lft, cen, 0.015, 0.015, 0xc9a86a, 4), rod(cen, rgt, 0.015, 0.015, 0xc9a86a, 4));
+    parts.push(rod(up, tow, 0.006, 0.006, 0xf4f4f4, 3), rod(low, tow, 0.006, 0.006, 0xf4f4f4, 3), ball(0.035, 0xd22a2a, tow.x, tow.y, tow.z, 1));
+    // the tail: ribbon bows tied along a thin line that swings down from the lower tip
+    let prev = tip.clone();
+    for (let k = 1; k <= 9; k++) {
+      const next = v3(tip.x + Math.sin(k * 0.9 + i) * 0.35, tip.y - k * 0.45, tip.z + k * 0.1 + Math.cos(k * 0.7) * 0.2);
+      parts.push(rod(prev, next, 0.006, 0.006, 0xf4f4f4, 3));
+      const c1 = colors[(i + k) % colors.length], c2 = colors[(i + k + 3) % colors.length];
+      parts.push(soft(0.2, 0.05, 0.012, 0.005, c1, next.x - 0.1, next.y, next.z, 0, 0, 0.5), soft(0.2, 0.05, 0.012, 0.005, c2, next.x + 0.1, next.y, next.z, 0, 0, -0.5), ball(0.022, c1, next.x, next.y, next.z, 1));
+      prev = next;
+    }
+    // the string: hand to tow point with a gentle sag, in 14 short pieces
+    const hand = v3(0, 0.05, 0), N = 14;
+    let last = hand;
+    for (let k = 1; k <= N; k++) {
+      const u = k / N, pnt = hand.clone().lerp(tow, u); pnt.y -= Math.sin(u * Math.PI) * 0.9;
+      parts.push(rod(last, pnt, 0.008, 0.008, 0xeeeeee, 3)); last = pnt;
+    }
+    kite.add(sail, mesh(merge(parts), solid, false));
     g.add(kite);
     return kite;
   });
@@ -448,8 +488,8 @@ function kites(g) {
 // people strolling, taking pictures among the flowers and flying kites
 function folk(crowd) {
   let seed = 10100;
-  const stand = (x, z, ry, extra) => {
-    const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0.2, z);
+  const stand = (x, z, ry, extra, y = 0.2) => {
+    const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
     crowd.add(lookFor(seed++, extra), () => ({ matrix, phase: seed }));
   };
   // among the sunflowers, on the paths across
@@ -461,7 +501,7 @@ function folk(crowd) {
     const a = random() * 6.28, r = FOUNTAIN.r - 2 + random.range(0, 2.6);
     stand(FOUNTAIN.x + Math.cos(a) * r, FOUNTAIN.z + Math.sin(a) * r, Math.atan2(-Math.cos(a), -Math.sin(a)), { pose: random.pick(['stand', 'phone', 'crossed']) });
   }
-  for (const [x, z] of [[82, 519], [96, 530], [78, 540], [104, 517], [90, 551], [110, 540], [100, 548], [84, 521], [98, 532], [92, 549]]) stand(x - 0.1, z - 0.1, -0.7, { pose: 'stand', backpack: false });
+  for (const [x, z] of [[82, 519], [96, 530], [78, 540], [104, 517], [90, 551], [110, 540], [100, 548], [84, 521], [98, 532], [92, 549]]) stand(x - 0.1, z - 0.1, -0.7, { pose: 'stand', backpack: false }, 0.08);   // the kite lawn is at 0.08
   // walkers on the riverside path
   for (let i = 0; i < 12; i++) {
     const speed = random.range(0.7, 1.3), back = i % 2, offset = random() * 170, matrix = new THREE.Matrix4();
@@ -482,7 +522,20 @@ export function centralPark(crowd) {
   g.add(strip(at(water, 3.4), at(water, 7), 414, 612, 0.1, 0xd9cfba));
   g.add(strip(at(road, -9), at(road, -5.5), 414, 612, 0.11, 0xcfc4ae));
   // the soil under the flowers
-  g.add(strip(at(water, 8.4), at(road, -10), 416, 530, 0.12, 0x8a6a45));
+  // the ground under the sunflowers is painted as a mass of leaves and yellow heads, so the field still reads from the drone and the far views
+  // (the 3D flowers are under a metre wide and vanish beyond about 60 m; up close they stand over this and the ground just looks like a thick bed)
+  const bloomBed = canvasTexture(512, 512, (c, w, h) => {
+    c.fillStyle = '#4b6b20'; c.fillRect(0, 0, w, h);
+    let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 520; i++) { const x = rnd() * w, y = rnd() * h, a = 10 + rnd() * 16; c.fillStyle = ['#3d5e1a', '#5a7f26', '#6b8f2c'][i % 3]; c.beginPath(); c.ellipse(x, y, a, a * 0.55, rnd() * 3.1, 0, 7); c.fill(); }
+    for (let i = 0; i < 230; i++) {
+      const x = rnd() * w, y = rnd() * h, a = 9 + rnd() * 6;
+      c.fillStyle = i % 5 ? '#f4b919' : '#ffd23a';
+      for (let k = 0; k < 10; k++) { c.beginPath(); c.ellipse(x + Math.cos(k * 0.63) * a * 0.8, y + Math.sin(k * 0.63) * a * 0.8, a * 0.55, a * 0.25, k * 0.63, 0, 7); c.fill(); }
+      c.fillStyle = '#5a3a12'; c.beginPath(); c.arc(x, y, a * 0.5, 0, 7); c.fill();
+    }
+  });
+  g.add(strip(at(water, 8.4), at(road, -10), 416, 530, 0.12, 0xffffff, bloomBed));
   const kits = VARS.flatMap((n, i) => [buildSunflower(n, 100 + i), buildSunflower(n, 200 + i)]);
   field(g, kits, 417, 529, at(water, 9), at(road, -10.6));
   // glow over the field: a warm golden haze above the blooms, and pollen and fireflies drifting through it
@@ -542,9 +595,68 @@ export function centralPark(crowd) {
     g.add(pollen);
   }
   const parts = [];
-  for (let z = 416; z <= 588; z += 3.4) {
-    // low white rail along the water
-    parts.push(cyl(0.06, 0.06, 1, 0xf2f0ea, water(z) + 1.2, 0.55, z, 8), rod(v3(water(z) + 1.2, 1, z), v3(water(z + 3.4) + 1.2, 1, z + 3.4), 0.045, 0.045, 0xf2f0ea, 6));
+  // the riverside balustrade along the whole Thủ Thiêm bank, the same grey-blue steel as the north walk: square posts with caps every 3.4 m,
+  // close pickets, a top rail and a lower rail. It follows three edge lines: the map's river edge north of z 416 (x = 35.9 + 0.356 (400 - z)),
+  // the park's own edge (riverAt) from 416 to 588, and the polygon's edge south of 588 to the end of the SKY LED board at z 736.
+  const bankN = (z) => 35.9 + (400 - z) * 0.356;
+  const bankS = (z) => { const P = [[588, -3.5], [600, -7], [620, -10.5], [640, -14], [660, -19.8], [680, -24.8], [700, -19.5], [720, -17.4], [740, -18.5]]; let k = 0; while (k < P.length - 2 && z > P[k + 1][0]) k++; const [z0, x0] = P[k], [z1, x1] = P[k + 1]; return x0 + ((x1 - x0) * (z - z0)) / (z1 - z0); };
+  const STEEL = 0x7d8f95, CAP = 0x8a9ca2;
+  const leds = [], heads = [];
+  const balustrade = (zA, zB, edge) => {
+    for (let z = zA; z < zB; z += 3.4) {
+      const z2 = Math.min(z + 3.4, zB), x0 = edge(z) + 1.2, x1 = edge(z2) + 1.2, len = Math.hypot(x1 - x0, z2 - z), ry = Math.atan2(x1 - x0, z2 - z), mx = (x0 + x1) / 2, mz = (z + z2) / 2;
+      // a pale granite coping on the very lip of the wall and a granite plinth the posts stand on (as on the District 1 bank)
+      parts.push(box(0.55, 0.12, len + 0.05, 0xcfc8b8, mx - 0.9 * Math.cos(ry), 0.06, mz + 0.9 * Math.sin(ry), ry), box(0.5, 0.3, len + 0.05, 0xb9b3a6, mx, 0.15, mz, ry));
+      parts.push(box(0.14, 1.0, 0.14, STEEL, x0, 0.55, z, ry), box(0.22, 0.07, 0.22, CAP, x0, 1.08, z, ry));
+      parts.push(box(0.09, 0.07, len, STEEL, mx, 1.0, mz, ry), box(0.06, 0.05, len, STEEL, mx, 0.28, mz, ry));
+      leds.push(box(0.05, 0.03, len, 0xfff0d0, mx, 0.95, mz, ry));   // a warm LED line under the top rail, lit after dark
+      for (let t = 0.25; t < len - 0.1; t += 0.22) { const u = t / len; parts.push(box(0.03, 0.72, 0.03, STEEL, x0 + (x1 - x0) * u, 0.62, z + (z2 - z) * u, ry)); }
+    }
+  };
+  // the bank between the bridge and the park (z 246 to 332) follows the surveyed river edge, with the same plinth and balustrade
+  const bankB = (z) => { const P = [[105, 140], [123, 128], [185, 97], [200, 86], [216, 73], [232, 65], [246, 61], [257, 67], [266, 76], [277, 74], [313, 66.5], [332, 60]]; for (let i = 0; i < P.length - 1; i++) if (z <= P[i + 1][0]) return P[i][1] + (P[i + 1][1] - P[i][1]) * Math.max(0, (z - P[i][0]) / (P[i + 1][0] - P[i][0])); return 60; };
+  balustrade(105, 332, bankB); balustrade(332, 416, bankN); balustrade(416, 588, water); balustrade(588, 736, bankS);
+  // the lawns behind the new stretches are not one flat green: soft patches of sun-dried, deep and clover-bright grass laid over them (a radial alpha
+  // so they have no edge), a few large and many small, in three colours, each batch one instanced mesh
+  {
+    const patchTex = canvasTexture(128, 128, (c, w, h) => {
+      const gr = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    }, { repeat: false });
+    const geo = new THREE.PlaneGeometry(2, 1.0).rotateX(-Math.PI / 2);
+    const rnd = rng(311), sets = [[], [], []];
+    const lay = (zA, zB, edge, wide) => { for (let z = zA; z < zB; z += 5) for (let k = 0; k < 2; k++) {
+      const x = edge(z) + 6 + rnd() * wide, i = Math.floor(rnd() * 3);
+      sets[i].push({ x, y: 0.085 + i * 0.002, z: z + rnd() * 5, ry: rnd() * 3.1, s: 3 + rnd() * rnd() * 14 });
+    } };
+    lay(340, 412, bankN, 26); lay(596, 734, bankS, 40);
+    [0xa9a14a, 0x3f6a22, 0x86b83a].forEach((col, i) => {
+      if (!sets[i].length) return;
+      const m = new THREE.MeshStandardMaterial({ color: col, roughness: 1, transparent: true, opacity: [0.34, 0.32, 0.3][i], alphaMap: patchTex, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
+      const im = instances(geo, m, sets[i], false); im.receiveShadow = true; g.add(im);
+    });
+  }
+  // lamp posts along the two new stretches (the park stretch already has its solar lamps): a slim post, an arm and a warm globe that glows at night
+  const lampRun = (zA, zB, edge) => { for (let z = zA; z <= zB; z += 21) {
+    const x = edge(z) + 5.2;
+    parts.push(cyl(0.06, 0.09, 4.4, 0x2e4a3a, x, 2.2, z, 8), cyl(0.16, 0.16, 0.25, 0x2e4a3a, x, 0.4, z, 8), box(0.8, 0.07, 0.07, 0x2e4a3a, x, 4.4, z));
+    for (const o of [-0.4, 0.4]) heads.push(ball(0.2, 0xfff2d0, x, 4.25, z + o, 1));
+  } };
+  lampRun(115, 326, bankB); lampRun(340, 412, bankN); lampRun(596, 732, bankS);
+  g.add(mesh(merge(leds), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0d0, roughness: 0.4 }), 0xffc878, 2.4), false), mesh(merge(heads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff2d0, roughness: 0.4 }), 0xffc878, 3), false));
+  // behind the new stretches a ribbon of planting so the bank is not bare grass: clipped shrubs every 2.6 m with a drift of one flower colour
+  // in front of them (white, then yellow, then coral, changing every 30 m)
+  {
+    const shrubs = [], blooms = { 0: [], 1: [], 2: [] };
+    const ribbon = (zA, zB, edge) => { for (let z = zA, i = 0; z < zB; z += 2.6, i++) {
+      const x = edge(z) + 2.4, k = Math.floor((z - zA) / 30) % 3;
+      shrubs.push({ x, y: 0.08, z, ry: i * 2.3, s: 0.9 + (i % 3) * 0.08 });
+      blooms[k].push({ x: x - 0.9, y: 0.08, z: z + 0.6, ry: i * 1.7, s: 0.8 });
+    } };
+    ribbon(340, 412, bankN); ribbon(592, 732, bankS);
+    g.add(instances(shrub(91, [0x2f6f2a, 0x3f8a32, 0x4f9a3c]), leafMaterial, shrubs, false));
+    [0xf7f3e8, 0xf2c12b, 0xf06a5a].forEach((c, k) => { if (blooms[k].length) g.add(instances(flowerClump(92 + k, c), leafMaterial, blooms[k], false)); });
   }
   // solar lamps
   for (let z = 424; z <= 588; z += 21) {
@@ -601,6 +713,44 @@ export function centralPark(crowd) {
       shade.push({ x, z, s: random.range(0.5, 0.9), ry: x });
       understorey(x, z);
     }
+  }
+  // flower drifts and shrub clumps out on the wide lawn in front of SKY LED: one colour per drift, so the middle has beds to look at and is not bare mown grass
+  const driftBeds = [];
+  for (let z = 534, i = 0; z <= 608; z += random.range(6, 9), i++) {
+    const cx = water(z) + 11 + (road(z) - 16 - water(z) - 11) * (i % 2 ? random.range(0.62, 0.85) : random.range(0.15, 0.4));
+    if (Math.hypot(cx - FOUNTAIN.x, z - FOUNTAIN.z) < 17) continue;
+    const col = i % 3, n = 26 + Math.floor(random() * 14); driftBeds.push({ x: cx, z, col });
+    for (let k = 0; k < n; k++) { const a = random() * 6.3, r = Math.sqrt(random()) * 3.6; blooms[col].push({ x: cx + Math.cos(a) * r * 1.5, y: 0.05, z: z + Math.sin(a) * r, s: random.range(1.2, 1.8), ry: random() * 6.3 }); }
+    for (let k = 0; k < 4; k++) { const a = random() * 6.3; bushes.push({ x: cx + Math.cos(a) * (3.0 + random()), z: z + Math.sin(a) * (2.4 + random()), s: random.range(0.9, 1.5), ry: random() * 6.3 }); }
+  }
+  // painted beds under every drift, and soft colour patches over the mown lawn: the 3D clumps are small and thin out beyond about 60 m, so
+  // from the drone the lawn was one flat green; these flat paintings keep the beds and the lawn's variety readable from any distance
+  {
+    const bedTex = (pal) => canvasTexture(256, 256, (c, w, h) => {
+      let r = 7 + pal.length; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+      c.clearRect(0, 0, w, h);
+      const blob = (n, f) => { for (let i = 0; i < n; i++) { const a = rnd() * 6.3, d = Math.sqrt(rnd()) * 0.46 * w; f(w / 2 + Math.cos(a) * d * 1.0, h / 2 + Math.sin(a) * d * 0.72, 1 - d / (0.5 * w)); } };
+      blob(260, (x, y, k) => { c.fillStyle = ['#2f5a1c', '#3f7424', '#4d8a2c'][Math.floor(rnd() * 3)]; c.globalAlpha = 0.55 + 0.45 * Math.min(1, k * 3); c.beginPath(); c.ellipse(x, y, 9 + rnd() * 9, 5 + rnd() * 5, rnd() * 3, 0, 7); c.fill(); });
+      c.globalAlpha = 1;
+      blob(420, (x, y, k) => { c.fillStyle = pal[Math.floor(rnd() * pal.length)]; c.globalAlpha = Math.min(1, k * 4); c.beginPath(); c.arc(x, y, 3 + rnd() * 3.5, 0, 7); c.fill(); });
+      c.globalAlpha = 1;
+    }, { repeat: false });
+    const pals = [['#ff9ac8', '#ff6fae', '#ffc2de'], ['#ffd23a', '#ffb814', '#fff0a0'], ['#f4fbff', '#ffffff', '#dfeeff']];
+    // the flower colours are indexed 0 pink, 1 yellow, 2 white, as in the 3D blooms
+    pals.forEach((pal, k) => {
+      const list = driftBeds.filter((d) => d.col === k).map((d) => ({ x: d.x, y: 0.1, z: d.z, ry: 0, s: 10 }));
+      if (!list.length) return;
+      const m = new THREE.MeshStandardMaterial({ map: bedTex(pal), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -14, polygonOffsetUnits: -14 });
+      const im = instances(new THREE.PlaneGeometry(1.45, 1).rotateX(-Math.PI / 2), m, list, false); im.receiveShadow = true; g.add(im);
+    });
+    const patchTex = canvasTexture(128, 128, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }, { repeat: false });
+    const pr = rng(7741), sets = [[], [], []];
+    for (let n = 0; n < 90; n++) { const z = 532 + pr() * 80, x = water(z) + 5 + pr() * (road(z) - 12 - water(z) - 5); if (Math.hypot(x - FOUNTAIN.x, z - FOUNTAIN.z) < 11) continue; sets[Math.floor(pr() * 3)].push({ x, y: 0.085, z, ry: pr() * 3.1, s: 6 + pr() * pr() * 16 }); }
+    [0xb4ab4e, 0x3f7a22, 0x93c43e].forEach((col, i) => {
+      if (!sets[i].length) return;
+      const m = new THREE.MeshStandardMaterial({ color: col, roughness: 1, transparent: true, opacity: 0.6, alphaMap: patchTex, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -10 });
+      const im = instances(new THREE.PlaneGeometry(2, 1).rotateX(-Math.PI / 2), m, sets[i], false); im.receiveShadow = true; g.add(im);
+    });
   }
   g.add(plant(shadeTree(67, [0x4a9a20, 0x62ad24]), shade), plant(shadeTree(71, [0x58a522, 0x7cb52c]), young));
   g.add(instances(shrub(9), leafMaterial, bushes));

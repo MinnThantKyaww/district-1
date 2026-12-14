@@ -29,14 +29,17 @@ export function riverWalk() {
   const g = new THREE.Group();
   const plinth = [], grass = [], path = [], kerb = [], rail = [], grate = [], pole = [], trees = [], tufts = [], lamp = [], lampG = [];
   let run = 0, prev = null;
-  for (let i = 0; i < BANK.length - 1; i++) {
-    const [ax, az] = BANK[i], [bx, bz] = BANK[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
+  // the wall's edge carries on north under the bridge ramp (the river ring runs (-175,38) to (-153,-36)): it gets the same balustrade on its granite plinth, but no new path, verge or lamps
+  const LINE = [...BANK, [-172, 31], [-170, 21], [-153, -36], [-123, -36], [-106, -87]];
+  for (let i = 0; i < LINE.length - 1; i++) {
+    const north = i >= BANK.length - 1;
+    const [ax, az] = LINE[i], [bx, bz] = LINE[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
     if (inBachDang((ax + bx) / 2, (az + bz) / 2) || inBachDang(ax, az) || inBachDang(bx, bz)) { run += len; prev = null; continue; }   // the stations build their own quays
     // the walk used to turn along the bank here and stop dead in the grass (user: no road here, close it): that last diagonal keeps its balustrade on the bank but has no path, verge, trees, lamps or benches
-    const fenceOnly = (ax === -247 && az === 458 && bx === -278 && bz === 441), keep = !fenceOnly;   // the walk stops at the bike-park promenade: no turning path round the lawn's north corner
+    const fenceOnly = (ax === -247 && az === 458 && bx === -278 && bz === 441), keep = !fenceOnly && !north;   // the walk stops at the bike-park promenade: no turning path round the lawn's north corner
     const nx = uz, nz = -ux, ang = Math.atan2(dx, dz);                       // nx < 0: points inland (west)
     const at = (t, o) => [ax + ux * t + nx * o, az + uz * t + nz * o];
-    const strip = (list, w, h, y, color, o, ext = 0.3) => { if (fenceOnly) return; const [x, z] = at(len / 2, o); list.push(box(w, h, len + ext, color, x, y, z, ang)); };
+    const strip = (list, w, h, y, color, o, ext = 0.3) => { if (fenceOnly || (north && list !== plinth)) return; const [x, z] = at(len / 2, o); list.push(box(w, h, len + ext, color, x, y, z, ang)); };
     // Street View: road | shrubs and trees on grass | grey slab footpath with a tactile strip | a wide grass verge | grey-blue steel fence on a low plinth | water
     strip(grass, 2.6, 0.4, 0.12, 0x78a846, 1.8);           // the wide grass verge between the fence and the footpath
     strip(path, 3.2, 0.44, 0.12, 0xa7a9a6, 4.7);           // grey granite slab footpath
@@ -69,7 +72,7 @@ export function riverWalk() {
       lamp.push(cyl(0.1, 0.14, 4.2, 0x2e4a3a, x, 2.4, z, 8), cyl(0.2, 0.2, 0.3, 0x2e4a3a, x, 0.45, z, 8), box(0.9, 0.08, 0.08, 0x2e4a3a, x, 4.35, z, ang + Math.PI / 2));
       for (const o of [-0.45, 0.45]) { const [gx, gz] = [x + Math.cos(ang) * o, z - Math.sin(ang) * o]; lampG.push(ball(0.24, 0xfff2d0, gx, 4.2, gz, 1), cyl(0.26, 0.04, 0.22, 0x2e4a3a, gx, 4.5, gz, 8)); } }
     // fill the wedge where this segment turns away from the last one: for every strip, a quad joining the previous segment's end edge to this segment's start edge at the shared vertex
-    if (prev && !fenceOnly && Math.abs(prev.ux * uz - prev.uz * ux) > 0.02) {
+    if (prev && !fenceOnly && !north && Math.abs(prev.ux * uz - prev.uz * ux) > 0.02) {
       const joint = (list, w, y, color, o) => {
         const P = [[prev.nx, prev.nz, o - w / 2], [prev.nx, prev.nz, o + w / 2], [nx, nz, o + w / 2], [nx, nz, o - w / 2]].map(([qx, qz, d]) => [ax + qx * d, y, az + qz * d]);
         const g2 = new THREE.BufferGeometry();

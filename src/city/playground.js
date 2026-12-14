@@ -541,5 +541,12 @@ export function funPark() {
   court.position.copy(bounce.group.position);
   court.rotation.y = bounce.group.rotation.y;
   g.add(merry.group, bounce.group, court);
+  // night light for the plaza (it was nearly dark): two tall floodlight masts with big warm lamp heads, each lighting a wide pool of paving
+  const masts = [[212, 226], [246, 224]];
+  const mastGeo = masts.map(([x, z]) => merge([cyl(0.3, 0.42, 0.6, 0x2a2f2d, x, 0.3, z, 12), cyl(0.12, 0.2, 11.4, 0x3a3f3d, x, 6.3, z, 10), box(2.6, 0.18, 0.5, 0x2a2f2d, x, 12.1, z), box(2.2, 0.5, 0.35, 0x2a2f2d, x, 12.45, z)]));
+  g.add(shadowed(merge(mastGeo), MAT.paintedMetal({ roughness: 0.5 })));
+  g.add(instances(new THREE.SphereGeometry(0.42, 14, 10), bulbMat, masts.flatMap(([x, z]) => [-0.9, 0, 0.9].map((dx) => ({ x: x + dx, y: 11.8, z, s: 1 }))), false));
+  g.add(lightPools(masts.map(([x, z]) => ({ x, z, r: 30, hy: 11.8, halo: 3.2 })), { power: 1.0, color: 0xffc98a }));
+  g.add(lightPools([{ x: 213.1, z: 239.6, r: 14 }, { x: CASTLE.x, z: CASTLE.z, r: 15 }, { x: 238, z: 238, r: 14 }, { x: 228, z: 225, r: 11 }].map((q) => ({ ...q, halo: 0.01 })), { power: 0.55, color: 0xffd9a8 }));
   return { group: g, update: (t) => { merry.update(t); } };
 }

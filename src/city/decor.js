@@ -20,7 +20,7 @@ const SILK = [0xe8352b, 0xff8a1f, 0xffc42e, 0xe8456f, 0x2fa98a, 0x7a5ad6];
 
 // everything asked for is gathered here, then built once
 const bag = () => ({
-  parts: [], cables: [], bulbs: [], lanterns: [], posts: [], pots: [], benches: [],
+  parts: [], rugs: [], cables: [], bulbs: [], lanterns: [], posts: [], pots: [], benches: [],
   flowers: BLOOMS.map(() => []), leaves: [], trees: [PINK, YELLOW, PURPLE, FLAME].map(() => []), bikes: [], petals: [], haunts: [],
 });
 
@@ -172,10 +172,32 @@ function shrine(out) {
 function riverPark(out) {
   // picnic cloths with baskets on the kite lawn
   for (const [i, [x, z]] of [[84, 524], [95, 541], [103, 526], [78, 548], [108, 551], [90, 513]].entries()) {
-    const c = [0xe8473c, 0x3f8fd0, 0xf2a92e, 0xd9569a][i % 4], turn = i * 1.1;
-    out.parts.push(box(2.4, 0.04, 1.8, CREAM, x, 0.26, z, turn));
-    for (let u = -1; u <= 1; u++) out.parts.push(box(0.4, 0.05, 1.8, c, x + u * 0.8 * Math.cos(turn), 0.262, z - u * 0.8 * Math.sin(turn), turn), box(2.4, 0.05, 0.3, c, x + u * 0.6 * Math.sin(turn), 0.264, z + u * 0.6 * Math.cos(turn), turn));
-    out.parts.push(box(0.5, 0.3, 0.35, WOOD, x + 0.5, 0.45, z, turn), cyl(0.09, 0.09, 0.3, 0x7bc47f, x - 0.3, 0.44, z + 0.2, 10));
+    const c = [0xe8473c, 0x3f8fd0, 0xf2a92e, 0xd9569a][i % 4], turn = i * 1.1, cs = Math.cos(turn), sn = Math.sin(turn);
+    const first = out.parts.length;   // everything below is built for ground at 0.26 and lowered onto the lawn (0.08) at the end
+    // local (u across, v along) to world; the cloth is a gingham blanket: a pale ground, wide bands of colour both ways that
+    // cross as a darker check, a woven edge band, short fringe on two sides and one folded-over corner
+    const at = (u, v) => [x + u * cs + v * sn, z - u * sn + v * cs];
+    const lay = (w, d, y, h, col, u, v) => { const [wx, wz] = at(u, v); out.parts.push(box(w, h, d, col, wx, y, wz, turn)); };
+    const dark = new THREE.Color(c).multiplyScalar(0.78).getHex();
+    lay(2.4, 1.8, 0.255, 0.022, CREAM, 0, 0);
+    for (let k = -2; k <= 2; k++) { lay(0.26, 1.8, 0.268, 0.008, c, k * 0.46, 0); }
+    for (let k = -1; k <= 1; k++) { lay(2.4, 0.26, 0.272, 0.008, c, 0, k * 0.6); }
+    for (let k = -2; k <= 2; k++) for (let m = -1; m <= 1; m++) lay(0.26, 0.26, 0.278, 0.006, dark, k * 0.46, m * 0.6);
+    lay(2.4, 0.06, 0.262, 0.012, dark, 0, 0.87); lay(2.4, 0.06, 0.262, 0.012, dark, 0, -0.87);
+    for (let k = -11; k <= 11; k++) { lay(0.03, 0.12, 0.258, 0.008, CREAM, k * 0.1, 0.96); lay(0.03, 0.12, 0.258, 0.008, CREAM, k * 0.1, -0.96); }
+    lay(0.5, 0.5, 0.29, 0.02, c, 1.0, -0.62);   // the folded-over corner
+    // a wicker basket with a hinged lid and arched handle, two cups, a bottle, a plate of fruit and a round cushion
+    const [bx, bz] = at(0.55, 0.15), [kx, kz] = at(-0.5, -0.1), [pxx, pzz] = at(-0.1, 0.45), [cx, cz] = at(-0.85, 0.45);
+    out.parts.push(box(0.5, 0.26, 0.34, 0x9a6c3a, bx, 0.4, bz, turn), box(0.52, 0.04, 0.36, 0x7a5228, bx, 0.545, bz, turn), box(0.5, 0.05, 0.34, 0x8a5e30, bx, 0.28, bz, turn));
+    for (let k = 0; k < 5; k++) out.parts.push(box(0.5, 0.012, 0.345, 0x6f4a24, bx, 0.3 + k * 0.05, bz, turn));
+    for (const e of [-0.2, 0.2]) { const [hx, hz] = at(0.55 + e * 0, 0.15 + e * 0.7); out.parts.push(box(0.03, 0.2, 0.03, 0x6f4a24, hx, 0.64, hz, turn)); }
+    { const [hx, hz] = at(0.55, 0.15); out.parts.push(box(0.03, 0.03, 0.4, 0x6f4a24, hx, 0.74, hz, turn)); }
+    out.parts.push(cyl(0.035, 0.035, 0.2, 0x3f7a4a, kx, 0.37, kz, 10), cyl(0.014, 0.03, 0.09, 0x3f7a4a, kx, 0.51, kz, 10), cyl(0.016, 0.016, 0.012, 0xd9c070, kx, 0.565, kz, 6));
+    out.parts.push(cyl(0.2, 0.17, 0.018, 0xf4f1ea, pxx, 0.275, pzz, 16));
+    for (let k = 0; k < 5; k++) out.parts.push(cyl(0.05, 0.05, 0.05, [0xe0553a, 0xf2b53a, 0x9ec64a, 0xe0553a, 0xf2b53a][k], pxx + Math.cos(k * 1.26) * 0.09, 0.31, pzz + Math.sin(k * 1.26) * 0.09, 8));
+    for (let k = 0; k < 2; k++) { const [qx, qz] = at(-0.3 + k * 0.28, -0.55); out.parts.push(cyl(0.04, 0.032, 0.08, 0xf4f1ea, qx, 0.31, qz, 10)); }
+    out.parts.push(cyl(0.22, 0.22, 0.1, new THREE.Color(c).offsetHSL(0, 0, 0.12).getHex(), cx, 0.32, cz, 16), cyl(0.2, 0.2, 0.02, dark, cx, 0.375, cz, 16));
+    for (const g2 of out.parts.splice(first)) { g2.translate(0, -0.168, 0); out.rugs.push(g2); }   // the cloth's underside now rests on the grass (0.08); its own mesh below beats the lawn's depth offset
   }
   for (const z of [432, 466, 505, 575]) { const x = roadAt(z) - 9; blossom(out, z % 3, x, z, 0.55); }
   flowerBike(out, riverAt(488) + 8, 0.2, 488, 1.9);
@@ -377,6 +399,10 @@ export function decor(map, road) {
   furniture(group, out);
   garden(group, out);
   group.add(mesh(merge(out.parts)), mesh(merge(out.cables), solid, false));
+  if (out.rugs.length) {   // picnic blankets with their baskets: drawn just in front of the lawn strips (offset -12 to -22) so the cloth never sinks into them
+    const rugMat = solid.clone(); rugMat.polygonOffset = true; rugMat.polygonOffsetFactor = rugMat.polygonOffsetUnits = -30;
+    group.add(mesh(merge(out.rugs), rugMat));
+  }
   const moving = [petalFall(group, out.petals), butterflies(group, out.haunts), hyacinth(group, map)];
   return { group, update: (t) => moving.forEach((f) => f(t)) };
 }

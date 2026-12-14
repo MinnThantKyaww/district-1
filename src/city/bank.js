@@ -38,10 +38,10 @@ function kidsPads() {
   const parts = [];
   PADS.forEach((p, pi) => {
     const at = (lx, lz) => padAt(p, lx, lz), ry = p.ry;
-    parts.push(box(p.w, 0.12, p.d, 0x8e9294, p.x, 0.06, p.z, ry), box(p.w + 0.4, 0.08, p.d + 0.4, 0x6f7375, p.x, 0.04, p.z, ry));
+    parts.push(box(p.w, 0.12, p.d, 0x3d9468, p.x, 0.06, p.z, ry), box(p.w + 0.4, 0.08, p.d + 0.4, 0xc9c6bd, p.x, 0.04, p.z, ry));
     for (const [cx, cz] of p.courts) {
       const [x, z] = at(cx, cz), W = 6.1, D = 13.4;
-      parts.push(box(W + 1.2, 0.01, D + 1.6, 0x56658e, x, 0.125, z, ry), box(W, 0.012, D, 0x3f5f9a, x, 0.13, z, ry));
+      parts.push(box(W, 0.012, D, 0x2f6fd0, x, 0.13, z, ry), box(W, 0.014, 4.26, 0x43359c, x, 0.132, z, ry));   // the same green surround, blue court and violet kitchen as the D-Joy courts
       for (const s of [-1, 1]) {
         const [ex, ez] = at(cx + s * W / 2, cz), [bx, bz] = at(cx, cz + s * D / 2), [kx, kz] = at(cx, cz + s * 2.13);
         parts.push(box(0.06, 0.012, D, 0xf2f2ee, ex, 0.14, ez, ry), box(W, 0.012, 0.06, 0xf2f2ee, bx, 0.14, bz, ry), box(W, 0.012, 0.06, 0xf2f2ee, kx, 0.14, kz, ry));

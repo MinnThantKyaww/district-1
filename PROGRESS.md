@@ -2223,3 +2223,215 @@ Changed:
 Brand names on signs (plain lettering, not logos): Melinh Point, Starbucks, Frasers Property, VIB, Renaissance, Hilton, Vietcombank.
 Checked: `npm run check` d1bank, drone, d1walk in day, sunset and night, no console errors. Headless fps: drone 40/34/31, d1bank 45/37/33, d1walk 26/19/21.
 Weak: Renaissance and Hilton are built from less reference than Melinh Point (their own pages did not load). Side and back faces of Melinh Point are invented. Times Square and Vietcombank were not changed. d1walk is still the slowest view.
+
+## 2026-12-13: two hotels between the Hilton and Melinh Point (Mê Linh square, west side)
+- Reference: Google Maps satellite (The Myst Đồng Khởi on the triangle north of Huấn Nghiệp; Hotel Grand Saigon on the long wedge south of it, OSM way 127). Heights, colours and facade rhythm are guesses from the satellite.
+- New `src/city/melinhhotels.js`: `mystHotel` (cream slabs, timber fins, lit lobby, rooftop pool, 12 storeys) and `grandSaigon` (sand shaft, arched base, copper hipped top, pool terrace, 15 storeys). Wired in `circletowers.js` (`OTHERS.myst`, `OTHERS.grandsg`; `inCircleTowers` already covers them via OTHERS, so the filler OSM blocks are skipped).
+- Checked: top-down, plaza side, west side in day; night from the west. No console errors. `npm run check` run after this entry (see the reply).
+- Weak: positions about 10 m by eye; Grand Saigon's pool and copper roof are simplified; Melinh Point and Renaissance rotation not re-aimed.
+
+### 2026-12-13 (later): Grand Saigon was blocking a street
+- Cause: Grand Saigon was placed by the plot centre at 56x38 m and sat on a residential street (16 map road points under it). Found by testing every new building against `bason.json` roads.
+- Fix: a footprint search inside OSM way 127 that keeps 5.5 m off every road gave 50x24 m at (-434,650), ry 2.454; built 45x21 m, 43 m tall (`melinhhotels.js`, `circletowers.js`). Melinh Point moved 6 m west (-404,606) so its podium no longer clips Ngô Đức Kế. Road-overlap test now 0 for the hotels.
+- Weak: Grand Saigon is now narrower than the real wedge; Renaissance is still a single tower, not the long podium block.
+
+### 2026-12-13: the river islet (postcard.js) rebuilt as a real island
+- Problem: the "Postcard" islet was the koi pond's bank slab. 82,000 grass blades and 3 of the small trees stood where the 56x34 land mesh did not reach (floating in the air), the ground rose to ~5 m and ended in a sheer cut, and the whole group was switched off beyond 90 m, so it only appeared up close. It is an artistic spot, not on the map; kept on purpose.
+- Rebuilt (`src/city/postcard.js`, small hooks in `src/pond/environment.js`: a `site` object whose defaults leave the pond unchanged): an irregular islet (about 105 x 65 m) with a ground that slopes 3 m under the water, sand and mud toward the waterline, a foam line, ~2,600 reeds, a timber landing stage with a lantern, grass/flowers/trees/rocks only on land, 12 shrub clumps. Always in the scene; grass and flowers are off beyond 170 m. Mood tint added to the pond shaders, so it follows day, sunset and night.
+- Checked: postcard view, river-level and top-down in day; night from the river. Not checked: sunset, fps on the postcard view.
+- Weak: still only 4 big trees; no boat at the landing.
+
+### 2026-12-13 (later): islet moved out and dressed
+- `postcard.js`: islet moved off Pier 3 (see next entry) into the river (now about 90 m from either bank, checked against the river polygon); the viewing spot stayed, so the postcard view looks across water at it with the bridge behind. Added a moored sampan (bobs), two egrets on the landing posts, lotus pads and pink blooms in the shallows, stepping stones from the landing to the bending tree, five more trees.
+- Checked: postcard view, close landing, day, sunset, night; `npm run check` (see reply). Weak: boat canopy is simple; blooms read slightly purple.
+
+### 2026-12-13 (later): islet moved to the harbour off Pier 3, pavilion added
+- `postcard.js`: the islet now lies in open water at (-205, 925), about 110 m from the Bạch Đằng pier no. 3 quay and the Thủ Ngũ flagpole and 130 m from the far bank (river outline checked). The postcard view is placed 72 m before it, looking toward the Ba Son tower (`ISLE`, `TOWER`, `LOOKBACK` constants).
+- Polish: a white eight-post pavilion with terracotta roof, bench and lantern; stepping stones continue from the bending tree to it; flower speckle (white, yellow, lilac) in the meadow colour so it shows from far; pinker lotus blooms.
+- Checked: postcard view and an aerial of the harbour in day, close pavilion in day, island from the water at night; no NaN geometry. Not checked: sunset at the new spot.
+
+### 2026-12-13 (later): islet back at its earlier place, glasshouse-recipe pass
+- `postcard.js`: islet back in open water south-west of the Ba Son bridge (-48, 360), about 95 m from either bank; postcard view 71 m before it, as before the harbour move (`ISLE`, `DIR`, `LOOKBACK`).
+- Glasshouse recipe applied: moss patches and wet margin in the ground colour; six one-colour flower beds on green shrub cushions (bougainvillea round the pavilion, coral ixora, white jasmine, yellow, lilac, pink); ten mossy boulders half sunk along the shore (vertex-coloured, smooth); fallen petals on the path; drifting pollen and seven butterflies (day and sunset only); existing hero tree, pavilion, stepping stones, lotus, reeds, foam, boat and egrets kept.
+- Checked: postcard view, close shore, day and night. Not checked: sunset, fps on the postcard view.
+
+### 2026-12-13 (later): postcard camera on the island, sampan and pavilion rebuilt
+- `postcard.js`: the Postcard view now stands on the island's meadow under the bending tree again (the pond's own camera spot, `EYE`), looking at the bridge tower over the water.
+- Audit: the Ba Son tower (`bridge.js` `tower()`) already has ribbed legs, pour joints, stay sleeves, anchors and a pile footing; left alone. The weak pieces were my own islet props, rebuilt in the glasshouse manner (real shapes, fine repeats, merged by material): `sampan()` (lofted hull with sheer, bilge and painted bow eyes, gunwale rails, thwarts, seven bamboo hoops with slats and a woven mat, oar on a pin, mooring rope to the post) and `pavilion()` (two stone steps, eight posts with bases and capitals, ring beam, baluster rail open on the path side, concave lathe roof with hip ridges, eave board, rafter tails, finial, hanging lantern).
+- Checked: postcard view, landing and boat close up, day; no console errors. Not checked: sunset, night after the rebuild, other boats (waterbuses, cruise boats) up close.
+
+### 2026-12-13 (later still): pavilion and flowers rebuilt from real references
+- Reference: Vietnamese riverside wooden pavilions (lương đình, photos via image search, reference only): two-tier tiled roof, tile rows with raised cover-tile ribs, thick eave with fascia and rafter tails, slatted band between the tiers, round tapered timber columns on stone bases, bench rails, granite plinth and steps. Flowers: real cosmos/daisy, marigold and tulip shapes. Not copied: dragons and sharply upturned corners (art rules); the corners lift only 13 cm.
+- `postcard.js`: `pavilion()` rewritten (course-coloured tile pans, ribs, hip ridges with round caps, fascia, soffit, rafter tails, lotus-bud finial, lantern; scale 0.58, open side faces the meadow). `drifts()` rewritten: the icosahedron blobs are gone; each bed is an InstancedMesh of real flowers (`bloomGeo`: bent stem, leaves, folded petals around a centre; kinds open/multi/cup) over leaf rosettes (`rosetteGeo`), about 2,000 flowers, hidden beyond 170 m, kept out of the pavilion plinth.
+- Checked: close day views of pavilion, tulips, open flowers; night close view; `npm run check`. Not checked: sunset close-up; fps in a real window. Weak: flower heads are drawn about 1.5x life size on purpose; no sway in the wind yet.
+
+### 2026-12-13 (end): island audit pass, dock, egrets, boat, rocks
+- Method change after the user's complaint ("I don't want to tell you these things always"): audit every visible part of the view myself and fix all that fall short, not only what is pointed at.
+- `postcard.js`: `landing()` rebuilt (15 separate toned planks with gaps and nail heads, stringers, bearers, tapered piles with wet band, chamfered caps and rope wraps, diagonal braces, shore-side rope rail, cleats, ladder, framed glass lantern on a tapered pole); `egret()` new (tapered body, tail, S-neck, yellow bill, folded wings, thin legs); `sampan()` gained painted strakes, inner ribs, bamboo pole, rope coil and bow lamp; `boulders()` replaced smooth moss spheres with `rockGeo()` displaced, strata-banded stones with moss tops, lichen and a wet foot, in clusters of four with fern rosettes.
+- Checked: day close views of dock, boat, egrets, rocks, island; `npm run check`. Not checked: night/sunset close-ups after this pass, fps in a real window. Not touched: waterbuses and the pier behind (they looked fine at this distance).
+
+### 2026-12-13 (night): island moved to mid-river, boats kept clear
+- River polygon (`bason.json`) measured: at the island's latitude the medial axis is about (-100, 335), about 150 m from both banks (the island was 92 m from the Thủ Thiêm bank, 217 m from the District 1 bank). `ISLE` in `postcard.js` is now (-100, 0, 335).
+- Boats: the route lanes (sides 56 to 80) run 100 m or more west of the new spot. As a safeguard `life.js` `keepOffIsland()` pushes any boat out of a 78 m circle (`ISLE_KEEPOUT`, exported from `postcard.js`; the island reaches about 53 m), and drifting water hyacinth inside the circle is not drawn.
+- Checked: top-down day (island centred, open water both sides), postcard click-view from the new spot (bridge tower framed by the tree), `npm run check`. Not checked: boats actually sailing past over time, sunset/night of the new spot. The postcard camera still uses the pond's yaw.
+- Follow-up check (same day): island mid-river and the postcard click-view looked at in night (bridge lit, fireworks, island with clear water all round, waterbuses far on their lane) and sunset (warm sky, tower framed by the tree). A NaN bounding-sphere warning seen once during a light switch came from a transient load: a full scene scan found no non-finite geometry. Still not watched: boats sailing past over a long time.
+
+### 2026-12-13 (night): river sampans rebuilt
+- User flagged the small boat on the river (night postcard view) as unrealistic: `sampan()` in `life.js` was a box hull plus a green tube. Rebuilt from my island-sampan recipe as a merged vertex-coloured model (~7.9k triangles each, two boats): lofted hull with sheer, cream gunwale band, dark boot-top, plank strakes, gunwale rail, inner liner and floor, thwarts, nine bamboo hoops with slats and a woven mat with ribs, painted bow eyes, tyre fenders, rope coil, bow lamp, long-tail diesel with shaft and propeller, boatman in a conical hat with an oar. Two colour schemes (teal/ochre, oxblood/olive).
+- Checked: close day view of one sampan. Not checked: night/sunset close-up, fps with the extra triangles in a real window. Real brand: none.
+
+### 2026-12-13 (night, later): Nexus forecourt fixed from references; real people on the sampans
+- Reference: The Nexus Tower street-level photo (galaxyoffice.vn listing, found by image search; reference only): low corten-red louvred sign wall with small white "THE NEXUS" behind a trimmed hedge and flowering shrubs, a small tree, round stone bollards, wide granite paving with dark bands, round marble columns under a dark canopy. No blob ring in the photo; the silver ring sculpture comes from the earlier Maps note in `nexus.js` and stays (guess: a single polished loop).
+- `nexus.js`: the lumpy ring (14 pillow-like balls) is now one smooth polished-steel torus on a stepped granite plinth with a tapered steel foot; the sign wall is a dark-backed steel frame with 44 vertical corten louvres and the name small and centred (the blotchy dark panels are gone); the ball shrubs are replaced by leaf-spray shrubs (`shrub`) and white/yellow `flowerClump` beds; the brown box bench is a teak-slat bench with sloped back and steel legs and arms. Empty-merge crash from the emptied shrub list fixed by dropping that mesh.
+- `life.js`: the boatman lump on the river sampans is gone; each sampan now carries one of our Rocketbox people (standing, conical hat) and the first also a seated passenger, via `sampanPeople()`; a punting pole stands beside the bow.
+- Checked: close day views of the Nexus forecourt and a sampan; `npm run check` result below. Not checked: night/sunset of the forecourt, the seated passenger up close.
+
+### 2026-12-13 (late): river-wall railing extended, casual boatmen, sampans lifted at night
+- User: the fence was missing on the river wall under the Ba Son ramp, and the boat should be a little lighter at night. Also "boatman should not be with suit".
+- `riverwalk.js`: the balustrade on its granite plinth now continues from (-175,38) north along the river ring to (-106,-87) (`LINE` = `BANK` plus those points; the extension builds only plinth and rail, no path, verge, lamps or trees).
+- `life.js`: sampans use their own material with a soft night lift (`glowAtNight`, 0.16); boatmen use casual-shirt models (md2/md4, passenger md5), not the suited ones.
+- Checked: day close views of the wall and fence; night view of a sampan; `npm run check -- --views=postcard,drone --lights=day` passed (45 and 50 fps headless). Not checked: sunset of the new railing; fps at night.
+
+### 2026-12-13 (late): tree removed from the Central Park fountain
+- User: a tree stood inside the fountain. A hero flame tree at (28, 545) in `far.js` `heroTrees` sat on the fountain (28.5, 545.5); removed. Checked: night view from above, fountain and basin clear, no console errors. Full `npm run check` not re-run for this one-line change.
+
+### 2026-12-13 (late): conical hats sit on women's heads
+- User: the girl's conical hat floated above her head. `people.js`: women now use the lower `woman` fit for the nonla hat (it used the generic `head` fit, which raises it 7 cm and is for the men's higher heads); men and boatmen unchanged. By arithmetic the brim drops about 7 cm and the hat shrinks 8%. Not seen on a woman up close (could not find one in frame), so check it.
+
+### 2026-12-13 (late): kite lawn rebuilt (kites, picnic blankets)
+- Audit of the night kite-lawn shot: flat single-colour diamond kites with a detached tail and a straight rod for a string; flat plain-colour picnic cloths with a box for a basket; no other errors seen. Skill used: `threejs-hifi-polish` (merged: Part B beauty rules).
+- `centralpark.js` `kites()`: four-panel two-colour sail that bellies away from the flyer, spine and cross-spar, two-leg bridle to a tow bead, tail of nine ribbon bows hung from the lower tip, string with a gentle sag from the flyer's hand. Sail faces the flyer.
+- `decor.js` `riverPark()`: gingham blanket (pale ground, colour bands both ways with darker crossings, edge bands, fringe, folded corner) with a wicker basket (lid, arched handle, bands), bottle, two cups, fruit plate and a round cushion.
+- Checked: day close-ups of a kite from the flyer's side and of a blanket. Not checked: the night shot again, sunset, fps (the scene has seven kites of about 1k triangles each). Guess: colours of the kites.
+
+### 2026-12-13 (late): kite-lawn road blinking, picnic blankets on the ground
+- User: the road by the kite lawn "blinks" (flickers), and the picnic cloths floated. Cause of the blink (a best reading, not reproduced on screen): the road meshes carry polygon offsets of -4 to -9 and the lawn strips in `centralpark.js` had none, so at low angles the asphalt could win over grass 4-5 cm above it. Fix: each lawn strip now has its own offset, -(12 + 120 x height).
+- Blankets: the cloth was built for ground at 0.26 but the lawn is at 0.08, so it floated 17 cm; it is lowered by 0.168 so it rests on the grass. It is now its own mesh (`out.rugs` in `decor.js`) with offset -30 so the lawn offset never hides it (the first try hid the whole cloth).
+- Checked: day close-up of the blankets on the lawn. Not checked: that the blinking is gone (the flicker could not be seen in stills), night, sunset. Also noted: the kite flyers and other people on this lawn stand at y 0.2 on grass at 0.08, so their feet float about 12 cm; not changed yet.
+
+### 2026-12-13 (late): Thủ Thiêm bank rail extended north; kite-lawn people on the grass
+- User: no fence on the east bank by the kite lawn / Phuc Long side. The low white rail in `centralpark.js` stopped at z 416; it now runs north to z 332 along the map's river edge (x = 35.9 + 0.356 (400 - z)), with a lower rail added. The bank north of z 407 was not covered by `riverAt`, so the edge line comes from the river polygon.
+- People standing on the kite lawn (`folk()` `stand`) are now at y 0.08 (grass) instead of 0.2.
+- Checked: day view from the island toward the bank (rail visible along the whole edge). Not checked: night/sunset; z 332 to 345 where the bank may meet buildings.
+- Same day, later: the white rail also continues south along the SKY LED bank from z 588 to 736 (end of the board), following the river polygon's east edge (`bankS` in `centralpark.js`). Checked in a day view from the river; not checked at night.
+
+### 2026-12-13 (night): Thủ Thiêm bank audit, Galleria to the SKY LED board (skill: threejs-hifi-polish, Parts B and C)
+- Audited from the check screenshots (quay, walk, park, skyled, galleria; day and night). Findings: (1) the Thủ Thiêm balustrade was a thin white rail only for z 416-588, so the bank had no fence north and south of it, and the rail did not match the grey-blue steel balustrade of the north walk; (2) the lawn beside the SKY LED was bare mown grass; (3) the Galleria frontage is a flat green strip with small sparse trees; (4) the sunflower field reads as sparse flowers on bare brown soil; (5) the quay wall is a plain grey strip with no coping.
+- Fixed (1) and (2) in `centralpark.js`: one `balustrade()` (square posts with caps every 3.4 m, close pickets, top and lower rail) now runs along the whole bank, z 332 to 736 along the three edge lines (map river edge north, `riverAt` in the park, polygon edge south to the end of the board). New planting ribbon behind the north (z 340-412) and south (z 592-732) stretches: clipped shrubs every 2.6 m with white, yellow and coral flower drifts (instanced, ~110 shrubs + ~110 flower clumps).
+- Not done yet: (3), (4), (5). Checked: day close-up from the river at the LED bank; `npm run check` below.
+
+### 2026-12-13 (night): Galleria frontage (`galleria.js` `frontage()`)
+- Was: apron paving, sparse kerb trees, the name wall; the strip toward the road was bare green. Now, on every street-facing side: a granite kerb line with a pale coping, a raised soil bed with clipped shrubs every 1.5 m, pink and white flower drifts in front (changing every 12 m), and round stone bollards with a warm lamp between the trees (`lamp` glows at night). Planting is richer than the real strip on purpose (beauty-first); layout is a guess, not measured.
+- Checked: day views from the river side and over the frontage (shrub band and trees visible). Not checked: night or sunset close-up, the flower colours at close range (trees hide the bed from the usual camera).
+
+### 2026-12-13 (night): peach block removed; sunflower field readable from far
+- User: remove the peach six-storey block beside the Galleria (OSM building at x 404-425, z -49 to -14), and the sunflowers could only be seen up close. `far.js` now skips that footprint. The field's soil strip in `centralpark.js` is a painted bed (leaf blobs, about 230 yellow heads with brown centres per 9 m tile), so the field reads yellow from the drone; the real 3D flowers (under 1 m wide) still stand over it up close.
+- Checked: day view over the cleared spot and a high view over the field. Not checked: night/sunset of the field, tiling repeat visible from very high.
+
+### 2026-12-13 (night): "fix all" pass on the Thủ Thiêm bank
+- Audit of the skipped views (stage, temple, expo; day) found them in good shape: Riverstage plaza, temple and Exhibition Center read well. The weak parts were on the bank itself.
+- `centralpark.js`: pale granite coping on the lip of the quay wall and a granite plinth under the balustrade posts (z 332 to 736); a warm LED line under the top rail; lamp posts with glowing globes every 21 m along the two new stretches (night view of the LED bank was dark).
+- `far.js`: four more character trees (rain and flame, `heroTrees`) on the lawns by the park and the LED board, so the trees are not one lime kind in even rows.
+- Checked: skyled view in day, sunset and night after the change. Not checked: coping up close; lawn colour variety is unchanged (the lawn is still plain mown green); sunflower rows up close.
+
+### 2026-12-13 (late): lawns, denser sunflowers, night/sunset audit
+- `centralpark.js`: soft alpha-faded patches (dry, deep, clover green) laid over the lawns behind the north and south fence stretches; sunflower field now planted about 1.5x denser (rows 0.62 m, columns 0.84 m, was 0.76 and 0.98), so it fills up close.
+- `far.js` `lawnZone`: the same soft patches over the riverside and Exhibition side lawns (30% of the 5 m cells).
+- Audit, sunset and night, from the check shots: Highlands, Katinat, Riverstage plaza, meadow pond, Glass House garden, Opera residence, park sunflowers at night all read well. The Galleria frontage bed is hard to see at night from the usual camera; the lot behind the Opera residence is still a plain flat field (far field, left).
+- Check: all 33 shots, no console errors; fps unchanged (drone 44 to 47, park 47 to 51 headless).
+
+### 2026-12-13 (late): side pickleball courts match the main block; scope kept to the river front
+- `bank.js` `kidsPads()`: the two side court slabs now use D-Joy's green surround (0x3d9468), blue courts (0x2f6fd0) with the violet kitchen (0x43359c), white lines as before; the grey apron is gone.
+- User: change nothing behind the river-front buildings. `far.js` lawn patches now apply to the riverside lawn only (the Exhibition Center lawn patches were switched off).
+- Checked: djoy and skyled views in day. Not checked: night/sunset of the repainted courts.
+
+### 2026-12-13 (late): remaining weak points on the Thủ Thiêm river front
+- `galleria.js` `frontage()`: continuous clipped hedge wall (0.9 m high) along the kerb bed so the planting reads from the drone; taller street lamps with glowing heads every 23 m at 6.9 m out; kerb trees 0.95-1.4 scale (was 0.7-1.0), hedge shrubs and flower drifts bigger. Imported `ball`.
+- `centralpark.js`: balustrade, plinth and lamps now also run along the bank from the bridge landing to the park (z 105 to 332), following the surveyed river edge (`bankB`); before, this stretch had no fence.
+- Checked: galleria frontage and bridge-side bank, day. Not checked: those two at sunset and night; the conical hat on a woman and the kite-lawn road flicker are still unconfirmed (never reproduced).
+
+### 2026-12-13 (late): blue block beside the Thủ Ngữ flagpole removed
+- User: the blue four-storey block next to the flagpole looks wrong, remove it and leave the park open. It was the mapped OSM footprint at (-328, 952), 5 x 43 m; `far.js` now skips it. The flagpole park, lawn and path are untouched.
+- Checked: close day view of the flagpole from the river. Not checked: sunset and night.
+
+### 2026-12-13 (late): stone guardians, lantern and rocks on the river islet (`postcard.js` `statues()`)
+- Reference: Vietnamese nghê stone guardians (Huế imperial tombs and gates: seated, dog-like body, curled mane, pearl in the mouth); a Japanese stone lantern (tōrō). Shapes are by eye from descriptions and photos, not measured. No Chinese-style motifs used (art rules).
+- A pair of nghê on stepped plinths either side of the stepping-stone path to the pavilion (facing the walker), two stone lanterns with a warm lit box, and three groups of tall standing rocks on the lawn. All merged per material (about 10 draw calls).
+- Checked: close day view of the pair, and the islet from above at night. Not checked: sunset, the lantern glow at close range.
+
+### 2026-12-13 (late): nghê guardians redone from photos and moved to the landing
+- User: the first statues looked like poodles; research online and look at photos; move them. New rule written into `.claude/skills/threejs-hifi-polish/SKILL.md` (step 2) and `CLAUDE.md`: for everything built or changed, search online AND open real photos in the browser pane (3 or more angles), write down what was seen, compare the screenshot with them, and name the pages used.
+- Photos viewed (Wikimedia Commons): Phổ Minh Temple granite guardian (Chua_Pho_Minh_Temple_044.jpg), Bắc Mã Temple painted nghê (Bac_Ma_Temple_detail_(3695183136).jpg), and the Category:Nghê page. Seen: upright sit, tall chest, straight front legs, big head with bulging eyes under a heavy brow, open mouth with teeth, fin-like ears, flame mane, ridged beard, spiral scrolls on shoulder and haunch, big clawed paws, a ball under one paw, flame tail.
+- `postcard.js` `statues()`: rebuilt on those notes (upright body, open mouth, scrolls, ball, rounded mane tufts); the pair now stands one each side of the path where it leaves the landing, facing visitors who land; lanterns and rocks kept.
+- Tried a Blender sculpt (headless, `/Applications/Blender.app`): the metaball and flame placement came out scattered and worse than the in-scene build, so it was dropped and the files removed. The Blender connector was not running (port 9876).
+- Checked: day views of the pair at the landing and the old spot. Not checked: sunset and night after the move; the model is still simple next to the real carvings.
+
+### 2026-12-13 (night): islet guardians rebuilt from the user's photo (marble guardian lion pair)
+- Reference: the photo the user sent (pair of pale marble guardian lions on carved blocks). Seen: squat body, huge head, heavy brow, bulging eyes, flat wide nose, open mouth with teeth, curled tufts on the crown, rolled mane curls down both sides, chest collar with round medallions and a bell, thick front legs with big claws, one paw on a ball and the other on a cub, scroll relief on the plinth front. Guessed: proportions and the back/tail.
+- `postcard.js` `nghe()`: rebuilt on those points, pale marble colour, carved plinth with spirals; the second statue is mirrored so the ball and cub swap sides. Still at the landing gate. Scaled 1.25.
+- Checked: day close-up at the landing. Not checked: sunset and night. Still weak: the head is simple next to a real carving and the tufts are small.
+
+### 2026-12-13 (late night): guardian lions sculpted in Blender from the user's reference sheet
+- Reference: the user's photo sheet (front, 3/4, side, back of a marble guardian lion pair). Seen: upright tall pose, long straight front legs, smaller head with heavy brow, two curled horns, open snarl, carved collar with teardrop pendant, paw on a ball, rows of spiral curls down the back, flame tail, carved scroll plinth. Guessed: exact proportions; fine carving (pores, collar relief, ball lattice) is not modelled.
+- `tools/nghe.py` (headless Blender: `/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/nghe.py`, env `PREVIEW=1` renders, `EXPORT=path` writes glb): ellipsoids fused by voxel remesh, smoothed, light stone noise, then teeth, eyes, spiral curls, collar, ball, claws; decimated to ~14.8k triangles. Output `public/models/nghe.glb` (356 KB), one shared geometry for both statues.
+- `postcard.js` `statues()`: loads the glb with GLTFLoader, plinth stays procedural, second statue mirrored, scale 0.95, at the landing gate.
+- Checked: Blender renders from front, 3/4, back; day close views in the scene. Not checked: sunset and night. Weak: plinth has no scroll relief yet, no fine surface carving.
+
+### 2026-12-13 (late night 2): plinth scroll carving
+- `postcard.js` `nghe()`: the plinth now has a framed band of spirals joined by wave arcs on all four faces (as on the reference sheet's block). Checked: builds, no console errors, pair seen from the landing in day. Not checked up close (the spirals are small, about 7 cm tubes), and not at sunset or night. Weak: relief is raised rods, not carved depth.
+
+### 2026-12-13 (night 3): statue detail pass
+- `tools/nghe.py`: collar relief spirals, side-of-face scrolls, a pierced lattice ball (core plus four crossing rings, as on the reference sheet), stronger carving noise, marble veining baked into vertex colours (pale base, soft clouds, dark thin veins). Now ~15.7k triangles, glb ~0.4 MB. `postcard.js`: stone material uses the vertex colours; a paved pad under each plinth so the grass stops hiding the base.
+- Checked live: day, sunset, night close views of the pair from the landing. Weak: still no real carved folds in the mane or brow (the forehead arcs I tried floated off the head and were removed); plinth relief still raised rods.
+
+### 2026-12-14: river-front leftovers audit, statue brow and plinth relief
+- Checked live at night: bridge-side bank (rail glow and lamps fine), SKY LED strip (fine), D-Joy courts (fine; the side courts look paler only because a plaza lamp lights them directly). Day and sunset of the islet pair were checked earlier.
+- `tools/nghe.py`: forehead curls and eyebrow folds placed on the skull surface (an earlier version floated off the head). `public/models/nghe.glb` re-exported (16.3k triangles). `postcard.js`: scroll band now stands on a darker recessed panel so it reads as relief.
+- Not done / unconfirmed: mane has no locks beyond curls; kite-lawn road flicker and the conical hat on a woman never reproduced; Opera residence back lot left plain (far field, on purpose); plinth recess not seen up close.
+
+### 2026-12-14 (2): D-Joy playground night light
+- User: the playground and plaza were too dark at night, then: no small lamp posts, just one or two big lights. `playground.js` `funPark()`: two tall (12 m) floodlight masts with three big warm lamp heads each at (212,226) and (246,224), each lighting a wide warm pool (r 30) over the paving, plus softer pools under the carousel, castle, rocket ride and drop tower. Checked: djoy night view from the castle side (much brighter, warm, simple). Not checked: day and sunset look of the masts.
+
+### 2026-12-14 (3): river-front audit (Galleria to SKY LED), day, sunset, night
+- Looked at: galleria, lawn, walk, quay, park (sunflowers), expo, skyled, river views and four river-side cameras along the bank (z 170, 300, 440, 540) in day and sunset; sunflowers, expo, skyled and river at night; D-Joy night. Findings: frontage, quay wall, lamps, rail, sunflower strip, exhibition center and SKY LED all hold up in all three lights. Weak: the wide mown lawn in front of SKY LED had only trees and a few flowers (flat green in the middle); the exhibition roof seen from above is a plain dark slab (far view, left); a few knee-high white pegs on the park lawn near the bridge landing that I could not trace to a source (left).
+- Changed: `centralpark.js` flower drifts (one colour each, 32 to 45 big clumps) and shrub clumps spaced along the lawn in front of SKY LED (z 520 to 604). `far.js` same kind of drifts on the riverside lawn further south (z 600 to 905).
+- Not checked closely: my later camera shots were disturbed by page interaction, so the new drifts were seen only from the air.
+
+### 2026-12-14 (4): SKY LED lawn readable from far, exhibition roof
+- User screenshot: from a distance the lawn in front of SKY LED was flat green; detail only showed close up. Cause: my flower clumps and shrubs are small 3D instances that thin out beyond about 60 m. `centralpark.js`: painted flat beds (leaf mass plus pink, yellow or white flower dots, 10 m wide) under each of about 12 drifts in two rows (z 534 to 608, none over the sunflowers), plus 90 soft colour patches (sun-dried, deep, fresh green, opacity 0.6) over the lawn, so both read from the drone view. 3D clumps made a little smaller (1.2 to 1.8) so no glowing yellow balls.
+- `exhibition.js`: roof from above is no longer a bare slab: green roof-garden band between the panel fields, pale parapet round the edge, expansion joints and a row of small plant units.
+- Checked: skyled river camera and the expo roof camera in day. Not checked: sunset and night of the new beds and roof; knee-high white pegs on the park lawn still untraced (look deliberate).
+
+### 2026-12-14 (5): leftovers on the river front
+- White knee-high pegs on the bridge-landing park lawn: traced to the glowing path bollards in `tallposts.js` (plain white cylinders by day). Rebuilt as a dark bronze-green post on a round foot with a pale collar and a small warm lens on top (lens glows at night, halo smaller). Checked in day from the lawn: no more white pegs.
+- Lion manes: tried carved flame locks in `tools/nghe.py` (tapered ribbons). They floated off the body as thin wires and looked worse than the curls, so they were removed. The mane stays curls and ellipsoid masses; `nghe.glb` unchanged. Still weak: no carved locks.
+- Lawn beds at eye level (SKY LED lawn): checked in day, beds and patches read well.
+- Not checked: bollards at sunset and night.
+
+### 2026-12-14 (6): bridge name boards removed
+- User: the blue "CẦU BA SON / Sông Sài Gòn" board on the bridge deck must go. Removed both boards (one at each end of the deck) from `bridge.js`. Build passes; the full check was not rerun for this small removal.
+
+### 2026-12-14 (7): Glass House bell house restored to the earlier version
+- User: the newer bell house (brown timber, tiled upturned roof) in the Glass House garden is worse than the one before it. Restored `src/city/pavilion.js` from commit 07aaab4 (red lacquer columns, painted beams, gold-edged curved roof, bronze bell, lanterns, two stone lamps). Same exports, so `garden.js` needed no change. The version it replaces is kept at `tmp/pavilion.current.js`.
+- Art note: this version is red and Chinese-looking, which `docs/ART_DIRECTION.md` says to avoid; restored because the user chose it.
+- Checked: "Bell pavilion" view in day. Not checked: sunset and night close-ups.
+
+### 2026-12-14 (8): river island and bridge audit
+- Reference: VnExpress photo story on the Ba Son bridge lighting (Jan 2025): arched 113 m tower leaning toward Thủ Thiêm, cable-stayed, six lanes, colour-changing LED on cables and tower, tall gooseneck deck lamps. No real islet exists there (the island is a stylised foreground), so it is judged by the project's own style.
+- Looked at: island in day, sunset and night (high and low cameras); bridge from the river in day and night, from the deck in day and sunset, tower base from the river in day.
+- Findings: the bridge holds up in all three lights (arch, cable fan, tower base with striped fender, lit cables at night). The island's canopies look chunky from the air (the pond's alpha-tested leaf quads); I tried alpha-to-coverage and saw no change, so it was reverted. The island was nearly dark at night.
+- Changed: `postcard.js` warm night light pools and halos at both stone lanterns, the pavilion and the lion gate (`lightPools`, night only).
+- Mistake and recovery: I ran `git checkout src/pond/environment.js` to revert the leaf test and it also threw away this session's earlier uncommitted island edits (the `site` hook). I replayed those two edits from the transcript; the island renders as before.
+- Still weak: island canopies look chunky from the air; pavilion lantern is small.
+
+### 2026-12-14 (9): island leftovers
+- `pond/environment.js` `tree(dens = 1)`: same canopy cover from more, smaller leaves; the pond keeps 1. The islet uses `tree(2.4)` and its bushes use 150 leaves of 0.29 (was 90 of 0.38), so the canopy no longer looks blocky from the air.
+- `postcard.js`: island pavilion lantern made bigger and brighter (scale 1.8, emissive 2.0, wider cap); it now glows clearly at night.
+- Checked: island from the air in day (canopy), pavilion at night, lions and plinths close in day, Glass House bell house at sunset and night. Not checked: island canopy at sunset and night from the air; fps in a real window (extra leaves are instanced: about 20k quads on the big tree).
+- Still weak: lion manes have curls only (carved locks failed earlier); plinth carving is not very visible from the walking angle.
+
+### 2026-12-14 (10): lion manes carved, plinth carving bolder
+- Reference (modeler agent, photos reference only): grey stone lion side view (rows of tongue-shaped grooved locks sweeping back and down, tips rolling into knobs), white marble lion back view (crown curls then broad wavy locks), Vietnamese marble nghê 3/4 (flame locks with outward tips), Chinese guardian lion grid for proportions.
+- `tools/nghe.py` and `public/models/nghe.glb` (modeler, Opus): flame-shaped locks traced over the fused body surface with a groove and spiral tip each, pushed out about 5.5 cm so they are part of the stone (nothing floats); lower back ball rows replaced by a smooth pad; crown, shoulder and forehead curls, collar, ball and horns kept. 20,040 tris (was 16,314). Old model at `tmp/nghe.before.glb`. Debug env vars `CLOSE`, `RD`, `KEEP`.
+- `postcard.js`: plinth block taller (0.46), larger recessed panel, thicker spirals and wave arcs, lions lifted to match.
+- Checked: 3/4 front and side views in day in the browser (locks read as curled carved locks, attached). Agent also checked back, sunset and night 3/4. Weak (agent and me): lower side mane behind the shoulder is lumpy; lock grooves are subtle in flat light; triangle facets visible when very close; a smooth band between crown curls and back fan; lock rows and tip directions are guessed.

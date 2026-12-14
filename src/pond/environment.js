@@ -168,6 +168,9 @@ function leafTexture() {
   return tex;
 }
 
+// where things stand: the pond keeps these defaults; the river islet (city/postcard.js) swaps in its own ground and outline
+export const site = { ground, onLand: (x, z) => z >= shoreZ(x) + 0.12, grass: 82000, shore: shoreZ };
+
 export function leaves(clumps, perClump, size) {
   const geo = new THREE.PlaneGeometry(1, 1);
   const mat = material(
@@ -215,7 +218,8 @@ export function leaves(clumps, perClump, size) {
   return mesh;
 }
 
-export function tree() {
+// dens > 1 gives the same canopy cover from more, smaller leaves (the river islet uses it; the pond keeps 1)
+export function tree(dens = 1) {
   const group = new THREE.Group();
   const bark = material(
     `varying vec3 vW; varying vec3 vN; varying vec2 vUv;
@@ -255,16 +259,17 @@ export function tree() {
   for (const c of [[-5.8, 5.7, 3.5], [-5.2, 6.1, 0.6], [0.9, 5.9, 1.5], [-2.8, 6.4, 3.9], [-8.2, 4.5, 2.5], [-8.8, 3.2, 3.0], [9.4, 5.4, 1.5]]) {
     clumps.push([...c, 0.85]);
   }
-  group.add(leaves(clumps, 70, 0.62));
+  group.add(leaves(clumps, Math.round(70 * dens), 0.62 / Math.sqrt(dens)));
 
   // smaller trees around the meadow, seen when turning round
   const crowns = [];
   for (const [x, z, h] of [[-16, 17, 4.6], [15, 21, 5.4], [-7, 32, 5], [8, 36, 4.2], [-21, 6, 4], [21, 9, 4.8], [-26, 27, 5.5], [25, 33, 4.5]]) {
-    const y = ground(x, z);
+    if (!site.onLand(x, z)) continue;
+    const y = site.ground(x, z);
     group.add(limb([[x, y - 0.3, z], [x + rand(-0.4, 0.4), y + h * 0.5, z], [x + rand(-0.8, 0.8), y + h, z]], 0.5, 0.15, bark));
     for (let i = 0; i < 13; i++) crowns.push([x + rand(-2.2, 2.2), y + h + rand(-0.6, 1.6), z + rand(-2, 2), rand(0.8, 1.4)]);
   }
-  group.add(leaves(crowns, 45, 0.7));
+  group.add(leaves(crowns, Math.round(45 * dens), 0.7 / Math.sqrt(dens)));
   return group;
 }
 
@@ -297,16 +302,16 @@ export function grass() {
     {},
     { side: THREE.DoubleSide },
   );
-  const count = 82000;
+  const count = site.grass;
   const mesh = new THREE.InstancedMesh(geo, mat, count);
   const o = new THREE.Object3D();
   let n = 0;
   while (n < count) {
     const x = rand(-28, 26);
     const z = rand(-9, 36);
-    if (z < shoreZ(x) + 0.12) continue;
+    if (!site.onLand(x, z)) continue;
     const tall = rand() < 0.05 ? 2.1 : 1;
-    o.position.set(x, ground(x, z) - 0.03, z);
+    o.position.set(x, site.ground(x, z) - 0.03, z);
     o.rotation.set(0, rand(0, 6.3), rand(-0.25, 0.25));
     o.scale.set(rand(0.035, 0.07), rand(0.16, 0.42) * tall, rand(0.3, 0.7));
     o.updateMatrix();
@@ -332,19 +337,19 @@ export function flowers() {
   while (n < 700) {
     const cx = rand(-11, 13);
     const cz = rand(0, 28);
-    if (cz < shoreZ(cx) + 0.4) continue;
+    if (!site.onLand(cx, cz) || cz < site.shore(cx) + 0.4) continue;
     for (let i = 0; i < 10; i++) {
       const x = cx + rand(-0.35, 0.35);
       const z = cz + rand(-0.35, 0.35);
-      put(white, n++, x, ground(x, z) + rand(0.2, 0.38), z, rand(0.014, 0.03));
+      put(white, n++, x, site.ground(x, z) + rand(0.2, 0.38), z, rand(0.014, 0.03));
     }
   }
   // lavender spikes beside the tree
   for (let s = 0; s < 60; s++) {
     const x = s < 40 ? rand(5.2, 9.8) : rand(-9, -6);
-    const z = Math.max(shoreZ(x) + 0.5, rand(4, 9));
+    const z = Math.max(site.shore(x) + 0.5, rand(4, 9));
     const h = rand(0.55, 1.15);
-    for (let i = 0; i < 15; i++) put(purple, s * 15 + i, x + rand(-0.045, 0.045), ground(x, z) + h - i * 0.026, z + rand(-0.045, 0.045), 0.024 + i * 0.0012);
+    for (let i = 0; i < 15; i++) put(purple, s * 15 + i, x + rand(-0.045, 0.045), site.ground(x, z) + h - i * 0.026, z + rand(-0.045, 0.045), 0.024 + i * 0.0012);
   }
   group.add(white, purple);
   return group;
@@ -374,7 +379,7 @@ export function rocks() {
   }
   for (const [x, z, s] of [[9.0, 6.8, 1.1], [3.6, 3.9, 0.45], [4.4, 3.2, 0.25], [-8.5, 5.0, 0.55], [-7.6, 4.8, 0.3], [11, 2, 0.9]]) {
     const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, ground(x, z) + s * 0.25, z);
+    m.position.set(x, site.ground(x, z) + s * 0.25, z);
     m.scale.set(s, s * 0.75, s * 0.85);
     m.rotation.y = rand(0, 6);
     group.add(m);

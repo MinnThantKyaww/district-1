@@ -173,6 +173,13 @@ export function exhibition() {
   for (const [s0, s1] of [[0.05, 0.3], [0.62, 0.95]]) {
     for (let t = 0.1; t < 0.92; t += 0.09) parts.push(rod(lift(s0, t), lift(s1, t), 0.42, 0.42, 0x39465a, 4));
   }
+  // roof polish (seen from above): a green roof-garden band between the two panel fields, a pale parapet round the edge, expansion joints
+  // across the slab and a row of small plant units, so the roof is not one bare slab
+  for (let t = 0.07; t < 0.94; t += 0.035) parts.push(rod(lift(0.33, t, 0.12), lift(0.6, t, 0.12), 0.95, 0.95, t % 0.07 < 0.035 ? 0x6e9c4c : 0x5c8a3e, 5));
+  for (let s2 = 0.0; s2 <= 1.0001; s2 += 0.5) for (let t = 0.02; t < 0.99; t += 0.12) parts.push(rod(lift(s2, t, 0.12), lift(s2, Math.min(0.99, t + 0.12), 0.12), 0.5, 0.5, 0xe9ebe9, 4));
+  for (const t2 of [0.02, 0.98]) for (let s2 = 0.0; s2 < 1.0; s2 += 0.1) parts.push(rod(lift(s2, t2, 0.2), lift(s2 + 0.1, t2, 0.2), 0.6, 0.6, 0xe9ebe9, 4));
+  for (let t = 0.14; t < 0.9; t += 0.14) parts.push(rod(lift(0.0, t, 0.06), lift(1.0, t, 0.06), 0.12, 0.12, 0x929aa0, 3));
+  for (let t = 0.16; t < 0.9; t += 0.1) { const p = lift(0.975, t, 0.7); parts.push(box(1.6, 1.1, 1.2, 0xc9cdcc, p.x, p.y, p.z, -0.21), box(1.2, 0.12, 0.9, 0x6f777d, p.x, p.y + 0.62, p.z, -0.21)); }
   for (const [s, t, w, d] of [[0.44, 0.35, 11, 9], [0.52, 0.68, 8, 7], [0.4, 0.78, 5, 4]]) {
     const p = lift(s, t, 1);
     parts.push(box(w, 2, d, 0xd5d8d6, p.x, p.y, p.z, -0.21), box(w * 0.7, 0.5, d * 0.6, 0x8d959c, p.x, p.y + 1.2, p.z, -0.21));
