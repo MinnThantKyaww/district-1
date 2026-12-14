@@ -222,6 +222,26 @@ function front(g, lead) {
   const skirt = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.92, 0.3, 14).rotateX(0.9).translate(0, 8.5, lead.d / 2 + 4.3), new THREE.MeshStandardMaterial({ color: 0x7ec7cb, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.8 }));
   f.add(skirt);
   f.add(lightPools([{ x: -11, y: 0.3, z: 61, r: 34, halo: 0 }], { power: 0.4, color: 0xffe6c0 }));
+
+  // ---- the park lawn dressed like the developer's render of the tower park: shade trees in loose groups along the cross paths and
+  // the lawn edges (kept clear of the parterre, the brick house and the pavilions), and timber benches facing the lawn on the podium path
+  const r = rng(404), clear = (x, z) => !(x > 47 && x < 85 && Math.abs(z) < 17) && !(x > 43 && x < 65 && z > -50 && z < -37) && Math.hypot(x - 69, z - 24) > 8.5 && !(x > 53 && x < 68 && z > 31 && z < 41);
+  const big = [], small = [];
+  for (const zc of [-30, 30]) for (let x = 42; x <= 76; x += 6.5 + r() * 2) for (const side of [-1, 1]) {
+    if (r() < 0.45) continue;
+    const t = { x: x + r.range(-1, 1), y: 0.12, z: zc + side * r.range(4.5, 6.5), ry: r() * 6.3, s: r.range(0.9, 1.15) };
+    if (t.z > -57 && t.z < 57 && clear(t.x, t.z)) (r() < 0.6 ? big : small).push(t);
+  }
+  for (const side of [-1, 1]) for (let x = 44; x <= 76; x += 8 + r() * 3) { const t = { x, y: 0.12, z: side * r.range(52, 56), ry: r() * 6.3, s: r.range(0.85, 1.05) }; if (clear(t.x, t.z)) big.push(t); }
+  if (big.length) f.add(plant(shadeTree(41, [0x4a9a20, 0x5aa824]), big));
+  if (small.length) f.add(plant(youngTree(42), small));
+  const bench = [], benchLeg = [];
+  for (let z = -48; z <= 48; z += 12) {
+    if (Math.abs(z) < 4 || Math.abs(Math.abs(z) - 30) < 4) continue;
+    bench.push(box(0.55, 0.1, 2.2, 0x8a6a48, 40.6, 0.5, z), box(0.12, 0.55, 2.2, 0x7a5c3d, 40.3, 0.85, z));
+    for (const dz of [-0.9, 0.9]) benchLeg.push(box(0.5, 0.45, 0.1, 0x2d3036, 40.6, 0.25, z + dz));
+  }
+  if (bench.length) f.add(mesh(merge(bench), std({ roughness: 0.8 })), mesh(merge(benchLeg), std({ roughness: 0.6 })));
 }
 
 export function marina() {

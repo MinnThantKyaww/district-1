@@ -113,10 +113,13 @@ export function buildBridge(map) {
     if (pts.length < 2) continue;
     const dm = ([x, z]) => centre.reduce((m, c) => Math.min(m, Math.hypot(c.x - x, c.z - z)), 1e9);
     const e = dm(pts[0]) < dm(pts.at(-1)) ? pts[0] : pts.at(-1);
-    merges.push({ x: e[0], z: e[1] });
+    merges.push({ x: e[0], z: e[1], pts });
   }
-  const gaps = merges;
-  group.add(deck(centre, { sidewalks: true, lamps: true, towerS: base.s, gaps }));
+  group.userData.merges = merges;
+  const D = 1.5, DM = 3.2;   // metres: the ramp edge opens only where it touches the main deck edge (no drop), the main deck edge only along the ramp deck itself
+  // main deck: its edge is open only right beside the ramp's own lanes, on the side that faces the ramp
+  const mainOpen = (pm, pq) => merges.some((m) => { const d = (p) => m.pts.reduce((a, [x, z]) => Math.min(a, Math.hypot(x - p.x, z - p.z)), 1e9); return d(pm) < DM && d(pm) < d(pq); });
+  group.add(deck(centre, { sidewalks: true, lamps: true, towerS: base.s, openAt: mainOpen }));
   // the water glows in the bridge colour: a big pool round the pylon and a soft strip under the deck
   const glowMap = canvasTexture(128, 128, (c) => {
     const grad = c.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -151,7 +154,7 @@ export function buildBridge(map) {
     frames(line);
     ramps.push(line);
     const insideMain = (p) => centre.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.w / 2 - 0.3);
-    group.add(deck(line, { sidewalks: false, lamps: false, inside: insideMain, gaps }));
+    group.add(deck(line, { sidewalks: false, lamps: false, inside: insideMain, openAt: (pm, pq) => { const e = (p) => centre.reduce((a, c) => Math.min(a, Math.hypot(c.x - p.x, c.z - p.z) - c.w / 2), 1e9); return e(pm) < D && e(pm) < e(pq); } }));
     // painted lanes so nothing drives on the fence: solid white edge lines, dashed lines between the bike lanes and the car lanes
     {
       const paint = new THREE.MeshStandardMaterial({ color: 0xf2f0e8, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -196,18 +199,38 @@ function strip(line, a, b, material, uv = (c) => [0, 1, c.s / 12]) {
   return mesh(g, material);
 }
 
-function deck(line, { sidewalks, lamps, towerS, inside, gaps = [] }) {
+function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
   const g = new THREE.Group();
   const half = (c) => c.w / 2;
   const road = (c) => (sidewalks ? Math.min(12.4, half(c) - 1.2) : half(c) - 0.4);
 
+  // opening where a ramp joins: the edge facing the junction has no barrier, kerb, footpath or edge beam; the road simply runs flush across it
+  const flagGap = (i, s) => {
+    if (!openAt) return false;
+    const c = line[i], pm = at(c, s * (half(c) - 0.2)), pq = at(c, -s * (half(c) - 0.2));
+    return openAt(pm, pq);
+  };
+  const runsOf = (flags, want) => { const out = []; let st = -1; for (let i = 0; i <= flags.length; i++) { if (i < flags.length && flags[i] === want) { if (st < 0) st = i; } else if (st >= 0) { out.push(line.slice(st, i + 1)); st = -1; } } return out; };
   g.add(strip(line, (c) => at(c, -road(c)), (c) => at(c, road(c)), M.asphalt));
+  const gapFlags = { '-1': line.slice(0, -1).map((_, i) => flagGap(i, -1)), '1': line.slice(0, -1).map((_, i) => flagGap(i, 1)) };
+  if (sidewalks && openAt) {   // main deck: its rear fence stops 1 block sooner at one end of the opening, where it meets the ramp's fence
+    for (const k of ['-1', '1']) { const f = gapFlags[k], first = f.indexOf(true), last = f.lastIndexOf(true); if (first < 0) continue;
+      for (let i = Math.max(0, first - 1); i < first; i++) f[i] = true; }
+  }
+  if (!sidewalks && openAt) {   // ramp: its own fence gets one block back at the open end
+    for (const k of ['-1', '1']) { const f = gapFlags[k], first = f.indexOf(true), last = f.lastIndexOf(true); if (first < 0 || last - first < 2) continue;
+      if (last === f.length - 1) f[first] = false; else if (first === 0) f[last] = false; }
+  }
   for (const s of [-1, 1]) {
     const lo = (c) => (s < 0 ? -half(c) : road(c)), hi = (c) => (s < 0 ? -road(c) : half(c));
-    g.add(strip(line, (c) => at(c, lo(c), 0.2), (c) => at(c, hi(c), 0.2), M.pave, (c) => [0, (half(c) - road(c)) / 3, c.s / 3]));
-    // white edge beam
-    const top = (c) => at(c, s * half(c), 0.22), bottom = (c) => at(c, s * half(c), -0.75);
-    g.add(s > 0 ? strip(line, top, bottom, M.fascia) : strip(line, bottom, top, M.fascia));
+    const fl = gapFlags[s];
+    for (const part of runsOf(fl, false)) {
+      g.add(strip(part, (c) => at(c, lo(c), 0.2), (c) => at(c, hi(c), 0.2), M.pave, (c) => [0, (half(c) - road(c)) / 3, c.s / 3]));
+      // white edge beam
+      const top = (c) => at(c, s * half(c), 0.22), bottom = (c) => at(c, s * half(c), -0.75);
+      g.add(s > 0 ? strip(part, top, bottom, M.fascia) : strip(part, bottom, top, M.fascia));
+    }
+    for (const part of runsOf(fl, true)) g.add(strip(part, (c) => at(c, lo(c), 0.012), (c) => at(c, hi(c), 0.012), M.asphalt));
   }
   g.add(strip(line, (c) => at(c, half(c), -0.55), (c) => at(c, -half(c), -0.55), M.fascia));
 
@@ -228,8 +251,15 @@ function deck(line, { sidewalks, lamps, towerS, inside, gaps = [] }) {
       if (inside && inside(at(c, edge(c))) && inside(at(line[i + 1], edge(line[i + 1])))) continue;
       if (c.y < 1.0) continue;                         // the low end has no fence or kerb: it opens straight onto the road
       // the opening where a ramp joins the main bridge: the edge facing the junction has no barrier within 17 m
-      const pm = at(c, edge(c)), pq = at(c, -edge(c));
-      if (gaps.some((m) => Math.hypot(pm.x - m.x, pm.z - m.z) < 17 && Math.hypot(pm.x - m.x, pm.z - m.z) < Math.hypot(pq.x - m.x, pq.z - m.z))) continue;
+      if (gapFlags[s][i]) {
+        // the open end gets a stout terminal post and a short pale end block, so the rail stops cleanly instead of in mid-air
+        const prev = gapFlags[s][i - 1] === false, next = gapFlags[s][i + 1] === false;
+        if (prev || next) {
+          const e = prev ? i : i + 1, ce = line[e], p = at(ce, edge(ce), 0.2);
+          posts.push({ x: p.x, y: p.y + 0.72, z: p.z, ry: Math.atan2(ce.tx, ce.tz), sx: 3.2, sy: 1.3, sz: 8 });
+        }
+        continue;
+      }
       span(rails, i, edge, 1.36, 0.17, 0.09);
       span(rails, i, edge, 1.17, 0.05);
       span(rails, i, edge, 0.34, 0.06);

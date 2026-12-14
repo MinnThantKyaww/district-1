@@ -2442,3 +2442,22 @@ Weak: Renaissance and Hilton are built from less reference than Melinh Point (th
 - `src/city/bridge.js`: the barrier (rails, kerb, posts, edge lights) is opened where each side ramp turns into the main bridge (17 m on the edge facing the junction, on both decks) so traffic flows across.
 - Checked: `npm run check` passes (no console errors, 33 screenshots); island canopy from the air at sunset and night looks full; ramp junction in day from the air.
 - Not measured: fps in a real window (the browser pane was hidden, so rAF was throttled; headless drone 32-44 fps, bird 23-30). Still weak: the lower side mane is only partly smoother, grooves are subtle in flat light; opening checked in day only.
+
+## 2026-12-14 (12) Ramp junction fence redone
+- What was wrong (user screenshot): the first opening took the wrong edge, left the main deck's raised footpath, kerb and white edge beam running through the gap (a wedge across the lanes), and the rail stopped in mid-air.
+- `src/city/bridge.js`: the edge that faces the main deck (nearest main centreline, within 42 m of the junction, was 17) now has no rail, kerb, footpath or edge beam; asphalt runs flush across it, and the rail ends in a stout terminal post. The river-side edge keeps its full rail.
+- Checked: bridge/river/postcard/drone in day from the air. Not checked at sunset or night.
+- Follow-up: the first 17 m left half of the facing-side rail ending in a post across the lane; opening lengthened to 42 m. Checked from the air in day.
+- Fix 3: 42 m removed too much rail. The opening now follows the road: the ramp's inner edge opens only within 10 m of the main deck edge, the main deck edge only within 12 m of the ramp lanes (was a fixed 17/42 m round a point). Checked top-down and from the air in day.
+- Fix 4: user showed an open corner with a drop and no rail. Opening cut to where the decks touch: ramp edge within 1.5 m of the main deck edge, main edge within 5.5 m of the ramp centreline; rails restored elsewhere. Not matched to the user's exact low camera.
+- Fix 5: one rail block was still missing on the river-side edge between the ramp rail end and the main deck rail (about 4 m, bare kerb over a drop). Main-deck opening width 5.5 -> 3.2 m; river-side rail is now continuous. Checked from the air and top-down in day.
+- Fix 6: the ramp's own (front) inner fence now stops 3 blocks sooner, where it meets the main bridge's fence, so the two no longer run side by side. Checked from above in day; not matched to the user's exact low view.
+- Fix 7 (replaces fix 6): user said the 3 blocks come off the REAR fence, not the front. Ramp's front fence restored; the main bridge's ramp-side fence stops 3 blocks sooner at the upstream end of the opening (the river-side end stays closed). Checked top-down in day only.
+- Fix 8: user said the rear cut was slightly too long; restored one block (rear fence now stops 2 blocks sooner, was 3).
+- Fix 9: user asked for a little more fence on both: rear fence cut 2 -> 1 block, and the ramp's front fence gets one block back at the open end.
+
+## 2026-12-14 (13) Saigon Marina IFC tower and its park lawn
+- Reference: VnExpress "Marina Central Tower: new symbol in HCMC center" (Masterise render: slender 55-floor glass shaft, stepped sky-garden floors 36-44, five-storey podium, park at the foot, trees, white sculptural canopies) and Tuổi Trẻ inauguration photo (Aug 2025: dark glass shaft, band of staggered pale floor plates, stepped cascading podium terraces, large lawn at the foot). Guessed: where individual trees stand.
+- Audit: the tower shaft, terrace band, LED skin and fireworks already match; user said it is mostly good, so the shaft, colours and LED were left alone. The weak part was the lawn in front: large and flat, few trees.
+- `src/city/marina.js` `front()`: shade trees and young trees in loose groups along the two cross paths and the lawn edges (kept clear of the parterre, brick house and pavilions), and eleven timber benches facing the lawn along the podium path.
+- Checked: river view from the air in day and night. Not checked: sunset, eye level, fps in a real window. Still weak (not done): the parterre is a flat texture, no musical fountain (press says there is one; position unknown), the white tree-canopy sculptures from the render are not built.
