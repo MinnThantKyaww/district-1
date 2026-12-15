@@ -266,6 +266,7 @@ resize();
 
 const names = Object.keys(VIEWS);
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { stopTour(); setView(MODES[b.dataset.mode].go); };
+markMode();   // light the right button at load, before any click
 for (const b of document.querySelectorAll('button[data-view]')) b.onclick = () => { stopTour(); setView(b.dataset.view); };
 const words = document.getElementById('words');
 words.onclick = () => document.body.classList.toggle('quiet');
@@ -344,6 +345,13 @@ function setLight(name) {
   for (const b of document.querySelectorAll('[data-light]')) b.classList.toggle('on', b.dataset.light === name);
 }
 for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => setLight(b.dataset.light);
+// [ and ] step back and forward through Sky, Walk and River (Ctrl is already the spin key, so no Ctrl combos)
+addEventListener('keydown', (e) => {
+  if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const order = Object.keys(MODES), i = order.indexOf(modeOf(current));
+  stopTour();
+  setView(MODES[order[(i + (e.key === ']' ? 1 : -1) + order.length) % order.length]].go);
+});
 addEventListener('keydown', (e) => e.key === 'z' && !e.metaKey && !e.ctrlKey && setLight(LIGHTS[(LIGHTS.indexOf(light) + 1) % 3]));
 const wanted = new URLSearchParams(location.search).get('light');
 setLight(LIGHTS.includes(wanted) ? wanted : 'day');
