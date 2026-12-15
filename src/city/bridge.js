@@ -52,7 +52,7 @@ function materials() {
   Object.assign(M, {
     asphalt: grainGround(std({ map: asphalt, roughness: 0.82 })),
     pave: grainGround(std({ map: pave, roughness: 0.9 })),
-    concrete: grain3d(std({ map: concrete, roughness: 0.78 }), 'mossy_rock', 5, 0.28),
+    concrete: grain3d(std({ map: concrete, roughness: 0.78 }), 'mossy_rock', 5, 0.1),   // (0.28 laid a green mossy marbling on the ramp soffit panels; real Ba Son concrete is grey)
     fascia: grain3d(std({ color: 0xe4ded0, roughness: 0.7 }), 'mossy_rock', 6, 0.25),
     median: grain3d(std({ color: 0xd9d6cc, roughness: 0.8 }), 'mossy_rock', 3, 0.08),
     red: grain3d(std({ color: 0xb23a2b, roughness: 0.55, metalness: 0.15 }), 'mossy_rock', 8, 0.14),

@@ -44,6 +44,11 @@
   #light button{padding:7px 12px;border-radius:30px;transition:background .25s}
   #light button:hover{background:#ffffff26}
   #light button.on{background:var(--cream);color:#18213a}
+  #mode{position:fixed;left:50%;top:64px;transform:translateX(-50%);display:flex;gap:2px;padding:4px;white-space:nowrap}
+  #mode button{padding:7px 15px;border-radius:30px;font-size:13px;letter-spacing:.03em;transition:background .25s}
+  #mode button:hover{background:#ffffff26}
+  #mode button.on{background:var(--cream);color:#18213a}
+  body.quiet #mode{opacity:0;pointer-events:none}
 
   #story{position:fixed;right:34px;bottom:84px;text-align:right;pointer-events:none;text-shadow:0 2px 20px #000a,0 1px 3px #0008;transition:opacity .6s}
   #story h1{margin:0;font:500 clamp(30px,4.8vw,68px)/1.2 'Bodoni Moda','Title',var(--serif);text-transform:uppercase;white-space:pre-line}
@@ -71,6 +76,7 @@
 <body>
 <div id="shade"></div>
 <div id="brand" class="glass"><i>SG</i><strong>Ba Son</strong><span id="light"><button data-light="day" class="on" title="Day (Z)">Day</button><button data-light="sunset" title="Sunset (Z)">Sunset</button><button data-light="night" title="Night (Z)">Night</button></span><button id="tour">Take the tour</button></div>
+<div id="mode" class="glass" role="group" aria-label="How to look at the place"><button data-mode="sky" title="From the air: the whole place at once (1)">Sky</button><button data-mode="walk" title="On foot at eye height: the detail (W A S D to move)">Walk</button><button data-mode="river" title="From a boat on the river: the skyline (6)">River</button></div>
 <div id="story"><h1></h1><p></p></div>
 <div id="keys" class="glass">W A S D move · E Q up / down · Shift faster · ← → turn · ↓ look behind · hold Ctrl to spin · drag to look around</div>
 <div id="bar" class="glass">

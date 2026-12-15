@@ -200,6 +200,15 @@ function tell(name) {
 }
 
 let flight = null, wide = 62, current = 'drone';
+// three ways to see the place: from the air (the whole scene), on foot (the detail), from a boat (the skyline)
+const MODES = {
+  sky: { go: 'drone', views: ['drone', 'postcard', 'bird', 'top', 'opera', 'galleria', 'skyled', 'stage', 'expo'] },
+  walk: { go: 'walk', views: ['walk', 'street', 'close', 'detail', 'garden', 'tulips', 'pavilion', 'park', 'temple', 'lawn', 'cafe', 'highlands', 'katinat', 'lar', 'pier', 'grab', 'dog', 'aerobics', 'djoy', 'funpark', 'meadow', 'bridge', 'bus', 'pavilion', 'd1walk', 'd1bank', 'd1north', 'd1wall'] },
+  river: { go: 'river', views: ['river', 'quay', 'taxi'] },
+};
+const modeOf = (view) => Object.keys(MODES).find((m) => MODES[m].views.includes(view));
+function markMode() { const m = modeOf(current); for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === m); }
+
 // this view travels along with the boat
 const boat = life.taxiBoat, wasAt = new THREE.Vector3(), moved = new THREE.Vector3();
 const aboard = (offset) => new THREE.Vector3(...offset).applyQuaternion(boat.quaternion).add(boat.position);
@@ -228,6 +237,7 @@ function setView(name, instant) {
   tell(name);
   for (const b of document.querySelectorAll('[data-view]')) if (b !== document.body) b.classList.toggle('on', b.dataset.view === name);
   document.querySelector('#bar button.on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); // the bar is longer than a small window
+  markMode();
 }
 function fly(dt) {
   if (!flight) return;
@@ -255,6 +265,7 @@ addEventListener('resize', resize);
 resize();
 
 const names = Object.keys(VIEWS);
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { stopTour(); setView(MODES[b.dataset.mode].go); };
 for (const b of document.querySelectorAll('button[data-view]')) b.onclick = () => { stopTour(); setView(b.dataset.view); };
 const words = document.getElementById('words');
 words.onclick = () => document.body.classList.toggle('quiet');

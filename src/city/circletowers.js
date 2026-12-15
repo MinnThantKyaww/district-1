@@ -25,7 +25,8 @@ const OTHERS = {
   melinh: { x: -404, z: 606, ry: -2.46 },         // Mê Linh Point
   grand: { x: -371, z: 722, ry: -0.74 },          // Grand Hotel (1930 colonial)
   majestic: { x: -386, z: 781, ry: -0.73 },       // Majestic Hotel (1925 colonial)
-  times: { x: -515, z: 670, ry: -2.33 },          // Times Square, about 165 m
+  times: { x: -508, z: 859, ry: -2.33 },          // Saigon Times Square, OSM footprint centre (map ring 541), 22–36 Nguyễn Huệ
+  sunwah: { x: -685.5, z: 698, ry: 0.18 },        // Sunwah Tower, mapped footprint 1221; 115 Nguyễn Huệ
   myst: { x: -448, z: 584, ry: 2.25 },            // The Myst Đồng Khởi, on the triangular block north of Huấn Nghiệp (Google satellite)
   grandsg: { x: -434, z: 650, ry: 2.454 },         // Hotel Grand Saigon, the wedge south of Huấn Nghiệp (OSM way 127)
 };
@@ -624,13 +625,56 @@ function bitexco() {
   return g;
 }
 
+// Sunwah Tower, 115 Nguyễn Huệ: 22-storey blue-green glass office tower. Its
+// curved centre and two short wings make a distinctive profile on the river skyline.
+function sunwahTower() {
+  const g = new THREE.Group(), glass = glassMaterial(true), metal = std({ roughness: 0.42, metalness: 0.38 });
+  const width = 54, depth = 43, base = 9, shaft = 80;
+  g.add(mesh(box(width, base, depth, 0x59636a, 0, base / 2, 0), std({ roughness: 0.78 })));
+  g.add(mesh(box(width - 2, 4.2, depth - 2, 0x375264, 0, base + 2.1, 0), glass));
+
+  const arc = (radius, height, y, color) => {
+    const geo = new THREE.CylinderGeometry(radius, radius, height, 40, 1, true, 0, Math.PI);
+    geo.translate(0, y, 0);
+    return paint(geo, color);
+  };
+  const body = arc(21, shaft, base + shaft / 2, 0x557f97);
+  g.add(mesh(body, glass));
+  // The side wings run back from the rounded street-facing front.
+  for (const side of [-1, 1]) {
+    g.add(mesh(box(7, shaft, 24, 0x52768d, side * 22.5, base + shaft / 2, -7), glass));
+    g.add(mesh(box(0.35, shaft, 0.45, 0xcbd2d3, side * 25.8, base + shaft / 2, -7), metal, false));
+  }
+  for (let floor = 1; floor < 22; floor++) {
+    const y = base + floor * (shaft / 22);
+    g.add(mesh(arc(21.22, 0.18, y, 0xb8c6cc), metal, false));
+    // slab edges continue around the two wings
+    for (const side of [-1, 1]) g.add(mesh(box(7.2, 0.18, 24.2, 0xb8c6cc, side * 22.5, y, -7), metal, false));
+  }
+  for (let i = 0; i <= 20; i++) {
+    const a = Math.PI * i / 20, x = Math.cos(a) * 21.25, z = Math.sin(a) * 21.25;
+    g.add(mesh(box(0.22, shaft + 0.2, 0.38, 0xd0d6d5, x, base + shaft / 2, z, -a), metal, false));
+  }
+  g.add(mesh(box(width + 2, 0.7, depth + 2, 0xd4d8d5, 0, base + shaft, 0), metal, false));
+  g.add(mesh(box(width - 9, 2.5, depth - 10, 0x506778, 0, base + shaft + 1.6, -1), glass));
+  g.position.set(OTHERS.sunwah.x, 0, OTHERS.sunwah.z);
+  g.rotation.y = OTHERS.sunwah.ry;
+  return g;
+}
+
 export function circleTowers() {
   const g = new THREE.Group();
-  g.add(vietcombank(), hilton(), statue(), bitexco());
+  g.add(vietcombank(), hilton(), statue(), bitexco(), sunwahTower());
   // front faces: Melinh Point to the statue, the Renaissance to Tôn Đức Thắng and the river
   g.add(renaissance(OTHERS.renaissance, 1.11), melinhPoint(OTHERS.melinh, 2.25));
   g.add(mystHotel(OTHERS.myst, OTHERS.myst.ry), grandSaigon(OTHERS.grandsg, OTHERS.grandsg.ry));
-  g.add(tower(OTHERS.times, { w: 38, d: 30, h: 165, wall: 0x6a7f92, glass: 0x34526a, band: 0xd8dde0, podium: 16, crown: 12 }));
+  // Times Square occupies the paired 80 m OSM block at ring 541, beside Bitexco.
+  // The two similar-height hotel and office slabs sit together inside its mapped block.
+  const times = { w: 23, d: 31, h: 145, wall: 0x66879a, glass: 0x34566e, band: 0xd8dde0, podium: 14, crown: 7 };
+  for (const offset of [-22.125, 22.125]) {
+    const c = Math.cos(OTHERS.times.ry), s = Math.sin(OTHERS.times.ry);
+    g.add(tower({ ...OTHERS.times, x: OTHERS.times.x + offset * c, z: OTHERS.times.z - offset * s }, times));
+  }
   g.add(colonial(OTHERS.grand, { w: 56, d: 15, floors: 7, wall: 0xe6d6ac }));
   g.add(colonial(OTHERS.majestic, { w: 52, d: 15, floors: 7, wall: 0xf0e2b8, roof: 0xa84a2a }));
   return g;

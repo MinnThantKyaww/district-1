@@ -38,7 +38,7 @@ export function boostAtNight(material, base, extra) {
 }
 
 // rooms with the light on, one window cell at a time, on any upright wall
-export function lightWindows(material, wide = 3.25, tall = 3.25) {
+export function lightWindows(material, wide = 3.25, tall = 3.25, calm = false) {
   const before = material.onBeforeCompile, key = material.customProgramCacheKey();
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
@@ -58,14 +58,14 @@ export function lightWindows(material, wide = 3.25, tall = 3.25) {
         vec2 cell = vec2(along / ${wide.toFixed(2)}, vRoom.y / ${tall.toFixed(2)}), f = fract(cell);
         float pane = step(0.2, f.x) * step(f.x, 0.8) * step(0.25, f.y) * step(f.y, 0.78) * step(abs(face.y), 0.5);
         float r = fract(sin(dot(floor(cell), vec2(12.99, 78.23))) * 43758.5);
-        vec3 lamp = mix(vec3(1.0, 0.62, 0.28), vec3(0.75, 0.88, 1.0), step(0.86, r));
+        vec3 lamp = mix(vec3(1.0, 0.62, 0.28), vec3(0.75, 0.88, 1.0), step(${calm ? '1.1' : '0.86'}, r));   // calm: warm lamps only
         // a few towers wear a colour of their own, like the red, blue and pink lit towers of the real skyline
         float tb = fract(sin(dot(floor(vRoom.xz / 46.0), vec2(3.1, 7.7))) * 913.1);
-        lamp = mix(lamp, tb > 0.94 ? vec3(1.0, 0.25, 0.4) : tb > 0.89 ? vec3(0.35, 0.6, 1.0) : tb > 0.85 ? vec3(1.0, 0.4, 0.8) : lamp, tb > 0.85 ? 0.8 : 0.0);
+        if (!${calm ? 'true' : 'false'}) lamp = mix(lamp, tb > 0.94 ? vec3(1.0, 0.25, 0.4) : tb > 0.89 ? vec3(0.35, 0.6, 1.0) : tb > 0.85 ? vec3(1.0, 0.4, 0.8) : lamp, tb > 0.85 ? 0.8 : 0.0);
         float fade = 1.0 - smoothstep(0.5, 1.4, max(fwidth(cell.x), fwidth(cell.y)));
-        totalEmissiveRadiance += lamp * uNight * mix(0.1, pane * step(0.5, r) * 1.35, fade);
+        totalEmissiveRadiance += lamp * uNight * mix(0.1, pane * step(0.5, r) * ${calm ? '0.95' : '1.35'}, fade);
       }`);
   };
-  material.customProgramCacheKey = () => `${key}|rooms ${wide} ${tall}`;
+  material.customProgramCacheKey = () => `${key}|rooms ${wide} ${tall}${calm ? ' calm' : ''}`;
   return material;
 }

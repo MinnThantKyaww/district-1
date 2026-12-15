@@ -336,9 +336,22 @@ function buildings(g, map, random, clear) {
     else if (size > 350) height = random.range(14, 34);
     const style = height > 45 && random() < 0.7 ? 4 : Math.floor(random() * styles.length);
     // close enough to see: real windows and balconies
-    // the District 1 riverfront (Tôn Đức Thắng to Ba Son) is 800-1,100 m out but faces the promenade and the river views: real fronts there too
+    // The District 1 river frontage faces the Thủ Thiêm promenade. Its footprints
+    // are mapped, but the source snapshot has no height tags. Give these blocks
+    // steady, footprint-scaled mid-rise massing; the named skyline towers nearby
+    // are modeled separately from their real floor counts.
     const d1River = cx > -700 && cx < -150 && cz > 400 && cz < 1150;
-    if (!ring.filler && (Math.hypot(cx - 60, cz - 60) < 850 || d1River)) detailed3d.push({ ring, height, look: style });
+    if (d1River) {
+      const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
+      const floors = THREE.MathUtils.clamp(Math.round(4 + span * 0.18), 4, 17);
+      height = floors * 3.3;
+    }
+    const facadeStyle = d1River
+      ? (Math.max(...xs) - Math.min(...xs) > 38 || Math.max(...zs) - Math.min(...zs) > 38
+        ? 4
+        : Math.abs(Math.round(cx * 11 + cz * 7)) % styles.length)
+      : style;
+    if (!ring.filler && (Math.hypot(cx - 60, cz - 60) < 850 || d1River)) detailed3d.push({ ring, height, look: facadeStyle });
     else {
       byStyle[style].push(extrude(ring, height));
       // distant blocks are no longer bare boxes: a darker stone base, a cornice band under the roof and a parapet lip (grown 0.2-0.35 m past the wall)
@@ -712,10 +725,11 @@ function skyline(g, random, map) {
       parts.push(...tower(random, w, h, color, x, z, turn));
     }
   };
+  // The northern Vinhomes and Thảo Điền skyline remains a distant silhouette;
+  // the District 1 frontage and open Thủ Thiêm river lots stay tied to mapped
+  // footprints and the hand-built landmarks on their surveyed sites.
   cluster(1180, -1450, 300, 38, 90, 170);
   cluster(900, -300, 320, 30, 30, 110);
-  cluster(-850, 500, 330, 55, 40, 190);
-  cluster(500, 800, 420, 40, 20, 80);
   // Landmark 81: a bundle of square tubes stepping up to a spire
   const [lx, lz] = [1345, -1660];
   // a small patch of grass under Landmark 81, which stands beyond the cropped ground
