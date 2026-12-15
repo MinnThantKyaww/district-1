@@ -7,6 +7,7 @@ import { decor } from './decor.js';
 import { ROAD } from './layout.js';
 import { buildBank } from './bank.js';
 import { buildBridge, tintBridge } from './bridge.js';
+import { roadLights } from './roadlight.js';
 import { tallPosts } from './tallposts.js';
 import { buildLife } from './life.js';
 import { removeTreesUnderSlabs } from './treefix.js';
@@ -104,7 +105,7 @@ const far = await buildFar(map);
   water.mesh.position.z = (b.z0 + b.z1) / 2;
 }
 scene.add(water.mesh, far, bank.group, bridge.group, life.group, postcard.group, details.group, garden.group, wild.group, carpet.group);
-scene.add(tallPosts());
+scene.add(tallPosts(), roadLights(map));
 removeTreesUnderSlabs(scene);
 
 // a spot measured inside the garden, turned into world metres

@@ -16,7 +16,8 @@ import { bdParkPeople, BDPARK_BIKES } from './bdpark.js';
 import { TDT_BIKES } from './tdtrow.js';
 import { riverTaxi, flowWake, TAXI_SEATS, CAPTAIN, CABIN_FLOOR } from './waterbus.js';
 import { ISLE_KEEPOUT } from './postcard.js';
-import { glowAtNight } from './paint.js';
+import { glowAtNight, MOOD } from './paint.js';
+import { headlight, taillight } from './cars.js';
 import { pier } from './pier.js';
 import { parkedBikes } from './parking.js';
 import { visitors } from './stage.js';
@@ -116,8 +117,8 @@ function oneWay(road, count, offsets, speed) {
 function rampPlan(road, speed) {
   const plan = { bike: [], sedan: [], suv: [], taxi: [], bus: [] }, kinds = ['sedan', 'suv', 'sedan', 'taxi', 'sedan', 'suv', 'bus'];
   const L = road.length;
-  [-2.75, 2.75].forEach((lane, li) => { const n = Math.floor(L / 8); for (let i = 0; i < n; i++) plan.bike.push({ dir: 1, lane, start: i * (L / n) + li * 3, speed }); });
-  [-0.95, 0.95].forEach((lane, li) => { const n = Math.floor(L / 16); for (let i = 0; i < n; i++) plan[kinds[(i * 3 + li * 2) % kinds.length]].push({ dir: 1, lane, start: i * (L / n) + li * 7, speed }); });
+  [-2.75, 2.75].forEach((lane, li) => { const n = Math.floor(L / 11); for (let i = 0; i < n; i++) plan.bike.push({ dir: 1, lane, start: i * (L / n) + li * 3, speed }); });
+  [-0.95, 0.95].forEach((lane, li) => { const n = Math.floor(L / 22); for (let i = 0; i < n; i++) plan[kinds[(i * 3 + li * 2) % kinds.length]].push({ dir: 1, lane, start: i * (L / n) + li * 7, speed }); });
   return plan;
 }
 // the ring road round the Trần Hưng Đạo statue (the OpenStreetMap ways, in driving order: anticlockwise on the map)
@@ -127,10 +128,10 @@ const MELINH_RING = [[-322, 464], [-336, 464], [-349, 465], [-359, 469], [-367, 
 function ringPlan(road) {
   const plan = { bike: [], sedan: [], suv: [], taxi: [], bus: [] }, speed = 6;
   const lane = (offset, count, kind, shift) => { for (let i = 0; i < count; i++) plan[typeof kind === 'string' ? kind : kind[i % kind.length]].push({ dir: 1, lane: offset, start: ((i + shift) / count) * road.length, speed }); };
-  lane(-5.4, 16, 'bike', 0);
-  lane(-1.8, 9, ['sedan', 'suv', 'taxi'], 0.3);
-  lane(1.8, 9, ['suv', 'sedan', 'bus', 'sedan', 'taxi', 'suv', 'sedan', 'taxi', 'sedan'], 0.7);
-  lane(5.4, 22, 'bike', 0.5);
+  lane(-5.4, 12, 'bike', 0);
+  lane(-1.8, 7, ['sedan', 'suv', 'taxi'], 0.3);
+  lane(1.8, 7, ['suv', 'sedan', 'bus', 'sedan', 'taxi', 'suv', 'sedan'], 0.7);
+  lane(5.4, 16, 'bike', 0.5);
   return plan;
 }
 // lanes for a road with the bridge ramp alongside on its east (right-hand, northbound) side: the east lanes stay close to the centre line, the west lanes may spread
@@ -335,7 +336,7 @@ function deckRiders(crowd, buses) {
 function people(crowd, seats) {
   const walkPath = path(walkLine(WALK, 3).map((p) => ({ x: p.x, y: 0.08, z: p.z })));
   let seed = 1;
-  for (let i = 0; i < 56; i++) {
+  for (let i = 0; i < 40; i++) {
     const start = random() * walkPath.length, speed = random.range(0.7, 1.35) * (i % 2 ? 1 : -1), side = random.range(-1.8, 1.8);
     const matrix = new THREE.Matrix4();
     crowd.add(lookFor(seed++, { pose: 'walk' }), (t) => {
@@ -351,14 +352,14 @@ function people(crowd, seats) {
   };
   for (const s of seats) put(s.x, s.z, s.ry, { pose: s.pose, backpack: false, bag: false }, s.y);
   for (const t of TENTS) {
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 6; i++) {
       const a = random() * 6.3, r = t.r + random.range(3.8, 6);
       const x = t.x + Math.cos(a) * r, z = t.z + Math.sin(a) * r;
       if (distToLine(ROAD, x, z) > 7 && !inCrescent(x, z, 0.5) && Math.hypot(x - SUNDAY.x, z - SUNDAY.z) > 20) put(x, z, random() * 6.3);
     }
   }
   // chatting pairs in the market
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 15; i++) {
     const x = random.range(146, 222), z = random.range(209, 258), a = random() * 6.3;
     if (!inside(MARKET, x, z)) continue;
     put(x, z, a);
@@ -374,7 +375,7 @@ function people(crowd, seats) {
   put(182.5, 198.7, -1.4, { pose: 'cook', hat: 'nonla', backpack: false, bag: false });   // the vendor behind the teal bánh mì cart (181, 199), facing its customer side
   for (const p of walkLine(EDGE, 9, 4)) { // looking at the river
     const s = inside(ZONE, p.x + p.nx * 2, p.z + p.nz * 2) ? 1 : -1;
-    if (random() < 0.55) put(p.x + p.nx * s * 1.4, p.z + p.nz * s * 1.4, Math.atan2(-p.nx * s, -p.nz * s));
+    if (random() < 0.4) put(p.x + p.nx * s * 1.4, p.z + p.nz * s * 1.4, Math.atan2(-p.nx * s, -p.nz * s));
   }
 }
 
@@ -574,10 +575,12 @@ export function buildLife(bridge, seats) {
   const tdt = path([[-235.7, 142], [-232.1, 129], [-216.3, 73], [-206.5, 38], [-196.6, 3], [-191.8, -14], [-183.4, -44], [-175.2, -73]].map(([x, z]) => ({ x, y: 0.31, z })));
   // the same road carried on south, past the cafe, 4B, The Landmark and the museum, to the edge of the built area (the asphalt there is about 32 m wide)
   const tdtS = path([[-296.6, 380], [-290.8, 355], [-284.9, 330], [-278.9, 305], [-272.7, 280], [-266.3, 255], [-259.8, 230], [-253.2, 205], [-246.4, 180], [-240.8, 160], [-235.7, 142]].map(([x, z]) => ({ x, y: 0.31, z })));
-  const street = path(walkLine(ROAD, 3).map((p) => ({ x: p.x, y: 0.08, z: p.z })));
+  // the road's own surface: 0.08 m along the park, but the first stretch beside the plaza (z above 281) is 0.31 m, with a short ramp between (measured with rays); at a flat 0.08 the first vehicles sank 0.23 m into it
+  const streetY = (z) => { const k = Math.min(1, Math.max(0, (z - 277) / 4.5)); return 0.08 + 0.23 * k * k * (3 - 2 * k); };
+  const street = path(walkLine(ROAD, 3).map((p) => ({ x: p.x, y: streetY(p.z), z: p.z })));
   const ring = path(MELINH_RING.map(([x, z]) => ({ x, y: 0.31, z }))), ringP = ringPlan(ring);
   const ringBikes = traffic(bike, ring, ringP.bike, bikeColors);
-  const deckBikes = traffic(bike, deck, lanes(deck, 110, [8.4, 10.4], 8.5), bikeColors);
+  const deckBikes = traffic(bike, deck, lanes(deck, 76, [8.4, 10.4], 8.5), bikeColors);
   const streetBikes = traffic(bike, street, lanes(street, 14, [2.0, 3.8], 6), bikeColors);
   const crowd = new Crowd();
   riders(crowd, deckBikes);
@@ -585,10 +588,10 @@ export function buildLife(bridge, seats) {
   riders(crowd, streetBikes);
   const rampP = ramp ? rampPlan(ramp, 7) : null;
   const rampBikes = ramp ? traffic(bike, ramp, rampP.bike, bikeColors) : null;   // Ton Duc Thang ramp and the ground road in front of the towers: their bikes carry riders too
-  const tdtBikes = traffic(bike, tdt, lanes(tdt, 46, [1.8, 3.3, 4.8], 6.8), bikeColors);
+  const tdtBikes = traffic(bike, tdt, lanes(tdt, 32, [1.8, 3.3, 4.8], 6.8), bikeColors);
   if (rampBikes) riders(crowd, rampBikes);
   riders(crowd, tdtBikes);
-  const tdtSBikes = traffic(bike, tdtS, lanesSplit(tdtS, 70, [2.4, 4.5], [2.6, 5.6, 8.6], 7), bikeColors);
+  const tdtSBikes = traffic(bike, tdtS, lanesSplit(tdtS, 48, [2.4, 4.5], [2.6, 5.6, 8.6], 7), bikeColors);
   riders(crowd, tdtSBikes);
   const joy = djoy(crowd, seats); // first, so its chairs get people too
   people(crowd, seats);
@@ -609,14 +612,14 @@ export function buildLife(bridge, seats) {
   // one has pulled over by the kerb, so you can look at it closely
   const stop = { dir: 1, lane: 4.5, start: street.length * 0.36, speed: 0 };
   const grabStreet = traffic(grab, street, [stop, ...lanes(street, 5, [1.6, 3.4], 6.5)]);
-  const grabBridge = traffic(grab, deck, lanes(deck, 18, [8.6, 10.2], 8));
+  const grabBridge = traffic(grab, deck, lanes(deck, 12, [8.6, 10.2], 8));
   grabRiders(crowd, grabStreet);
   grabRiders(crowd, grabBridge);
   // one waits at the kerb, the rest are out running errands
   const wait = { dir: 1, lane: 4.5, start: street.length * 0.29, speed: 0 };
   const dogStreet = lanes(street, 4, [2.2, 3.2], 5.5);
   dogStreet.unshift(wait);
-  const dogBridge = lanes(deck, 12, [9.4, 8.8], 7.6);
+  const dogBridge = lanes(deck, 8, [9.4, 8.8], 7.6);
   const scooter = grabBike(true), puppy = dog(), coats = [0xd99a55, 0xf6efe2, 0x8a5a3a, 0xe9b878, 0x45403d];
   const dogBikes = [[scooter, street, dogStreet], [bike, deck, dogBridge]].map(([model, road, list]) => { // the bridge is far off: light bikes there
     const rides = traffic(model, road, list, [0xf59ab5, 0x8fd3c8, 0xf1efe8, 0xd8352b, 0x9db8e8]);
@@ -649,14 +652,14 @@ export function buildLife(bridge, seats) {
     ...dogBikes,
     joy,
     park,
-    traffic(sedan(), deck, lanes(deck, 14, [2.5, 5.9], 11), carColors),
-    traffic(suv(), deck, lanes(deck, 12, [5.9, 2.5], 10), carColors),
-    traffic(taxi(), deck, lanes(deck, 8, [2.6], 9.5), [0x17b3a6, 0xf2c230]),
-    traffic(bus(), deck, lanes(deck, 4, [5.8], 7.5), [0x2f9a5c, 0x2f7ec0]),
-    traffic(truck(), deck, lanes(deck, 4, [5.8], 8), [0x2f6fb8, 0xd8453a]),
+    traffic(sedan(), deck, lanes(deck, 10, [2.5, 5.9], 11), carColors),
+    traffic(suv(), deck, lanes(deck, 8, [5.9, 2.5], 10), carColors),
+    traffic(taxi(), deck, lanes(deck, 6, [2.6], 9.5), [0x17b3a6, 0xf2c230]),
+    traffic(bus(), deck, lanes(deck, 3, [5.8], 7.5), [0x2f9a5c, 0x2f7ec0]),
+    traffic(truck(), deck, lanes(deck, 3, [5.8], 8), [0x2f6fb8, 0xd8453a]),
     ...(ramp ? [rampBikes, ...[['sedan', sedan(), carColors], ['suv', suv(), carColors], ['taxi', taxi(), [0x17b3a6, 0xf2c230]], ['bus', bus(), [0x2f9a5c]]].filter(([k]) => rampP[k].length).map(([k, m, c]) => traffic(m, ramp, rampP[k], c))] : []),
-    ...(tdt ? [tdtSBikes, traffic(sedan(), tdtS, lanesSplit(tdtS, 16, [2.8, 4.6], [3, 6, 9], 8.5), carColors), traffic(suv(), tdtS, lanesSplit(tdtS, 8, [3, 4.6], [3.2, 6.2, 9.2], 8), carColors), traffic(taxi(), tdtS, lanesSplit(tdtS, 8, [2.8, 4.6], [3, 6, 9], 7.5), [0x17b3a6, 0xf2c230]), traffic(bus(), tdtS, lanesSplit(tdtS, 4, [3.2], [3.4, 6.4], 6.5), [0x2f9a5c, 0x2f7ec0]), tdtBikes, traffic(sedan(), tdt, lanes(tdt, 10, [2.6, 4.6], 8), carColors), traffic(suv(), tdt, lanes(tdt, 6, [2.8, 4.8], 7.6), carColors),
-      traffic(taxi(), tdt, lanes(tdt, 6, [2.6, 4.6], 7), [0x17b3a6, 0xf2c230]), traffic(bus(), tdt, lanes(tdt, 3, [3.0], 6), [0x2f9a5c, 0x2f7ec0])] : []),   // Ton Duc Thang in front of Lotte, Nexus, Le Meridien and the Waterfront
+    ...(tdt ? [tdtSBikes, traffic(sedan(), tdtS, lanesSplit(tdtS, 11, [2.8, 4.6], [3, 6, 9], 8.5), carColors), traffic(suv(), tdtS, lanesSplit(tdtS, 6, [3, 4.6], [3.2, 6.2, 9.2], 8), carColors), traffic(taxi(), tdtS, lanesSplit(tdtS, 6, [2.8, 4.6], [3, 6, 9], 7.5), [0x17b3a6, 0xf2c230]), traffic(bus(), tdtS, lanesSplit(tdtS, 3, [3.2], [3.4, 6.4], 6.5), [0x2f9a5c, 0x2f7ec0]), tdtBikes, traffic(sedan(), tdt, lanes(tdt, 7, [2.6, 4.6], 8), carColors), traffic(suv(), tdt, lanes(tdt, 4, [2.8, 4.8], 7.6), carColors),
+      traffic(taxi(), tdt, lanes(tdt, 4, [2.6, 4.6], 7), [0x17b3a6, 0xf2c230]), traffic(bus(), tdt, lanes(tdt, 2, [3.0], 6), [0x2f9a5c, 0x2f7ec0])] : []),   // Ton Duc Thang in front of Lotte, Nexus, Le Meridien and the Waterfront
     traffic(sedan(), street, lanes(street, 2, [2.6], 7), carColors),
     traffic(taxi(), street, lanes(street, 2, [2.6], 6.4), [0x17b3a6]),
     ringBikes, traffic(sedan(), ring, ringP.sedan, carColors), traffic(suv(), ring, ringP.suv, carColors), traffic(taxi(), ring, ringP.taxi, [0x17b3a6, 0xf2c230]), traffic(bus(), ring, ringP.bus, [0x2f9a5c]),
@@ -716,6 +719,9 @@ export function buildLife(bridge, seats) {
     tunnelView: [[TUNNEL.x0 - Math.cos(TUNNEL.ry) * 9.5, 2.3, TUNNEL.z0 + Math.sin(TUNNEL.ry) * 9.5], [TUNNEL.x0 + Math.cos(TUNNEL.ry) * 8, 2.9, TUNNEL.z0 - Math.sin(TUNNEL.ry) * 8]],
     dogView: [near(3.2, 1.85, -1.5), near(0, 0.9, -0.25)],
     update(t) {
+      // head and tail lamps of every car, bus, truck and bike glow at night (they are the same two materials)
+      const dark = Math.min(1, Math.max(0, MOOD.uNight.value - 0.2) * 1.4);
+      headlight.emissiveIntensity = 0.55 + 3.6 * dark; taillight.emissiveIntensity = 0.8 + 6 * dark;
       for (const p of parts) p.update(t);
       crowd.update(t); // after the bikes, so riders stay in their seats
     },

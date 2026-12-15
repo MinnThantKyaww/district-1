@@ -6,6 +6,7 @@ import { v3, rng, box, cyl, rod, merge, mesh, solid, instances, beams, distToLin
 import { soft, orb, profile } from './shape3d.js';
 import { ROAD } from './layout.js';
 import { grainGround, grain3d } from './textures.js';
+import { lightPools } from './glow.js';
 
 const DECK_H = 12;
 const PYLON = [73, 50];
@@ -332,6 +333,8 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
     const glow = new THREE.BoxGeometry(0.6, 0.08, 0.26);
     const heads = merge([-2.62, 2.62].map((x) => glow.clone().translate(x, 11.07, 0)));
     g.add(instances(heads, M.lamp, spots, false));
+    // warm light on the lanes under every lamp, so the deck is not black at night (lamp spacing about 32 m)
+    g.add(lightPools(spots.map((p) => ({ x: p.x, y: p.y - 0.5, z: p.z, r: 21, halo: 1.3, hy: p.y + 10.5 })), { power: 0.85, color: 0xffd9a0 }));
   }
   return g;
 }

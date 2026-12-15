@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, canvasTexture, paint } from './kit.js';
 import { soft, orb, profile, hull } from './shape3d.js';
 import { MAT } from './materials.js';
-import { wheel, gloss, glass, sedan } from './cars.js';
+import { wheel, gloss, glass, sedan, headlight, taillight } from './cars.js';
 
 export { sedan, suv } from './cars.js';
 
@@ -36,7 +36,6 @@ export function bus() {
   const trim = [
     ...[-1.14, 1.14].flatMap((x) => [...wheel(x, 0.5, 2.9, 0.5, 0.3), ...wheel(x, 0.5, -2.8, 0.5, 0.3)]),
     soft(2.46, 0.24, 0.2, 0.08, TRIM, 0, 0.55, 4.46), soft(2.46, 0.24, 0.2, 0.08, TRIM, 0, 0.55, -4.46),
-    ...[-0.85, 0.85].flatMap((x) => [soft(0.34, 0.18, 0.08, 0.05, LAMP, x, 0.86, 4.5), soft(0.2, 0.34, 0.07, 0.03, RED, x, 1.0, -4.5)]),
     box(1.5, 0.28, 0.06, DARK, 0, 2.62, 4.42), box(1.2, 0.09, 0.02, 0xffb028, 0, 2.62, 4.455), ...plate(4.51, 0.7, false),
     box(0.06, 1.15, 0.06, TRIM, 0, 2.15, 4.41),
   ];
@@ -50,7 +49,9 @@ export function bus() {
   for (const x of [-0.9, -0.3, 0.3, 0.9]) trim.push(box(0.14, 0.07, 0.03, 0xffa428, x, 2.92, 4.46), box(0.14, 0.07, 0.03, RED, x, 2.92, -4.46));
   for (let i = 0; i < 5; i++) trim.push(box(1.2, 0.035, 0.03, DARK, 0, 0.85 + i * 0.09, -4.51));
   for (const z of [3.5, -0.4]) trim.push(box(0.03, 2, 0.04, DARK, -1.255, 1.55, z), box(0.03, 2, 0.04, DARK, -1.255, 1.55, z - 0.9), box(0.03, 1.9, 0.82, 0x6d93ad, -1.245, 1.55, z - 0.45));
-  return [{ geo: merge(painted), mat: gloss, tinted: true }, { geo: merge(windows), mat: glass }, { geo: merge(trim), mat: TRIMMAT }];
+  // head and tail lamps are their own parts, so they can glow at night like the cars' (life.js turns them up)
+  const lampsF = [-0.85, 0.85].map((x) => soft(0.34, 0.18, 0.08, 0.05, LAMP, x, 0.86, 4.5)), lampsB = [-0.85, 0.85].map((x) => soft(0.2, 0.34, 0.07, 0.03, RED, x, 1.0, -4.5));
+  return [{ geo: merge(painted), mat: gloss, tinted: true }, { geo: merge(windows), mat: glass }, { geo: merge(trim), mat: TRIMMAT }, { geo: merge(lampsF), mat: headlight }, { geo: merge(lampsB), mat: taillight }];
 }
 
 export function truck() {
@@ -61,8 +62,7 @@ export function truck() {
     ...[-0.9, 0.9].flatMap((x) => [...wheel(x, 0.45, 1.95, 0.45, 0.28), ...wheel(x, 0.45, -1.7, 0.45, 0.28)]),
     box(1.5, 0.18, 5.2, DARK, 0, 0.6, -0.1), soft(1.98, 0.24, 0.2, 0.07, TRIM, 0, 0.66, 2.74),
     soft(2.05, 1.85, 3.5, 0.08, 0xeef0ee, 0, 1.76, -1.05), box(2.07, 0.3, 3.2, 0x2f86c9, 0, 1.55, -1.05),
-    ...[-0.7, 0.7].map((x) => soft(0.3, 0.16, 0.07, 0.04, LAMP, x, 0.95, 2.79)),
-    ...[-0.8, 0.8].map((x) => box(0.2, 0.14, 0.06, RED, x, 0.9, -2.82)), ...plate(2.84, 0.68, false),
+    ...plate(2.84, 0.68, false),
     box(0.03, 1.7, 0.03, 0x9aa0a6, 0, 1.76, -2.82),
   ];
   for (const s of [-1, 1]) {
@@ -71,7 +71,8 @@ export function truck() {
     for (const x of [0.25, 0.72]) trim.push(cyl(0.018, 0.018, 1.76, 0x9aa0a6, s * x, 1.76, -2.83, 6));
     trim.push(box(0.34, 0.4, 0.025, DARK, s * 0.86, 0.45, -2.3), rod(v3(s * 0.98, 1.9, 2.4), v3(s * 1.2, 2.0, 2.52), 0.022, 0.022, DARK, 6), soft(0.08, 0.32, 0.14, 0.03, DARK, s * 1.21, 2.0, 2.53));
   }
-  return [{ geo: merge(painted), mat: gloss, tinted: true }, { geo: merge(windows), mat: glass }, { geo: merge(trim), mat: TRIMMAT }];
+  const lampsF = [-0.7, 0.7].map((x) => soft(0.3, 0.16, 0.07, 0.04, LAMP, x, 0.95, 2.79)), lampsB = [-0.8, 0.8].map((x) => box(0.2, 0.14, 0.06, RED, x, 0.9, -2.82));
+  return [{ geo: merge(painted), mat: gloss, tinted: true }, { geo: merge(windows), mat: glass }, { geo: merge(trim), mat: TRIMMAT }, { geo: merge(lampsF), mat: headlight }, { geo: merge(lampsB), mat: taillight }];
 }
 
 // the small step-through motorbike that fills Saigon's streets
@@ -108,11 +109,11 @@ export function motorbike() {
     ...[-0.14, 0.14].map((x) => rod(v3(x, 0.34, -0.6), v3(x * 0.8, 0.72, -0.72), 0.022, 0.022, CHROME)),
     box(0.56, 0.035, 0.035, TRIM, 0, 1.07, 0.43), ...[-0.3, 0.3].map((x) => cyl(0.026, 0.026, 0.12, DARK, x, 1.07, 0.43, 8, 0, Math.PI / 2)),
     ...[-0.26, 0.26].flatMap((x) => [rod(v3(x * 0.8, 1.08, 0.43), v3(x * 1.2, 1.24, 0.4), 0.008, 0.008, CHROME), orb(0.048, 0.032, 0.012, TRIM, x * 1.22, 1.26, 0.4, 8)]),
-    orb(0.075, 0.065, 0.04, LAMP, 0, 0.99, 0.6, 12), soft(0.13, 0.06, 0.05, 0.02, RED, 0, 0.79, -0.99),
     box(0.19, 0.12, 0.015, 0xf4f4f0, 0, 0.65, -0.99, 0, -0.2), box(0.12, 0.025, 0.006, DARK, 0, 0.66, -1.0, 0, -0.2),
     box(0.24, 0.025, 0.2, TRIM, 0, 0.87, -0.78),
   ];
-  return [{ geo: merge(painted), mat: gloss, tinted: true }, { geo: merge(trim), mat: TRIMMAT }];
+  const lampF = orb(0.075, 0.065, 0.04, LAMP, 0, 0.99, 0.6, 12), lampB = soft(0.13, 0.06, 0.05, 0.02, RED, 0, 0.79, -0.99);   // own parts: they glow at night
+  return [{ geo: merge(painted), mat: gloss, tinted: true }, { geo: merge(trim), mat: TRIMMAT }, { geo: lampF, mat: headlight }, { geo: lampB, mat: taillight }];
 }
 
 // the little orange food truck, after the "Street Scene" reference

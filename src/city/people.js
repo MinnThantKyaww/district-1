@@ -240,17 +240,23 @@ export class Crowd {
     const dir = 'people_small';   // meshopt copies; the uncompressed originals are kept in assets-src/people-originals
     this.wanted = new Set();      // models someone is close to
     this.started = new Set();
+    this.loaded = new Set();
+    this.dist = new Map();        // model -> distance of the nearest person who wears it (this frame), so the nearest people download first
     this.queue = [];
     this.pump = async () => {
       if (this.pumping) return;
       this.pumping = true;
       while (this.queue.length) {
-        const model = this.queue.shift(), url = `/models/${dir}/${model}.glb`;
+        // the model with the nearest person goes next, so what is on screen arrives before what is far away
+        let pick = 0, nearest = Infinity;
+        this.queue.forEach((m, i) => { const d = this.dist.get(m) ?? Infinity; if (d < nearest) { nearest = d; pick = i; } });
+        const model = this.queue.splice(pick, 1)[0], url = `/models/${dir}/${model}.glb`;
         try {
           const buffer = await fetch(url).then((r) => r.arrayBuffer());
           // unpack one at a time with a pause between, so decoding never freezes the page
           await new Promise((done) => loader.parse(buffer, '', (gltf) => { this.ready(model, gltf.scene); done(); }, done));
         } catch (e) { console.warn('people model failed', model); }
+        this.loaded.add(model);
         manager.itemEnd(url);
         await new Promise((r) => setTimeout(r, 16));
       }
@@ -320,6 +326,7 @@ export class Crowd {
     for (const shape of this.shapes.values()) shape.mesh.count = 0;
     for (const mesh of this.gear.values()) mesh.count = 0;
     this.shadows.count = 0;
+    this.dist.clear();
     // colours of accessories were set in this same order, so keep it
     for (const person of this.people) {
       const { matrix, phase = 0 } = person.place(t);
@@ -327,7 +334,10 @@ export class Crowd {
       body.copy(matrix).scale(size.setScalar(look.scale));
       const away = at.setFromMatrixPosition(body).distanceTo(eye);
       const detail = away < NEAR ? 'hi' : 'lo';
-      if (away < WAKE && !this.started.has(look.model)) this.wanted.add(look.model);
+      if (away < WAKE) {
+        if (!this.started.has(look.model)) this.wanted.add(look.model);
+        if (!this.loaded.has(look.model) && away < (this.dist.get(look.model) ?? Infinity)) this.dist.set(look.model, away);
+      }
       const shape = this.shapes.get(`${look.model}/${poseName(look.pose ?? 'stand', phase)}/${detail}`);
       if (shape) {
         if (look.shirt !== undefined) shape.mesh.setColorAt(shape.mesh.count, tint.set(look.shirt));

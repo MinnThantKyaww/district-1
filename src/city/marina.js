@@ -1314,6 +1314,7 @@ export function marina() {
       b.r = ring ? 62 : 48 + Math.random() * 24; b.flat = ring ? 0.12 : 1; b.up = ring ? 0.3 : 1.0; b.k = 2.3; b.life = 4.4;
     }
   };
+  shells.forEach((b, i) => { arm(b, 0); b.t0 = -i * 1.1; });   // every rocket is set up from the start (radius, flatness, position), still staggered mid-show; before, the first ones had no radius, so their sparks were NaN when the page opened at night
   let clock = 0, last = performance.now();
   g.userData.update = () => {
     const nowMs = performance.now(), dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; clock += dt;
