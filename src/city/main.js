@@ -343,6 +343,28 @@ setView(VIEWS[asked] ? asked : 'drone', true);
 // used by `npm run check` and for debugging: move the camera, pick a view or a light
 window.__w = { THREE, renderer, scene, camera, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
 const clock = new THREE.Timer();
+// draw calls decide the frame rate here (3.7k calls = 37 fps, 7.3k = 22 fps in the bird view), and in the far views about a fifth of all
+// meshes are under 3 pixels across. Every 15 frames those are taken off the camera layer; they come back as soon as the camera nears.
+const _sp = new THREE.Sphere();
+const _hidden = new Set();
+function shrinkSmall(cam) {
+  const LIMIT = 0.0025; // world radius / distance: about 3.5 pixels across on a 800 px view at 60 degrees
+  scene.updateMatrixWorld();
+  scene.traverse((m) => {
+    if (!m.isMesh || m.isSkinnedMesh || m.isReflector || m.userData.noShrink) return;
+    const g = m.geometry; if (!g?.attributes?.position) return;
+    let hide = false;
+    if (m.frustumCulled && (m.visible)) {
+      if (m.isInstancedMesh) { if (!m.boundingSphere) m.computeBoundingSphere(); _sp.copy(m.boundingSphere); }
+      else { if (!g.boundingSphere) g.computeBoundingSphere(); _sp.copy(g.boundingSphere); }
+      _sp.applyMatrix4(m.matrixWorld);
+      // a sphere under 5 cm is a mesh moved by its shader, not a small thing
+      hide = _sp.radius > 0.05 && _sp.radius / Math.max(1, cam.position.distanceTo(_sp.center)) < LIMIT;
+    }
+    if (hide) { if (m.layers.test(cam.layers)) { m.layers.disable(0); _hidden.add(m); } }
+    else if (_hidden.has(m)) { m.layers.enable(0); _hidden.delete(m); }
+  });
+}
 let frame = 0;
 renderer.setAnimationLoop(() => {
   clock.update();
@@ -375,6 +397,7 @@ renderer.setAnimationLoop(() => {
   // the light turns golden as you come into the garden
   const golden = 1 - THREE.MathUtils.smoothstep(Math.hypot(camera.position.x - GARDEN.x, camera.position.z - GARDEN.z), 30, 70);
   sky.update(t, camera, controls.target, camera.position.y < 40 ? golden : 0);
+  if (frame % 15 === 0) shrinkSmall(camera);
   renderer.shadowMap.needsUpdate = frame++ % 2 === 0;
   effects.composer.render(dt);
 });

@@ -182,11 +182,11 @@ export function phucLong(outer) {
   parts.push(cyl(0.55, 0.55, 1.8, 0xc9d0d2, cx + 1.0, top + 0.75, Z1 - 1.8, 16, 0, Math.PI / 2), box(1.5, 0.1, 1.2, 0x8a9996, cx + 1.0, top + 0.37, Z1 - 1.8));
 
   // warm glowing ceiling (seen through the glass at dusk, as in the videos) and lit back-bar shelves
-  boostAtNight(slab(top - 0.06, 0.04, -0.12, 0xfff1d6, { emissive: 0xffd49a, emissiveIntensity: 0.55, roughness: 0.9 }).material, 0.6, 0.6); // after dark the ceiling is a bright warm panel
+  boostAtNight(slab(top - 0.06, 0.04, -0.12, 0xfff1d6, { emissive: 0xffd49a, emissiveIntensity: 0.55, roughness: 0.9 }).material, 0.2, 1.0); // after dark the ceiling is a bright warm panel (day 0.6 to 0.2, night total unchanged)
   g.add(lightPools([{ x: cx - 0.4, y: F + 0.07, z: cz - 2.6, r: 8, hy: F + 3, halo: 0 }, { x: cx - 0.4, y: F + 0.07, z: cz + 2.6, r: 8, hy: F + 3, halo: 0 }, { x: cx - 0.4, y: F + 0.07, z: cz, r: 10, hy: F + 3, halo: 0.6 }], { power: 0.45, color: 0xffd9a0 }));
   for (const dz of [-2.4, 0, 2.4]) parts.push(box(0.06, 0.05, 2.0, 0xfff0c8, X1 - 1.0, F + 1.7, cz + dz), box(0.06, 0.05, 2.0, 0xfff0c8, X1 - 1.0, F + 2.25, cz + dz));
   g.add(new THREE.Mesh(new THREE.PlaneGeometry(W - 0.4, H - 0.3).rotateY(-Math.PI / 2).translate(X1 - 0.12, F + (H - 0.3) / 2 + 0.1, cz),
-    boostAtNight(new THREE.MeshStandardMaterial({ color: 0xf3e6cc, emissive: 0xffcf8f, emissiveIntensity: 0.4, roughness: 0.8 }), 0.85, 1.2))); // the lit back wall behind the bar
+    boostAtNight(new THREE.MeshStandardMaterial({ color: 0xf3e6cc, emissive: 0xffcf8f, emissiveIntensity: 0.4, roughness: 0.8 }), 0.25, 1.8))); // the lit back wall behind the bar (day 0.85 to 0.25, night total unchanged: by day the inside read bleached white)
   // counter, back bar and pendant lights inside (lit warm)
   parts.push(box(1.0, 1.0, 5.6, 0xe4ece4, cx - 0.8, F + 0.52, cz), box(0.04, 0.9, 5.6, 0x2b7350, cx - 1.31, F + 0.5, cz), box(1.15, 0.07, 5.8, 0xb8946a, cx - 0.8, F + 1.05, cz));
   parts.push(box(0.6, 1.8, 7.6, 0x8a6a4a, X1 - 0.7, F + 0.92, cz), box(0.08, 0.8, 2.2, 0xdfe6df, X1 - 1.02, F + 2.2, cz - 2.4), box(0.08, 0.8, 2.2, 0xdfe6df, X1 - 1.02, F + 2.2, cz + 2.4));
@@ -255,7 +255,7 @@ export function phucLong(outer) {
   // the curved glass corner and its curved fascia (quarter cylinders)
   const arc = (r, h, y, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28, 1, true, Math.PI, Math.PI / 2), mat); m.position.set(xf, y, zf); return m; };
   const greenMat = ribMat(30);
-  const frost = new THREE.MeshStandardMaterial({ color: 0xeaf4f0, emissive: 0xffe2b8, emissiveIntensity: 0.4, roughness: 0.55, metalness: 0.1, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide });
+  const frost = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xeaf4f0, emissive: 0xffe2b8, emissiveIntensity: 0.4, roughness: 0.55, metalness: 0.1, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide }), 0.12, 0.28);
   const corner = [arc(R, gh, gy, frost), arc(R + 0.18, 0.8, top + 0.4, greenMat)];
   for (let i = 1; i < 6; i++) { const a = Math.PI + (i / 6) * (Math.PI / 2); parts.push(box(0.05, gh, 0.05, 0xd9dee0, xf + Math.sin(a) * R, gy, zf + Math.cos(a) * R)); }
   corner.push(new THREE.Mesh(new THREE.BoxGeometry(X1 - xf, gh, 0.04).translate((xf + X1) / 2, gy, Z0), frost)); // frosted end face

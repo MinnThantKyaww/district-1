@@ -285,7 +285,7 @@ function baseWall(kind) {
   return glowAtNight(m, 0xffffff, kind === 'shop' ? 0.9 : 0.65);
 }
 
-const wallTower = towerWall('tower'), wallLoft = towerWall('loft');
+const wallTower = towerWall('tower', 2, 0.8), wallLoft = towerWall('loft', 2, 0.8);   // night windows 1.15 to 0.8: big white blocks glared next to the dark slabs
 const wallShop = baseWall('shop'), wallBase = baseWall('base');
 export const slabMat = std({ vertexColors: true, roughness: 0.6 });
 const stoneMat = std({ vertexColors: true, roughness: 0.5, metalness: 0.05 });
@@ -628,7 +628,7 @@ function frontage(rings, onRoad) {
     c.fillStyle = gr;
     c.fillText('THE GALLERIA', 1024, 95);
   }, { repeat: false });
-  const letters = new THREE.Mesh(new THREE.PlaneGeometry(24.6, 1.9), glowAtNight(std({ map: word, transparent: true, roughness: 0.25, metalness: 0.7, emissive: 0xffffff, emissiveMap: word, emissiveIntensity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 0xffc060, 0.9));
+  const letters = new THREE.Mesh(new THREE.PlaneGeometry(24.6, 1.9), glowAtNight(std({ map: word, transparent: true, roughness: 0.25, metalness: 0.7, emissive: 0xffffff, emissiveMap: word, emissiveIntensity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 0xffc060, 1.6));   // night 0.9 to 1.6: the name was unreadable after dark
   letters.position.set(0, 1.08, 0.42);
   sign.add(letters);
   // the planting that stands behind the wall

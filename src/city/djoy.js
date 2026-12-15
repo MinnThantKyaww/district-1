@@ -250,7 +250,7 @@ function tunnel(parent, seats) {
     text(c, 'D-JOY', 256, 116, 128, '#1b4fa8');
   }, { repeat: false });
   const board = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.4), new THREE.MeshStandardMaterial({ map: sign, emissive: 0xffffff, emissiveMap: sign, emissiveIntensity: 0.08, color: 0xdde4ee, side: THREE.DoubleSide }));
-  boostAtNight(board.material, 0.08, 0.55);
+  boostAtNight(board.material, 0.08, 0.16);   // night 0.55 to 0.16: the white face blew out and the name could not be read
   board.rotation.y = -Math.PI / 2;
   board.position.set(x0 - 0.1, 3.75, z);
   group.add(board);
