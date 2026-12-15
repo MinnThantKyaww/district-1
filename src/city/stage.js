@@ -216,9 +216,27 @@ function amphitheatre(g, parts) {
     const x = cx + dx, z = cz + dz;
     for (const [sx, sz] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) parts.push(cyl(0.025, 0.025, 4.6, 0xd7dadd, x + sx, top + 2.3, z + sz, 6));
     for (let y = 0.6; y < 4.6; y += 0.6) parts.push(box(0.5, 0.025, 0.025, 0xd7dadd, x, top + y, z - 0.25), box(0.5, 0.025, 0.025, 0xd7dadd, x, top + y, z + 0.25), box(0.025, 0.025, 0.5, 0xd7dadd, x - 0.25, top + y, z), box(0.025, 0.025, 0.5, 0xd7dadd, x + 0.25, top + y, z));
-    parts.push(box(0.8, 0.5, 0.5, DARK, x, top + 4.7, z));
+    // a lamp bar on the top of each truss: a silver bar with four moving-head lamps hanging under it (a dark can, a pale lens)
+    parts.push(box(1.5, 0.06, 0.1, 0xd7dadd, x, top + 4.66, z));
+    for (let k = -1.5; k <= 1.5; k++) parts.push(box(0.24, 0.3, 0.26, DARK, x + k * 0.36, top + 4.46, z, 0), box(0.18, 0.04, 0.2, 0xf0ead8, x + k * 0.36, top + 4.3, z));
   }
-  parts.push(box(1.2, 1.5, 1.0, DARK, cx + 2.5, top + 0.75, cz + 6.2), box(1.2, 1.5, 1.0, DARK, cx - 2.5, top + 0.75, cz + 6.2));
+  // two box-truss beams along the top tie the four towers into one rig: four chords with zig-zag lacing
+  for (const dz of [-4, 4]) {
+    const z = cz + dz;
+    for (const [sy, sz] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]]) parts.push(box(12.4, 0.035, 0.035, 0xd7dadd, cx, top + 4.8 + sy, z + sz));
+    for (let t = -5.9, i = 0; t < 5.9; t += 0.6, i++) parts.push(box(0.025, 0.025, 0.56, 0xd7dadd, cx + t, top + 4.8, z, 0), box(0.025, 0.025, 0.56, 0xd7dadd, cx + t + 0.3, top + 4.8 + (i % 2 ? 0.22 : -0.22), z, 0));
+  }
+  // the PA: on each side of the stage a stack of two subwoofer cabinets and a curved line array of six full-range cabinets, each tilted a little more
+  // than the one above, grille side to the audience (from Bing image photos of small outdoor concert rigs: black cabinets, dark grey grilles, a pale rigging bar on top)
+  for (const sx of [-1, 1]) {
+    const x = cx + sx * 3.6, z = cz + 6.2;
+    for (let k = 0; k < 2; k++) parts.push(box(1.1, 0.6, 0.85, 0x1f2125, x, top + 0.3 + k * 0.6, z), box(0.96, 0.46, 0.03, 0x34383e, x, top + 0.3 + k * 0.6, z + 0.44), box(0.5, 0.2, 0.034, 0x0e0f11, x, top + 0.3 + k * 0.6, z + 0.45));
+    for (let k = 0; k < 6; k++) {
+      const y = top + 1.2 + 0.15 + k * 0.29, tilt = -0.03 - k * 0.035;
+      parts.push(box(0.72, 0.27, 0.46, 0x1b1d20, x, y, z, 0, tilt), box(0.64, 0.2, 0.03, 0x3a3f46, x, y, z + 0.24 + k * 0.006, 0, tilt), box(0.64, 0.03, 0.04, 0x55595f, x, y + 0.13, z + 0.2, 0, tilt));
+    }
+    parts.push(box(0.8, 0.06, 0.5, 0xc9ced3, x, top + 1.2 + 0.3 + 6 * 0.29, z));
+  }
   band(parts, oval(cx, cz, rx * 0.99, rz * 0.99, 56), 0.5, 0.05, 0.1, 0xffe3a0);
 }
 

@@ -24,7 +24,7 @@ import { stirPool } from './residence.js';
 // 1 unit = 1 metre. x = east, z = south, y = up. Land is y = 0.
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); // draw every screen pixel
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); // sharp enough on a Retina screen, 44% fewer pixels than 2x
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false; // refreshed every other frame

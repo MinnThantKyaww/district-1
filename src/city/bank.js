@@ -304,7 +304,7 @@ function bridgeBelt(random) {
     for (let k = 0; k < 4; k++) {
       const tx = x + random.range(-0.6, 0.6), tz = BRIDGE_AT(tx) + side * (19.4 + k * 5.2 + random.range(-0.6, 0.6) * (k + 0.5));
       const ok = side > 0 ? free(tx, tz) : isOpen(tx, tz, 0.5, 14.5);
-      if (random() < (side > 0 ? 0.25 : 0.3)) continue; // the lot side keeps some air, lamps and flower beds between the trees
+      if (random() < (side > 0 ? 0.42 : 0.45)) continue; // the lot side keeps some air, lamps and flower beds between the trees
       if ((k > 1 && random() < 0.3) || !ok) continue;
       const sc = k === 0 ? random.range(1.1, 1.3) : random.range(0.9, 1.2);
       if (!room(tx, tz, sc)) continue;
@@ -470,8 +470,16 @@ function streetDetails(random) {
   // after dark each lamp throws a warm pool on the ground and has a halo round its head
   const wglow = clear.map((l) => ({ x: l.x + 2.15 * Math.cos(l.ry), z: l.z - 2.15 * Math.sin(l.ry), r: 11, hy: 7.9, halo: 1.8 }));
   g.add(lightPools(wglow, { power: 0.75 }));
-  const walkLamps = walkLine(WALK, 15, 6).map((p) => ({ x: p.x - p.nx * 3.1, z: p.z - p.nz * 3.1 }))
+  // the walk used to carry a small lamp every 15 m, which read as clutter: now a tall road-style lamp every 30 m leans over the walk, and the small park lamps
+  // are thinned to one in three, none within 9 m of a tall one
+  const bigWalk = walkLine(WALK, 30, 6).map((p) => ({ x: p.x - p.nx * 3.1, z: p.z - p.nz * 3.1, ry: Math.atan2(-p.nz, p.nx) }))
     .filter((l) => inside(ZONE, l.x, l.z) && !underBridge(l.x, l.z));
+  g.add(instances(lamp, PAINT, bigWalk));
+  g.add(instances(new THREE.BoxGeometry(0.5, 0.07, 0.24).translate(2.15, 7.85, 0), glass, bigWalk, false));
+  g.add(lightPools(bigWalk.map((l) => ({ x: l.x + 2.15 * Math.cos(l.ry), z: l.z - 2.15 * Math.sin(l.ry), r: 11, hy: 7.9, halo: 1.8 })), { power: 0.75 }));
+  const walkLamps = walkLine(WALK, 15, 6).map((p) => ({ x: p.x - p.nx * 3.1, z: p.z - p.nz * 3.1 }))
+    .filter((l) => inside(ZONE, l.x, l.z) && !underBridge(l.x, l.z))
+    .filter((l, i) => i % 3 === 1 && !bigWalk.some((b) => Math.hypot(b.x - l.x, b.z - l.z) < 9));
   g.add(instances(small, solid, walkLamps));
   g.add(instances(new THREE.CylinderGeometry(0.15, 0.12, 0.44, 8).translate(0, 4.03, 0), glass, walkLamps, false));
   g.add(lightPools(walkLamps.map((l) => ({ x: l.x, z: l.z, r: 9, hy: 4.0, halo: 1.1 })), { power: 0.72, color: 0xffb860 }));
@@ -561,7 +569,7 @@ function greenery(random) {
   const pitFlowers = [[], [], []];
   for (const p of walkLine(ROAD, 8.5, 3)) {
     for (const [off, i] of [[7.4, 0], [-7.6, 1]]) {
-      if (random() < 0.15) continue;
+      if (random() < 0.4) continue;   // thinned from 15%: the row used to hide the walk and the river from the road
       const along = random.range(-2.6, 2.6), side = off + random.range(-0.5, 0.5);
       const x = p.x + p.nx * side + p.dx * along, z = p.z + p.nz * side + p.dz * along;
       if (!inside(ZONE, x, z) || underBridge(x, z) || inside(YARD, x, z) || inDjoy(x, z) || distToLine(EDGE, x, z) < 4) continue;

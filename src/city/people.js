@@ -306,8 +306,10 @@ export class Crowd {
       const tops = mine.some((p) => p.look.shirt !== undefined);
       material.onBeforeCompile = tops ? topShader : personShader;
       material.customProgramCacheKey = () => (tops ? 'person-top' : 'person');
+      const body3d = this.instanced(node.geometry, material, capacity);
+      if (detail !== 'hi') body3d.castShadow = false;   // far people keep their soft blob shadow only: ~420 meshes no longer redraw into the shadow map
       this.shapes.set(`${model}/${pose}/${detail}`, {
-        mesh: this.instanced(node.geometry, material, capacity),
+        mesh: body3d,
         head: new THREE.Matrix4().fromArray(node.userData.head),
         torso: new THREE.Matrix4().fromArray(node.userData.torso),
       });
