@@ -172,10 +172,10 @@ function front(g, lead) {
   const ground = [], steel = [], brick = [], roof = [], glowParts = [], pavGlow = [], hedge = [];
   ground.push(box(37, 0.16, 118, 0x5f9a3e, 53.4, 0.1, 0));                                     // lawn from the podium to the quay
   // the quay walk: the river wall is at site x 41.0 along the south stretch, but north of site z -59 the bank is at x 40.0 and bends inland at z -112, so the walk is 3.4 m wide there and 2.7 m (ending on the wall) on the north stretch, and stops at site z -97, where the bank starts to turn away
-  ground.push(box(3.4, 0.2, 52.4, 0xd8d0be, 73.6, 0.14, 32.8), box(2.7, 0.2, 38, 0xd8d0be, 73.25, 0.14, -12.4));
+  ground.push(box(3.4, 0.2, 52.4, 0xd8d0be, 73.6, 0.14, 32.8), box(2.4, 0.2, 33.6, 0xd8d0be, 73.0, 0.14, -10.2));   // the north part is 0.3 m narrower and 4.4 m shorter: its edge stuck out beyond the veneer coping as a pale ledge
   // the quay walk was one flat slab: it gets alternating warm and pale granite bands every 1.8 m with fine joints, and a pale border line along both edges (my guess at the pattern;
   // river promenades such as Boat Quay and the Bund use banded granite like this)
-  for (const [cx, w, z0, z1] of [[73.6, 3.4, 6.6, 59], [73.25, 2.7, -31.4, 6.6]]) {
+  for (const [cx, w, z0, z1] of [[73.6, 3.4, 6.6, 59], [73.0, 2.4, -27, 6.6]]) {
     for (let z = z0, k = 0; z < z1 - 0.05; z += 1.8, k++) {
       const l = Math.min(1.8, z1 - z);
       ground.push(box(w - 0.5, 0.012, l - 0.04, k % 2 ? 0xc6bca4 : 0xe4dcc9, cx, 0.246, z + l / 2), box(w, 0.012, 0.04, 0xa59d8b, cx, 0.246, z));
@@ -678,11 +678,11 @@ export function marina() {
   ground.push(box(66, 0.16, 118, 0xd3cbb9, (BANK - 66 / 2 - 4), 0.07, 0));                  // plaza paving x -29..37
   ground.push(box(7, 0.2, 118, 0xe3dccb, BANK - 3.5, 0.1, 0));                              // the promenade strip
   ground.push(box(1.28, 3.3, 118, 0x9b9488, BANK + 0.44, -1.55, 0));                           // quay wall down to the water
-  ground.push(box(1.8, 0.28, 118, 0xbdb6a6, BANK - 0.1, 0.1, 0));                            // coping stone
+  ground.push(box(1.8, 0.33, 118, 0xbdb6a6, BANK - 0.1, 0.145, 0));                            // coping stone
   // the quay face is coursed granite, not a bare slab: a joint every 0.55 m up the wall, staggered vertical joints, a dark wet band at the waterline, iron mooring rings
   for (let y = -2.3; y <= -0.1; y += 0.55) ground.push(box(0.05, 0.035, 118, 0x6f695e, BANK + 1.08, y, 0));
   for (let row = 0; row < 5; row++) for (let z = -57 + (row % 2) * 1.6; z < 58; z += 3.2) ground.push(box(0.05, 0.5, 0.035, 0x6f695e, BANK + 1.08, -2.0 + row * 0.55, z));
-  ground.push(box(0.06, 0.5, 118, 0x5f6a63, BANK + 1.08, -2.25, 0), box(0.3, 0.12, 118, 0xd2ccbd, BANK + 0.85, 0.2, 0));
+  ground.push(box(0.06, 0.5, 118, 0x5f6a63, BANK + 1.08, -2.25, 0), box(0.3, 0.12, 118, 0xd2ccbd, BANK + 0.85, 0.26, 0));
   for (let z = -54; z <= 54; z += 12) ground.push(cyl(0.2, 0.2, 0.08, 0x2f3238, BANK + 1.11, -0.7, z, 10, 0, Math.PI / 2));
   // (the quay wall faces are at x BANK+1.08: the city's own river wall mesh had its face at x 41.01 to 41.02 between site z 53 and 58, 1 to 2 cm in front of this wall's old face at 41.00, so its weathered blue-grey texture showed through as a patch)
   // north end of the Marina quay: the city's own river wall (from the map) lies 1.0 m further inland (face at site x 40.0), so the Marina wall used to end in a
@@ -691,13 +691,13 @@ export function marina() {
   // 39.08 at -100, 38.51 at -105 and 37.94 at -110, where it turns back to the river), so the whole quay shows one stone and one coursing instead of the city's blue-grey texture.
   // Each face point is at least 8 cm in front of the city wall. The first legs are a long, gentle return from the Marina wall (0.9 m over 27 m; the 6 m return it had before read as a hard step when seen head-on from the river).
   {
-    const pts = [[BANK + 1.08, -59], [40.78, -66], [40.5, -73], [40.3, -80], [40.15, -86], [39.97, -90], [39.73, -95], [39.16, -100], [38.59, -105], [38.02, -110]];
+    const pts = [[BANK + 1.08, -59], [40.78, -66], [40.5, -73], [40.3, -80], [40.15, -86], [39.97, -90], [39.95, -93], [39.75, -95], [39.16, -100], [38.59, -105], [38.02, -110]];
     for (let i = 0; i + 1 < pts.length; i++) {
       const [fx, fz] = pts[i], [tx, tz] = pts[i + 1], L = Math.hypot(fx - tx, tz - fz), ry = Math.atan2(fx - tx, fz - tz);
       const nx = -(fz - tz) / L, nz = (fx - tx) / L;            // inward (west) normal of the face line
       const mx = (fx + tx) / 2, mz = (fz + tz) / 2, ex = i === 0 ? 0.1 : 0.2;
       ground.push(box(1.28, 3.3, L + ex, 0x9b9488, mx + nx * 0.64, -1.55, mz + nz * 0.64, ry));
-      ground.push(box(1.8, 0.28, L + ex, 0xbdb6a6, mx + nx * 1.1, 0.105, mz + nz * 1.1, ry), box(0.3, 0.12, L + ex, 0xd2ccbd, mx + nx * 0.15, 0.2, mz + nz * 0.15, ry));
+      ground.push(box(1.8, 0.33, L + ex, 0xbdb6a6, mx + nx * 1.1, 0.145, mz + nz * 1.1, ry), box(0.3, 0.12, L + ex, 0xd2ccbd, mx + nx * 0.15, 0.26, mz + nz * 0.15, ry));
       for (let y = -2.3; y <= -0.1; y += 0.55) ground.push(box(0.05, 0.035, L + ex, 0x6f695e, mx - nx * 0.01, y, mz - nz * 0.01, ry));
       ground.push(box(0.06, 0.5, L + ex, 0x5f6a63, mx - nx * 0.01, -2.25, mz - nz * 0.01, ry));
     }
@@ -837,21 +837,55 @@ export function marina() {
   // the river railing now matches the city's grey-blue balustrade that runs along the whole bank (riverwalk.js, from Street View): square posts with a cap and
   // a pyramid every 3 m, close balusters every 21 cm, scalloped arches under a top rail, and a low rail. (It was a stainless Boat Quay rail, so the railing changed style
   // at the junction with the park.) On the quay deck at y 0.2, so every height is the riverwalk's lowered by 0.12.
-  const RB = 0x7d8f95, RC = 0x8a9ca2, RX = BANK - 0.6;
+  const RB = 0x7d8f95, RC = 0x8a9ca2, RX0 = BANK - 0.6;
+  // from z 40 the line eases 1.2 m toward the river so that at z 57 it meets the city's balustrade, which starts at x 40.66 (a ray scan): the two runs used to stop 1.3 m apart
+  const RXf = (z) => { const t = Math.min(1, Math.max(0, (z - 40) / 17)); return RX0 + 1.2 * t * t * (3 - 2 * t); };
   for (let z = -96; z <= 57; z += 3) {   // it runs along the north stretch too (site z -96 to -57) and stops where the bank bends inland
     if (Math.abs(z) < 1) continue;   // the gate to the jetty (harbour walkway) at z 0: no post and no rails between the two gate posts at z -3 and 3
+    const RX = RXf(z);
     steel.push(box(0.2, 1.3, 0.2, RB, RX, 0.85, z), box(0.28, 0.1, 0.28, RC, RX, 1.53, z), cyl(0.01, 0.15, 0.2, RC, RX, 1.66, z, 4, 0, 0, Math.PI / 4));
     if (z < 57 && z !== -3 && z !== 0) {
-      steel.push(box(0.1, 0.1, 3, RB, RX, 1.28, z + 1.5), box(0.07, 0.07, 3, RB, RX, 0.46, z + 1.5));
-      for (let k = 1; k <= 13; k++) steel.push(box(0.045, 0.85, 0.045, RB, RX, 0.8, z + 3 / 14 * k));
-      for (let k = 1; k <= 11; k += 2) { const g = new THREE.TorusGeometry(0.2, 0.02, 4, 8, Math.PI); g.rotateY(Math.PI / 2); g.translate(RX, 0.93, z + 3 / 14 * (k + 1)); steel.push(paint(g, RB)); }
+      const X1 = RXf(z + 3), ry = Math.atan2(X1 - RX, 3), at = (u) => RX + (X1 - RX) * u;   // a panel from this post to the next, along the (slightly bent) line
+      steel.push(box(0.1, 0.1, 3, RB, at(0.5), 1.28, z + 1.5, ry), box(0.07, 0.07, 3, RB, at(0.5), 0.46, z + 1.5, ry));
+      for (let k = 1; k <= 13; k++) steel.push(box(0.045, 0.85, 0.045, RB, at(k / 14), 0.8, z + 3 / 14 * k));
+      for (let k = 1; k <= 11; k += 2) { const g = new THREE.TorusGeometry(0.2, 0.02, 4, 8, Math.PI); g.rotateY(Math.PI / 2 + ry); g.translate(at((k + 1) / 14), 0.93, z + 3 / 14 * (k + 1)); steel.push(paint(g, RB)); }
     }
+  }
+  {   // the railing follows the wall veneer north to z -108 (it stopped at -96 and the lawn edge beyond was open): the line keeps 0.25 m inside the wall face, which turns west at 0.118 m per metre
+    const XN = (z) => RX0 + 0.118 * (z + 96);
+    for (let z = -96; z > -108; z -= 3) {
+      const xa = XN(z), xb = XN(z - 3), ry = Math.atan2(xb - xa, -3), at = (u) => xa + (xb - xa) * u;
+      steel.push(box(0.2, 1.3, 0.2, RB, xb, 0.85, z - 3), box(0.28, 0.1, 0.28, RC, xb, 1.53, z - 3), cyl(0.01, 0.15, 0.2, RC, xb, 1.66, z - 3, 4, 0, 0, Math.PI / 4));
+      steel.push(box(0.1, 0.1, 3, RB, at(0.5), 1.28, z - 1.5, ry), box(0.07, 0.07, 3, RB, at(0.5), 0.46, z - 1.5, ry));
+      for (let k = 1; k <= 13; k++) steel.push(box(0.045, 0.85, 0.045, RB, at(k / 14), 0.8, z - 3 / 14 * k));
+      for (let k = 1; k <= 11; k += 2) { const g = new THREE.TorusGeometry(0.2, 0.02, 4, 8, Math.PI); g.rotateY(Math.PI / 2 + ry); g.translate(at((k + 1) / 14), 0.93, z - 3 / 14 * (k + 1)); steel.push(paint(g, RB)); }
+    }
+  }
+  { const x0 = RXf(57), len = 1.2, zc = 57 + len / 2;   // a last short panel closes the 1.2 m between this line's end post and the city balustrade's first post (z 58.2)
+    steel.push(box(0.1, 0.1, len, RB, x0 + 0.03, 1.28, zc, 0.05), box(0.07, 0.07, len, RB, x0 + 0.03, 0.46, zc, 0.05));
+    for (let k = 1; k <= 5; k++) steel.push(box(0.045, 0.85, 0.045, RB, x0 + 0.005 * k, 0.8, 57 + len / 6 * k)); }
+  {   // the forecourt between the plazas and the promenade (x 5 to 33, 118 m long) was one flat pale slab: long bands 3.5 m wide in two tones, a joint at each band edge and a cross joint every 3.5 m (a guess at big granite slabs; the bands run along the river like the promenade)
+    for (let k = 0; k < 8; k++) {
+      const x = 5 + 1.75 + k * 3.5;
+      if (k % 2) ground.push(box(3.44, 0.008, 118, 0xe0d8c6, x, 0.158, 0));
+      ground.push(box(0.06, 0.008, 118, 0xa59d8b, 5 + k * 3.5, 0.1585, 0));
+    }
+    for (let z = -57; z <= 57; z += 3.5) ground.push(box(28, 0.006, 0.05, 0xb3ab99, 19, 0.1655, z));
+  }
+  {   // the banded quay walk of the tower frame ended at z -6.6: south of it the river promenade (64 m) was one plain pale strip once the stray footway was gone. It now continues in the same granite
+    const cx = 39.0, w = 3.4, z0 = -6.6, z1 = 57;
+    ground.push(box(w, 0.2, z1 - z0, 0xd8d0be, cx, 0.14, (z0 + z1) / 2));
+    for (let z = z0, k = 0; z < z1 - 0.05; z += 1.8, k++) {
+      const l = Math.min(1.8, z1 - z);
+      ground.push(box(w - 0.5, 0.012, l - 0.04, k % 2 ? 0xc6bca4 : 0xe4dcc9, cx, 0.246, z + l / 2), box(w, 0.012, 0.04, 0xa59d8b, cx, 0.246, z));
+    }
+    ground.push(box(0.22, 0.014, z1 - z0, 0xeee8d8, cx - w / 2 + 0.11, 0.247, (z0 + z1) / 2));
   }
   for (let z = -45; z <= 45; z += 18) if (z + 9 !== 0) steel.push(box(0.75, 0.5, 2.2, 0x3a3d43, BANK - 3.0, 0.27, z + 9), box(0.8, 0.06, 2.3, 0x4a4d54, BANK - 3.0, 0.54, z + 9));   // granite seat blocks: 3 m back from the edge, so the strollers pass between them and the railing
   for (let z = -54; z <= 54; z += 18) steel.push(box(0.6, 0.45, 2.2, 0x7a6248, BANK - 8, 0.3, z + 8), box(0.12, 0.8, 2.2, 0x7a6248, BANK - 8.3, 0.8, z + 8));   // benches run along the walk and face the river, backrest on the lawn side
   const quayLamps = [];
-  for (let z = -90; z <= 54; z += 12) quayLamps.push([z < -58 ? BANK - 2.6 : BANK - 5, z]);
-  quayLamps.push([-4.4, -49], [-4.4, -29], [-4.4, 29], [-4.4, 49]);   // and four on the east edge of the two plazas, which were dark at night
+  for (let z = -90; z <= 54; z += 12) quayLamps.push([z < -58 ? BANK - 2.6 : BANK - 5, z === -90 ? -93.5 : z]);   // the northmost lamp moves 3.5 m north: a river-bank tree stands 0.6 m from its spot
+  quayLamps.push([-4.4, -49], [-4.4, -29], [-4.4, 29], [-4.4, 49], [-28.5, -50], [-28.5, -30], [-28.5, 30], [-28.5, 50]);   // and on the west edge of the plazas, where the speaker shadows leave the paving dark in the evening   // and four on the east edge of the two plazas, which were dark at night
   for (const [LX, z] of quayLamps) {   // big double lamps every 12 m instead of 18, replacing the rows of small bollards
     if (LX > 0 && Math.abs(z + 42) < 1) continue;   // that spot is inside the white café pavilion (lead 69,24): no lamp post through its floor
     const DK = 0x2b2f35;   // on the north stretch the paving is only 2 m wide, so the lamps stand on its inner edge                                                              // dark iron lamp post, after the Singapore river-quay lamps (Coleman Bridge, Boat Quay)
@@ -1033,7 +1067,7 @@ export function marina() {
     pg.push(box(48, 0.2, Z1 - Z0, 0x62a042, 14, 0.09, (Z0 + Z1) / 2));                                  // the lawn wedge
     pg.push(box(8, 0.2, Z1 - Z0, 0xe3dccb, BANK - 3.5, 0.11, (Z0 + Z1) / 2));                          // river-edge promenade
     pg.push(box(1.28, 3.3, Z1 - Z0, 0x9b9488, BANK + 0.44, -1.55, (Z0 + Z1) / 2));                        // quay wall
-    stone.push(box(1.8, 0.28, Z1 - Z0, 0xbdb6a6, BANK - 0.1, 0.12, (Z0 + Z1) / 2));                      // coping
+    stone.push(box(1.8, 0.33, Z1 - Z0, 0xbdb6a6, BANK - 0.1, 0.145, (Z0 + Z1) / 2));                      // coping
     // the winding path from gate 2 (local -25, 41) through the lawn to the river edge
     const way = [[-25, 46], [-18, 58], [-6, 66], [8, 72], [22, 78], [BANK - 7, 82]];
     for (let i = 0; i < way.length - 1; i++) {
@@ -1058,7 +1092,7 @@ export function marina() {
     for (let row = 0; row < 5; row++) for (let z = Z0 + (row % 2) * 1.6 + 1.5; z < Z1; z += 3.2) { if (z > 77.5 && z < 85.5) continue; stone.push(box(0.05, 0.5, 0.035, 0x6f695e, BANK + 1.08, -2.0 + row * 0.55, z)); }
     stone.push(box(0.06, 0.5, Z1 - Z0, 0x5f6a63, BANK + 1.08, -2.25, (Z0 + Z1) / 2));
     for (let z = Z0 + 6; z < Z1; z += 12) { if (z > 77 && z < 86) continue; stone.push(cyl(0.2, 0.2, 0.08, 0x2f3238, BANK + 1.11, -0.7, z, 10, 0, Math.PI / 2)); }
-    stone.push(box(0.3, 0.12, Z1 - Z0, 0xd2ccbd, BANK + 0.85, 0.2, (Z0 + Z1) / 2));   // a pale lip on the coping edge
+    stone.push(box(0.3, 0.12, Z1 - Z0, 0xd2ccbd, BANK + 0.85, 0.26, (Z0 + Z1) / 2));   // a pale lip on the coping edge
     // benches, lamps and a low welcome stone
     for (const [bx, bz, br] of [[10, 62, 0.2], [BANK - 6.2, 66, Math.PI / 2], [BANK - 6.2, 90, Math.PI / 2], [18, 88, -0.5], [-2, 78, 0.9]]) {
       wood.push(box(0.5, 0.08, 2.0, 0x9a6b3e, bx, 0.52, bz, br), box(0.08, 0.5, 2.0, 0x8a5c32, bx - 0.25 * Math.cos(br), 0.8, bz + 0.25 * Math.sin(br), br));

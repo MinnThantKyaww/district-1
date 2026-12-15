@@ -2740,3 +2740,60 @@ Weak: Renaissance and Hilton are built from less reference than Melinh Point (th
 - Four new double lanterns on the east edge of the two plazas (the quay lamp loop is now a list), because the plazas were dark at night.
 - Checked: day aerial of the gravel garden, night views of the garden and the plazas, `npm run check` (stage, river, drone, bird, postcard, all lights): no console errors, river/day 58 fps, drone/day 51 fps, drone/night 46 fps. Not checked: the new bits at sunset close-up.
 - Left in the area: the wide grey and pale stripes of the striped paving south of the tower (intended design, left as is); the city asphalt and bridge-ramp shadow north-west of the stage.
+
+### 65. Flicker on the promenade footway, coping height (2026-12-15)
+- User: "this road is lagging". It was a map footway (cream ribbon at y 0.2 in `far.js`) lying on the Marina promenade strip, whose top is also y 0.2: two surfaces at one height flickered into a ragged cobbled strip. `far.js`: footways (SOFT kinds) are no longer drawn inside the Marina block (site x -32..42, z -62..60), which has its own paving.
+- `marina.js`: river coping raised from top 0.24 to 0.31 (and its pale lip to 0.32) in the site wall, the wall veneer and the park under the bridge, so it clears the banded quay-walk panels (top 0.252).
+- Checked: close and far views of the strip in day (clean). Not checked: sunset and night of this strip.
+- Not found: the light striped patch on the wall in the user's screenshot. The wall face scan z -125..58 is continuous and the jetty gate looks right, so I could not place it. Needs the user's camera position (or a view number).
+
+### 66. Scene tidy of the Marina block (2026-12-15)
+- Scope: site frame x -32..44, z -115..60 (promenade, plazas, forecourt, quay wall, veneer) and the lead-frame lawn edge. Views: river, stage, drone, bird, postcard in day, sunset, night; no sunset/night close-ups of the lamp move.
+- Scans (browser pane, `window.__w`): (1) flat-layer scan, vertical rays every 2 m, pairs of upward faces within 1.5 mm: only same-colour duplicates (site ground at y 0.175 along the forecourt strip, map road at y 0.30 drawn twice where segments overlap) and the intended plaza ring stack: nothing visible, left. (2) Tree spacing scan: 47 trees in scope, no pair closer than 2.6 m, no exact duplicates (instances at scale 0 at the site origin are unused slots, not drawn). (3) Trees against the railing line, lamps: one tree 0.6 m from the north-most quay lamp.
+- Fixed: `marina.js` quay lamp list: the lamp at z -90 moved to z -93.5 (3 m from the tree). Earlier today (entry 65): footway ribbons at y 0.2 flickered on the promenade strip (`far.js`), coping raised to 0.31 (`marina.js`).
+- Wall face scan z -125..90 at y -2, -1, -0.3: continuous (x 37.7 to 41.1), no gaps; coping top 0.31 on both sides of z 58, no step.
+- Not covered by the scans: objects under the ground, footways and road edges. Still unplaced: the pale striped patch on the wall from the user's screenshot (needs a camera position).
+
+### 67. The wall patch at z -93 (2026-12-15)
+- User screenshot: a pale, streaked rectangle in the harbour wall under a lamp, and a pale ledge ending in a notch. Found by going along the wall from the water (z 14, 32, -72, -96) and a raycast through the patch (it hit the city's textured river wall, 2892 vertices, at site (39.85, -1.1, -93)).
+- Cause 1: the city wall has a corner at z -93 (x 39.85, then it runs back 0.11 m per metre). The veneer leg from (39.97,-90) to (39.73,-95) cut that corner, so the city wall poked 3 cm through for about 2 m. `marina.js` veneer points now have an extra vertex (39.95,-93), and (39.75,-95): each point is 10 cm in front of the city wall face.
+- Cause 2: the north part of the lead quay-walk slab (lead x 73.25, z -31.4..6.6) reached x 39.98 at the face, beyond the veneer coping, giving the pale ledge that ended in a notch at z -97. It is now 2.4 m wide, centred at 73.0, and ends at z -27.
+- Scan after: with first-hit rays at y -0.3 to -2.4 every 0.25 m, the city wall is first hit only beyond z -110 (the veneer's end), never between -110 and 60. Looked from the water at z -80 to -97 in day: clean.
+- `npm run check` (stage, river, drone, bird, postcard, three lights): no console errors. Not checked: sunset and night close-up of this wall; the veneer's end at z -110 still ends in a block.
+
+### 68. Fence junction at the south end of the promenade (2026-12-15)
+- User screenshot: the river fence had a bad junction. A ray scan at y 1.0 to 1.3 showed the Marina railing at x 39.3 to 39.4 stopping at z 57, and the city's balustrade (`riverwalk.js`, mesh of 743,208 vertices) starting at z 58.2 at x 40.66: two runs 1.3 m apart, with a 1.2 m gap.
+- `marina.js`: the railing line now eases 1.2 m toward the river over z 40 to 57 (`RXf`, smoothstep), each 3 m panel is angled along that line (posts, top and low rail, balusters, arches), and a last short panel closes the gap to the city's first post. No change to `riverwalk.js`. The jetty gate (posts at z -3 and 3) is unchanged and checked by ray scan.
+- Checked: day views from the south and from the promenade (one continuous line). `npm run check` (stage, river, drone, bird, postcard, three lights): no console errors. Not checked: sunset and night close-ups.
+
+### 69. Marina survey: promenade south of the banded quay walk (2026-12-15)
+- Survey (day, sunset, night; drone-height and eye-level; north end, stage, south promenade): the largest bare area left in the Marina was the 64 m river promenade south of the banded quay walk (site z -6.6 to 57), one plain pale strip after the stray footway was removed.
+- `marina.js`: the quay walk now continues there in the same granite: a slab 3.4 m wide (top 0.24), 1.8 m panels alternating warm and pale (0xc6bca4 / 0xe4dcc9), joints every 1.8 m, a pale border line on the inland edge. The coping and railing cover the river half, so the band shows as a 1.7 m strip beside the lamps.
+- `npm run check` (stage, river, drone, bird, postcard, three lights): no console errors. Not checked: sunset close-up of the new strip.
+- Left in the Marina (not fixed): (1) the dark road and bridge-ramp wedge west of the stage is a city layer; (2) the veneer wall ends in a block at z -110 where the city's bank turns away, and no balustrade continues past z -96; (3) the plazas west of the stage sit in the long speaker shadows in the evening.
+
+### 70. Remaining Marina items: railing to the wall end, west plaza lamps (2026-12-15)
+- `marina.js`: the river railing now follows the wall veneer from z -96 to -108 (it stopped at -96, leaving the lawn edge open): posts every 3 m, the line 0.25 m inside the wall face (x = 39.4 + 0.118 (z + 96)), same balusters and arches. Four more double lanterns on the west edge of the two plazas (x -28.5, z -50, -30, 30, 50) so those plazas are not dark at night.
+- Not changed, with reasons: (1) the dark road wedge west of the stage is the city's map roads (an asphalt ring around a lot, seen in the day aerial); removing roads would break the ramp junction, so it stays; (2) the wall end at z -110: the city's bank juts riverward beyond it, so the end is an inner corner, but the veneer is a flat grey face against the city's rougher stone; (3) the evening speaker shadows on the west plazas are real shadows.
+- `npm run check` (stage, river, drone, bird, postcard, three lights): no console errors. Looked at: day close view of the wall end and railing, night aerial of the plazas. Not looked at: sunset.
+
+### 71. Final sunset check of the Marina (2026-12-15)
+- Looked at the south promenade, fence line from the city balustrade to the wall end, plaza lamps and the plazas at sunset from the drone height: clean, no flicker, one continuous fence. Nothing else found in the Marina that is an error. Left as designed or belonging to the city: the road ring and ramp west of the stage, the flat veneer face meeting the city's wall at z -110, evening speaker shadows.
+
+### 72. Polish check: forecourt paving (2026-12-15)
+- Postcard test (sunset, eye level from the promenade looking at the stage): the stage is a clear hero, but the 28 x 118 m forecourt in front of it (site x 5 to 33) was one flat slab. `marina.js`: eight long bands 3.5 m wide in two tones (0xd3cbb9 base, 0xe0d8c6), a joint at each band edge and a cross joint every 3.5 m, layered at y 0.158 to 0.1655 (under the lawn patches at 0.18). Pattern is a guess at big granite slabs.
+- `npm run check` (stage, river, drone, bird, postcard, three lights): no console errors. Looked at: sunset eye-level view of the stage. Not looked at: day and night close-ups of the new bands.
+- Re-run (river, drone; day, night) after one noisy run at 17 to 33 fps (machine busy): river 48/49, drone 41/42 fps, no console errors. The bands add about 50 boxes.
+
+### 73. Size audit before the live push (2026-12-15)
+- No files changed; measurement only. `dist` is 138 MB: models 106 MB (people_small 79, nature 7, croc 18), textures 29 MB, fonts 3 MB, JS 1.86 MB (595 KB gzip), data 0.4 MB.
+- Never loaded by the site (checked in `src/`): `models/croc_fixed.glb` 13.9 MB and `croc_original.glb` 3.6 MB (only the unlinked `src/croc.js` viewer uses them), `textures/stone_pathway_*` 2.0 MB, and the unused map kinds `mossy_rock_normal/rough`, `asphalt_02_rough`, `forest_ground_04_rough`, `pavement_02_rough` 3.2 MB. Total 22.8 MB (deploy size only; visitors never download them).
+- Options that touch quality, not applied: JPEG textures re-encode (22.2 MB -> about 14 MB in a test, needs a side-by-side look), subset `NotoSerifDisplay.ttf` 1.8 MB to Latin plus Vietnamese (needs fonttools, not installed), add `nghe.glb` and `statue.glb` (1.9 MB) to the brotli trick in `_headers`, `island_tree_02.glb` 3.6 MB.
+- Applied (entry 73 follow-up): the 10 unused files (croc models, stone_pathway, unused texture maps; 22.8 MB) moved from `public/` to `assets-src/unused-from-public/`, not deleted. `dist` 138 MB -> 115 MB. `npm run check` (stage, river, drone, bird, postcard, garden; three lights): no console errors, so nothing 404s; river/day 59, drone/day 49, bird/day 24 fps.
+- Far buildings: not removed. A test across all 39 preset views (frustum test of 6,340 meshes) found no mesh with triangles that no view sees, so the far skyline is on screen in the drone, bird and postcard views. They are cheap merged blocks built from a 0.45 MB map file, so removing them saves almost no download and would leave gaps.
+
+### 74. People model weight: test (2026-12-15)
+- Correction to the size audit: the "up to 174,000 triangles" is the whole file (every pose, high and low detail), not one body. f11 has 16 poses; each high-detail pose is about 8,900 triangles, each low-detail one about 1,960; high detail is about 83% of the geometry.
+- Read which poses the 1,365 people really use (temporary dev hook in `people.js`, removed again; the file matches HEAD). Dropping poses nobody uses would save 4.4 MB of 50.7 MB (9%), mostly in f08 and f02 (1.2 and 1.1 MB). Not applied: poses can change at run time, so the saving is small for a risk of a missing pose.
+- No lighter model was made: cutting the 8,900-triangle bodies would show on faces and clothes in the close views (Pyjamas and dog, Grab bike, Morning aerobics), so it cannot be called no-quality-loss.
+- Idea not done: the queue loads models in the order they wake, not nearest first.

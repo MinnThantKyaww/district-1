@@ -16,7 +16,7 @@ import { residence } from './residence.js';
 import { galleria } from './galleria.js';
 import { streets, STREET_WAYS } from './streets.js';
 import { exhibition, EXHIBITION } from './exhibition.js';
-import { marina, glassMaterial } from './marina.js';
+import { marina, glassMaterial, MARINA } from './marina.js';
 import { nexus, inNexusBlock, roadside, waterfront, inWaterfront, merRoadClear, lotteRoadClear } from './nexus.js';
 import { southRow, inSouthRow } from './tdtrow.js';
 import { inBachDang } from './bachdang.js';
@@ -173,6 +173,11 @@ export async function buildFar(map) {
       if (SOFT.has(r.kind) && nearBank(seg[0]) && nearBank(seg[1])) continue;   // pale footway strips running alongside the riverwalk's kerb (they tapered into wedges); the walk has its own pavement
       if (SOFT.has(r.kind) && (seg[0][0] + seg[1][0]) / 2 > -300 && (seg[0][0] + seg[1][0]) / 2 < -268 && (seg[0][1] + seg[1][1]) / 2 > 388 && (seg[0][1] + seg[1][1]) / 2 < 452) continue;   // loose map footways beside the walk: bachdang.js lays one straight brick pavement along the road edge instead
       if (ri === 954 || ri === 953 || ri === 897 || ri === 1104) continue;   // 897/1104: loose brick footway strips ending in the grass lot beside the red building   // the diagonal brick branches that zigzagged to the bank and into the lawn: only the straight footway along the road (937) stays
+      if (SOFT.has(r.kind)) {   // the Marina forecourt, promenade and plazas have their own paving at the same height (0.2): a map footway lying there flickered against it, so footways stay out of that block
+        const dx = (seg[0][0] + seg[1][0]) / 2 - MARINA.x, dz = (seg[0][1] + seg[1][1]) / 2 - MARINA.z, cs = Math.cos(MARINA.ry), sn = Math.sin(MARINA.ry);
+        const sx = dx * cs - dz * sn, sz = dx * sn + dz * cs;
+        if (sx > -32 && sx < 42 && sz > -62 && sz < 60) continue;
+      }
       if (ri === 2021) continue;   // a loose footway that zig-zagged over the bare plaza north of the stage (lead frame (31,34) to (19,42))
       if (ri === 1673) continue;   // a map service road that ran diagonally through the Marina lawn, the quay walk and past the fountain (lead frame (93,-103) to (-9,93)): it is gone, the Marina has its own paths
       if (ri === 951 || ri === 952) continue;   // the little service loop that turned off the main road into the Bạch Đằng lawn at z 468 is closed: the lawn is not open to traffic
