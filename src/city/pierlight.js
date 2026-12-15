@@ -22,7 +22,10 @@ export function pierNightLights() {
   // ---- pools and halos on the ground (world coordinates)
   const promenade = [], dock = [], boats = [];
   for (let z = -34; z <= 34; z += 8.5) { const [x, zz] = pierAt(-19.5, z); promenade.push({ x, z: zz, y: GROUND + 0.05, r: 7.5, hy: 3.7, halo: 1.1 }); }
-  for (let z = -22; z <= 22; z += 7.3) { const [x, zz] = pierAt(INNER - 3.2, SHIFT + z); dock.push({ x, z: zz, y: DOCK + 0.06, r: 6.5, hy: DOCK + 3.1, halo: 1.0 }); }
+  // a halo only at the four real lamp heads on the dock (pier.js: z -19.8, -9.8, 10.2, 20.2); they used to be spread evenly, so some hung above the white roofs.
+  // Under each roof a plain pool with no halo
+  for (const z of [-19.8, -9.8, 10.2, 20.2]) { const [x, zz] = pierAt(INNER - 0.3, SHIFT + z); dock.push({ x, z: zz, y: DOCK + 0.06, r: 6.5, hy: DOCK + 3.0, halo: 0.8 }); }
+  for (const z of [-16, -10, 0, 10, 16]) { const [x, zz] = pierAt(INNER - 3.6, SHIFT + z); dock.push({ x, z: zz, y: DOCK + 0.06, r: 6.5, hy: DOCK + 1, halo: 0 }); }
   for (const along of [-13, 13]) { const [x, zz] = pierAt(INNER - 10.3, along + SHIFT); boats.push({ x, z: zz, y: WATER + 0.05, r: 11, hy: WATER + 2.2, halo: 4 }); }
   world.add(lightPools(promenade, { power: 0.5, color: 0xffb860 }), lightPools(dock, { power: 0.55, color: 0x8fe4ff }), lightPools(boats, { power: 0.35, color: 0xffd48a }));
 
@@ -43,8 +46,9 @@ export function pierNightLights() {
   strip(cool, INNER - 6.8, DOCK + 0.1, SHIFT - half, INNER - 6.8, SHIFT + half);
   strip(cool, INNER - 0.4, DOCK + 0.1, SHIFT - half, INNER - 6.8, SHIFT - half);
   strip(cool, INNER - 0.4, DOCK + 0.1, SHIFT + half, INNER - 6.8, SHIFT + half);
-  strip(cool, -23.6, GROUND + 0.9, SHIFT - 3, -33, SHIFT - 3); strip(cool, -23.6, GROUND + 0.9, SHIFT + 3, -33, SHIFT + 3);
-  strip(warm, -22.2, GROUND + 0.5, -38, -22.2, 38, 0.09);
+  // (the two cyan strips along the gangway rails were removed: they read as stray blue lines floating over the water)
+  // the warm line along the rail stops at the gangway head (centred on SHIFT) so no light bar lies across the way onto the ramp
+  strip(warm, -22.2, GROUND + 0.5, -38, -22.2, SHIFT - 2.6, 0.09); strip(warm, -22.2, GROUND + 0.5, SHIFT + 2.6, -22.2, 38, 0.09);
   const roofGlow = [];
   for (const zc of [-13, 13]) strip(roofGlow, INNER - 6.2, DOCK + 2.35, SHIFT + zc - 6.6, INNER - 0.8, SHIFT + zc - 6.6, 0.12), strip(roofGlow, INNER - 6.2, DOCK + 2.35, SHIFT + zc + 6.6, INNER - 0.8, SHIFT + zc + 6.6, 0.12);
   const addStrips = (geos, color, k) => { if (geos.length) { const m = new THREE.Mesh(merge(geos.map((g) => { g.deleteAttribute('uv'); g.deleteAttribute('normal'); return g; })), night(color, k)); m.renderOrder = 6; lit.add(m); } };
@@ -54,8 +58,9 @@ export function pierNightLights() {
   const posts = [], pts = [], cols = [];
   const palette = [0xffc872, 0xffb450, 0xffd89a, 0xff9ab8].map((c) => new THREE.Color(c));
   const X = -21.2, H = 3.7;
-  for (let z = -36; z <= 36; z += 12) posts.push(cyl(0.05, 0.07, H, 0x2a2e34, X, GROUND + H / 2, z, 8));
-  for (let z = -36; z < 36; z += 12) {
+  // (posts at 6 + 12k, not 12k: one used to stand at z 12, in the middle of the way onto the gangway; the string now passes over the opening, 3 m up)
+  for (let z = -30; z <= 30; z += 12) posts.push(cyl(0.05, 0.07, H, 0x2a2e34, X, GROUND + H / 2, z, 8));
+  for (let z = -30; z < 30; z += 12) {
     const n = 15;
     for (let i = 0; i <= n; i++) { const s = i / n; pts.push(X, GROUND + H - 0.75 * 4 * s * (1 - s), z + s * 12); const c = random.pick(palette); cols.push(c.r, c.g, c.b); }
   }

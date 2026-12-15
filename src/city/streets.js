@@ -10,7 +10,7 @@ import { canvasTexture } from './kit.js';
 import { grainGround } from './textures.js';
 import { pavers } from './residence.js';
 import { inRiverWalk } from './riverwalk.js';
-import { ZONE, inGalleria, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild } from './layout.js';
+import { ZONE, inGalleria, inMetropole, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild } from './layout.js';
 
 // way number in bason.json -> asphalt width in metres
 export const STREET_WAYS = { 578: 11, 579: 11, 889: 11, 1629: 11, 856: 11, 967: 11, 909: 7.5, 910: 7.5 };
@@ -409,7 +409,7 @@ export function streets(map) {
         const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
         for (const side of [-1, 1]) {
           const off = side * (hw + 0.2 + FOOT * 0.55), px = x + a.nx * off, pz = z + a.nz * off;
-          if (inGalleria(px, pz) || inDjoy(px, pz) || inOpera(px, pz) || inPier(px, pz) || inStageArea(px, pz) || inCentral(px, pz) || inSkyled(px, pz, 3) || inWild(px, pz) || inRiverWalk(px, pz)) continue;
+          if (inGalleria(px, pz) || inMetropole(px, pz) || inDjoy(px, pz) || inOpera(px, pz) || inPier(px, pz) || inStageArea(px, pz) || inCentral(px, pz) || inSkyled(px, pz, 3) || inWild(px, pz) || inRiverWalk(px, pz)) continue;
           if (inside(ZONE, px, pz) || clear(px, pz, Number(id)) < 2) continue;
           spots.push({ x: px, z: pz, ry: random() * 6, s: random.range(0.7, 1.0) });
         }

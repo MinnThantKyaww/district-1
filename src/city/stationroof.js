@@ -47,12 +47,12 @@ function soffit(g) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.computeVertexNormals();
-  const folds = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.95, flatShading: true, side: THREE.DoubleSide, emissive: 0x2b343c }));
+  const folds = new THREE.Mesh(geo, glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.95, flatShading: true, side: THREE.DoubleSide, emissive: 0x2b343c }), 0x9fb2c8, 0.5));   // the lit lamps and the street glow on the mirror underside at night
   folds.castShadow = true;
   g.add(folds, mesh(merge(seams), undefined, false));
 }
 
-// separate letters standing on the roof edge, several layers deep
+// separate letters standing on the roof edge, several layers deep (drawn from the front only: from behind, the name on the far edge read backwards over the ridge)
 function lettering(g, x, turn) {
   const map = canvasTexture(2048, 160, (c) => {
     c.clearRect(0, 0, 2048, 160);
@@ -73,7 +73,7 @@ function lettering(g, x, turn) {
   const out = Math.sign(turn);
   for (let i = 0; i < 5; i++) {
     const face = i === 4;
-    const signMat = new THREE.MeshStandardMaterial({ map, color: face ? 0x46525d : 0xaab4bc, alphaTest: 0.45, roughness: 0.3, metalness: 0.6, side: THREE.DoubleSide, emissive: face ? 0xffffff : 0x000000, emissiveMap: face ? map : null });
+    const signMat = new THREE.MeshStandardMaterial({ map, color: face ? 0x46525d : 0xaab4bc, alphaTest: 0.45, roughness: 0.3, metalness: 0.6, emissive: face ? 0xffffff : 0x000000, emissiveMap: face ? map : null });
     if (face) boostAtNight(signMat, 0.06, 0.5); // the station name is lit after dark
     const m = new THREE.Mesh(new THREE.PlaneGeometry(19, 1.48), signMat);
     m.position.set(x + out * i * 0.035, LIP + 1.0, 0);
@@ -228,13 +228,9 @@ export function balusters(parts, points, height = 1.1) {
   });
 }
 
-// the tall barred gate leaves at the head of the gangway, and a solar lamp
+// a solar lamp on the gangway (the barred gate leaves at its head were removed)
 export function gangwayExtras(parts, top, ground, foot, dock) {
-  for (const z of [-1.95, 1.95]) {
-    for (const x of [top, top - 1.5]) parts.push(box(0.09, 1.85, 0.09, WHITE, x, ground + 0.92, z));
-    for (const y of [0.14, 1.6, 1.84]) parts.push(box(1.5, 0.07, 0.07, WHITE, top - 0.75, ground + y, z));
-    for (let k = 1; k < 9; k++) parts.push(box(0.035, 1.72, 0.035, WHITE, top - k * 0.167, ground + 0.98, z));
-  }
+  // (the two barred gate leaves at the gangway head were removed at the user's request)
   const x = foot - 8, z = 2;
   parts.push(cyl(0.07, 0.1, 5, 0xb9c0c6, x, dock + 2.5, z, 10), rod(v3(x, dock + 4.8, z), v3(x, dock + 5.05, z - 1.1), 0.045, 0.045, 0xb9c0c6, 8));
   parts.push(box(0.24, 0.12, 0.6, DARK, x, dock + 5.03, z - 1.25), box(0.2, 0.03, 0.5, 0xfff3cf, x, dock + 4.95, z - 1.25));

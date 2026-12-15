@@ -307,10 +307,10 @@ function grounds(g) {
   }
   g.add(mesh(merge(tallDark)));
   g.add(new THREE.Mesh(merge(tallHeads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 0.4 }), 0xfff2d8, 3.2)));
-  g.add(lightPools(tallSpots, { power: 0.7, color: 0xfff0d8 }));
+  g.add(lightPools(tallSpots, { power: 0.5, color: 0xfff0d8 }));
   // at night the plaza is floodlit almost white, as in the real photos: a broad cool pool over the oval, a warm one at every lamp
-  g.add(lightPools([{ x: C[0], y: 0.42, z: C[1], r: 78, halo: 0 }, ...[-0.55, 0.55].map((k) => { const [x, z] = ell(0.6 + k * 2.2, 0.55); return { x, y: 0.42, z, r: 38, halo: 0 }; })], { power: 0.62, color: 0xdfeaff }));
-  g.add(lightPools(Array.from({ length: 12 }, (_, i) => ell(1.55 + i * 0.27, 0.9)).filter(([x, z]) => inStage(x, z)).map(([x, z]) => ({ x, y: 0.42, z, r: 14, hy: 4.3, halo: 1.3 })), { power: 0.45, color: 0xffd9a0 }));
+  g.add(lightPools([{ x: C[0], y: 0.42, z: C[1], r: 78, halo: 0 }, ...[-0.55, 0.55].map((k) => { const [x, z] = ell(0.6 + k * 2.2, 0.55); return { x, y: 0.42, z, r: 38, halo: 0 }; })], { power: 0.3, color: 0xdfeaff, falloff: 1.6 }));
+  g.add(lightPools(Array.from({ length: 12 }, (_, i) => ell(1.55 + i * 0.27, 0.9)).filter(([x, z]) => inStage(x, z)).map(([x, z]) => ({ x, y: 0.42, z, r: 14, hy: 4.3, halo: 0.9 })), { power: 0.28, color: 0xffd9a0 }));
 
   // planting beds in rows beside the road: granite-edged raised beds, each a layered planting of clipped shrubs,
   // flowers in drifts, ornamental grass and a mulched edge (not a flat green slab)
@@ -367,9 +367,9 @@ function grounds(g) {
     void face;
   }
   // an understorey of shrubs and flowers hugging the outer edge of the loop, thin where the cross paths leave
-  g.add(lightPools(glowAt, { power: 0.8, color: 0xffd9a0 }));
-  g.add(lightPools([{ x: GC[0], y: 0.4, z: GC[1], r: 44, halo: 0 }], { power: 0.38, color: 0xb8d0ff })); // a cool wash over the whole stone lawn
-  g.add(lightPools([{ x: GC[0] - 6, y: 0.4, z: GC[1], r: 17 }, { x: GC[0] + 9, y: 0.4, z: GC[1] + 2, r: 13 }], { power: 0.28, color: 0xa8c8ff }));
+  g.add(lightPools(glowAt, { power: 0.55, color: 0xffd9a0 }));
+  g.add(lightPools([{ x: GC[0], y: 0.4, z: GC[1], r: 44, halo: 0 }], { power: 0.2, color: 0xb8d0ff })); // a cool wash over the whole stone lawn
+  g.add(lightPools([{ x: GC[0] - 6, y: 0.4, z: GC[1], r: 17 }, { x: GC[0] + 9, y: 0.4, z: GC[1] + 2, r: 13 }], { power: 0.15, color: 0xa8c8ff }));
   g.add(new THREE.Mesh(merge(plinthGlow), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffe8c0, emissive: 0xffc070, emissiveIntensity: 1.1 }), 0xffc070, 2.2)));
   for (let i = 0; i < 120; i++) {
     const t = (i / 120) * Math.PI * 2 + random() * 0.03, [x, z] = loc(Math.cos(t) * random.range(27, 30.5), Math.sin(t) * random.range(18.2, 20.6));

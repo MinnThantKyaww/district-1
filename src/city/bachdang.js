@@ -952,6 +952,9 @@ function speedTerminal(g, parts, plaza) {
   const zc = L / 2 + 5;
   parts.push(box(D + 1, 0.22, 9, 0x33393f, cx - 0.4, 3.7, zc), box(D + 1.2, 0.5, 0.12, 0x33393f, cx - 0.4, 3.5, zc + 4.5));
   for (const x of [FX, FX + D - 0.6]) for (const z of [zc - 4, zc + 4]) parts.push(cyl(0.1, 0.1, 3.7, 0x33393f, x, 1.85, z, 8));
+  // lamp strips under the canopy and a soft pool on the paving, so the walk beneath it is not black at night
+  g.add(new THREE.Mesh(merge([-1.6, 1.6].flatMap((o) => [0, 1].map((k) => box(0.18, 0.05, 3.4, 0xfff0c8, cx - 0.4 + o, 3.56, zc - 2.5 + k * 5))).map(clean)), warmGlow()));
+  g.add(lightPools([{ x: cx - 0.4, y: 0.2, z: zc - 2, r: 11, halo: 0 }, { x: cx - 0.4, y: 0.2, z: zc + 2.5, r: 11, halo: 0 }], { power: 0.7, color: 0xffe2b0, falloff: 1.4 }));
   g.add(new THREE.Mesh(merge(glass.map(clean)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.6 })));
   g.add(new THREE.Mesh(merge([box(0.05, 0.12, L - 1, 0xfff0c8, FX + 0.1, H - 0.2, 0)].map(clean)), warmGlow()));
 }

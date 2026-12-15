@@ -27,7 +27,7 @@ export function tallPosts() {
     dark.push(box(0.46 * r, 0.14 * r, 1.15 * r, HS, x + nx * arm + nx * 0.28 * r, hy, z + nz * arm + nz * 0.28 * r, ry), box(0.34 * r, 0.09 * r, 0.75 * r, CAP, x + nx * arm + nx * 0.25 * r, hy + 0.1 * r, z + nz * arm + nz * 0.25 * r, ry), cyl(0.23 * r, 0.23 * r, 0.14 * r, HS, x + nx * arm + nx * 0.84 * r, hy, z + nz * arm + nz * 0.84 * r, 10));
     heads.push(box(0.36 * r, 0.025 * r, 0.9 * r, 0xffffff, x + nx * arm + nx * 0.3 * r, hy - 0.08 * r, z + nz * arm + nz * 0.3 * r, ry));
     if (parkHeads) parkHeads.push([x + nx * arm, h - 0.2, z + nz * arm]);
-    spots.push({ x: x + nx * h * 0.55, y: 0.35, z: z + nz * h * 0.55, r: reach, hy: h - 0.2, halo: 0.27 * h, dx: -nx * arm, dz: -nz * arm });
+    spots.push({ x: x + nx * h * 0.55, y: 0.35, z: z + nz * h * 0.55, r: reach, hy: h - 0.2, halo: 0.17 * h, dx: -nx * arm, dz: -nz * arm });
   };
   // main road: both sides in turn, every 38 m
   let carry = 0, side = 1;
@@ -200,11 +200,11 @@ export function tallPosts() {
       dark.push(put(rod(v3(0, 18.1, 0.1), v3(0, 18.9, z0), 0.04, 0.04, GALV, 5), ang, x, 0, z));            // brace to the pole
       for (let c = 0; c < cols; c++) for (const row of [0, 1]) lamp((c - (cols - 1) / 2) * w, 19.55 - 0.1 - row * 0.62, z0 + 0.25, ang, x, z);
     }
-    bankPools.push({ x, y: 0.4, z, r: 56, hy: 18.4, halo: 6 });
+    bankPools.push({ x, y: 0.4, z, r: 56, hy: 18.4, halo: 3.4 });
   }
   if (bank.length) {
     group.add(new THREE.Mesh(merge(bank), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.4 }), 0xfff6e6, 4.2)));
-    group.add(lightPools(bankPools, { power: 0.5, color: 0xfff1dc }));
+    group.add(lightPools(bankPools, { power: 0.3, color: 0xfff1dc, falloff: 1.6 }));
   }
   // the river's edge, both banks: a thin warm kerb light and low pools along the bank, so the water's edge reads as one line of light
   // instead of vanishing between lamps. North bank follows EDGE inset 1.4 m; the south bank (sunflowers, fountain) follows riverAt
@@ -212,7 +212,7 @@ export function tallPosts() {
   const bankLine = (pts) => {
     for (let i = 0; i < pts.length - 1; i++) {
       const [ax, az] = pts[i], [bx, bz] = pts[i + 1], len = Math.hypot(bx - ax, bz - az);
-      if (len < 0.5 || underBridge((ax + bx) / 2, (az + bz) / 2, 20)) continue;
+      if (len < 0.5 || underBridge((ax + bx) / 2, (az + bz) / 2, 20) || (az > 352.2 && az < 358.8 && ax > 40 && ax < 62)) continue;   // and none across the gangway opening
       kerb.push(rod(v3(ax, 0.55, az), v3(bx, 0.55, bz), 0.045, 0.045, 0xffffff, 5));
     }
   };
@@ -233,6 +233,6 @@ export function tallPosts() {
   if (!dark.length) return group;
   group.add(mesh(merge(dark)));
   group.add(new THREE.Mesh(merge(heads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 0.4 }), 0xfff2d8, 3.2)));
-  group.add(lightPools(spots, { power: 0.75, color: 0xfff0d8 }));
+  group.add(lightPools(spots, { power: 0.45, color: 0xfff0d8, falloff: 1.6 }));
   return group;
 }

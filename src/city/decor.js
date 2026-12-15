@@ -3,6 +3,7 @@
 // the small things that move (petals, butterflies, water hyacinth on the river).
 // These are decoration chosen to suit each place, not surveyed from the real one.
 // Everything repeated is instanced, so thousands of pieces stay cheap.
+import { butterflyMaterials, butterflyWing } from './butterfly.js';
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, instances, inside, distToLine, rng } from './kit.js';
 import { STREET_WAYS } from './streets.js';
@@ -134,7 +135,7 @@ function cafes(out) {
 function station(out) {
   const y = 0.34;
   for (let z = -29; z <= 29; z += 2.4) {
-    if (Math.abs(z) < 4) continue;
+    if (Math.abs(z - 12) < 4.8) continue;   // the gangway lands 12 m south of the hall's middle (SHIFT in pier.js): no pots in its opening
     const [x, wz] = pierAt(-21.8, z);
     pot(out, x, y, wz, Math.round(Math.abs(z)), 0.8);
   }
@@ -143,7 +144,7 @@ function station(out) {
     const [ax, az] = pierAt(-20.6, z), [bx, bz] = pierAt(-9.4, z);
     festoon(out, v3(ax, y + 3.2, az), v3(bx, y + 3.2, bz), 0.5);
   }
-  for (const z of [10, 14, 18, 22, 26]) {
+  for (const z of [18, 22, 26]) {   // (benches at 10 and 14 stood in line with the gangway opening at 12)
     const [x, wz] = pierAt(-18, z);
     bench(out, x, y, wz, PIER.ry + Math.PI);
   }
@@ -286,13 +287,24 @@ function garden(g, out) {
     // mostly blossom, a little green showing through
     g.add(plant(shadeTree(233 + k, [colors[0], colors[1], 0x5a9a2c], colors), out.trees[k]));
   });
-  const petal = new THREE.CircleGeometry(0.07, 5).rotateX(-Math.PI / 2);
+  const petal = petalShape(0.1).rotateX(-Math.PI / 2);
   g.add(instances(petal, new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide }), out.fallen, false));
+}
+
+// one petal: a soft teardrop with a rounded tip and a slight notch, not a flat five-sided disc (those read as pink pentagons close to the camera)
+function petalShape(len) {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, -len * 0.5);
+  sh.bezierCurveTo(len * 0.55, -len * 0.25, len * 0.5, len * 0.45, len * 0.08, len * 0.5);
+  sh.lineTo(0, len * 0.42);
+  sh.lineTo(-len * 0.08, len * 0.5);
+  sh.bezierCurveTo(-len * 0.5, len * 0.45, -len * 0.55, -len * 0.25, 0, -len * 0.5);
+  return new THREE.ShapeGeometry(sh, 6);
 }
 
 // petals drifting down from the blossom trees
 function petalFall(g, trees) {
-  const n = trees.length * 9, geo = new THREE.CircleGeometry(0.09, 5);
+  const n = trees.length * 9, geo = petalShape(0.13);
   const mesh_ = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffc3dc, side: THREE.DoubleSide }), n);
   const seeds = Array.from({ length: n }, (_, i) => {
     const [x, z, top, r] = trees[i % trees.length];
@@ -314,35 +326,34 @@ function petalFall(g, trees) {
 }
 
 function butterflies(g, haunts) {
-  // one wing, hinged along the body
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0.02);
-  shape.bezierCurveTo(0.05, 0.16, 0.2, 0.18, 0.17, 0.05);
-  shape.bezierCurveTo(0.14, 0, 0.17, -0.1, 0.07, -0.11);
-  shape.lineTo(0, -0.03);
-  const wing = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
+  // the shared painted wing (butterfly.js), one instanced mesh per colourway; each flyer owns two instances (left and right wing)
+  const wing = butterflyWing(0.2), kinds = butterflyMaterials();
   const n = haunts.length * 10;
-  const wings = new THREE.InstancedMesh(wing, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), n * 2);
   const flyers = Array.from({ length: n }, (_, i) => {
     const [x, z, r] = haunts[i % haunts.length];
-    return { x: x + random.range(-r, r) * 0.7, z: z + random.range(-r, r) * 0.7, y: random.range(0.8, 2.2), r: random.range(0.8, 3), speed: random.range(0.3, 0.8) * (i % 2 ? 1 : -1), phase: random() * 6.3 };
+    return { x: x + random.range(-r, r) * 0.7, z: z + random.range(-r, r) * 0.7, y: random.range(0.8, 2.2), r: random.range(0.8, 3), speed: random.range(0.3, 0.8) * (i % 2 ? 1 : -1), phase: random() * 6.3, kind: i % kinds.length };
   });
-  const color = new THREE.Color(), dummy = new THREE.Object3D();
-  for (let i = 0; i < n * 2; i++) wings.setColorAt(i, color.set([0xffd23c, 0xffffff, 0xff8a2a, 0x6fc4ff, 0xff7fb4][(i >> 1) % 5]));
-  wings.frustumCulled = false;
-  g.add(wings);
+  const meshes = kinds.map((m, k) => {
+    const im = new THREE.InstancedMesh(wing, m, flyers.filter((f) => f.kind === k).length * 2);
+    im.frustumCulled = false;
+    g.add(im);
+    return im;
+  });
+  const dummy = new THREE.Object3D(), slot = new Array(kinds.length).fill(0);
   return (t) => {
-    flyers.forEach((f, i) => {
+    slot.fill(0);
+    flyers.forEach((f) => {
       const a = t * f.speed + f.phase, flap = Math.sin(t * 14 + f.phase) * 1.1;
       for (const side of [0, 1]) {
         dummy.position.set(f.x + Math.cos(a) * f.r, f.y + Math.sin(t * 2.3 + f.phase) * 0.35, f.z + Math.sin(a * 1.3) * f.r);
         dummy.rotation.set(0, -a + (f.speed > 0 ? 0 : Math.PI), 0);
-        dummy.rotateZ(side ? Math.PI - flap : flap);
+        dummy.scale.set(side ? -1 : 1, 1, 1);
+        dummy.rotateZ(side ? -flap : flap);
         dummy.updateMatrix();
-        wings.setMatrixAt(i * 2 + side, dummy.matrix);
+        meshes[f.kind].setMatrixAt(slot[f.kind]++, dummy.matrix);
       }
     });
-    wings.instanceMatrix.needsUpdate = true;
+    meshes.forEach((im) => { im.instanceMatrix.needsUpdate = true; });
   };
 }
 
@@ -399,8 +410,8 @@ export function decor(map, road) {
   furniture(group, out);
   garden(group, out);
   group.add(mesh(merge(out.parts)), mesh(merge(out.cables), solid, false));
-  if (out.rugs.length) {   // picnic blankets with their baskets: drawn just in front of the lawn strips (offset -12 to -22) so the cloth never sinks into them
-    const rugMat = solid.clone(); rugMat.polygonOffset = true; rugMat.polygonOffsetFactor = rugMat.polygonOffsetUnits = -30;
+  if (out.rugs.length) {   // picnic blankets with their baskets: drawn just in front of the lawn strips (offset about -2) so the cloth never sinks into them
+    const rugMat = solid.clone(); rugMat.polygonOffset = true; rugMat.polygonOffsetFactor = rugMat.polygonOffsetUnits = -4;
     group.add(mesh(merge(out.rugs), rugMat));
   }
   const moving = [petalFall(group, out.petals), butterflies(group, out.haunts), hyacinth(group, map)];

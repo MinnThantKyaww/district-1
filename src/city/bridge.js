@@ -24,7 +24,7 @@ function materials() {
     const m = w / 24.8;
     const line = (at, dashed) => g.fillRect((at + 12.4) * m - 1.5, 0, 3, dashed ? h * 0.42 : h);
     for (const side of [-1, 1]) {
-      line(side * 0.8);
+      if (side > 0) line(0);   // one centre line, not a double (a double read as clutter from the drone)
       line(side * 4.2, true);
       line(side * 7.7, true);
       line(side * 11.4);
@@ -62,13 +62,13 @@ function materials() {
     cable: glowAtNight(std({ color: 0xf2eee2, roughness: 0.45 }), 0x9fd8ff, 0.95),
     led: glowAtNight(std({ color: 0xeef4ff, roughness: 0.4 }), 0xd6e6ff, 1.6),
     sleeve: std({ color: 0x9aa0a6, roughness: 0.4, metalness: 0.6 }),
-    lamp: std({ color: 0xfff2cf, emissive: 0xffd58a, emissiveIntensity: 1.6 }),
+    lamp: std({ color: 0xffffff, emissive: 0xf4f8ff, emissiveIntensity: 1.6 }),
   });
 }
 
 // at night the bridge runs a slow colour show like the real one in the Google and TikTok photos:
-// white for most of the time, then magenta, purple, blue and orange, each fading into the next
-const SHOW = [0x19d4ff, 0xff3fb4, 0x9a5cff, 0x2f6bff, 0xff8a3a, 0x7fa4e0].map((c) => new THREE.Color(c));
+// pink and blue, each fading into the next
+const SHOW = [0xff3fb4, 0x2f6bff, 0xff6fc8, 0x3f9bff, 0xf040a0, 0x5a7cff].map((c) => new THREE.Color(c));   // mostly pink and blue, as the user asked
 const HOLD = 10, FADE = 8;   // each colour dissolves into the next, like the TikTok video
 const washes = [];          // soft coloured light on the water under the bridge
 const lit = [];   // [material, how much of the colour it takes (the rest stays white-blue)]
@@ -163,7 +163,7 @@ export function buildBridge(map) {
       for (let i = 0; i < line.length - 1; i++) {
         if (insideMain(line[i]) || insideMain(line[i + 1])) continue;
         for (const o of [-3.55, 3.55]) group.add(stripe(o, i));
-        if (i % 2 === 0) for (const o of [-1.95, 0, 1.95]) group.add(stripe(o, i));
+        if (i % 2 === 0) for (const o of [-1.95, 1.95]) group.add(stripe(o, i));
       }
     }
   }
@@ -199,6 +199,9 @@ function strip(line, a, b, material, uv = (c) => [0, 1, c.s / 12]) {
   g.computeVertexNormals();
   return mesh(g, material);
 }
+
+// the pier cap line: warm, low (about a third of the deck LED), so the underside reads without competing with the cable show
+const PIER_LED = glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffe6c0, roughness: 0.5 }), 0xffc27a, 0.9);
 
 function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
   const g = new THREE.Group();
@@ -316,6 +319,12 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
     pier.position.set(c.x, 0, c.z);
     pier.rotation.y = Math.atan2(c.tx, c.tz);
     g.add(pier);
+    // a quiet warm line under each side of the pier cap beam: it outlines the dark underside after dark without lighting the road
+    const capW = wide ? 24 : 8, strips = [-1, 1].map((k) => box(capW, 0.05, 0.07, 0xffe6c0, 0, top - 1.42, k * 1.42));
+    const capLed = new THREE.Mesh(merge(strips), PIER_LED);
+    capLed.position.copy(pier.position);
+    capLed.rotation.y = pier.rotation.y;
+    g.add(capLed);
   }
 
   if (lamps) {
@@ -334,7 +343,7 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
     const heads = merge([-2.62, 2.62].map((x) => glow.clone().translate(x, 11.07, 0)));
     g.add(instances(heads, M.lamp, spots, false));
     // warm light on the lanes under every lamp, so the deck is not black at night (lamp spacing about 32 m)
-    g.add(lightPools(spots.map((p) => ({ x: p.x, y: p.y - 0.5, z: p.z, r: 21, halo: 1.3, hy: p.y + 10.5 })), { power: 0.85, color: 0xffd9a0 }));
+    g.add(lightPools(spots.map((p) => ({ x: p.x, y: p.y - 0.5, z: p.z, r: 42, halo: 1.2, hy: p.y + 10.5 })), { power: 0.6, color: 0xfff4e6, falloff: 1.25 }));
   }
   return g;
 }

@@ -3,6 +3,7 @@
 // along the river and flying over it. These are added for beauty; they are not
 // taken from a survey of what lives there.
 import * as THREE from 'three';
+import { butterflyMaterials, butterflyWing } from './butterfly.js';
 import { v3, box, rod, merge, mesh, instances, canvasTexture, rng, walkLine, inside, paint } from './kit.js';
 import { orb } from './shape3d.js';
 import { shrub, flowerClump, shadeTree, plant, leafMaterial } from './plants.js';
@@ -198,27 +199,10 @@ function rabbit(coat) {
 }
 
 // ---- butterflies ----
-const wingArt = (a, b) => canvasTexture(128, 128, (c) => {
-  const lobe = (x, y, rx, ry, turn) => {
-    c.fillStyle = '#15100c';
-    c.beginPath(); c.ellipse(x, y, rx, ry, turn, 0, 7); c.fill();
-    const g = c.createRadialGradient(10, 64, 4, x, y, rx);
-    g.addColorStop(0, a); g.addColorStop(1, b);
-    c.fillStyle = g;
-    c.beginPath(); c.ellipse(x - 3, y, rx * 0.8, ry * 0.76, turn, 0, 7); c.fill();
-  };
-  lobe(60, 40, 62, 34, -0.35);
-  lobe(44, 92, 44, 30, 0.45);
-  c.fillStyle = '#fff';
-  for (let i = 0; i < 7; i++) c.fillRect(96 + (i % 3) * 9, 10 + i * 8, 4, 4);
-}, { repeat: false });
 function butterflies(count, spot) {
   const g = new THREE.Group();
-  const kinds = [['#ffd23a', '#f26a10'], ['#8ad8ff', '#1a5ae0'], ['#ffffff', '#f2d8f0'], ['#ffb0d8', '#d02a7a']].map(([a, b]) => {
-    const m = new THREE.MeshBasicMaterial({ map: wingArt(a, b), alphaTest: 0.4, side: THREE.DoubleSide, color: 0xdddddd });
-    return m;
-  });
-  const wing = new THREE.PlaneGeometry(0.17, 0.17).translate(0.085, 0, 0).rotateX(-Math.PI / 2);
+  const kinds = butterflyMaterials();
+  const wing = butterflyWing(0.17);
   const flock = Array.from({ length: count }, (_, i) => {
     const b = new THREE.Group();
     const wings = [1, -1].map((s) => {

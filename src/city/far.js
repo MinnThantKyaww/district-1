@@ -9,11 +9,12 @@ import { heroTrees } from './herotrees.js';
 import { airLife } from './airlife.js';
 import { parkForest, grassTuft, shrub, flowerClump, leafMaterial, grassMaterial, shadeTree, plant } from './plants.js';
 import { lightWindows, NOISE } from './paint.js';
-import { ZONE, EDGE, inGalleria, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild } from './layout.js';
+import { ZONE, EDGE, inGalleria, inMetropole, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild, onRiverWalk } from './layout.js';
 import { skyled } from './skyled.js';
 import { stagePark } from './stage.js';
 import { residence } from './residence.js';
 import { galleria } from './galleria.js';
+import { metropole } from './metropole.js';
 import { streets, STREET_WAYS } from './streets.js';
 import { exhibition, EXHIBITION } from './exhibition.js';
 import { marina, glassMaterial, MARINA } from './marina.js';
@@ -235,7 +236,14 @@ export async function buildFar(map) {
     forest.userData.update(camera);
     g.userData.marina?.();
   };
-  g.add(residence(), galleria(), circleTowers(), melinhSite());
+  // is this spot on a carriageway near The Metropole? (its trees, hedges and lamps stay off the asphalt)
+  const metroRoads = map.roads.map((r, id) => [r.pts, (STREET_WAYS[id] ?? ROAD_WIDTH[r.kind] ?? 5) / 2, r.kind]).filter(([pts, , kind]) => !SOFT.has(kind) && pts.some(([x, z]) => x > 280 && x < 660 && z > -20 && z < 340));
+  const onMetroRoad = (x, z, pad = 1) => metroRoads.some(([pts, hw]) => pts.some(([bx, bz], i) => {
+    if (!i) return false;
+    const [ax, az] = pts[i - 1], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t) < hw + pad;
+  }));
+  g.add(residence(), galleria(onMetroRoad), metropole(onMetroRoad), circleTowers(), melinhSite());
   await breathe();
   g.add(streets(map), stagePark(map), d1Streets(map), bdPark());
   await breathe();
@@ -251,7 +259,7 @@ export async function buildFar(map) {
   lawnZone(g, map, RIVER_LAWN, 9301, 22);
   lawnZone(g, map, EXPO_LAWN, 9302, 0, (x, z) => inside(EXPO_BIG, x, z));
   // one hero tree on each big open lawn of the Thủ Thiêm bank: [x, z, kind, turn, scale]
-  const heroes = heroTrees([[342, 152, 'rain', 0.4, 1.1], [354, 112, 'flame', 1.7, 1.0], [110, 518, 'flame', 0.8, 1.05], [30, 575, 'rain', 2.1, 1.1], [17, 548, 'rain', 0.6, 1.0], [-1, 608, 'flame', 1.2, 0.95], [-6, 655, 'rain', 3.1, 1.1], [-8, 705, 'flame', 0.4, 1.0]]);   // more character trees on the bank lawns along the LED board
+  const heroes = heroTrees([[328, 161, 'rain', 0.4, 0.95], [354, 112, 'flame', 1.7, 1.0], [110, 518, 'flame', 0.8, 1.05], /* the two rain trees at [30, 575] and [17, 548] stood 29 m and 12 m from the fountain and hid it from the drone and the walk (removed on request) */ [-1, 608, 'flame', 1.2, 0.95], [-6, 655, 'rain', 3.1, 1.1], [-8, 705, 'flame', 0.4, 1.0]]);   // more character trees on the bank lawns along the LED board
   g.add(heroes);
   { const prev = g.userData.update; g.userData.update = (camera) => { prev?.(camera); heroes.userData.update(camera); }; }
   steppingPaths(g, map);
@@ -300,12 +308,17 @@ function buildings(g, map, random, clear) {
     return geo;
   };
   const detailed3d = [];
+  // The Hallmark, The METT and the strip beside it are built by hand (metropole.js). The generic block is still worked out and then taken back,
+  // so the random heights and styles of every other building stay as they were.
+  let undo = null;
+  const takeBack = () => { if (undo) { detailed3d.length = undo[0]; tops.length = undo[1]; clutter.length = undo[2]; undo = null; } };
   for (const ring of map.buildings) {
+    takeBack();
     if (ring.length < 3 || !clear(ring)) continue;
     const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
     if ((cz < -550 && cx < 900) || outside(cx, cz) || ring.some(([x, z]) => outside(x, z)) || inRiver(cx, cz) || ring.some(([x, z]) => inRiver(x, z))) continue;   // nothing stands in the water
-    if (inGalleria(cx, cz) || inOpera(cx, cz) || inPier(cx, cz) || inStageArea(cx, cz) || inCentral(cx, cz) || inSkyled(cx, cz, 4)) continue;
+    if ((inGalleria(cx, cz) && !(cx > 378 && cx < 385 && cz > 160)) || inOpera(cx, cz) || inPier(cx, cz) || inStageArea(cx, cz) || inCentral(cx, cz) || inSkyled(cx, cz, 4)) continue;
     if (Math.hypot(cx - EXHIBITION.x, cz - EXHIBITION.z) < 12) continue; // built by hand
     if (inWaterfront(cx, cz)) continue; // The Waterfront Saigon, built by hand
     if (Math.abs(cx + 328) < 6 && Math.abs(cz - 952) < 8) continue; // the blue four-storey block beside the Thủ Ngữ flagpole: removed at the user's request, the park is left open
@@ -316,6 +329,7 @@ function buildings(g, map, random, clear) {
       const dx = cx + 150, dz = cz + 225;
       if (Math.hypot(dx, dz) < 165 && dx * 0.971 + dz * 0.238 > -45) continue;
     }
+    if (inMetropole(cx, cz) || cx > 378 && cx < 385 && cz > 160 && cz < 170) undo = [detailed3d.length, tops.length, clutter.length];   // the second test: the Galleria's third building
     const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
     let height = random.range(7, 17);
     if (size > 900 && random() < 0.55) height = random.range(35, 95);
@@ -350,6 +364,7 @@ function buildings(g, map, random, clear) {
       }
     }
   }
+  takeBack();
   byStyle.forEach((list, i) => {
     if (list.length) g.add(mesh(mergeKeepUv(list), styles[i]));
   });
@@ -406,7 +421,7 @@ function trees(g, map, random) {
     if (onRoad(x, z)) return;
     if (outside(x, z)) return;
     if (inBdPark(x, z)) return;
-    if (inMelinhLot(x, z, 3) || inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z) || inRiverWalk(x, z) || inBachDang(x, z) || inMeLinh(x, z)) return; // those places plant their own
+    if (inMelinhLot(x, z, 3) || inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inMetropole(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z) || inRiverWalk(x, z) || inBachDang(x, z) || inMeLinh(x, z)) return; // those places plant their own
     const spot = { x, z, ry: random() * 6, s: random.range(a, b) }, kind = random() < 0.5 ? 0 : 1;
     if (!crowded(x, z)) spots[kind].push(spot);
   };
@@ -538,10 +553,18 @@ function lawnZone(g, map, RL, seed, maxGroves, skip = () => false) {
   g.add(flatPolygons(cells, 0.05, keepInside(lotGround(new THREE.MeshStandardMaterial({ color: 0x6fa83a, roughness: 0.95 }), 'lite'))));
   const rnd = rng(seed), kept = [], trees = [], tufts = [], shrubs = [], blooms = [[], [], []];
   if (seed === 9301) { // (the riverside lawn only: nothing is changed behind the river-front buildings) soft sun-dried, deep and clover patches over the mown lawn, so it is not one flat green (alpha falls to nothing at the rim)
-    const tex = canvasTexture(128, 128, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }, { repeat: false });
+    const tex = canvasTexture(128, 128, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#6c6c6c'); gr.addColorStop(1, '#000000'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }, { repeat: false });
     const pr = rng(seed + 5), sets = [[], [], []], pg = new THREE.PlaneGeometry(2, 1).rotateX(-Math.PI / 2);
-    for (const c of cells) if (pr() < 0.3) sets[Math.floor(pr() * 3)].push({ x: c[0][0] + 2.5 + (pr() - 0.5) * 4, y: 0.075, z: c[0][1] + 2.5 + (pr() - 0.5) * 4, ry: pr() * 3.1, s: 4 + pr() * pr() * 12 });
-    [0xa9a14a, 0x3f6a22, 0x86b83a].forEach((col, i) => { if (!sets[i].length) return; const m = new THREE.MeshStandardMaterial({ color: col, roughness: 1, transparent: true, opacity: 0.3, alphaMap: tex, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }); const im = instances(pg, m, sets[i], false); im.receiveShadow = true; g.add(im); });
+    for (const c of cells) if (pr() < 0.3) {
+      const k = Math.floor(pr() * 3), px = c[0][0] + 2.5 + (pr() - 0.5) * 4, pz = c[0][1] + 2.5 + (pr() - 0.5) * 4, ry = pr() * 3.1;
+      let size = 4 + pr() * pr() * 12;
+      // a patch reaches its size from its centre in every direction (the plane turns): shrink it until a ring of points at that reach is still on the lawn,
+      // so it no longer lies over the river, a road or a building (some used to hang over the wall onto the water)
+      const ring = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => [Math.cos(n * 0.785), Math.sin(n * 0.785)]);
+      while (size > 1.5 && !ring.every(([dx, dz]) => ok(px + dx * size, pz + dz * size))) size -= 1;
+      if (size > 1.5) sets[k].push({ x: px, y: 0.075, z: pz, ry, s: size });
+    }
+    [0xa9a14a, 0x3f6a22, 0x86b83a].forEach((col, i) => { if (!sets[i].length) return; const m = new THREE.MeshStandardMaterial({ color: col, roughness: 1, transparent: true, opacity: 0.3, alphaMap: tex, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); const im = instances(pg, m, sets[i], false); im.receiveShadow = true; g.add(im); });
   }
   const cx = (c) => c[0][0] + 2.5, cz = (c) => c[0][1] + 2.5;
   const room = (x, z, s) => !kept.some((q) => Math.hypot(x - q.x, z - q.z) < 3.4 * (s + q.s));
@@ -571,6 +594,8 @@ function lawnZone(g, map, RL, seed, maxGroves, skip = () => false) {
       made++;
     }
   }
+  // nothing grows on the river walk (filtered after the draws, so the rest keeps its places)
+  for (const list of [trees, tufts, shrubs, ...blooms]) for (let i = list.length - 1; i >= 0; i--) if (onRiverWalk(list[i].x, list[i].z, list === trees ? 1 : 0.6)) list.splice(i, 1);
   if (trees.length) g.add(plant(shadeTree(seed % 97, [0x4a9a20, 0x62ad24]), trees));
   if (tufts.length) g.add(instances(grassTuft(41), grassMaterial, tufts, false));
   if (shrubs.length) g.add(instances(shrub(43), leafMaterial, shrubs, false));
@@ -598,7 +623,7 @@ function steppingPaths(g, map) {
       const [ax, az] = pts[i - 1], [bx, bz] = pts[i], L = Math.hypot(bx - ax, bz - az);
       for (let t = 0; t < L; t += 0.95) { const k = t / L; line.push([ax + (bx - ax) * k + Math.sin(t * 1.3 + ax) * 0.25, az + (bz - az) * k + Math.cos(t * 1.1 + az) * 0.25, Math.atan2(-(bz - az), bx - ax)]); }
     }
-    const kept = line.filter(([x, z]) => !outside(x, z) && !inRiver(x, z) && !roadNear(x, z, 4) && !inGalleria(x, z) && !inOpera(x, z));
+    const kept = line.filter(([x, z]) => !outside(x, z) && !inRiver(x, z) && !roadNear(x, z, 4) && !inGalleria(x, z) && !inMetropole(x, z) && !inOpera(x, z));
     for (const [x, z, ry] of kept) {
       const w = 0.55 + random() * 0.3, d = 0.4 + random() * 0.25;
       const b = box(w, 0.07, d, tints[Math.floor(random() * tints.length)], x, 0.1, z, ry + (random() - 0.5) * 0.6);

@@ -12,13 +12,14 @@ import { soft } from './shape3d.js';
 import { shadeTree, plant, shrub, flowerClump, grassTuft, leafMaterial, grassMaterial } from './plants.js';
 import { lookFor } from './people.js';
 import { buildSunflower, sunflowerMaterial } from './sunflowers.js';
-import { riverAt, roadAt } from './layout.js';
+import { riverAt, roadAt, bankS, shoreAt, onRiverWalk } from './layout.js';
+import { lotGround } from './textures.js';
 
 const FOUNTAIN = { x: 28.5, z: 545.5, r: 9.5 }; // the basin OpenStreetMap has
 const random = rng(113);
 
 // a strip between two lines that follow the bank, from z0 to z1
-function strip(left, right, z0, z1, y, color, map = null) {
+function strip(left, right, z0, z1, y, color, map = null, finish = (m) => m) {
   const pos = [], idx = [], uv = [];
   const n = Math.max(1, Math.ceil((z1 - z0) / 8));
   for (let i = 0; i <= n; i++) {
@@ -32,10 +33,10 @@ function strip(left, right, z0, z1, y, color, map = null) {
   if (map) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, map, roughness: 0.95, side: THREE.DoubleSide,
-    // the road meshes beside the park are pulled toward the camera by their own polygon offset (-4 to -9); at a low angle that pushed
-    // the asphalt up through the lawn and made its edge blink as the camera moved, so each strip gets an offset that grows with its height
-    polygonOffset: true, polygonOffsetFactor: -(12 + y * 120), polygonOffsetUnits: -(12 + y * 120) }));
+  const m = new THREE.Mesh(g, finish(new THREE.MeshStandardMaterial({ color, map, roughness: 0.95, side: THREE.DoubleSide,
+    // only a light offset, growing with the strip's height so the layers keep their order. It used to be -20: seen from the river that pulled the
+    // grass up to 12 m toward the camera, so it was drawn over the railing, the paving and the feet of people standing on it
+    polygonOffset: true, polygonOffsetFactor: -(1 + y * 12), polygonOffsetUnits: -(1 + y * 12) })));
   m.receiveShadow = true;
   return m;
 }
@@ -95,7 +96,7 @@ const ringSolid = (r0, r1, y0, y1, color, x, z, seg, a0, aLen) =>
 // tile layout and tones, and the photographed stone adds granular colour, roughness and a normal map on top,
 // projected from above in world space
 const stoneLoader = new THREE.TextureLoader();
-function stoneDetail(base, name, metres) {
+function stoneDetail(base, name, metres, lift = 1) {
   const load = (suffix, srgb) => {
     const t = stoneLoader.load(`/textures/polyhaven/${name}_${suffix}_1k.jpg`);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -105,7 +106,11 @@ function stoneDetail(base, name, metres) {
   };
   const maps = { tDiff: { value: load('diff', true) }, tNor: { value: load('nor_gl', false) }, tRough: { value: load('rough', false) }, uScale: { value: 1 / metres } };
   const m = base.clone();
+  // just ahead of the lawn strips' own light offset (about -2, see the strip helper above), so the stone stays on top of the grass from far
+  m.polygonOffset = true; m.polygonOffsetFactor = -3.2; m.polygonOffsetUnits = -3.2;
   const prior = base.onBeforeCompile;
+  const baseKey = base.customProgramCacheKey ? base.customProgramCacheKey() : '';
+  m.customProgramCacheKey = () => `${baseKey}|stoneDetail|${name}|${lift}`;   // (without it the lifted and unlifted stones shared one compiled shader)
   m.onBeforeCompile = (shader, renderer) => {
     if (prior) prior(shader, renderer);
     Object.assign(shader.uniforms, maps);
@@ -116,7 +121,7 @@ function stoneDetail(base, name, metres) {
         vec2 pz = vPZ.xz * uScale;
         vec3 stoneTex = texture2D(tDiff, pz).rgb;
         float top = step(0.0, 1.0);
-        diffuseColor.rgb *= mix(vec3(1.0), stoneTex * 1.9, 0.7);`)
+        diffuseColor.rgb *= mix(vec3(1.0), stoneTex * 1.9, 0.7) * ${lift.toFixed(2)};`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, texture2D(tRough, vPZ.xz * uScale).g, 0.5);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -130,23 +135,25 @@ function stoneDetail(base, name, metres) {
   m.customProgramCacheKey = () => 'stoneDetail:' + name + (prior ? prior.toString().length : 0);
   return m;
 }
+const PAVING = [0xf4f1e9, 0xebe6da, 0xf8f5ee, 0xe6e1d4, 0xf0ece2, 0xfaf8f2];   // the plaza tiles: clean white stone
 const STONES = [0xd8c9a6, 0xc9b690, 0xb7a98c, 0xcfc0a0, 0xa89c86, 0xe0d3b2];
 
 function fountain(g) {
   const { x, z } = FOUNTAIN, stone = [], bronze = [], tone = new THREE.Color();
   const TOP = 0.2; // paving top
-  stone.push(cyl(15.6, 15.6, 0.15, 0x7d7666, x, 0.075, z, 72)); // grout bed under the tiles
+  stone.push(cyl(15.6, 15.6, 0.15, 0xc9c3b6, x, 0.075, z, 72)); // grout bed under the tiles (light grey)
   // paving: rings of cut tiles, each tile its own height and tone, with joints between them
+  const pave = [];   // the ring tiles, in their own mesh so their stone can be lifted to white
   const rings = [[6.5, 7.7, 28], [7.7, 8.9, 34], [8.9, 10.1, 40], [10.1, 11.3, 46], [11.6, 13.5, 54], [13.5, 15.5, 62]];
   rings.forEach(([r0, r1, n], ri) => {
     for (let i = 0; i < n; i++) {
-      const a0 = (i / n) * 6.2832 + 0.012, len = 6.2832 / n - 0.026;
-      const c = STONES[(i * 7 + ri * 3 + (i % 3)) % STONES.length];
+      const a0 = (i / n) * 6.2832 + 0.004, len = 6.2832 / n - 0.008;   // thin joints (they were 0.39 m wide on the outer ring, and read as black stripes on white tiles)
+      const c = PAVING[(i * 7 + ri * 3 + (i % 3)) % PAVING.length];
       tone.set(c).multiplyScalar(0.92 + random() * 0.14);
-      stone.push(ringSolid(r0 + 0.02, r1 - 0.02, 0, TOP + random.range(-0.008, 0.008), tone.getHex(), x, z, 2, a0, len));
+      pave.push(ringSolid(r0 + 0.01, r1 - 0.01, 0, TOP + random.range(-0.008, 0.008), tone.getHex(), x, z, 2, a0, len));
     }
   });
-  stone.push(ringSolid(11.3, 11.6, 0, TOP + 0.015, 0x6f6a62, x, z, 64)); // dark granite band
+  stone.push(ringSolid(11.3, 11.6, 0, TOP + 0.015, 0x9c968a, x, z, 64)); // granite band
   stone.push(ringSolid(15.5, 15.9, 0, TOP + 0.06, 0x8a857b, x, z, 80)); // kerb to the lawn
   bronze.push(ringSolid(8.84, 8.96, TOP - 0.01, TOP + 0.012, 0xb08a4a, x, z, 64)); // inlaid bronze ring
   for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.2832; bronze.push(cyl(0.07, 0.07, 0.02, 0xb08a4a, x + Math.cos(a) * 10.7, TOP + 0.01, z + Math.sin(a) * 10.7, 8)); }
@@ -175,7 +182,11 @@ function fountain(g) {
   for (let i = 0; i < 12; i++) { const a = ((i + 0.5) / 12) * 6.2832; bronze.push(cyl(0.05, 0.08, 0.1, 0xb08a4a, x + Math.cos(a) * 3.1, W + 0.04, z + Math.sin(a) * 3.1, 8)); }
   const stoneBase = MAT.stone({ side: THREE.DoubleSide });
   const stoneMat = stoneDetail(stoneBase, 'rock_tile_floor', 1.6), cobbleMat = stoneDetail(stoneBase, 'cobblestone_pavement', 1.4);
-  g.add(mesh(merge(stone), stoneMat, true), mesh(merge(bronze), MAT.paintedMetal({ side: THREE.DoubleSide }), false));
+  // clean white tiles: the shared weathered stone material darkens everything to mid grey (grime, mottling), so the plaza tiles use a plain vertex-coloured material;
+  // the dark grout between them comes from the bed under the tiles. Same depth offset as the other stone, so it stays over the lawn.
+  const paveMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.82, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3.2, polygonOffsetUnits: -3.2 });
+  g.add(mesh(merge(stone), stoneMat, true), mesh(merge(pave), paveMat, true), mesh(merge(bronze), MAT.paintedMetal({ side: THREE.DoubleSide }), false));
+  // (the paving is white by its own tile colours, see PAVING below; a white overlay drew over the planters' soil and flowers from far, so there is none)
 
   // carved detail on the centrepiece: gadroons under the lower bowl, a leaf collar round the stem
   for (let i = 0; i < 28; i++) {
@@ -220,52 +231,48 @@ function fountain(g) {
     c.putImageData(img, 0, 0);
   }, { srgb: false });
   ripple.repeat.set(3, 3);
-  const poolMat = new THREE.MeshPhysicalMaterial({ color: 0x6fd2da, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.3, clearcoat: 1, clearcoatRoughness: 0.05, normalMap: ripple, normalScale: new THREE.Vector2(0.35, 0.35), depthWrite: false });
+  const poolMat = new THREE.MeshPhysicalMaterial({ color: 0x9fe6ee, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.1, clearcoat: 0, specularIntensity: 0.12, envMapIntensity: 0.25,   // (clear glass-like water: at a low angle the sky reflection used to cover the floor pattern, so it only showed when the camera came close and high)
+    normalMap: ripple, normalScale: new THREE.Vector2(0.35, 0.35), depthWrite: false });
+  poolMat.polygonOffset = true; poolMat.polygonOffsetFactor = -5; poolMat.polygonOffsetUnits = -5;
   const water = new THREE.Mesh(new THREE.RingGeometry(0.0, 4.8, 64, 1).rotateX(-Math.PI / 2), poolMat);
   water.position.set(x, waterY, z);
   // the basin floor is painted like the real one (Công viên bờ sông Sài Gòn): a pale blue rim ring with teal scrolls, a teal field
   // with twelve yellow lotus petals each holding a red flame, green leaves between them, and a pale centre with an orange ring
   const mosaic = canvasTexture(1024, 1024, (c, w, h) => {
+    // the centrepiece and bowls cover the middle 0.45 of the radius, so the whole design lives in the ring from 0.46 to 1: deep and bright teal, a white rim with coral beads,
+    // sixteen big lotus petals (yellow and coral in turn, each edged white), green leaves between them. Strong colours and thick edges, so it reads from the drone.
     const R = w / 2, TAU = Math.PI * 2;
     c.translate(R, R);
     const disc = (r, fill) => { c.beginPath(); c.arc(0, 0, r * R, 0, TAU); c.fillStyle = fill; c.fill(); };
-    disc(1, '#d6eef8');                 // pale rim ring
-    disc(0.87, '#f4fbff');              // white line
-    disc(0.855, '#1fa9bd');             // teal field
-    const g = c.createRadialGradient(0, 0, R * 0.2, 0, 0, R * 0.86);
-    g.addColorStop(0, '#6fd0d6'); g.addColorStop(1, '#17a0b4');
-    c.beginPath(); c.arc(0, 0, R * 0.85, 0, TAU); c.fillStyle = g; c.fill();
-    // scrolls round the rim: a wave with a curl at every crest
-    c.strokeStyle = '#17a2cc'; c.lineWidth = 9; c.lineCap = 'round';
-    c.beginPath();
-    for (let k = 0; k <= 720; k++) { const t = (k / 720) * TAU, r = (0.935 + 0.03 * Math.sin(t * 24)) * R; c[k ? 'lineTo' : 'moveTo'](Math.cos(t) * r, Math.sin(t) * r); }
-    c.stroke();
-    for (let i = 0; i < 24; i++) {
-      const t = ((i + 0.25) / 24) * TAU, r = 0.965 * R;
-      c.beginPath(); c.arc(Math.cos(t) * r, Math.sin(t) * r, R * 0.026, 0, TAU); c.lineWidth = 7; c.stroke();
-    }
-    // leaves between the petals, then the petals with their flames
-    for (let i = 0; i < 12; i++) {
-      c.save(); c.rotate((i / 12) * TAU + Math.PI / 12);
-      c.beginPath(); c.moveTo(0, -R * 0.3); c.quadraticCurveTo(R * 0.12, -R * 0.6, 0, -R * 0.84); c.quadraticCurveTo(-R * 0.12, -R * 0.6, 0, -R * 0.3);
-      c.fillStyle = '#4fae3e'; c.fill(); c.strokeStyle = '#1d7f4a'; c.lineWidth = 5; c.stroke();
+    disc(1, '#ffffff');
+    disc(0.955, '#c9f1f7');
+    const g = c.createRadialGradient(0, 0, R * 0.4, 0, 0, R * 0.93);
+    g.addColorStop(0, '#10a3bb'); g.addColorStop(1, '#0a7ea0');
+    c.beginPath(); c.arc(0, 0, R * 0.93, 0, TAU); c.fillStyle = g; c.fill();
+    for (let i = 0; i < 32; i++) { const t = ((i + 0.5) / 32) * TAU; c.beginPath(); c.arc(Math.cos(t) * R * 0.945, Math.sin(t) * R * 0.945, R * 0.016, 0, TAU); c.fillStyle = '#ef5a4a'; c.fill(); }
+    const petal = (r0, r1, wd, fill) => { c.beginPath(); c.moveTo(0, -R * r0); c.quadraticCurveTo(R * wd, -R * (r0 + r1) / 2, 0, -R * r1); c.quadraticCurveTo(-R * wd, -R * (r0 + r1) / 2, 0, -R * r0); c.fillStyle = fill; c.fill(); };
+    for (let i = 0; i < 16; i++) {
+      c.save(); c.rotate(((i + 0.5) / 16) * TAU);
+      c.beginPath(); c.moveTo(0, -R * 0.5); c.quadraticCurveTo(R * 0.075, -R * 0.68, 0, -R * 0.86); c.quadraticCurveTo(-R * 0.075, -R * 0.68, 0, -R * 0.5);
+      c.fillStyle = '#5fd04c'; c.fill(); c.strokeStyle = '#effff0'; c.lineWidth = 7; c.stroke();
       c.restore();
     }
-    for (let i = 0; i < 12; i++) {
-      c.save(); c.rotate((i / 12) * TAU);
-      c.beginPath(); c.moveTo(0, -R * 0.24); c.quadraticCurveTo(R * 0.21, -R * 0.52, 0, -R * 0.8); c.quadraticCurveTo(-R * 0.21, -R * 0.52, 0, -R * 0.24);
-      c.fillStyle = '#f6d63c'; c.fill(); c.strokeStyle = '#1b7f8c'; c.lineWidth = 6; c.stroke();
-      c.beginPath(); c.moveTo(0, -R * 0.31); c.quadraticCurveTo(R * 0.085, -R * 0.5, 0, -R * 0.68); c.quadraticCurveTo(-R * 0.085, -R * 0.5, 0, -R * 0.31);
-      c.fillStyle = '#e2443a'; c.fill();
-      c.beginPath(); c.moveTo(0, -R * 0.36); c.quadraticCurveTo(R * 0.03, -R * 0.5, 0, -R * 0.6); c.quadraticCurveTo(-R * 0.03, -R * 0.5, 0, -R * 0.36);
-      c.fillStyle = '#f48a7e'; c.fill();
+    for (let i = 0; i < 16; i++) {
+      c.save(); c.rotate((i / 16) * TAU);
+      const even = i % 2 === 0;
+      petal(0.46, 0.92, 0.17, '#ffffff');                      // the white edge
+      petal(0.5, 0.89, 0.145, even ? '#ffd83a' : '#ff6f5e');
+      petal(0.58, 0.8, 0.08, even ? '#ff9d2e' : '#fff0c2');    // a heart of a second colour
       c.restore();
     }
-    disc(0.3, '#9fe0ea'); disc(0.255, '#f3813c'); disc(0.2, '#fbe0b8');
+    disc(0.46, '#effcff'); disc(0.42, '#10a3bb');
   }, { repeat: false });
-  const floorMat = glowAtNight(new THREE.MeshStandardMaterial({ map: mosaic, emissiveMap: mosaic, roughness: 0.35 }), 0x9fe8ff, 1.1); // underwater lights at night
+  const floorMat = glowAtNight(new THREE.MeshStandardMaterial({ map: mosaic, emissiveMap: mosaic, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.35 }), 0x9fe8ff, 1.1); // underwater lights at night
+  // from far away a depth offset grows with distance: the stone (offset -26) drew its grout and wall over a floor only 0.3 m above it, so the pattern went dark beyond ~90 m.
+  // The floor, its caustics and the water get a stronger offset than the stone, so they stay on top at any distance.
+  floorMat.polygonOffset = true; floorMat.polygonOffsetFactor = -4.2; floorMat.polygonOffsetUnits = -4.2;
   const floor = new THREE.Mesh(new THREE.CircleGeometry(4.84, 56).rotateX(-Math.PI / 2), floorMat);
-  floor.position.set(x, TOP + 0.33, z);
+  floor.position.set(x, TOP + 0.5, z);   // raised from 0.33 so the wall hides less of it at a low angle
   // caustics: a web of soft light lines drifting over the floor
   const caustic = canvasTexture(256, 256, (c, w, h) => {
     c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
@@ -279,9 +286,9 @@ function fountain(g) {
     }
   }, { srgb: false });
   caustic.repeat.set(2.4, 2.4);
-  const causticMat = new THREE.MeshBasicMaterial({ color: 0x9ff4ff, map: caustic, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false });
+  const causticMat = new THREE.MeshBasicMaterial({ color: 0x9ff4ff, map: caustic, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4.6, polygonOffsetUnits: -4.6 });
   const caustics = new THREE.Mesh(new THREE.CircleGeometry(4.8, 56).rotateX(-Math.PI / 2), causticMat);
-  caustics.position.set(x, TOP + 0.345, z);
+  caustics.position.set(x, TOP + 0.515, z);
   // the bowls hold water too
   const bowlWater = [new THREE.CircleGeometry(2.08, 40).rotateX(-Math.PI / 2).translate(x, W + 2.9, z), new THREE.CircleGeometry(1.3, 32).rotateX(-Math.PI / 2).translate(x, W + 4.12, z)];
   const bowls = new THREE.Mesh(mergeGeometries(bowlWater), poolMat);
@@ -380,7 +387,7 @@ function fountain(g) {
       flowerSpots[random() < 0.6 ? main : random() < 0.5 ? second : (i + 4) % 5].push({ x: bx + Math.cos(b) * d, y: 0.55 - d * 0.05, z: bz + Math.sin(b) * d, s: random.range(0.8, 1.25), ry: random() * 6 });
     }
   }
-  g.add(mesh(merge([...beds, ...soil]), stoneMat, true));
+  g.add(mesh(merge(beds), stoneMat, true), mesh(merge(soil), new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1 }), true));   // (soil apart from the stone: the stone's depth offset drew it over the flowers)
   flowerSpots.forEach((list, i) => g.add(instances(flowerClump(60 + i, BC[i]), leafMaterial, list, false)));
   g.add(instances(shrub(21), leafMaterial, shrubs), instances(grassTuft(9), grassMaterial, reeds, false));
 
@@ -416,8 +423,9 @@ function fountain(g) {
   };
   const promenade = riverAt(z) + 3.6;
   if (promenade < x - 16) { slabs(promenade, x - 15.6, z); walk.push(box(x - 15.6 - promenade, 0.06, 3.2, 0x6e675c, (promenade + x - 15.6) / 2, 0.03, z)); }
-  slabs(x + 15.6, x + 38, z);
-  walk.push(box(22.4, 0.06, 3.2, 0x6e675c, x + 26.8, 0.03, z));
+  const eastEnd = Math.min(x + 38, roadAt(z) - 3.5);   // (the walk was hidden under the lawn until the paving offset was fixed, and then it ran out onto the road)
+  slabs(x + 15.6, eastEnd, z);
+  walk.push(box(eastEnd - x - 15.6, 0.06, 3.2, 0x6e675c, (x + 15.6 + eastEnd) / 2, 0.03, z));
   g.add(mesh(merge(walk), cobbleMat, false));
   return flow;
 }
@@ -499,18 +507,12 @@ function folk(crowd) {
   }
   for (let i = 0; i < 14; i++) {
     const a = random() * 6.28, r = FOUNTAIN.r - 2 + random.range(0, 2.6);
-    stand(FOUNTAIN.x + Math.cos(a) * r, FOUNTAIN.z + Math.sin(a) * r, Math.atan2(-Math.cos(a), -Math.sin(a)), { pose: random.pick(['stand', 'phone', 'crossed']) });
+    random.pick(['stand', 'phone', 'crossed']); seed++;   // (the 14 people standing round the fountain are removed on request: their legs were sunk in the paving and they loaded in half-bodied when the camera came close; the draws are kept so nothing else shifts)
   }
   for (const [x, z] of [[82, 519], [96, 530], [78, 540], [104, 517], [90, 551], [110, 540], [100, 548], [84, 521], [98, 532], [92, 549]]) stand(x - 0.1, z - 0.1, -0.7, { pose: 'stand', backpack: false }, 0.08);   // the kite lawn is at 0.08
-  // walkers on the riverside path
-  for (let i = 0; i < 12; i++) {
-    const speed = random.range(0.7, 1.3), back = i % 2, offset = random() * 170, matrix = new THREE.Matrix4();
-    crowd.add(lookFor(seed++, { pose: 'walk' }), (t) => {
-      const along = (offset + t * speed) % 170, z = back ? 590 - along : 420 + along;
-      matrix.makeRotationY(back ? Math.PI - 0.23 : -0.23).setPosition(riverAt(z) + 4.6 + (i % 3) * 0.7, 0.2, z);
-      return { matrix, phase: t * speed * 4.6 + i };
-    });
-  }
+  // (the 12 walkers on the riverside path are removed on request: none in front of the sunflower field, the fountain plaza or the SKY LED board;
+  //  the random draws are kept so nothing else shifts)
+  for (let i = 0; i < 12; i++) { random.range(0.7, 1.3); random(); seed++; }
 }
 
 export function centralPark(crowd) {
@@ -518,8 +520,10 @@ export function centralPark(crowd) {
   const water = (z) => riverAt(z), road = (z) => roadAt(z);
   const at = (f, k) => (z) => f(z) + k;
   // lawn to the road, the river walk and the pavement
-  g.add(strip(at(water, 0.5), at(road, -5.5), 414, 612, 0.07, 0x63a838));
-  g.add(strip(at(water, 3.4), at(water, 7), 414, 612, 0.1, 0xd9cfba));
+  // one mown lawn and one river walk from the station lawn to the end of the SKY LED board, in the same ground material as the lawn south of it
+  // (they used to stop dead at z 612, a straight seam between a flat bright green and the mottled lawn)
+  g.add(strip(at(shoreAt, 0.5), at(road, -5.5), 414, 736, 0.07, 0x6fa83a, null, (m) => lotGround(m, 'lite')));
+  g.add(strip(at(shoreAt, 3.4), at(shoreAt, 7), 414, 736, 0.1, 0xd9cfba));
   g.add(strip(at(road, -9), at(road, -5.5), 414, 612, 0.11, 0xcfc4ae));
   // the soil under the flowers
   // the ground under the sunflowers is painted as a mass of leaves and yellow heads, so the field still reads from the drone and the far views
@@ -598,19 +602,29 @@ export function centralPark(crowd) {
   // the riverside balustrade along the whole Thủ Thiêm bank, the same grey-blue steel as the north walk: square posts with caps every 3.4 m,
   // close pickets, a top rail and a lower rail. It follows three edge lines: the map's river edge north of z 416 (x = 35.9 + 0.356 (400 - z)),
   // the park's own edge (riverAt) from 416 to 588, and the polygon's edge south of 588 to the end of the SKY LED board at z 736.
-  const bankN = (z) => 35.9 + (400 - z) * 0.356;
-  const bankS = (z) => { const P = [[588, -3.5], [600, -7], [620, -10.5], [640, -14], [660, -19.8], [680, -24.8], [700, -19.5], [720, -17.4], [740, -18.5]]; let k = 0; while (k < P.length - 2 && z > P[k + 1][0]) k++; const [z0, x0] = P[k], [z1, x1] = P[k + 1]; return x0 + ((x1 - x0) * (z - z0)) / (z1 - z0); };
+  // the wall runs on the map's edge to z 400, then flattens to x 33 (measured by dropping rays on the wall top: 43 at z 380, 34 at 410, 33 at 416 and 422);
+  // the straight line used to carry on to 30 at z 416, so the fence hung over the water and then jumped 3.5 m inland where the park edge began
+  const bankN = (z) => Math.max(35.9 + (400 - z) * 0.356, 33.3);
   const STEEL = 0x7d8f95, CAP = 0x8a9ca2;
   const leds = [], heads = [];
+  // the walkway into the station's gangway: the balustrade stops here so people can step through (world z, from the gangway frame in pier.js:
+  // head at world z 355.5: the station is built 12 m south of the pier frame's origin (SHIFT in pier.js), found by dropping rays on the ramp; pier.js leaves the same opening in its own promenade rail)
+  const GANGWAY_GAP = [352.6, 358.4];
   const balustrade = (zA, zB, edge) => {
-    for (let z = zA; z < zB; z += 3.4) {
-      const z2 = Math.min(z + 3.4, zB), x0 = edge(z) + 1.2, x1 = edge(z2) + 1.2, len = Math.hypot(x1 - x0, z2 - z), ry = Math.atan2(x1 - x0, z2 - z), mx = (x0 + x1) / 2, mz = (z + z2) / 2;
+    // cut the gap out of the run: each remaining stretch is built on its own and gets a post at its open end
+    const runs = [[zA, zB]];
+    if (GANGWAY_GAP[0] > zA && GANGWAY_GAP[1] < zB) { runs.length = 0; runs.push([zA, GANGWAY_GAP[0]], [GANGWAY_GAP[1], zB]); }
+    for (const [rA, rB] of runs) {
+    for (let z = rA; z < rB; z += 3.4) {
+      const z2 = Math.min(z + 3.4, rB), x0 = edge(z) + 1.2, x1 = edge(z2) + 1.2, len = Math.hypot(x1 - x0, z2 - z), ry = Math.atan2(x1 - x0, z2 - z), mx = (x0 + x1) / 2, mz = (z + z2) / 2;
       // a pale granite coping on the very lip of the wall and a granite plinth the posts stand on (as on the District 1 bank)
       parts.push(box(0.55, 0.12, len + 0.05, 0xcfc8b8, mx - 0.9 * Math.cos(ry), 0.06, mz + 0.9 * Math.sin(ry), ry), box(0.5, 0.3, len + 0.05, 0xb9b3a6, mx, 0.15, mz, ry));
       parts.push(box(0.14, 1.0, 0.14, STEEL, x0, 0.55, z, ry), box(0.22, 0.07, 0.22, CAP, x0, 1.08, z, ry));
       parts.push(box(0.09, 0.07, len, STEEL, mx, 1.0, mz, ry), box(0.06, 0.05, len, STEEL, mx, 0.28, mz, ry));
       leds.push(box(0.05, 0.03, len, 0xfff0d0, mx, 0.95, mz, ry));   // a warm LED line under the top rail, lit after dark
       for (let t = 0.25; t < len - 0.1; t += 0.22) { const u = t / len; parts.push(box(0.03, 0.72, 0.03, STEEL, x0 + (x1 - x0) * u, 0.62, z + (z2 - z) * u, ry)); }
+    }
+    if (runs.length > 1) { const xe = edge(rB === zB ? rB : rB) + 1.2; if (rB !== zB) parts.push(box(0.14, 1.0, 0.14, STEEL, xe, 0.55, rB), box(0.22, 0.07, 0.22, CAP, xe, 1.08, rB)); }
     }
   };
   // the bank between the bridge and the park (z 246 to 332) follows the surveyed river edge, with the same plinth and balustrade
@@ -621,35 +635,57 @@ export function centralPark(crowd) {
   {
     const patchTex = canvasTexture(128, 128, (c, w, h) => {
       const gr = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
-      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#757575'); gr.addColorStop(1, '#000000')   /* an alphaMap reads the colour, not the canvas alpha: white on transparent drew hard discs */;
       c.fillStyle = gr; c.fillRect(0, 0, w, h);
     }, { repeat: false });
     const geo = new THREE.PlaneGeometry(2, 1.0).rotateX(-Math.PI / 2);
     const rnd = rng(311), sets = [[], [], []];
     const lay = (zA, zB, edge, wide) => { for (let z = zA; z < zB; z += 5) for (let k = 0; k < 2; k++) {
       const x = edge(z) + 6 + rnd() * wide, i = Math.floor(rnd() * 3);
-      sets[i].push({ x, y: 0.085 + i * 0.002, z: z + rnd() * 5, ry: rnd() * 3.1, s: 3 + rnd() * rnd() * 14 });
+      const zz = z + rnd() * 5, room = x - Math.max(edge(zz - 6), edge(zz), edge(zz + 6)) - 2;   // the wall may run further inland a few metres north or south of the centre   // the patch reaches s from its centre whatever its turn: keep it inland of the wall (it used to lie over the wall and the water)
+      sets[i].push({ x, y: 0.085 + i * 0.002, z: zz, ry: rnd() * 3.1, s: Math.max(1.5, Math.min(3 + rnd() * rnd() * 14, room)) });
     } };
     lay(340, 412, bankN, 26); lay(596, 734, bankS, 40);
     [0xa9a14a, 0x3f6a22, 0x86b83a].forEach((col, i) => {
       if (!sets[i].length) return;
-      const m = new THREE.MeshStandardMaterial({ color: col, roughness: 1, transparent: true, opacity: [0.34, 0.32, 0.3][i], alphaMap: patchTex, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
+      const m = new THREE.MeshStandardMaterial({ color: col, roughness: 1, transparent: true, opacity: [0.34, 0.32, 0.3][i], alphaMap: patchTex, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
       const im = instances(geo, m, sets[i], false); im.receiveShadow = true; g.add(im);
     });
   }
   // lamp posts along the two new stretches (the park stretch already has its solar lamps): a slim post, an arm and a warm globe that glows at night
-  const lampRun = (zA, zB, edge) => { for (let z = zA; z <= zB; z += 21) {
-    const x = edge(z) + 5.2;
+  const lampRun = (zA, zB, edge, off = 5.2) => { for (let z = zA; z <= zB; z += 21) {
+    if (z > GANGWAY_GAP[0] - 3.5 && z < GANGWAY_GAP[1] + 3.5) continue;   // not beside the way onto the gangway
+    const x = edge(z) + off;
     parts.push(cyl(0.06, 0.09, 4.4, 0x2e4a3a, x, 2.2, z, 8), cyl(0.16, 0.16, 0.25, 0x2e4a3a, x, 0.4, z, 8), box(0.8, 0.07, 0.07, 0x2e4a3a, x, 4.4, z));
     for (const o of [-0.4, 0.4]) heads.push(ball(0.2, 0xfff2d0, x, 4.25, z + o, 1));
   } };
-  lampRun(115, 326, bankB); lampRun(340, 412, bankN); lampRun(596, 732, bankS);
+  lampRun(115, 326, bankB); lampRun(340, 412, bankN); lampRun(596, 732, bankS, 7.6);
+  // river-walk benches: a pale stone slab on carved ends with a timber seat, facing the water, one every ~31 m beside the walk (alternating with the lamps),
+  // so the long promenade has places to sit and the view is not just a path. They keep off the fountain plaza, the gangway way and the sunflower beds' edge.
+  {
+    const slab = [], seat = [], back = [];
+    const put = (bx, bz) => {
+      const ry = -0.1, c = Math.cos(ry), n = Math.sin(ry);   // the slab runs along the river (local z), the seat faces the water (local -x)
+      slab.push(box(0.55, 0.1, 2.0, 0xe7dfcd, bx, 0.52, bz, ry), box(0.5, 0.46, 0.2, 0xd5ccb6, bx + n * 0.8, 0.27, bz + c * 0.8, ry), box(0.5, 0.46, 0.2, 0xd5ccb6, bx - n * 0.8, 0.27, bz - c * 0.8, ry));
+      for (let k = -2; k <= 2; k++) seat.push(box(0.1, 0.05, 1.95, 0xa66d3f, bx + c * k * 0.11, 0.6, bz - n * k * 0.11, ry));
+      seat.push(box(0.05, 0.4, 1.95, 0xa66d3f, bx + c * 0.28, 0.83, bz - n * 0.28, ry));   // a low timber back on the inland side
+    };
+    for (let z = 432; z <= 700; z += 31) {
+      if (Math.abs(z - FOUNTAIN.z) < 24) continue;
+      if (z > GANGWAY_GAP[0] - 8 && z < GANGWAY_GAP[1] + 8) continue;
+      const bx = (z < 600 ? water(z) + 7.6 : bankS(z) + 7.9);
+      if (z > 596 && Math.abs(((z - 596) % 21) - 0) < 3) continue;   // not under a lamp
+      put(bx, z);
+    }
+    if (slab.length) g.add(mesh(merge(slab), new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85 }), true), mesh(merge(seat), MAT.agedWood(), true));
+  }
   g.add(mesh(merge(leds), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0d0, roughness: 0.4 }), 0xffc878, 2.4), false), mesh(merge(heads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff2d0, roughness: 0.4 }), 0xffc878, 3), false));
   // behind the new stretches a ribbon of planting so the bank is not bare grass: clipped shrubs every 2.6 m with a drift of one flower colour
   // in front of them (white, then yellow, then coral, changing every 30 m)
   {
     const shrubs = [], blooms = { 0: [], 1: [], 2: [] };
     const ribbon = (zA, zB, edge) => { for (let z = zA, i = 0; z < zB; z += 2.6, i++) {
+      if (z > GANGWAY_GAP[0] - 2.2 && z < GANGWAY_GAP[1] + 2.2) continue;   // keep the way into the gangway clear of shrubs and flowers
       const x = edge(z) + 2.4, k = Math.floor((z - zA) / 30) % 3;
       shrubs.push({ x, y: 0.08, z, ry: i * 2.3, s: 0.9 + (i % 3) * 0.08 });
       blooms[k].push({ x: x - 0.9, y: 0.08, z: z + 0.6, ry: i * 1.7, s: 0.8 });
@@ -660,6 +696,7 @@ export function centralPark(crowd) {
   }
   // solar lamps
   for (let z = 424; z <= 588; z += 21) {
+    if (Math.abs(z - FOUNTAIN.z) < 16) continue;   // not in the fountain plaza's flower beds
     const x = water(z) + 7.6;
     parts.push(cyl(0.07, 0.1, 5, 0xd9dde0, x, 2.5, z, 8), box(1.2, 0.07, 0.7, 0x1f3a66, x, 5.15, z), soft(0.45, 0.16, 0.25, 0.06, 0xfff3cf, x + 0.2, 4.7, z));
   }
@@ -714,6 +751,22 @@ export function centralPark(crowd) {
       understorey(x, z);
     }
   }
+  // the south end of the lawn (z 612 to 730, by the SKY LED board) had few trees: five loose groves of three or four between the two columns of flower
+  // drifts (15 to 19 m inland of the wall), bigger trees in the middle of each, with the usual shrubs and flowers round their feet
+  {
+    const gr = rng(6631);
+    for (const gz of [624, 650, 676, 702, 726]) {
+      const cx = bankS(gz) + 17 + gr.range(-1, 1), n = 3 + Math.floor(gr() * 2);
+      for (let k = 0; k < n; k++) {
+        const x = cx + gr.range(-3, 3), z = gz + gr.range(-4, 4);
+        shade.push({ x, z, s: gr.range(0.5, 0.9) - k * 0.04, ry: x });
+        understorey(x, z);
+      }
+    }
+  }
+  // keep the fountain in view: no shade tree within 26 m of it (a big crown from the river path and one from the lawn groves hid the basin and its plaza from the
+  // drone and from the walk). Done after all the draws so the rest of the planting keeps its places.
+  for (let i = shade.length - 1; i >= 0; i--) if (Math.hypot(shade[i].x - FOUNTAIN.x, shade[i].z - FOUNTAIN.z) < 26) shade.splice(i, 1);
   // flower drifts and shrub clumps out on the wide lawn in front of SKY LED: one colour per drift, so the middle has beds to look at and is not bare mown grass
   const driftBeds = [];
   for (let z = 534, i = 0; z <= 608; z += random.range(6, 9), i++) {
@@ -722,6 +775,55 @@ export function centralPark(crowd) {
     const col = i % 3, n = 26 + Math.floor(random() * 14); driftBeds.push({ x: cx, z, col });
     for (let k = 0; k < n; k++) { const a = random() * 6.3, r = Math.sqrt(random()) * 3.6; blooms[col].push({ x: cx + Math.cos(a) * r * 1.5, y: 0.05, z: z + Math.sin(a) * r, s: random.range(1.2, 1.8), ry: random() * 6.3 }); }
     for (let k = 0; k < 4; k++) { const a = random() * 6.3; bushes.push({ x: cx + Math.cos(a) * (3.0 + random()), z: z + Math.sin(a) * (2.4 + random()), s: random.range(0.9, 1.5), ry: random() * 6.3 }); }
+  }
+  // a ring of drifts round the fountain plaza (the lawn drifts keep 17 m clear of it, which left the grass beside the fountain plain): ten beds at 20 to 23 m,
+  // pink, yellow and white in turn, each with its clipped shrubs, only where the spot is inland of the wall and clear of the road
+  {
+    const fr = rng(3318);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + 0.3, rr = 22.5 + fr() * 2.5, cx = FOUNTAIN.x + Math.cos(a) * rr, z = FOUNTAIN.z + Math.sin(a) * rr;
+      if (cx < water(z) + 9 || cx > road(z) - 15) continue;
+      const col = i % 3, n = 22 + Math.floor(fr() * 10); driftBeds.push({ x: cx, z, col, s: 7 });
+      for (let k = 0; k < n; k++) { const t = fr() * 6.3, r = Math.sqrt(fr()) * 3.0; blooms[col].push({ x: cx + Math.cos(t) * r * 1.4, y: 0.05, z: z + Math.sin(t) * r, s: fr.range(1.2, 1.7), ry: fr() * 6.3 }); }
+      for (let k = 0; k < 3; k++) { const t = fr() * 6.3; bushes.push({ x: cx + Math.cos(t) * (2.5 + fr()), z: z + Math.sin(t) * (2 + fr()), s: fr.range(0.9, 1.3), ry: fr() * 6.3 }); }
+    }
+  }
+  // the same drifts down the lawn south of it, beside the SKY LED stretch (z 598 to 730): from the drone this part was plain mown grass and a few trees next
+  // to the sunflower park. They sit 9 to 22 m inland of the wall, in the open between the path and the road, one colour per drift
+  {
+    const dr = rng(5521);
+    for (let z = 598, i = 0; z <= 728; z += dr.range(7, 10), i++) {
+      const cx = bankS(z) + (i % 2 ? 9 + dr.range(11, 16) : 13.5 + dr.range(0, 4));
+      const col = (i + 1) % 3, n = 24 + Math.floor(dr() * 12); driftBeds.push({ x: cx, z, col });
+      for (let k = 0; k < n; k++) { const a = dr() * 6.3, r = Math.sqrt(dr()) * 3.4; blooms[col].push({ x: cx + Math.cos(a) * r * 1.5, y: 0.05, z: z + Math.sin(a) * r, s: dr.range(1.2, 1.8), ry: dr() * 6.3 }); }
+      for (let k = 0; k < 3; k++) { const a = dr() * 6.3; bushes.push({ x: cx + Math.cos(a) * (2.8 + dr()), z: z + Math.sin(a) * (2.2 + dr()), s: dr.range(0.9, 1.4), ry: dr() * 6.3 }); }
+    }
+  }
+  // a winding garden walk down the road side of the south lawn (z 604 to 726): the open meadow between the groves and the road was bare mown grass. A pale
+  // stone path (2.4 m) that sways about 3 m either way, with a ribbon of flower drifts on alternating sides (one colour each, with clipped shrubs) and a bench
+  // every third bend. It keeps 11 m off the road edge, so it never touches the asphalt or the kerb path.
+  {
+    const wr = rng(4417), mid = (z) => road(z) - 11.5 + 2.8 * Math.sin((z - 604) * 0.072);
+    g.add(strip((z) => mid(z) - 1.2, (z) => mid(z) + 1.2, 604, 726, 0.1, 0xe3d9c3));
+    g.add(strip((z) => mid(z) - 1.4, (z) => mid(z) - 1.2, 604, 726, 0.095, 0xb7ab92), strip((z) => mid(z) + 1.2, (z) => mid(z) + 1.4, 604, 726, 0.095, 0xb7ab92));   // a darker edge line
+    let i = 0;
+    for (let z = 608; z <= 724; z += wr.range(8, 11), i++) {
+      const side = i % 2 ? 1 : -1, cx = mid(z) + side * (3.6 + wr.range(0, 0.8)), col = (i + 2) % 3, n = 20 + Math.floor(wr() * 10);
+      driftBeds.push({ x: cx, z, col, s: 8 });
+      for (let k = 0; k < n; k++) { const a = wr() * 6.3, r = Math.sqrt(wr()) * 2.9; blooms[col].push({ x: cx + Math.cos(a) * r * 1.4, y: 0.05, z: z + Math.sin(a) * r, s: wr.range(1.2, 1.7), ry: wr() * 6.3 }); }
+      for (let k = 0; k < 3; k++) { const a = wr() * 6.3; bushes.push({ x: cx + Math.cos(a) * (2.4 + wr()), z: z + Math.sin(a) * (1.9 + wr()), s: wr.range(0.9, 1.3), ry: wr() * 6.3 }); }
+      if (i % 3 === 1) { shade.push({ x: mid(z) - side * 5.2, z: z + 2, s: wr.range(0.45, 0.6), ry: z }); }   // a small tree opposite the bed
+    }
+    // low bollard lamps along the walk (it was dark at night): a slim post with a warm cap every 16 m, on the bend side, each with a soft pool of light
+    const post = [], cap = [], pools = [];
+    for (let z = 612; z <= 722; z += 16) {
+      const lx = mid(z) + 1.9;
+      post.push(cyl(0.07, 0.1, 0.95, 0x2f3a33, lx, 0.48, z, 8), cyl(0.12, 0.12, 0.08, 0x2f3a33, lx, 0.98, z, 8));
+      cap.push(cyl(0.1, 0.1, 0.16, 0xfff0c8, lx, 1.1, z, 8));
+      pools.push({ x: lx, z, r: 5.5, hy: 1.1, halo: 0.5 });
+    }
+    g.add(mesh(merge(post), MAT.paintedMetal({ side: THREE.DoubleSide }), true), mesh(merge(cap), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0c8, roughness: 0.3, emissive: 0xffb347, emissiveIntensity: 0.5 }), 0xffc060, 2.2), false));
+    g.add(lightPools(pools, { power: 0.45, color: 0xffb860 }));
   }
   // painted beds under every drift, and soft colour patches over the mown lawn: the 3D clumps are small and thin out beyond about 60 m, so
   // from the drone the lawn was one flat green; these flat paintings keep the beds and the lawn's variety readable from any distance
@@ -738,20 +840,25 @@ export function centralPark(crowd) {
     const pals = [['#ff9ac8', '#ff6fae', '#ffc2de'], ['#ffd23a', '#ffb814', '#fff0a0'], ['#f4fbff', '#ffffff', '#dfeeff']];
     // the flower colours are indexed 0 pink, 1 yellow, 2 white, as in the 3D blooms
     pals.forEach((pal, k) => {
-      const list = driftBeds.filter((d) => d.col === k).map((d) => ({ x: d.x, y: 0.1, z: d.z, ry: 0, s: 10 }));
+      const list = driftBeds.filter((d) => d.col === k).map((d) => ({ x: d.x, y: 0.1, z: d.z, ry: 0, s: d.s || 10 }));
       if (!list.length) return;
-      const m = new THREE.MeshStandardMaterial({ map: bedTex(pal), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -14, polygonOffsetUnits: -14 });
+      const m = new THREE.MeshStandardMaterial({ map: bedTex(pal), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
       const im = instances(new THREE.PlaneGeometry(1.45, 1).rotateX(-Math.PI / 2), m, list, false); im.receiveShadow = true; g.add(im);
     });
-    const patchTex = canvasTexture(128, 128, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }, { repeat: false });
+    const patchTex = canvasTexture(128, 128, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#6c6c6c'); gr.addColorStop(1, '#000000'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }, { repeat: false });
     const pr = rng(7741), sets = [[], [], []];
-    for (let n = 0; n < 90; n++) { const z = 532 + pr() * 80, x = water(z) + 5 + pr() * (road(z) - 12 - water(z) - 5); if (Math.hypot(x - FOUNTAIN.x, z - FOUNTAIN.z) < 11) continue; sets[Math.floor(pr() * 3)].push({ x, y: 0.085, z, ry: pr() * 3.1, s: 6 + pr() * pr() * 16 }); }
+    for (let n = 0; n < 90; n++) { const z = 532 + pr() * 80, x = water(z) + 5 + pr() * (road(z) - 12 - water(z) - 5); if (Math.hypot(x - FOUNTAIN.x, z - FOUNTAIN.z) < 11) continue; const room = x - Math.max(water(z - 8), water(z), water(z + 8)) - 2.5, size = Math.min(6 + pr() * pr() * 16, room);   // a patch reaches s from its centre whatever its turn: keep it on the lawn, never over the wall and water
+      const toFount = Math.hypot(x - FOUNTAIN.x, z - FOUNTAIN.z);
+      // (a soft patch drew over the fountain's paving, benches and ring beds when seen from far, because its depth offset beats a 0.1 m step: keep every patch off the plaza, which reaches 15.6 m)
+      if (size < 2 || toFount - size < 16.5) continue; sets[Math.floor(pr() * 3)].push({ x, y: 0.085, z, ry: pr() * 3.1, s: size }); }
     [0xb4ab4e, 0x3f7a22, 0x93c43e].forEach((col, i) => {
       if (!sets[i].length) return;
-      const m = new THREE.MeshStandardMaterial({ color: col, roughness: 1, transparent: true, opacity: 0.6, alphaMap: patchTex, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -10 });
+      const m = new THREE.MeshStandardMaterial({ color: col, roughness: 1, transparent: true, opacity: 0.6, alphaMap: patchTex, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
       const im = instances(new THREE.PlaneGeometry(2, 1).rotateX(-Math.PI / 2), m, sets[i], false); im.receiveShadow = true; g.add(im);
     });
   }
+  // nothing is planted on the river walk (after all the draws, so the rest keeps its places)
+  for (const list of [shade, bushes, tufts, ...Object.values(blooms)]) for (let i = list.length - 1; i >= 0; i--) if (onRiverWalk(list[i].x, list[i].z, 0.3)) list.splice(i, 1);
   g.add(plant(shadeTree(67, [0x4a9a20, 0x62ad24]), shade), plant(shadeTree(71, [0x58a522, 0x7cb52c]), young));
   g.add(instances(shrub(9), leafMaterial, bushes));
   [0xff9ac8, 0xffd23a, 0xf4fbff].forEach((c, i) => g.add(instances(flowerClump(i + 12, c), leafMaterial, blooms[i], false)));

@@ -468,21 +468,21 @@ function streetDetails(random) {
   g.add(instances(lamp, PAINT, clear));
   g.add(instances(new THREE.BoxGeometry(0.5, 0.07, 0.24).translate(2.15, 7.85, 0), glass, clear, false));
   // after dark each lamp throws a warm pool on the ground and has a halo round its head
-  const wglow = clear.map((l) => ({ x: l.x + 2.15 * Math.cos(l.ry), z: l.z - 2.15 * Math.sin(l.ry), r: 11, hy: 7.9, halo: 1.8 }));
-  g.add(lightPools(wglow, { power: 0.75 }));
+  const wglow = clear.map((l) => ({ x: l.x + 2.15 * Math.cos(l.ry), z: l.z - 2.15 * Math.sin(l.ry), r: 11, hy: 7.9, halo: 1.1 }));
+  g.add(lightPools(wglow, { power: 0.45 }));
   // the walk used to carry a small lamp every 15 m, which read as clutter: now a tall road-style lamp every 30 m leans over the walk, and the small park lamps
   // are thinned to one in three, none within 9 m of a tall one
   const bigWalk = walkLine(WALK, 30, 6).map((p) => ({ x: p.x - p.nx * 3.1, z: p.z - p.nz * 3.1, ry: Math.atan2(-p.nz, p.nx) }))
     .filter((l) => inside(ZONE, l.x, l.z) && !underBridge(l.x, l.z));
   g.add(instances(lamp, PAINT, bigWalk));
   g.add(instances(new THREE.BoxGeometry(0.5, 0.07, 0.24).translate(2.15, 7.85, 0), glass, bigWalk, false));
-  g.add(lightPools(bigWalk.map((l) => ({ x: l.x + 2.15 * Math.cos(l.ry), z: l.z - 2.15 * Math.sin(l.ry), r: 11, hy: 7.9, halo: 1.8 })), { power: 0.75 }));
+  g.add(lightPools(bigWalk.map((l) => ({ x: l.x + 2.15 * Math.cos(l.ry), z: l.z - 2.15 * Math.sin(l.ry), r: 11, hy: 7.9, halo: 1.1 })), { power: 0.45 }));
   const walkLamps = walkLine(WALK, 15, 6).map((p) => ({ x: p.x - p.nx * 3.1, z: p.z - p.nz * 3.1 }))
     .filter((l) => inside(ZONE, l.x, l.z) && !underBridge(l.x, l.z))
     .filter((l, i) => i % 3 === 1 && !bigWalk.some((b) => Math.hypot(b.x - l.x, b.z - l.z) < 9));
   g.add(instances(small, solid, walkLamps));
   g.add(instances(new THREE.CylinderGeometry(0.15, 0.12, 0.44, 8).translate(0, 4.03, 0), glass, walkLamps, false));
-  g.add(lightPools(walkLamps.map((l) => ({ x: l.x, z: l.z, r: 9, hy: 4.0, halo: 1.1 })), { power: 0.72, color: 0xffb860 }));
+  g.add(lightPools(walkLamps.map((l) => ({ x: l.x, z: l.z, r: 9, hy: 4.0, halo: 1.1 })), { power: 0.5, color: 0xffb860 }));
 
   const wood = 0x9a6a3f, iron = 0x3a3d40;
   // park bench: a concrete pad, five rounded-edge timber seat slats and three back slats on cast-iron ends with scroll-style legs, armrests
@@ -895,6 +895,26 @@ function market(random, smoke, seats) {
     const spots = Array.from({ length: 5 }, (_, k) => ({ x: 134 + k * 7.5 + i * 2.4, z: 246 + i * 5 - k * 1.2 })).filter((p) => !inPads(p.x, p.z, 2));
     g.add(instances(umbrella(c), solid, spots));
   });
+  // the bazaar was a few umbrellas on a wide empty paved lot: two more loose rows of umbrellas toward the courts (kept off the pads), and warm festoon lights
+  // across the stall aisle (a string every 7.5 m between the two rows, bulbs along a gentle sag) so the market reads as a night bazaar
+  [0x2e6fb7, 0xd6382c, 0x2f8a5a].forEach((c, i) => {
+    const spots = Array.from({ length: 6 }, (_, k) => ({ x: 150 + k * 8.2 + i * 2.7, z: 252.5 + i * 4.2 + (k % 2) * 1.1 })).filter((p) => !inPads(p.x, p.z, 2) && inside(MARKET, p.x, p.z));
+    if (spots.length) g.add(instances(umbrella(c), solid, spots));
+  });
+  {
+    const wire = [], bulbs = [];
+    for (let i = 0; i < 7; i++) {
+      const x = 140.5 + i * 7.5 + 3.75;
+      let prev = null;
+      for (let k = 0; k <= 10; k++) {
+        const t = k / 10, z = 222.4 + (235.2 - 222.4) * t, y = 2.75 - 0.42 * Math.sin(Math.PI * t);
+        if (prev) wire.push(rod(v3(x, prev[0], prev[1]), v3(x, y, z), 0.012, 0.012, 0x2b2b2b, 4));
+        if (k && k < 10 && k % 2 === 0) bulbs.push(ball(0.07, 0xfff0c8, x, y - 0.07, z, 1));
+        prev = [y, z];
+      }
+    }
+    g.add(mesh(merge(wire), solid, false), mesh(merge(bulbs), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0c8, roughness: 0.3 }), 0xffc070, 2.2), false));
+  }
   // plastic crates and gas bottles behind the stalls
   const heaps = Array.from({ length: 18 }, () => ({ x: random.range(139, 165), z: random.pick([219.6, 238]) + random.range(-0.6, 0.6), ry: random() * 6 })).filter((p) => !inPads(p.x, p.z, 1));
   [0, 1].forEach((k) => g.add(instances(crateHeap(k), solid, heaps.filter((_, n) => n % 2 === k))));

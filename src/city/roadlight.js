@@ -1,21 +1,66 @@
 // Street light at night on the mapped main roads: a warm pool on the carriageway every ~40 m and a small halo at lamp height.
 // One instanced pair of meshes for the whole city (see glow.js), only visible after dark. Lamp positions are by rule, not surveyed.
+import * as THREE from 'three';
 import { lightPools } from './glow.js';
+import { walkLine, v3, cyl, rod, box, paint, merge, solid, instances } from './kit.js';
+import { glowAtNight } from './paint.js';
+import { ROAD } from './layout.js';
+import { ROAD_WIDTH } from './far.js';
+import { STREET_WAYS } from './streets.js';
 
-const WIDE = { trunk: 20, primary: 19, secondary: 15, tertiary: 12, trunk_link: 12, primary_link: 11, secondary_link: 10, tertiary_link: 9 };
-const GAP = 38;
+const WIDE = { trunk: 20, primary: 19, secondary: 15, tertiary: 12, trunk_link: 12, primary_link: 11, secondary_link: 10, tertiary_link: 9, residential: 9, unclassified: 9 };   // (residential and unclassified added: a dark road at the edge of the drone view)
+const GAP = 34;
+
+// a tall grey pole at the kerb with one curved gooseneck arm and a flat cobra-head lamp over the carriageway (photo search: Ho Chi Minh City street lamps)
+function poleGeometry() {
+  const arm = new THREE.CatmullRomCurve3([v3(0, 8.6, 0), v3(0.25, 9.8, 0), v3(1.0, 10.6, 0), v3(2.0, 10.95, 0), v3(3.0, 10.9, 0)]);
+  const parts = [cyl(0.3, 0.34, 0.5, 0x8d939a, 0, 0.25, 0, 8), cyl(0.1, 0.17, 10.2, 0xaeb4ba, 0, 5.1, 0, 8), paint(new THREE.TubeGeometry(arm, 10, 0.06, 5), 0xaeb4ba), box(1.0, 0.16, 0.36, 0x7f868d, 3.25, 10.85, 0)];
+  return merge(parts.map((g) => { const f = g.index ? g.toNonIndexed() : g; f.deleteAttribute('uv'); return f; }));
+}
+const headGeometry = () => new THREE.BoxGeometry(0.8, 0.06, 0.26).translate(3.25, 10.75, 0);
+
+// how far each road's asphalt really reaches from its centre line (the same tables the ground and the streets are drawn from)
+const reach = (id, kind) => Math.max(ROAD_WIDTH[kind] ?? 5, id in STREET_WAYS ? STREET_WAYS[id] + 3 : 0) / 2;
 
 export function roadLights(map) {
-  const spots = [];
+  const spots = [], poles = [];
+  // every carriageway, so no pole stands on the asphalt of another road (dual carriageways and junctions put one road beside the next)
+  const asphalt = [];
+  map.roads.forEach((r, id) => {
+    if (!(ROAD_WIDTH[r.kind] >= 7)) return;
+    const hw = reach(id, r.kind);
+    for (let i = 1; i < r.pts.length; i++) asphalt.push([r.pts[i - 1], r.pts[i], hw]);
+  });
+  const onAsphalt = (x, z, pad) => asphalt.some(([[ax, az], [bx, bz], hw]) => {
+    const m = hw + pad;
+    if (Math.min(ax, bx) > x + m || Math.max(ax, bx) < x - m || Math.min(az, bz) > z + m || Math.max(az, bz) < z - m) return false;
+    const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz || 1, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t) < m;
+  });
+  const post = (ax, az, bx, bz, t, hwOwn, n) => {
+    const L = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / L, dz = (bz - az) / L, side = n % 2 ? 1 : -1;
+    const cx = -dz * side, cz = dx * side;   // the kerb side we stand on, as a direction from the centre line
+    const off = hwOwn + 1.5, px = ax + (bx - ax) * t + cx * off, pz = az + (bz - az) * t + cz * off;
+    if (onAsphalt(px, pz, 0.6)) return;
+    poles.push({ x: px, y: 0.1, z: pz, ry: Math.atan2(cz, -cx) });
+  };
   for (const r of map.roads) {
-    const w = WIDE[r.kind];
+    const w = WIDE[r.kind], hwOwn = reach(map.roads.indexOf(r), r.kind);
     if (!w) continue;
-    let carry = GAP / 2;
+    let carry = GAP / 2, n = 0;
     for (let i = 1; i < r.pts.length; i++) {
       const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], L = Math.hypot(bx - ax, bz - az);
-      for (let d = carry; d < L; d += GAP) { const t = d / L; spots.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, y: 0.14, r: w * 1.15, halo: 1.2, hy: 8.5 }); carry = d + GAP - L; }
+      for (let d = carry; d < L; d += GAP) { const t = d / L; spots.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, y: 0.14, r: w * 1.3, halo: 0.9, hy: 10.7 }); post(ax, az, bx, bz, t, hwOwn, n++); carry = d + GAP - L; }
       if (L < carry) carry -= L;
     }
   }
-  return lightPools(spots, { power: 0.5, color: 0xffc87a });
+  // the Thủ Thiêm carriageway beside the park (drawn on the bank's own ground, not in the map roads)
+  for (const p of walkLine(ROAD, 34, 17)) spots.push({ x: p.x, z: p.z, y: 0.14, r: 24, halo: 0.9, hy: 10.7 });
+  const group = new THREE.Group();
+  if (poles.length) {
+    group.add(instances(poleGeometry(), solid, poles, false));
+    group.add(instances(headGeometry(), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }), 0xf4f8ff, 1.8), poles, false));
+  }
+  group.add(lightPools(spots, { power: 0.26, color: 0xfff1de, falloff: 1.9 }));
+  return group;
 }

@@ -13,15 +13,15 @@
 import * as THREE from 'three';
 import { v3, box, cyl, ball, merge, mesh, instances, canvasTexture, rng, paint, inside } from './kit.js';
 import { shadeTree, plant, shrub, flowerClump, leafMaterial } from './plants.js';
-import { GALLERIA_N, GALLERIA_S, GALLERIA_COURT } from './layout.js';
+import { GALLERIA_N, GALLERIA_S, GALLERIA_W, GALLERIA_W_TOWER, GALLERIA_COURT } from './layout.js';
 import { glowAtNight } from './paint.js';
 import { water, tileMat, pavers } from './residence.js';
 
 const random = rng(116);
 const std = (o) => new THREE.MeshStandardMaterial(o);
-const flat = (list) => merge(list.map((g) => (g.index ? g.toNonIndexed() : g)));
+export const flat = (list) => merge(list.map((g) => (g.index ? g.toNonIndexed() : g)));
 const tone = (hex, l) => new THREE.Color(hex).offsetHSL(0, 0, l).getStyle();
-const shell = (geo, mat, cast = true) => {
+export const shell = (geo, mat, cast = true) => {
   const m = new THREE.Mesh(geo, mat);
   m.castShadow = cast;
   m.receiveShadow = true;
@@ -39,22 +39,22 @@ const DECK = L2;               // the amenity deck in the courtyard
 
 const BRONZE = 0x7a4f3a, STONE = 0xdad4c7, GRANITE = 0x35332f, DARK = 0x2b2f34, GOLD = 0xd8b45a, TEAK = 0x9a6b40;
 
-const matte = std({ vertexColors: true, roughness: 0.78 });
-const satin = std({ vertexColors: true, roughness: 0.45, metalness: 0.2 });
+export const matte = std({ vertexColors: true, roughness: 0.78 });
+export const satin = std({ vertexColors: true, roughness: 0.45, metalness: 0.2 });
 const metal = std({ vertexColors: true, roughness: 0.36, metalness: 0.6 });
-const railMat = std({ color: 0xa9d6dc, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
+export const railMat = std({ color: 0xa9d6dc, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
 
 // ---- outlines: [x, z] rings turned so that the wall normal points outward ----
 const area = (r) => r.reduce((s, [x, z], i) => { const [x2, z2] = r[(i + 1) % r.length]; return s + x * z2 - x2 * z; }, 0) / 2;
-const orient = (r) => (area(r) > 0 ? r.slice().reverse() : r.slice());
-function sides(ring) {
+export const orient = (r) => (area(r) > 0 ? r.slice().reverse() : r.slice());
+export function sides(ring) {
   return ring.map(([x, z], i) => {
     const [x2, z2] = ring[(i + 1) % ring.length], len = Math.hypot(x2 - x, z2 - z), tx = (x2 - x) / len, tz = (z2 - z) / len;
     return { x, z, x2, z2, len, tx, tz, nx: -tz, nz: tx, ry: Math.atan2(-tz, tx) };
   });
 }
 // the outline moved in by d metres (out when d is below zero)
-function inset(ring, d) {
+export function inset(ring, d) {
   const s = sides(ring), n = ring.length;
   return ring.map((_, i) => {
     const a = s[(i + n - 1) % n], b = s[i];
@@ -65,11 +65,12 @@ function inset(ring, d) {
     return [pa[0] + a.tx * t, pa[1] + a.tz * t];
   });
 }
-const RINGS = [orient(GALLERIA_N), orient(GALLERIA_S)];
+const RINGS = [orient(GALLERIA_N), orient(GALLERIA_S), orient(GALLERIA_W)];
+const TOWERS = [RINGS[0], RINGS[1], orient(GALLERIA_W_TOWER)];   // where the tower stands on each base
 const COURT = orient(GALLERIA_COURT);
 
 // a wall round a ring, the picture laid out in metres
-function walls(ring, y0, y1, tileW, tileH) {
+export function walls(ring, y0, y1, tileW, tileH) {
   const pos = [], uv = [], idx = [];
   let along = 0;
   ring.forEach(([x, z], i) => {
@@ -87,7 +88,7 @@ function walls(ring, y0, y1, tileW, tileH) {
   g.computeVertexNormals();
   return g;
 }
-function ribbon(points, y0, y1, closed = true) {
+export function ribbon(points, y0, y1, closed = true) {
   const pos = [], n = closed ? points.length : points.length - 1;
   for (let i = 0; i < n; i++) {
     const [ax, az] = points[i], [bx, bz] = points[(i + 1) % points.length];
@@ -98,19 +99,19 @@ function ribbon(points, y0, y1, closed = true) {
   g.computeVertexNormals();
   return g;
 }
-function floor(ring, y, holes = []) {
+export function floor(ring, y, holes = []) {
   const shape = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
   for (const h of holes) shape.holes.push(new THREE.Path(h.map(([x, z]) => new THREE.Vector2(x, -z))));
   return new THREE.ShapeGeometry(shape, 1).rotateX(-Math.PI / 2).translate(0, y, 0);
 }
 // a slab between two rings, its top at `top`, h thick
-function ringSlab(outer, innerRing, top, h, color) {
+export function ringSlab(outer, innerRing, top, h, color) {
   const shape = new THREE.Shape(outer.map(([x, z]) => new THREE.Vector2(x, z)));
   if (innerRing) shape.holes.push(new THREE.Path(innerRing.map(([x, z]) => new THREE.Vector2(x, z))));
   return paint(new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, top, 0), color);
 }
 // a point beside a side: d along it, `out` metres outward
-const beside = (s, d, out = 0) => [s.x + s.tx * d + s.nx * out, s.z + s.tz * d + s.nz * out];
+export const beside = (s, d, out = 0) => [s.x + s.tx * d + s.nx * out, s.z + s.tz * d + s.nz * out];
 const facesCourt = (s, k = 3) => inside(COURT, (s.x + s.x2) / 2 + s.nx * k, (s.z + s.z2) / 2 + s.nz * k);
 
 // ---- surfaces ----
@@ -119,9 +120,9 @@ const facesCourt = (s, k = 3) => inside(COURT, (s.x + s.x2) / 2 + s.nx * k, (s.z
 // dark frames (each pane its own tint, some with curtains, blinds or a light on),
 // a dark soffit under the slab above.
 const BAY = 3.6;
-function towerWall(kind) {
+export function towerWall(kind, rows = 2, strength = 1.15) {
   const tall = kind === 'loft';
-  const W = 128, H = tall ? 256 : 128, COLS = 8, ROWS = tall ? 1 : 2, cells = [];
+  const W = 128, H = tall ? 256 : 128, COLS = 8, ROWS = tall ? 1 : rows, cells = [];
   const tints = ['#5f87a8', '#4a7596', '#7ba0bd', '#3c607e', '#6c8aa0', '#557b99'];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     cells.push({
@@ -219,7 +220,7 @@ function towerWall(kind) {
     }
   }, { srgb: false });
   const m = std({ map, normalMap, roughnessMap, roughness: 1, metalness: 0.3, envMapIntensity: 1.35, emissiveMap: glow });
-  return glowAtNight(m, 0xffffff, 1.15);
+  return glowAtNight(m, 0xffffff, strength);
 }
 
 // the base: floor-to-ceiling glass in rust-bronze frames. Shop fronts below
@@ -286,15 +287,16 @@ function baseWall(kind) {
 
 const wallTower = towerWall('tower'), wallLoft = towerWall('loft');
 const wallShop = baseWall('shop'), wallBase = baseWall('base');
-const slabMat = std({ vertexColors: true, roughness: 0.6 });
+export const slabMat = std({ vertexColors: true, roughness: 0.6 });
 const stoneMat = std({ vertexColors: true, roughness: 0.5, metalness: 0.05 });
 const goldMat = glowAtNight(std({ color: GOLD, roughness: 0.3, metalness: 0.8 }), 0xd8a040, 0.3);
-const lamp = glowAtNight(std({ color: 0xfff0d0, roughness: 0.4 }), 0xffc878, 2.2);
-const ledge = glowAtNight(std({ color: 0xf3d9a0, roughness: 0.3 }), 0xffcf80, 1.2);
+export const lamp = glowAtNight(std({ color: 0xfff0d0, roughness: 0.4 }), 0xffc878, 2.2);
+export const ledge = glowAtNight(std({ color: 0xf3d9a0, roughness: 0.3 }), 0xffcf80, 1.2);
 const soil = std({ color: 0x4a3a2a, roughness: 1 });
 
 // ---- one building ----
 function building(ring, index) {
+  const tr = TOWERS[index];
   const g = new THREE.Group();
   const stone = [], dark = [], rails = [], posts = [];
   const sd = sides(ring);
@@ -326,7 +328,7 @@ function building(ring, index) {
   });
 
   // 2 roof of the base: a paved terrace round the tower, a planter trough at the edge
-  const t1 = inset(ring, 2.6);
+  const t1 = inset(tr, 2.6);
   const terrace = pavers(0xbdb5a5, 128, 64, 0.05, '#8d877c');
   terrace.repeat.set(1 / 4.8, 1 / 2.4);
   g.add(shell(floor(inset(ring, 0.4), R0, [t1]), std({ map: terrace, roughness: 0.85 }), false));
@@ -338,7 +340,7 @@ function building(ring, index) {
   rails.push(ribbon(inset(ring, 0.55), BASE + 1.55, BASE + 2.6));
 
   // 3 the tower: floors 5-8, a step back, floors 9-11, a step back, the loft
-  const T1 = inset(ring, 2.6), T2 = inset(ring, 3.9), T3 = inset(ring, 5.6);
+  const T1 = inset(tr, 2.6), T2 = inset(tr, 3.9), T3 = inset(tr, 5.6);
   g.add(shell(walls(T1, R0, S1, BAY * 8, FLOOR * 2), wallTower));
   g.add(shell(walls(T2, S1, S2, BAY * 8, FLOOR * 2), wallTower));
   g.add(shell(walls(T3, S2, TOP, BAY * 8, 6.2), wallLoft));
@@ -408,7 +410,7 @@ function building(ring, index) {
   spill(inset(ring, 0.9), BASE + 1.55, 1.7, 0);
   spill(inset(T1, -0.25), S1 + 0.55, 1.5, 0);
   spill(inset(T2, -0.22), S2 + 0.55, 1.4, 0);
-  spill(inset(T3, -2.2), TOP + 0.7, 2.6, 0);
+  spill(inset(T3, -0.9), TOP + 0.36, 2.6, 0);   // on the roof behind its lip (they stood 0.7 m outside it, in the air)
   // the ground floor planting along the canopy edge
   for (const s of sd) {
     if (facesCourt(s)) continue;
@@ -517,7 +519,7 @@ function courtyard() {
 }
 
 // ---- the street edge: apron paving, kerb trees, the name wall ----
-function frontage(rings) {
+function frontage(rings, onRoad) {
   const g = new THREE.Group();
   const paveMap = pavers(0xc9c3b6, 128, 64, 0.04, '#9a9488');
   paveMap.repeat.set(1 / 4.8, 1 / 2.4);
@@ -531,7 +533,7 @@ function frontage(rings) {
       const n = Math.floor(s.len / 11);
       for (let i = 0; i < n; i++) {
         const [x, z] = beside(s, ((i + 0.5) * s.len) / n, 3.4);
-        if (RINGS.some((r) => r !== ring && inside(r, x, z))) continue;
+        if (RINGS.some((r) => r !== ring && inside(r, x, z)) || onRoad(x, z, 1.5)) continue;
         trees.push({ x, z, ry: random() * 6, s: random.range(0.95, 1.4) });
       }
     }
@@ -544,7 +546,7 @@ function frontage(rings) {
   for (const ring of rings) {
     for (const sd of sides(ring)) {
       if (sd.len < 10 || facesCourt(sd, 5)) continue;
-      const ok = (x, z) => !RINGS.some((r) => r !== ring && inside(r, x, z));
+      const ok = (x, z) => !RINGS.some((r) => r !== ring && inside(r, x, z)) && !onRoad(x, z, 0.8);
       const [mx, mz] = beside(sd, sd.len / 2, 4.4);
       if (ok(mx, mz)) edgeStone.push(box(sd.len - 1, 0.16, 0.34, 0x8d8a82, mx, 0.1, mz, sd.ry), box(sd.len - 1, 0.04, 0.4, 0xc9c3b6, mx, 0.2, mz, sd.ry));
       const [bx, bz] = beside(sd, sd.len / 2, 5.5);
@@ -582,6 +584,27 @@ function frontage(rings) {
   if (hedgeWall.length) g.add(shell(flat(hedgeWall), matte, false));
   if (lampPosts.length) g.add(shell(flat(lampPosts), matte, false), shell(flat(lampHeads), lamp, false));
   g.userData.hedge = hedge; g.userData.pinks = pinks; g.userData.whites = whites;
+  // the grass between the hedge and the street was plain mown lawn: a second, looser band of planting on it (judged by eye, not measured): clipped shrubs
+  // every 3 m and a drift of one flower colour in front of them (pink, then white, then yellow, changing every 12 m), 8.4 to 9.8 m from the building line;
+  // the street edge is 12 m or more out on the sides checked, and a test ray after the build counts any point that lands on asphalt
+  {
+    const dr = rng(9117), shrubs = [], blooms = [[], [], []];
+    const KEEP = [[383, 136, 6], [412, 133, 6]];   // found by a test ray: a street corner, and ground under the canopy at the south-east corner
+    for (const ring of rings) for (const sd of sides(ring)) {
+      if (sd.len < 14 || facesCourt(sd, 5)) continue;
+      const ok = (x, z) => !RINGS.some((r) => r !== ring && inside(r, x, z)) && !onRoad(x, z, 0.8);
+      for (let d = 8, i = 0; d < sd.len - 8; d += 3, i++) {   // not near the corners, where the streets turn in
+        const [x, z] = beside(sd, d, 8.4 + (i % 2) * 0.5);
+        if (!ok(x, z) || KEEP.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr)) continue;
+        shrubs.push({ x, y: 0.02, z, s: dr.range(0.8, 1.1), ry: dr() * 6 });
+        const k = Math.floor(d / 12) % 3, [fx, fz] = beside(sd, d + 1.4, 9.4 + dr() * 0.4);
+        if (ok(fx, fz) && !KEEP.some(([kx, kz, kr]) => Math.hypot(fx - kx, fz - kz) < kr)) for (let n = 0; n < 4; n++) blooms[k].push({ x: fx + dr.range(-0.9, 0.9), y: 0.02, z: fz + dr.range(-0.5, 0.5), s: dr.range(1.1, 1.6), ry: dr() * 6 });
+      }
+    }
+    if (shrubs.length) g.add(instances(shrub(77, [0x2f6f2a, 0x3f8a32, 0x4f9a3c]), leafMaterial, shrubs, false));
+    [0xff9ac8, 0xf7f3e8, 0xf2c12b].forEach((c, k) => { if (blooms[k].length) g.add(instances(flowerClump(78 + k, c), leafMaterial, blooms[k], false)); });
+    g.userData.lawnBand = shrubs;
+  }
 
   // the name: gold letters on a long dark stone wall, set in front of the south tower
   const s = sides(RINGS[1]).filter((e) => e.nx < -0.6 && e.nz < 0).sort((p, q) => q.len - p.len)[0];
@@ -673,10 +696,10 @@ function riverFront(rings) {
   return g;
 }
 
-export function galleria() {
+export function galleria(onRoad = () => false) {
   const g = new THREE.Group();
   const towers = RINGS.map((r, i) => building(r, i));
-  const court = courtyard(), front = frontage(RINGS);
+  const court = courtyard(), front = frontage(RINGS, onRoad);
   g.add(...towers, court, front, riverFront(RINGS));
   // all the shrubs and flowers, planted in two instanced batches
   const bushes = [...towers.flatMap((t) => t.userData.bushes), ...court.userData.bushes, ...front.userData.bushes];

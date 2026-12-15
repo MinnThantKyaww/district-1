@@ -73,6 +73,11 @@ const along = (line) => (z) => {
 };
 export const riverAt = along([[34, 407], [31, 442], [21, 493], [10, 531], [5, 558], [-6, 594], [-14, 640]]);
 export const roadAt = along([[82, 413], [75, 440], [68, 469], [66, 478], [60, 504], [54, 541], [49, 579], [44, 625]]);
+// the river wall's surveyed line south of the park (the park's own edge line runs up to 10 m out over the water there), and the two joined into one shore
+export const bankS = (z) => { const P = [[588, -3.5], [600, -7], [620, -10.5], [640, -14], [660, -19.8], [680, -24.8], [700, -19.5], [720, -17.4], [740, -18.5]]; let k = 0; while (k < P.length - 2 && z > P[k + 1][0]) k++; const [z0, x0] = P[k], [z1, x1] = P[k + 1]; return x0 + ((x1 - x0) * (z - z0)) / (z1 - z0); };
+export const shoreAt = (z) => (z < 600 ? riverAt(z) : bankS(z));
+// the river walk in front of the SKY LED board (centralpark.js draws it, far.js keeps its planting off it)
+export const onRiverWalk = (x, z, pad = 0.6) => z > 414 - pad && z < 736 + pad && x > shoreAt(z) + 3.4 - pad && x < shoreAt(z) + 7 + pad;
 export const inCentral = (x, z) => (z > 410 && z < 616 && x > riverAt(z) - 2 && x < roadAt(z) - 4)
   || (z > 488 && z < 556 && x > roadAt(z) + 6 && x < 171);
 
@@ -126,4 +131,14 @@ export function isOpen(x, z, pad = 0, bridge = 19) {
 export const GALLERIA_N = [[417.1, 57.2], [450.5, 18.8], [498.4, 60.0], [499.1, 68.4], [485.4, 85.9], [443.6, 48.4], [427.9, 66.5]];
 export const GALLERIA_S = [[411.8, 63.9], [389.8, 92.3], [372, 118.2], [399.2, 136.3], [411.8, 117.3], [420.2, 124.5], [403.8, 147.9], [430.5, 166.2], [454.9, 128.4], [479.6, 93.2], [454.2, 75.7], [434, 104.7], [425, 99.7], [428.7, 94.8], [413.7, 83.4], [422.5, 72]];
 export const GALLERIA_COURT = [[422.5, 72], [427.9, 66.5], [443.6, 48.4], [485.4, 85.9], [479.6, 93.2], [454.2, 75.7], [434, 104.7], [425, 99.7], [428.7, 94.8], [413.7, 83.4]];
-export const inGalleria = (x, z) => inside(GALLERIA_N, x, z) || inside(GALLERIA_S, x, z) || inside(GALLERIA_COURT, x, z);
+// the third building (OSM 1125), on the corner by the bridge road: a four-storey base in an L, one long tower over the leg along the bridge road
+export const GALLERIA_W = [[407.9, 203.8], [340.3, 165.4], [355, 141.2], [365.5, 126.8], [376.2, 133.1], [370.2, 150.4], [422.3, 179.8]];
+export const GALLERIA_W_TOWER = [[407.9, 203.8], [340.3, 165.4], [354.2, 141.3], [421.6, 179.5]];
+export const inGalleria = (x, z) => inside(GALLERIA_N, x, z) || inside(GALLERIA_S, x, z) || inside(GALLERIA_COURT, x, z) || inside(GALLERIA_W, x, z);
+// the three towers behind it (metropole.js). The Hallmark and The METT stand on their OpenStreetMap outlines (1319, 1320); The Crest is not in the
+// map data, its outline is read off Google Maps. The thin outline 1321 beside The METT is not on Google Maps or in the photos, so nothing stands there.
+export const HALLMARK = [[510.6, 223.6], [491.9, 257.2], [430.4, 223.2], [449, 189.6]];
+export const METT = [[553.4, 173.8], [525.2, 212.6], [516.1, 206.1], [520.7, 199.8], [479.5, 177], [490, 158.3], [496.9, 150.3], [539.5, 174], [544.3, 167.4]];
+export const CREST = [[515.5, 87.7], [576.8, 121.5], [556.5, 158.3], [495.2, 124.5]];
+const METRO_STRIP = [[491.8, 122.7], [458.9, 171.4], [469.1, 178.2], [502, 129.5]];
+export const inMetropole = (x, z) => [HALLMARK, METT, CREST, METRO_STRIP].some((r) => inside(r, x, z));

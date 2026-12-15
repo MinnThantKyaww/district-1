@@ -3,6 +3,7 @@
 // It is a real island now: an irregular outline with a sandy, reedy shore sloping under the water, a foam line at the waterline,
 // a small timber landing stage, and grass, flowers and trees only where there is land. It is always in the scene (grass and flowers
 // are switched off at a distance), and its colours follow the day / sunset / night mood.
+import { butterflyMaterials, butterflyWing } from './butterfly.js';
 import * as THREE from 'three';
 import { tree, grass, flowers, rocks, leaves, site } from '../pond/environment.js';
 import { material, shared, rand } from '../pond/common.js';
@@ -750,18 +751,17 @@ function airLife() {
   const pollenMat = new THREE.PointsMaterial({ color: 0xfff1b0, size: 0.09, transparent: true, opacity: 0.8, depthWrite: false });
   const pollen = new THREE.Points(geo, pollenMat); pollen.frustumCulled = false;
   g.add(pollen);
-  const wingMat = new THREE.MeshBasicMaterial({ color: 0xffa23a, side: THREE.DoubleSide });
-  const wingMat2 = new THREE.MeshBasicMaterial({ color: 0xf6f3e6, side: THREE.DoubleSide });
+  const kinds = butterflyMaterials(), wingMat = kinds[0], wingMat2 = kinds[2];
   const flies = [];
   for (let i = 0; i < 7; i++) {
     const b = new THREE.Group();
-    const geoW = new THREE.PlaneGeometry(0.34, 0.26).rotateX(-Math.PI / 2).translate(0.17, 0, 0);
-    const wl = new THREE.Mesh(geoW, i % 2 ? wingMat : wingMat2), wr = new THREE.Mesh(geoW, i % 2 ? wingMat : wingMat2);
+    const geoW = butterflyWing(0.3), km = kinds[i % 4];
+    const wl = new THREE.Mesh(geoW, km), wr = new THREE.Mesh(geoW, km);
     wr.scale.x = -1; b.add(wl, wr); g.add(b);
     flies.push({ b, wl, wr, cx: [-9.5, 4, -16, 13, -3, 9, 0][i], cz: [11.5, 21, 17, 17, 26, 8, 15][i], ph: rand(0, 6.28), sp: rand(0.35, 0.6), r: rand(2.5, 4.5) });
   }
   return {
-    group: g, mats: [wingMat, wingMat2], pollenMat,
+    group: g, mats: kinds, pollenMat,
     update(t) {
       const night = MOOD.uNight.value;
       for (let i = 0; i < N; i++) {

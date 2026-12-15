@@ -12,6 +12,7 @@ import { nature, place } from './nature.js';
 import { tulips, inBed } from './tulips.js';
 import { pavilion, PAVILION } from './pavilion.js';
 import { glasshouse } from './glasshouse.js';
+import { butterflyMaterials, butterflyWing } from './butterfly.js';
 
 export const GARDEN = { x: 222, z: -4, r: 25, ry: 1.918 }; // local +z faces the Garden camera
 
@@ -502,9 +503,9 @@ function goldfish(group) {
 
 // ---- things that move: butterflies, drifting pollen, shafts of light ----
 function butterflies(group) {
-  const wing = new THREE.CircleGeometry(0.07, 12).scale(1, 0.8, 1).translate(0.065, 0, 0).rotateX(-Math.PI / 2);
+  const wing = butterflyWing(0.15), kinds = butterflyMaterials();
   return Array.from({ length: 12 }, (_, i) => {
-    const m = new THREE.MeshBasicMaterial({ color: [0xffb02c, 0xfff2d0, 0x6fb4ff, 0xff7aa8][i % 4], side: THREE.DoubleSide });
+    const m = kinds[i % 4];
     const b = new THREE.Group(), left = new THREE.Mesh(wing, m), right = new THREE.Mesh(wing, m);
     right.scale.x = -1;
     b.add(left, right);

@@ -190,9 +190,11 @@ function station(g) {
   for (let x = -22; x <= 12; x += 2.4) parts.push(box(0.05, 0.02, 66, 0xc3b69c, x, GROUND + 0.005, 0));
   for (let z = -33; z <= 33; z += 2.4) parts.push(box(35, 0.02, 0.05, 0xc3b69c, -5, GROUND + 0.006, z));
   parts.push(box(0.9, 0.7, 66, 0xa89f8c, BANK, 0.0, 0));
-  rail(parts, [[BANK + 0.1, GROUND, -32.5], [BANK + 0.1, GROUND, -2.2]]);
+  // the opening in the white rail sits where the gangway lands: the dock (and its ramp) is built SHIFT m south of the hall's middle (see dock()),
+  // so the opening is centred on SHIFT, not on 0 (it used to be at 0 and the rail ran straight across the ramp head)
+  rail(parts, [[BANK + 0.1, GROUND, -32.5], [BANK + 0.1, GROUND, SHIFT - 2.4]]);
   terrace(g);
-  rail(parts, [[BANK + 0.1, GROUND, 2.2], [BANK + 0.1, GROUND, 32.5]]);
+  rail(parts, [[BANK + 0.1, GROUND, SHIFT + 2.4], [BANK + 0.1, GROUND, 32.5]]);
 
   canopy(g, parts, GROUND);
   fittings(g, parts, GROUND);
@@ -202,6 +204,7 @@ function station(g) {
   starbucks(g, GROUND);
   // benches along the water on the quiet side
   for (let z = 8; z <= 29; z += 5.2) {
+    if (Math.abs(z - SHIFT) < 2.6) continue;   // none in the opening where the gangway lands
     parts.push(soft(0.55, 0.1, 2.2, 0.03, WOOD, -19.4, GROUND + 0.46, z), soft(0.1, 0.5, 2.2, 0.03, WOOD, -19.1, GROUND + 0.85, z));
     for (const dz of [-0.9, 0.9]) parts.push(box(0.5, 0.45, 0.08, DARK, -19.4, GROUND + 0.22, z + dz));
   }
@@ -229,6 +232,7 @@ function station(g) {
   }
   for (let z = -36; z <= 36; z += 2.2) {
     const x = -23.3 + rnd.range(-0.3, 0.3);
+    if (Math.abs(z - SHIFT) < 3.4) continue;   // none under or beside the gangway (the ramp is SHIFT m south of the hall's middle): leaves and rocks were poking up through the ramp deck
     rocks.push(ball(rnd.range(0.35, 0.7), rnd.pick([0x59575a, 0x6b6862, 0x48474a]), x, -1.5 + rnd.range(-0.3, 0.2), z + rnd.range(-0.5, 0.5), 1, 1.3, 0.6, 1));
     if (rnd() < 0.5) fringe.push({ x: x - 0.2, y: -1.4, z: z + rnd.range(-0.8, 0.8), s: rnd.range(0.4, 0.8), ry: rnd() * 6 });
   }
@@ -292,7 +296,7 @@ function dock(g) {
     coil.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(coil.attributes.position.count * 3).fill(0.6).map((v, i) => (i % 3 === 0 ? 0.78 : i % 3 === 1 ? 0.64 : 0.42)), 3));
     parts.push(coil);
   }
-  for (let z = -half + 6; z <= half - 6; z += 10) parts.push(cyl(0.05, 0.07, 3.1, 0x2a2e34, INNER - 0.3, DOCK + 1.55, z, 8), box(0.5, 0.06, 0.3, 0x2a2e34, INNER - 0.3, DOCK + 3.1, z), ball(0.17, 0xfff1c9, INNER - 0.3, DOCK + 3.0, z, 1));
+  for (let z = -half + 6; z <= half - 6; z += 10) if (Math.abs(z) > 3.5) parts.push(cyl(0.05, 0.07, 3.1, 0x2a2e34, INNER - 0.3, DOCK + 1.55, z, 8), box(0.5, 0.06, 0.3, 0x2a2e34, INNER - 0.3, DOCK + 3.1, z), ball(0.17, 0xfff1c9, INNER - 0.3, DOCK + 3.0, z, 1));
   const built = mesh(merge(parts.map((p) => {
     const flat = p.index ? p.toNonIndexed() : p;
     flat.deleteAttribute('uv');

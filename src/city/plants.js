@@ -539,6 +539,11 @@ const species = () => (others ??= [
 // plant many copies of a tree; returns the trunk and leaf meshes
 export function plant(kind, spots, mix = true) {
   const group = new THREE.Group();
+  // full-grown trees never stand closer than 2.4 m: the scan found pairs 0.1 to 1.4 m apart (trunks and crowns fused) in the lawn south of the Galleria
+  if (kind.full && spots.length > 1) {
+    const kept = [];
+    spots = spots.filter((p) => { if (kept.some((k) => Math.hypot(k.x - p.x, k.z - p.z) < 2.4)) return false; kept.push(p); return true; });
+  }
   if (!spots.length) return group;
   const add = (tree, list) => {
     if (!list.length) return;

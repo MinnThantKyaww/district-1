@@ -4,18 +4,18 @@ import * as THREE from 'three';
 import { MOOD } from './paint.js';
 
 // pools: [{x, y, z, r, color, power}], halos at {x, y, z}
-export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, halo = 1.1, haloHeight = 0 } = {}) {
+export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, halo = 1.1, haloHeight = 0, falloff = 2.2 } = {}) {
   const group = new THREE.Group();
   if (!spots.length) return group;
   const col = new THREE.Color(color);
-  const uniforms = { uNight: MOOD.uNight, uColor: { value: col }, uPower: { value: power } };
+  const uniforms = { uNight: MOOD.uNight, uColor: { value: col }, uPower: { value: power }, uFall: { value: falloff } };
   const flat = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
       uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv - 0.5; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform float uNight, uPower; uniform vec3 uColor; varying vec2 vUv;
-        void main(){ float d = length(vUv) * 2.0; float a = pow(max(1.0 - d, 0.0), 2.2); gl_FragColor = vec4(uColor * a * uPower * uNight, 1.0); }`,
+      fragmentShader: `uniform float uNight, uPower, uFall; uniform vec3 uColor; varying vec2 vUv;
+        void main(){ float d = length(vUv) * 2.0; float a = pow(max(1.0 - d, 0.0), uFall); gl_FragColor = vec4(uColor * a * uPower * uNight, 1.0); }`,
     }), spots.length);
   const ball = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1, 1),

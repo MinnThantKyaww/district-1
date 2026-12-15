@@ -320,7 +320,7 @@ function detail(g, parts) {
   // after dark: a warm pool under every umbrella and inside
   const pools = TABLES.map((t) => ({ x: t.x, y: FLOOR + 0.04, z: t.z, r: 3.2 }));
   pools.push({ x: X, y: FLOOR + 0.04, z: Z, r: 9 });
-  g.add(lightPools(pools, { power: 0.8, color: 0xffc27a }));
+  g.add(lightPools(pools, { power: 0.6, color: 0xffc27a }));
 }
 
 function guests(crowd) {

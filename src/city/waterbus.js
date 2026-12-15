@@ -218,7 +218,6 @@ function build() {
     head: merge([bead(0.11, -1.0, 3.98, 5.3), bead(0.11, 1.0, 3.98, 5.3), bead(0.1, -0.5, 4.3, 4.74)].map(flat)),
     led: merge([new THREE.BoxGeometry(0.05, 0.05, 10.8).translate(-2.68, 3.53, -3.2), new THREE.BoxGeometry(0.05, 0.05, 10.8).translate(2.68, 3.53, -3.2), new THREE.BoxGeometry(5.3, 0.05, 0.05).translate(0, 3.53, 2.3)].map(flat)),
     cabin: merge([new THREE.BoxGeometry(0.34, 0.03, 9.6).translate(-1.15, 3.5, -3.2), new THREE.BoxGeometry(0.34, 0.03, 9.6).translate(1.15, 3.5, -3.2)].map(flat)),
-    under: merge([-1.8, 1.8].flatMap((x) => [-1, 1].map((k) => new THREE.BoxGeometry(0.05, 0.05, 11).translate(x + k * 0.82, 0.05, -0.8))).map(flat)),
   };
   return {
     lights,
@@ -258,12 +257,12 @@ export function riverTaxi({ docked = false } = {}) {
   }
 
   // night lights: red and green side lights, a white masthead light, two headlights (a pool of light on the water ahead stands in for the beam), warm cabin
-  // strips and roof-edge LEDs, and a cool underglow beneath the hulls that tints the water
+  // strips and roof-edge LEDs, no blue underglow (removed: the long blue strips read as stray lines)
   for (const [key, geo] of Object.entries(built.lights)) boat.add(new THREE.Mesh(geo, NAV[key]));
   boat.add(lightPools([
     { x: 0, y: 0.1, z: -1, r: 10, hy: 3.4, halo: 0 },
     { x: 0, y: 0.1, z: 13, r: 8, hy: 3.3, halo: 0 },
-  ], { power: 0.28, color: 0xffd9a0 }), lightPools([{ x: 0, y: 0.1, z: -0.5, r: 8.5, halo: 0 }], { power: 0.3, color: 0x4fd8ff }));
+  ], { power: 0.28, color: 0xffd9a0 }));
   if (docked) return boat;
   // water thrown up along the hulls and left churning behind
   if (!wash) {
