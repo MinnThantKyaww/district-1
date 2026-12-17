@@ -55,6 +55,14 @@ const shader = {
     varying vec4 vUv; varying vec3 vW;
     // each ripple size fades out once a pixel covers it, so the far river never boils into grain
     float keep(float wave, float fp){ return 1.0 - smoothstep(0.08 * wave, 0.4 * wave, fp); }
+    // sunlit caustic net: two domain-warped ridged layers make thin bright lines that wander and re-knit
+    float riverCaustic(vec2 q, float t){
+      vec2 w = vec2(noise2(q * 0.9 + t * 0.35), noise2(q * 0.9 + 5.2 - t * 0.3));
+      q += (w - 0.5) * 1.6;
+      float n1 = 1.0 - abs(noise2(q * 1.3 + vec2(t * 0.2, 0.0)) * 2.0 - 1.0);
+      float n2 = 1.0 - abs(noise2(q * 2.1 - vec2(0.0, t * 0.25) + 9.0) * 2.0 - 1.0);
+      return pow(n1 * n2, 3.0);
+    }
     void main(){
       vec2 p = vW.xz;
       vec3 view = normalize(cameraPosition - vW);
@@ -103,20 +111,40 @@ const shader = {
       vec2 texel = 0.65 / vec2(textureSize(tDiffuse, 0));
       vec3 refl = texture2D(tDiffuse, coord).rgb * 0.56 + 0.22 * (texture2D(tDiffuse, coord + texel).rgb + texture2D(tDiffuse, coord - texel).rgb);
 
-      // deep river water: dark jade close by, deeper blue far off, with slow patches of silt green.
-      // Its colour comes mostly from what it reflects, so it no longer reads as a lit pool.
+      // turquoise river (user: green-blue, aesthetic, like a sunlit lagoon): bright jade-cyan close by,
+      // deepening to sapphire blue far off, with slow patches of greener water. The sky still
+      // shows on the surface at low angles, so the far river stays a calm blue mirror.
       float facing = clamp(dot(n, view), 0.01, 1.0);
       float fres = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
       float silt = noise2(p * 0.012 + uTime * 0.01);
-      vec3 near = mix(vec3(0.02, 0.30, 0.26), vec3(0.05, 0.33, 0.21), silt)   // green-blue (user: more green blue)
-                  * (0.88 + 0.3 * a.z);
-      vec3 body = mix(near, vec3(0.02, 0.26, 0.30), smoothstep(220.0, 800.0, dist));
-      vec3 c = mix(body * uTint, refl, 0.1 + 0.8 * fres);
+      vec3 shallow = mix(vec3(0.06, 0.60, 0.56), vec3(0.13, 0.66, 0.48), silt);
+      vec3 near = shallow * (0.9 + 0.3 * a.z);
+      vec3 body = mix(near, vec3(0.02, 0.25, 0.52), smoothstep(70.0, 520.0, dist));
+      vec3 c = mix(body * uTint, refl, 0.08 + 0.74 * fres);
       // the silver sheen on wave backs turned toward the sky, broken up by the larger ripples
       vec2 along = normalize(view.xz + 1e-5);
       float rolled = dot(g, along), broken = smoothstep(-0.16, 0.18, b.z * 0.79 + cs.z * 0.49);
       float silver = smoothstep(0.02, 0.2, rolled + 0.22 * cs.z) * (0.15 + 0.85 * broken) * keep(4.0, fp);
       c += uHaze * uTint * silver * 0.22 * exp(-abs(ray.y - 0.22) * 3.0) * (1.0 - uNight);
+      // aesthetic light (all of it fades out at night and with distance, and blurs away when a pixel is wider than the pattern)
+      float day = 1.0 - uNight;
+      float reachFx = 1.0 - smoothstep(150.0, 600.0, dist);
+      // 1. caustics: the bright net of sunlight that dances on a clear bottom
+      float cau = riverCaustic(p * 0.55, uTime * 0.6) * (1.0 - smoothstep(0.12, 0.6, fp));
+      c += vec3(0.55, 1.0, 0.95) * uTint * cau * 0.42 * day * reachFx * (0.4 + 0.6 * facing);
+      // 2. soft shafts of sunlight: broad pale bands lying along the sun direction
+      vec2 sdir = normalize(uSun.xz + 1e-5);
+      float bandS = noise2(vec2(dot(p, vec2(-sdir.y, sdir.x)) * 0.045 + 3.0, uTime * 0.02));
+      float shaft = smoothstep(0.55, 0.92, bandS);
+      c += vec3(0.38, 0.85, 0.95) * uTint * shaft * 0.12 * day * (1.0 - smoothstep(200.0, 700.0, dist));
+      // 3. sparkles: tiny bright glints that blink on and off across the ripples
+      float tw = noise2(p * 3.2 + uTime * vec2(0.5, -0.4)) + 0.25 * noise2(p * 7.0 - uTime * 0.9);
+      float spark = smoothstep(0.95, 1.12, tw) * smoothstep(0.45, 0.8, noise2(p * 1.1 - uTime * 0.3)) * keep(1.0, fp);
+      c += vec3(1.0, 0.97, 0.86) * uTint * spark * 0.9 * day * reachFx;
+      // 4. a gentle rainbow shimmer, like light through a bubble film, strongest where the light is
+      float hueT = dot(g, along) * 2.2 + dot(p, flow) * 0.012 + uTime * 0.03;
+      vec3 rainbow = 0.5 + 0.5 * cos(6.2831 * (hueT + vec3(0.0, 0.33, 0.67)));
+      c += (rainbow - 0.5) * uTint * 0.07 * day * reachFx * (0.35 + 1.3 * cau + shaft);
       c = mix(c, vec3(0.85, 1.0, 1.0) * uTint, clamp(ring * 0.9, 0.0, 0.8));
       // sun glitter: a broad sheen plus a sharp core that breaks up on the ripples
       float rs = max(dot(ray, uSun), 0.0);
