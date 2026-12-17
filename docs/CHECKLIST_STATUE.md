@@ -1,0 +1,21 @@
+# Area QA: around the Trần Hưng Đạo statue (2026-12-17)
+
+Scope: a 75 m circle round the statue at (-327, 520): the half-round plaza, its pool and hedge beds, the river-side strip and the ring road. Out of scope: the towers (Bitexco, Vietcombank, Hilton, Sunwah), the Bạch Đằng quay beyond the road, and anything outside the circle.
+
+How it was checked: scripted scans on the live scene (object data and ray drops, no rendering). Nothing was looked at in a picture. The cloud container has no GPU, so the city could not be drawn there. Look scores (1 to 10) were therefore NOT given.
+
+## Scans (circle r = 75 m)
+- [x] Tree spacing: 0 close pairs, 0 duplicates.
+- [x] Sunk instances (below -0.45 m): 0.
+- [~] Floating small instances: 333 hits, mostly 18-instance sets at y 2.7 to 3.3 beside the statue (x -323, z 517 to 523). Probably the lanterns, jets and relief panels (expected); not checked by eye.
+- [~] Road cover (247 sample points on the map roads): 1 hit, three sets of low shrubs (0.6 to 1.0 m, 32 instances in all) standing on service road 874 at about (-293, 540). Left: the code that places them was not traced (it is in `life.group`, not in `circletowers.js`).
+- [x] Console: no errors on load.
+
+## Flicker (two flat layers within 12 mm)
+- [x] FIXED: the grey key-pattern bands on the plaza (y 0.268) lay only 8 mm above the paving disc (y 0.26) with no depth offset, so they could shimmer from the drone view. The flat layers now carry a polygon offset (`src/city/circletowers.js`, the `layers` loop).
+- [~] The ground (y 0.03) against the white road layer (y 0.022, offset -1/-1): 8 mm apart, 580 sample points. The road layer already has an offset, so it was left alone.
+- [~] Hedge shrubs against the hedge base meshes (crossing, not flat): fine.
+
+## Known and left
+- Low shrubs on service road 874 at (-293, 540): move or delete once the owning code is found (`life.js` children 81 to 83 of the third group).
+- Not checked: eye-height and drone pictures in day, sunset and night, signs, the figure and its relief panels, fps. Headless fps from the cloud would not mean anything.

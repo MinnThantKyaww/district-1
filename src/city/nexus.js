@@ -1,3 +1,4 @@
+import { frontage, bridgeBound, cityBound } from './waterfrontRoutes.js';
 // The Nexus and Nexus Square (3A-3B Ton Duc Thang, District 1). Google Maps pin 10.7792935, 106.7069721; the OSM footprint
 // (about 38 x 40 m) stands beside it. Reference: Maps photos and satellite. A teal glass office tower of 35 floors on a two-storey glass
 // lobby; on the Ton Duc Thang side a paved courtyard, "Nexus Square", with a silver ring sculpture, planters, young trees and benches.
@@ -331,15 +332,50 @@ export function roadside() {
       for (const o of [-6.2, 6.2]) { const [x, z] = at(len / 2, o); white.push(box(0.16, 0.04, len, 0xeeeeea, x, 0.33, z, ang)); }
       for (let t = 2; t < len - 3; t += 6) for (const o of [-3.1, 3.1]) { const [x, z] = at(t + 1.4, o); white.push(box(0.14, 0.04, 2.8, 0xeeeeea, x, 0.33, z, ang)); }
     }
-    // the wide southern stretch (z 142 southward): double yellow centre, dashes between lanes, solid white edges
-    const south = [[-296.6, 380], [-290.8, 355], [-284.9, 330], [-278.9, 305], [-272.7, 280], [-266.3, 255], [-259.8, 230], [-253.2, 205], [-246.4, 180], [-240.8, 160], [-235.7, 142]];
-    for (let i = 0; i < south.length - 1; i++) {
-      const [ax, az] = south[i], [bx, bz] = south[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len, nx = uz, nz = -ux, ang = Math.atan2(dx, dz);
-      const at = (t, o) => [ax + ux * t + nx * o, az + uz * t + nz * o];
-      for (const o of [-0.18, 0.18]) { const [x, z] = at(len / 2, o); yellow.push(box(0.12, 0.04, len, 0xe6b422, x, 0.33, z, ang)); }
-      for (const o of [-6.2, 10.4]) { if (o < 0 && az + dz / 2 > 181 && az + dz / 2 < 235) continue; const [x, z] = at(len / 2, o);   // no east edge line across the ramp mouth
-        white.push(box(0.16, 0.04, len, 0xeeeeea, x, 0.33, z, ang)); }   // o < 0 is the east side, where the bridge ramp runs: a close edge line
-      for (let t = 2; t < len - 3; t += 6) for (const o of [-3.4, 3.6, 7.0]) { const [x, z] = at(t + 1.4, o); white.push(box(0.14, 0.04, 2.8, 0xeeeeea, x, 0.33, z, ang)); }
+    // Keep the bridge approach continuous across the transition from
+    // concrete to asphalt. Measure dashes along the route, not per map way.
+    function line(points, offset, dashed, color = 0xeeeeea) {
+      let travelled = 0;
+      for (let i = 1; i < points.length; i++) {
+        const [x,z] = points[i-1], [bx,bz] = points[i];
+        const len = Math.hypot(bx - x, bz - z), dx = (bx - x) / len, dz = (bz - z) / len;
+        for (let start = 0; start < len - 0.001;) {
+          const phase = (travelled + start + 0.00001) % 8;
+          const step = Math.min(len - start, dashed ? (phase < 4 ? 4 : 8) - phase + 0.00001 : 2);
+          const t = start + step / 2, cz = z + t * dz + offset * dx;
+          const crossing = (cz > 444 && cz < 452) || (cz > 489 && cz < 497) ||
+            (cz > 521 && cz < 529) || (cz > 587 && cz < 595);
+          if ((!dashed || phase < 4) && !crossing && step > 0.04) {
+            (color === 0xeeeeea ? white : yellow).push(box(0.14, 0.026, step + 0.01, color,
+              x + t * dx - offset * dz, 0.328, cz, Math.atan2(dx, dz)));
+          }
+          start += step;
+        }
+        travelled += len;
+      }
+    }
+    const ramp = bridgeBound.filter(([,z]) => z <= 450);
+    for (const o of [-3.55, 3.55]) line(ramp, o, false);
+    for (const o of [-1.95, 1.95]) line(ramp, o, true);
+    const centre = [[-235.7,142],[-240.8,160], ...frontage.map(([z,x]) => [x + 4.7,z])];
+    for (const offset of [-0.18,0.18]) line(centre, offset, false, 0xe6b422);
+    line(centre, 4.7, true);
+    line(centre.slice(2), 8.8, false);
+    line(cityBound.filter(([,z]) => z >= 142 && z <= 436), 0, true);
+    line(centre.slice(0,3), -6.2, false);
+    // The reserve between the promenade and the ramp narrows gradually.
+    // Keep it visibly separate from the through lanes.
+    const shoulder = [[-225.2,181.5],[-230.9,200],[-239.5,230],[-246.5,255],
+      [-253.6,280],[-260.5,305],[-267.9,330],[-274.4,355]];
+    line(shoulder, 0, false);
+    for (let i = 1; i < shoulder.length; i++) {
+      const [x,z] = shoulder[i-1], [bx,bz] = shoulder[i];
+      for (let d = 4; d < bz-z; d += 6) {
+        const u = d / (bz-z);
+        const from = ramp[i-1][0] + (ramp[i][0] - ramp[i-1][0]) * u + 3.85;
+        const to = x + (bx-x)*u - 0.19;
+        if (to - from > 0.6) line([[from,z+d],[to,z+d+(to-from)*0.55]], 0, false);
+      }
     }
     g.add(mesh(merge(white), std({ roughness: 0.85 })), mesh(merge(yellow), std({ roughness: 0.85 })));
   }

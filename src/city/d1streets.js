@@ -49,6 +49,9 @@ export function d1Streets(map) {
     const ry = Math.atan2(s.ux, s.uz), nx = -s.uz, nz = s.ux, half = s.w / 2;
     for (let t = 0; t < s.L; t += 2) {
       const len = Math.min(2, s.L - t), x = s.ax + s.ux * (t + len / 2), z = s.az + s.uz * (t + len / 2);
+      // North of the square the continuous approach striping is in nexus.js.
+      if ((s.id === 895 || s.id === 980) && z < 436) continue;
+      if ((s.id === 238 || s.id === 1723) && z >= 594) continue;
       // a kerb or line piece is left out where any part of it would lie on asphalt, of another street or the next bend of this one
       const onAsphalt = (px, pz, inset) => [-0.5, 0, 0.5].some((k) => {
         const qx = px + s.ux * len * k, qz = pz + s.uz * len * k;
@@ -59,6 +62,10 @@ export function d1Streets(map) {
         });
       });
       for (const side of [-1, 1]) {
+        // These opposing edges are less than a kerb apart. Use one painted
+        // splitter below, leaving both junction mouths open.
+        if ((s.id === 836 && side < 0) || (s.id === 491 && side > 0) ||
+            (s.id === 980 && side > 0 && z > 444)) continue;
         const ex = x + nx * side * (half + 0.18), ez = z + nz * side * (half + 0.18);
         if (!onAsphalt(ex, ez, 0.15)) kerb.push(box(0.36, 0.14, len + 0.04, 0xc9c5ba, ex, 0.32, ez, ry));
         const lx = x + nx * side * (half - 0.55), lz = z + nz * side * (half - 0.55);
@@ -74,6 +81,53 @@ export function d1Streets(map) {
       for (let o = -half + 0.9; o <= half - 0.9; o += 1.1) zebra.push(flat(0.55, 3.6, x + nx * o, z + nz * o, ry));
     }
   }
+  // A tapered painted island between the two roads, clear of the bike lane.
+  const stripe = (x, z, bx, bz, width = 0.15) => paint.push(flat(width,
+    Math.hypot(bx - x, bz - z), (x + bx) / 2, (z + bz) / 2, Math.atan2(bx - x, bz - z)));
+  for (const side of [-1, 1]) {
+    stripe(-346, 455.5, -335, 454.4 + side * 0.72);
+    stripe(-335, 454.4 + side * 0.72, -323, 454.5);
+  }
+  for (let i = -4; i <= 4; i++) {
+    const x = -335 + i * 2, z = 454.4 + (i < 0 ? -i * 0.2 : i / 60);
+    const r = 0.64 * (1 - Math.abs(i) / 5.5);
+    stripe(x - r, z - r, x + r, z + r, 0.21);
+  }
+  // The waterfront carriageways overlap. Paint the combined width once,
+  // following their outside edges from the square to the third pier.
+  const eastWay = map.roads[238].pts.slice().reverse();
+  const westWay = [...map.roads[1723].pts, ...map.roads[149].pts.slice(1)];
+  const edgeX = (way, z) => {
+    const i = way.findIndex((p) => p[1] >= z);
+    const [x0, z0] = way[i - 1], [x1, z1] = way[i];
+    return x0 + (x1 - x0) * (z - z0) / (z1 - z0);
+  };
+  for (let z = 594; z < 927; z += 3) {
+    const left = edgeX(westWay, z) - 9, right = edgeX(eastWay, z) + 9;
+    const width = right - left, mid = (left + right) / 2;
+    const slope = (edgeX(eastWay, z + 3) - edgeX(eastWay, z)) / 3;
+    const angle = Math.atan(slope), len = 3 * Math.hypot(1, slope);
+    const crossing = Math.abs(z + 1.5 - 787.3) < 4;
+    const turn = (z >= 756 && z < 777) || (z >= 879 && z < 906);
+    for (const side of [-1, 1]) {
+      if (side < 0 && turn) continue;
+      const outer = side < 0 ? left : right;
+      const next = side < 0 ? edgeX(westWay, z + 3) - 9 : edgeX(eastWay, z + 3) + 9;
+      const x = (outer + next) / 2;
+      if (!crossing) {
+        stripe(outer - side * 0.44, z, next - side * 0.44, z + 3);
+        kerb.push(box(0.3, 0.2, Math.hypot(next - outer, 3) + 0.01,
+          0xbab6ad, x + side * 0.15, 0.3, z + 1.5, Math.atan2(next - outer, 3)));
+      }
+      if (!crossing && z % 9 === 0) for (const lane of [1, 2])
+        paint.push(flat(0.16, len, mid + slope * 1.5 + side * width * lane / 6, z + 1.5, angle));
+    }
+    if (!turn && !crossing) for (const offset of [-0.16, 0.16])
+      paint.push(flat(0.12, len + 0.02, mid + offset + slope * 1.5, z + 1.5, angle));
+  }
+  // Existing pedestrian way 1074 crosses both carriageways.
+  for (let x = -347; x <= -320; x += 1.12)
+    zebra.push(flat(0.55, 3.6, x, 787.2 + (x + 334) * 0.08, -0.08));
   const paintMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
   const marks = [...paint, ...zebra];
   if (marks.length) { const m = new THREE.Mesh(merge(marks), paintMat); m.receiveShadow = true; g.add(m); }
@@ -85,6 +139,11 @@ export function d1Streets(map) {
     const gap = Math.min(...segs.map((s) => { const t = Math.min(s.L, Math.max(0, (x - s.ax) * s.ux + (z - s.az) * s.uz)); return Math.hypot(x - s.ax - s.ux * t, z - s.az - s.uz * t) - s.w / 2; }));
     if (gap < 1.6 || gap > 6 || inCircleTowers(x, z) || inMelinhDoors(x, z) || inMelinhLot(x, z, 2) || map.buildings.some((b) => inside(b, x, z)) || ringTrees.some((t) => Math.hypot(t.x - x, t.z - z) < 6.5)) continue;
     ringTrees.push({ x, y: 0.02, z, ry: tr() * 6.3, s: 0.85 + tr() * 0.3 });
+  }
+  // Keep the red cafe visible across the north side of the square.
+  for (let i = ringTrees.length - 1; i >= 0; i--) {
+    const { x, z } = ringTrees[i];
+    if (x > -346 && x < -328 && z > 439 && z < 447) ringTrees.splice(i, 1);
   }
   if (ringTrees.length) g.add(plant(shadeTree(87, [0x3f7f22, 0x5c9c2a]), ringTrees, false));
   batch(g);

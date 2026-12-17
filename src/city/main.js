@@ -34,7 +34,7 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 1, 7000);
 // in the garden you may crouch among the flowers; elsewhere stay above the ground
-const floorAt = () => (Math.hypot(camera.position.x - GARDEN.x, camera.position.z - GARDEN.z) < 26 || current === 'grab' || current === 'dog' || current === 'aerobics' || current === 'funpark' ? 0.9 : current === 'taxi' || current === 'pier' ? -0.8 : current === 'cafe' || current === 'park' || current === 'temple' || current === 'highlands' || current === 'katinat' || current === 'lar' || current === 'meadow' ? 0.9 : 3);
+const floorAt = () => (Math.hypot(camera.position.x - GARDEN.x, camera.position.z - GARDEN.z) < 26 || current === 'wharfgate' || current === 'wharfwalk' || current === 'grab' || current === 'dog' || current === 'aerobics' || current === 'funpark' ? 0.9 : current === 'taxi' || current === 'pier' ? -0.8 : current === 'cafe' || current === 'park' || current === 'temple' || current === 'highlands' || current === 'katinat' || current === 'lar' || current === 'meadow' ? 0.9 : 3);
 camera.layers.enable(1); // the pond grass
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -143,6 +143,16 @@ const VIEWS = {
   lawn: [[280, 3.2, 120], [300, 0.4, 82], 60],     // eye height on the park lawn (glasshouse-recipe checks)
   walk: [[116, 1.7, 160], [146, 1.3, 100], 62],     // eye height on the Thủ Thiêm riverside walk
   quay: [[96, 2.2, 124], [146, 1.5, 120], 62],     // from the water, looking at the Thủ Thiêm bank
+  kimngan: [[-321, 1.8, 475], [-334, 3, 435], 60],
+  rampview: [[-225, 7.2, 145], [-265, 2, 289], 54],
+  redroad: [[-276, 7, 334], [-309, 0, 485], 58],
+  ferryfront: [[-252, 6, 786], [-297, 1, 745], 55],
+  pierthree: [[-273, 8, 941], [-317, 0, 904], 56],
+  harbourroad: [[-274, 94, 842], [-318, 0, 765], 56],
+  wharfwalk: [[-217.55, 2.16, 282.7], [-211.9, 2.1, 240.7], 64],
+  wharfgate: [[-243.4, 1.95, 259.5], [-232, 1.1, 262.6], 62],
+  wharf: [[-154, 64, 267], [-219, 0, 253], 55],
+  everyhalf: [[-251, 1.75, 181], [-262, 3.55, 178.3], 53],
   d1walk: [[-290, 1.7, 770], [-280, 1.2, 715], 62], // eye height on the District 1 promenade
   d1bank: [[-262, 1.7, 690], [-286, 1.0, 640], 62],  // eye height on the District 1 lawns by the promenade
   d1north: [[-300, 1.8, 960], [-318, 1.0, 910], 62],  // eye height near the flagpole and Pier 3
@@ -203,8 +213,8 @@ let flight = null, wide = 62, current = 'drone';
 // three ways to see the place: from the air (the whole scene), on foot (the detail), from a boat (the skyline)
 const MODES = {
   sky: { go: 'drone', views: ['drone', 'postcard', 'bird', 'top', 'opera', 'galleria', 'skyled', 'stage', 'expo'] },
-  walk: { go: 'walk', views: ['walk', 'street', 'close', 'detail', 'garden', 'tulips', 'pavilion', 'park', 'temple', 'lawn', 'cafe', 'highlands', 'katinat', 'lar', 'pier', 'grab', 'dog', 'aerobics', 'djoy', 'funpark', 'meadow', 'bridge', 'bus', 'pavilion', 'd1walk', 'd1bank', 'd1north', 'd1wall'] },
-  river: { go: 'river', views: ['river', 'quay', 'taxi'] },
+  walk: { go: 'walk', views: ['walk', 'street', 'close', 'detail', 'garden', 'tulips', 'pavilion', 'park', 'temple', 'lawn', 'cafe', 'highlands', 'katinat', 'lar', 'pier', 'grab', 'dog', 'aerobics', 'djoy', 'funpark', 'meadow', 'bridge', 'bus', 'pavilion', 'rampview', 'redroad', 'wharfgate', 'wharfwalk', 'kimngan', 'everyhalf', 'd1walk', 'd1bank', 'd1north', 'd1wall'] },
+  river: { go: 'river', views: ['river', 'quay', 'taxi', 'wharf', 'ferryfront', 'pierthree', 'harbourroad'] },
 };
 const modeOf = (view) => Object.keys(MODES).find((m) => MODES[m].views.includes(view));
 function markMode() { const m = modeOf(current); for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === m); }

@@ -505,7 +505,7 @@ function statue() {
     }
   });
   g.add(mesh(merge(st.map(clean)), std({ roughness: 0.75 })), mesh(merge(dark.map(clean)), std({ roughness: 0.9 })), mesh(merge(hedge.map(clean)), std({ roughness: 1 })));
-  for (const l of layers.values()) { const m = new THREE.Mesh(mergeGeometries(l.list), new THREE.MeshStandardMaterial({ color: l.color, roughness: l.rough })); m.receiveShadow = true; g.add(m); }
+  for (const l of layers.values()) { const m = new THREE.Mesh(mergeGeometries(l.list), new THREE.MeshStandardMaterial({ color: l.color, roughness: l.rough, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; g.add(m); }   // the flat bands lie only 8 mm above the paving disc: the offset stops them shimmering with it from the drone view
   g.add(instances(shrub(91, [0x2f6d24, 0x4c8d2c]), leafMaterial, lows));
   g.add(farCopy(instances(shrub(78, [0x2c5f22, 0x457f28, 0x5b9a30]), leafMaterial, clipped, false), 0.3, 80, 70));
   g.add(instances(grassTuft(51), grassMaterial, tufts, false));
