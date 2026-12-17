@@ -34,13 +34,105 @@ function makeSpectrum() {
   return map;
 }
 
+// Mouse waves, after the hover in the user's reference reel (kabarza, Nov 2026: a clear pond whose surface rolls into smooth waves
+// under the cursor and bends the view of the bottom). A small height field simulated on the graphics card, after Evan Wallace's
+// WebGL Water (MIT): each step every cell moves toward the average of its four neighbours, so a push spreads as rings that cross,
+// overlap and die away. The 256 x 256 patch covers the river round the pointer; when the pointer leaves it or the camera zooms,
+// the patch is re-sampled at its new place and size in the same step, so waves already made stay where they are on the river.
+const WAVE_N = 256;
+function makeWaves() {
+  const opts = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
+  let read = new THREE.WebGLRenderTarget(WAVE_N, WAVE_N, opts), write = read.clone();
+  const drops = Array.from({ length: 8 }, () => new THREE.Vector4());
+  const step = new THREE.ShaderMaterial({
+    uniforms: { tex: { value: null }, move: { value: new THREE.Vector3(0, 0, 1) }, drops: { value: drops }, count: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `
+      uniform sampler2D tex; uniform vec3 move; uniform vec4 drops[8]; uniform int count; varying vec2 vUv;
+      const float D = 1.0 / ${WAVE_N}.0;
+      float at(vec2 q){ return all(greaterThan(q, vec2(0.0))) && all(lessThan(q, vec2(1.0))) ? texture2D(tex, q).r : 0.0; }
+      void main(){
+        vec2 uv = (vUv - 0.5) * move.z + 0.5 + move.xy;   // where this cell was before the patch moved
+        vec2 info = all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))) ? texture2D(tex, uv).rg : vec2(0.0);
+        float avg = (at(uv + vec2(D, 0.0)) + at(uv - vec2(D, 0.0)) + at(uv + vec2(0.0, D)) + at(uv - vec2(0.0, D))) * 0.25;
+        info.g += (avg - info.r) * 2.0;     // pulled toward the neighbours: the wave travels
+        info.g *= 0.99;                     // and slowly calms, over four or five seconds
+        info.r += info.g;
+        for (int i = 0; i < 8; i++) {       // the pointer pushes the water down in soft round dents
+          if (i >= count) break;
+          float x = max(0.0, 1.0 - length(vUv - drops[i].xy) / drops[i].z);
+          info.r += (0.5 - 0.5 * cos(x * 3.14159)) * drops[i].w;
+        }
+        // a soft sponge round the edge, so no wave bounces off the patch border
+        float e = min(min(vUv.x, vUv.y), min(1.0 - vUv.x, 1.0 - vUv.y));
+        info *= mix(0.86, 1.0, smoothstep(0.0, 0.07, e));
+        gl_FragColor = vec4(info, 0.0, 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  });
+  const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), step));
+  const box = new THREE.Vector4(0, 0, 60, 0);          // patch centre x, z, size in metres, on (1) or calm (0)
+  const queue = [], last = new THREE.Vector2();
+  let pending = null, lastPush = -100, simTime = 0, hadLast = false;
+  return {
+    texture: () => read.texture, box,
+    // a push at a river point: `wr` is the dent radius in metres; the patch is sized to what the camera sees
+    push(x, z, wr, span, t) {
+      const want = THREE.MathUtils.clamp(span, 24, 260);
+      if (box.w === 0) { box.set(x, z, want, 1); hadLast = false; simTime = t; }
+      else {
+        const off = Math.max(Math.abs(x - box.x), Math.abs(z - box.y)) / box.z, ratio = want / box.z;
+        if (off > 0.32 || ratio < 0.6 || ratio > 1.7) {   // slide or resize the patch, keeping the waves in place
+          const size = ratio < 0.6 || ratio > 1.7 ? want : box.z;
+          pending = new THREE.Vector3((x - box.x) / box.z, (z - box.y) / box.z, size / box.z);
+          box.set(x, z, size, 1);
+        }
+      }
+      if (t - lastPush > 0.25) hadLast = false;          // a new stroke starts fresh, it does not join the old one
+      // a moving pointer drags a continuous wake: dents every half radius along its path, gentler the closer they lie
+      const from = hadLast ? last.clone() : new THREE.Vector2(x, z), to = new THREE.Vector2(x, z);
+      const n = Math.min(8, Math.max(1, Math.ceil(from.distanceTo(to) / (wr * 0.5))));
+      for (let i = 1; i <= n; i++) queue.push([from.x + (to.x - from.x) * i / n, from.y + (to.y - from.y) * i / n, wr, hadLast ? -0.32 : -0.8]);
+      while (queue.length > 32) queue.shift();
+      last.copy(to); hadLast = true; lastPush = t;
+    },
+    // step the simulation at 60 steps a second of river time (at most four a frame), only while waves are alive
+    step(renderer, t) {
+      if (box.w === 0) return;
+      const before = renderer.getRenderTarget();
+      if (t - lastPush > 7) {   // calm again: clear the patch and stop stepping
+        box.w = 0;
+        renderer.setRenderTarget(read); renderer.clear(); renderer.setRenderTarget(before);
+        return;
+      }
+      const steps = Math.min(4, Math.floor((t - simTime) * 60));
+      if (steps <= 0) return;
+      simTime = steps === 4 ? t : simTime + steps / 60;
+      for (let k = 0; k < steps; k++) {
+        const u = step.uniforms;
+        u.tex.value = read.texture;
+        u.move.value.set(0, 0, 1);
+        if (k === 0 && pending) { u.move.value.copy(pending); pending = null; }
+        const now = k === 0 ? queue.splice(0, 8) : [];
+        now.forEach(([x, z, wr, s], i) => drops[i].set((x - box.x) / box.z + 0.5, (z - box.y) / box.z + 0.5, wr / box.z, s));
+        u.count.value = now.length;
+        renderer.setRenderTarget(write);
+        renderer.render(scene, cam);
+        [read, write] = [write, read];
+      }
+      renderer.setRenderTarget(before);
+    },
+  };
+}
+
 const shader = {
   uniforms: {
     color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
     tDepth: { value: null }, spectrum: { value: null },
     reflectedVP: { value: new THREE.Matrix4() }, inverseVP: { value: new THREE.Matrix4() },
     uTime: { value: 0 }, uSun: { value: SKY_SUN },
-    uTrail: { value: null }, // ripples left by the mouse: x, z, start time, size
+    uWaves: { value: null }, uWaveBox: { value: null }, // the mouse waves: height field, and where it lies (x, z, size, on)
   },
   vertexShader: `
     uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW;
@@ -51,7 +143,7 @@ const shader = {
     }`,
   fragmentShader: NOISE + HAZE_GLSL + `
     uniform sampler2D tDiffuse, tDepth, spectrum; uniform mat4 reflectedVP, inverseVP;
-    uniform float uTime; uniform float uNight; uniform vec3 uSun; uniform vec4 uTrail[24];
+    uniform float uTime; uniform float uNight; uniform vec3 uSun; uniform sampler2D uWaves; uniform vec4 uWaveBox;
     varying vec4 vUv; varying vec3 vW;
     // each ripple size fades out once a pixel covers it, so the far river never boils into grain
     float keep(float wave, float fp){ return 1.0 - smoothstep(0.08 * wave, 0.4 * wave, fp); }
@@ -83,19 +175,19 @@ const shader = {
       vec2 sp = vec2(dot(p, flow) * 0.03 + uTime * 0.10, dot(p, side) * 0.35);
       float streak = noise2(sp) * 0.65 + noise2(sp * 2.3 + 7.0) * 0.35;
       g += side * (streak - 0.5) * 0.09 * keep(9.0, fp);
-      float ring = 0.0;
-      for (int i = 0; i < 24; i++) {
-        vec4 r = uTrail[i];
-        float age = uTime - r.z;
-        if (age < 0.0 || age > 3.0) continue;
-        vec2 d = p - r.xy;
-        float len = length(d) / r.w;
-        float front = len - 0.2 - age * 0.9;
-        float env = exp(-front * front * 5.0) * pow(1.0 - age / 3.0, 1.3);
-        ring += pow(max(sin(front * 11.0 + 1.5), 0.0), 2.0) * env;
-        g += d / max(length(d), 0.001) * cos(front * 11.0) * env * 0.2;
-      }
       g = clamp(g, -0.35, 0.35);
+      // the mouse waves: slope from the simulated height field, faded at the patch edge
+      vec2 wuv = (p - uWaveBox.xy) / uWaveBox.z + 0.5, wg = vec2(0.0);
+      float wave = 0.0;
+      if (uWaveBox.w > 0.5 && all(greaterThan(wuv, vec2(0.0))) && all(lessThan(wuv, vec2(1.0)))) {
+        const float WD = 2.0 / 256.0;   // slope over four cells: broad, smooth glassy swells, not thin lines
+        float edge = smoothstep(0.0, 0.12, min(min(wuv.x, wuv.y), min(1.0 - wuv.x, 1.0 - wuv.y)));
+        wave = texture2D(uWaves, wuv).r * edge;
+        wg = vec2(texture2D(uWaves, wuv + vec2(WD, 0.0)).r - texture2D(uWaves, wuv - vec2(WD, 0.0)).r,
+                  texture2D(uWaves, wuv + vec2(0.0, WD)).r - texture2D(uWaves, wuv - vec2(0.0, WD)).r) * 1.8 * edge;
+        wg = clamp(wg, -0.55, 0.55);
+      }
+      g += wg;
       vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
 
       // reflection bent by the real distance to what is reflected: a pier leg meets its own
@@ -130,7 +222,8 @@ const shader = {
       float day = 1.0 - uNight;
       float reachFx = 1.0 - smoothstep(150.0, 600.0, dist);
       // 1. caustics: the bright net of sunlight that dances on a clear bottom
-      float cau = riverCaustic(p * 0.55, uTime * 0.6) * (1.0 - smoothstep(0.12, 0.6, fp));
+      // the waves bend the view of the bright net on the bottom, as the reel's pond bends its pebbles
+      float cau = riverCaustic(p * 0.55 + wg * 8.0, uTime * 0.6) * (1.0 - smoothstep(0.12, 0.6, fp));
       c += vec3(0.55, 1.0, 0.95) * uTint * cau * 0.42 * day * reachFx * (0.4 + 0.6 * facing);
       // 2. soft shafts of sunlight: broad pale bands lying along the sun direction
       vec2 sdir = normalize(uSun.xz + 1e-5);
@@ -145,7 +238,10 @@ const shader = {
       float hueT = dot(g, along) * 2.2 + dot(p, flow) * 0.012 + uTime * 0.03;
       vec3 rainbow = 0.5 + 0.5 * cos(6.2831 * (hueT + vec3(0.0, 0.33, 0.67)));
       c += (rainbow - 0.5) * uTint * 0.07 * day * reachFx * (0.35 + 1.3 * cau + shaft);
-      c = mix(c, vec3(0.85, 1.0, 1.0) * uTint, clamp(ring * 0.9, 0.0, 0.8));
+      // crests of the mouse waves: bright streaks on the slopes that face you, and troughs a shade deeper
+      float crest = smoothstep(0.06, 0.45, dot(wg, along)) * (0.5 + 0.5 * smoothstep(0.0, 0.3, -wave));
+      c *= 1.0 - clamp(wave, -0.25, 0.25) * 0.5;
+      c += vec3(0.88, 1.0, 1.0) * uTint * crest * mix(0.14, 0.06, uNight);
       // sun glitter: a broad sheen plus a sharp core that breaks up on the ripples
       float rs = max(dot(ray, uSun), 0.0);
       c += vec3(1.0, 0.93, 0.78) * uTint * (pow(rs, 90.0) * 0.6 + pow(rs, 900.0) * 3.0) * (1.0 - uNight);
@@ -171,14 +267,13 @@ export function buildWater(size) {
   });
   water.rotation.x = -Math.PI / 2;
   Object.assign(water.material.uniforms, MOOD); // shared, not Reflector's copies
-  const trail = Array.from({ length: 24 }, () => new THREE.Vector4(0, 0, -100, 1));
-  water.material.uniforms.uTrail.value = trail;
+  const waves = makeWaves();
+  water.material.uniforms.uWaveBox.value = waves.box;
   const u = water.material.uniforms;
   u.spectrum.value = makeSpectrum();
   const target = water.getRenderTarget();
   target.depthTexture = new THREE.DepthTexture(1024, 1024);
   u.tDepth.value = target.depthTexture;
-  let next = 0, last = new THREE.Vector2(1e9, 0);
   water.position.y = WATER_Y;
   // tiny things are left out of the reflection to keep it smooth
   let small = null;
@@ -190,6 +285,8 @@ export function buildWater(size) {
     }
     const shown = small.map((o) => o.visible);
     for (const o of small) o.visible = false;
+    waves.step(renderer, u.uTime.value);
+    u.uWaves.value = waves.texture();
     mirror.call(water, renderer, scene, camera, ...rest);
     const eye = water.getReflectionCamera(camera);
     u.reflectedVP.value.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse);
@@ -204,10 +301,8 @@ export function buildWater(size) {
     stir(pointer, camera) {
       ray.setFromCamera(pointer, camera);
       if (!ray.ray.intersectPlane(plane, hit)) return;
-      const size = THREE.MathUtils.clamp(hit.distanceTo(camera.position) * 0.016, 0.8, 7);
-      if (last.distanceTo(new THREE.Vector2(hit.x, hit.z)) < size * 0.7) return;
-      last.set(hit.x, hit.z);
-      trail[next++ % 24].set(hit.x, hit.z, water.material.uniforms.uTime.value, size);
+      const far = hit.distanceTo(camera.position);
+      waves.push(hit.x, hit.z, THREE.MathUtils.clamp(far * 0.07, 2.5, 22), far * 1.2, u.uTime.value);
     },
   };
 }
