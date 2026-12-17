@@ -275,12 +275,12 @@ export function lotteHotel() {
     pave.push(box(2.6, 0.3, 100, 0xd6cfc0, 45.7, 0.19, 88));
     for (let z = 38.8; z < 138; z += 1.6) pave.push(box(2.6, 0.04, 0.05, 0xb5ae9f, 45.7, 0.35, z));                    // paving joints
     kerb.push(box(0.35, 0.34, 100, 0xece6d8, 47.15, 0.2, 88));
-    for (const [z0, z1] of [[38.5, 62], [78, 138]]) hedge.push(box(0.9, 0.7, z1 - z0, 0x2f6a2a, 43.6, 0.45, (z0 + z1) / 2));
+    for (const [z0, z1] of [[38.5, 62], [78, 127], [132, 138]]) hedge.push(box(0.9, 0.7, z1 - z0, 0x2f6a2a, 43.6, 0.45, (z0 + z1) / 2));
     L.add(mesh(merge(pave), std({ roughness: 0.9 })), mesh(merge(kerb), std({ roughness: 0.8 })), mesh(merge(hedge), std({ roughness: 0.95 })));
     const trees = [], beds = [], tufts = [];
-    for (let z = 44; z <= 134; z += 11) trees.push({ x: 45.7, y: 0.34, z: z + ((z * 7) % 3), ry: z, s: 0.85 + ((z * 3) % 4) * 0.05 });
-    for (let z = 40; z <= 136; z += 2.6) if (z < 62 || z > 78) beds.push({ x: 42.4, y: 0.1, z, ry: z * 3, s: 0.85 }, { x: 40.6, y: 0.1, z: z + 1.3, ry: z, s: 0.6 });
-    for (let z = 39; z <= 137; z += 3.7) tufts.push({ x: 39.6 + ((z * 5) % 3) * 0.1, y: 0.1, z, ry: z * 2, s: 0.55 });
+    for (let z = 44; z <= 134; z += 11) trees.push({ x: 45.7, y: 0.34, z: z === 132 ? 136 : z + ((z * 7) % 3), ry: z, s: 0.85 + ((z * 3) % 4) * 0.05 });
+    for (let z = 40; z <= 136; z += 2.6) if (z < 62 || (z > 78 && z < 121)) beds.push({ x: 42.4, y: 0.1, z, ry: z * 3, s: 0.85 }, { x: 40.6, y: 0.1, z: z + 1.3, ry: z, s: 0.6 });
+    for (let z = 39; z < 122; z += 3.7) tufts.push({ x: 39.6 + ((z * 5) % 3) * 0.1, y: 0.1, z, ry: z * 2, s: 0.55 });
     L.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees), instances(flowerClump(47, 0xf1b8c8), leafMaterial, beds, false), instances(shrub(61, [0x4f8c3a, 0x5f9f45, 0x6aab4e]), leafMaterial, tufts, false));
   }
 

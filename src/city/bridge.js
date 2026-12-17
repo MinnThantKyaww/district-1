@@ -50,6 +50,9 @@ function materials() {
   });
   const std = (o) => new THREE.MeshStandardMaterial(o);
   Object.assign(M, {
+    // The ramp has its own painted strips; the main road map contains
+    // additional baked markings that would be compressed onto this lane.
+    rampSurface: grainGround(std({ color: 0x55565a, roughness: 0.92 })),
     asphalt: grainGround(std({ map: asphalt, roughness: 0.82 })),
     pave: grainGround(std({ map: pave, roughness: 0.9 })),
     concrete: grain3d(std({ map: concrete, roughness: 0.78 }), 'mossy_rock', 5, 0.1),   // (0.28 laid a green mossy marbling on the ramp soffit panels; real Ba Son concrete is grey)
@@ -150,7 +153,7 @@ export function buildBridge(map) {
     const top = atStart ? first.y : last.y;
     const line = pts.map((p, i) => {
       const t = atStart ? 1 - i / (pts.length - 1) : i / (pts.length - 1);
-      return { x: p[0], z: p[1], w: 9, y: 0.34 + (top - 0.34) * smooth(t, 0, 1), s: i * 4 };   // the low end lands level with the ground road (0.31) so the two run together
+      return { x: p[0], z: p[1], w: 9, y: 0.30 + (top - 0.30) * smooth(t, 0, 1), s: i * 4 };   // the low end lands level with the ground road (0.31) so the two run together
     });
     frames(line);
     ramps.push(line);
@@ -215,7 +218,8 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
     return openAt(pm, pq);
   };
   const runsOf = (flags, want) => { const out = []; let st = -1; for (let i = 0; i <= flags.length; i++) { if (i < flags.length && flags[i] === want) { if (st < 0) st = i; } else if (st >= 0) { out.push(line.slice(st, i + 1)); st = -1; } } return out; };
-  g.add(strip(line, (c) => at(c, -road(c)), (c) => at(c, road(c)), M.asphalt));
+  const roadSurface = sidewalks ? M.asphalt : M.rampSurface;
+  g.add(strip(line, (c) => at(c, -road(c)), (c) => at(c, road(c)), roadSurface));
   const gapFlags = { '-1': line.slice(0, -1).map((_, i) => flagGap(i, -1)), '1': line.slice(0, -1).map((_, i) => flagGap(i, 1)) };
   if (sidewalks && openAt) {   // main deck: its rear fence stops 1 block sooner at one end of the opening, where it meets the ramp's fence
     for (const k of ['-1', '1']) { const f = gapFlags[k], first = f.indexOf(true), last = f.lastIndexOf(true); if (first < 0) continue;
@@ -234,7 +238,7 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
       const top = (c) => at(c, s * half(c), 0.22), bottom = (c) => at(c, s * half(c), -0.75);
       g.add(s > 0 ? strip(part, top, bottom, M.fascia) : strip(part, bottom, top, M.fascia));
     }
-    for (const part of runsOf(fl, true)) g.add(strip(part, (c) => at(c, lo(c), 0.012), (c) => at(c, hi(c), 0.012), M.asphalt));
+    for (const part of runsOf(fl, true)) g.add(strip(part, (c) => at(c, lo(c), 0.012), (c) => at(c, hi(c), 0.012), roadSurface));
   }
   g.add(strip(line, (c) => at(c, half(c), -0.55), (c) => at(c, -half(c), -0.55), M.fascia));
 

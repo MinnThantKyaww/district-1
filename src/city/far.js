@@ -179,14 +179,22 @@ export async function buildFar(map) {
         const sx = dx * cs - dz * sn, sz = dx * sn + dz * cs;
         if (sx > -32 && sx < 42 && sz > -62 && sz < 60) continue;
       }
+      // These map paths represent the former floating dock. The model
+      // supplies a single ramp, pontoon and a shoreside promenade here.
+      if (ri === 161 || ri === 934 || ri === 935 || (ri === 932 && seg[0][1] < 927) || ri === 936) continue;
       if (ri === 2021) continue;   // a loose footway that zig-zagged over the bare plaza north of the stage (lead frame (31,34) to (19,42))
       if (ri === 1673) continue;   // a map service road that ran diagonally through the Marina lawn, the quay walk and past the fountain (lead frame (93,-103) to (-9,93)): it is gone, the Marina has its own paths
+      // The station forecourt replaces the service loop. Its two remaining
+      // end segments used to poke through the grass beside the footpath.
+      if (ri === 874) continue;
       if (ri === 951 || ri === 952) continue;   // the little service loop that turned off the main road into the Bạch Đằng lawn at z 468 is closed: the lawn is not open to traffic
       { const mx = (seg[0][0] + seg[1][0]) / 2, mz = (seg[0][1] + seg[1][1]) / 2; if (mx > -299 && mx < -279 && mz > 450 && mz < 546) continue; }   // the Bạch Đằng verge is grass with its own brick path
       (SOFT.has(r.kind) ? paths : roads).push({ pts: seg, width: ROAD_WIDTH[r.kind] ?? 5 });
       if (!SOFT.has(r.kind) && !(ri in STREET_WAYS) && (ROAD_WIDTH[r.kind] ?? 5) >= 7 && seg[0][0] > 150 && seg[0][1] > -20 && seg[0][1] < 640) marked.push({ a: seg[0], b: seg[1], ri });
     }
   }
+  // Fill the narrow seam between the frontage lane and the north arc of the square.
+  roads.push({ pts: [[-349, 455.3], [-335, 454.4], [-322, 454.5]], width: 3 });
   g.add(ribbons(paths, 0.2, flat(0xe6d9b8)), ribbons(roads, 0.3, flat(0x55565a)));
   // lane markings on the Thủ Thiêm side streets (x > 150): a white dashed centre line and solid edge lines; left out near junctions
   {
@@ -434,6 +442,11 @@ function trees(g, map, random) {
     if (onRoad(x, z)) return;
     if (outside(x, z)) return;
     if (inBdPark(x, z)) return;
+    // Keep the crossing route and the quay waiting areas clear of trunks.
+    if (z > 766 && z < 792 && x > -321 && x < -293 &&
+        (Math.abs(z - 788.4) < 3 || Math.abs(x + 297 + (z - 771) * 0.91) < 4)) return;
+    if (z > 717 && z < 773 && x > -302 && x < -280) return;
+    if (z > 891 && z < 929 && x > -329 && x < -306) return;
     if (inMelinhLot(x, z, 3) || inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inMetropole(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z) || inRiverWalk(x, z) || inBachDang(x, z) || inMeLinh(x, z)) return; // those places plant their own
     const spot = { x, z, ry: random() * 6, s: random.range(a, b) }, kind = random() < 0.5 ? 0 : 1;
     if (!crowded(x, z)) spots[kind].push(spot);

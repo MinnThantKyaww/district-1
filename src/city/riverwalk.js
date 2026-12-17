@@ -30,11 +30,17 @@ export function riverWalk() {
   const plinth = [], grass = [], path = [], kerb = [], rail = [], grate = [], pole = [], trees = [], tufts = [], lamp = [], lampG = [];
   let run = 0, prev = null;
   // the wall's edge carries on north under the bridge ramp (the river ring runs (-175,38) to (-153,-36)): it gets the same balustrade on its granite plinth, but no new path, verge or lamps
-  const LINE = [...BANK, [-172, 31], [-170, 21], [-153, -36], [-123, -36], [-106, -87]];
+  // Stop at the actual plaza ends. Endpoint tests previously dropped the
+  // entire 83 m bank segment beside Pier 2, including the walk south of it.
+  const quay = BANK.flatMap(([x, z]) => z === 802 ? [[x, z], [-289, 771]] : [[x, z]]);
+  const LINE = [...quay, [-172, 31], [-170, 21], [-153, -36], [-123, -36], [-106, -87]];
   for (let i = 0; i < LINE.length - 1; i++) {
-    const north = i >= BANK.length - 1;
+    const north = i >= quay.length - 1;
     const [ax, az] = LINE[i], [bx, bz] = LINE[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
-    if (inBachDang((ax + bx) / 2, (az + bz) / 2) || inBachDang(ax, az) || inBachDang(bx, bz)) { run += len; prev = null; continue; }   // the stations build their own quays
+    const midZ = (az + bz) / 2;
+    const pierZone = midZ > 660 && midZ < 927;
+    if (pierZone ? ((midZ > 719 && midZ < 771) || midZ > 893) :
+        inBachDang((ax + bx) / 2, (az + bz) / 2) || inBachDang(ax, az) || inBachDang(bx, bz)) { run += len; prev = null; continue; }   // the stations build their own quays
     // the walk used to turn along the bank here and stop dead in the grass (user: no road here, close it): that last diagonal keeps its balustrade on the bank but has no path, verge, trees, lamps or benches
     const fenceOnly = (ax === -247 && az === 458 && bx === -278 && bz === 441), keep = !fenceOnly && !north;   // the walk stops at the bike-park promenade: no turning path round the lawn's north corner
     const nx = uz, nz = -ux, ang = Math.atan2(dx, dz);                       // nx < 0: points inland (west)
@@ -49,6 +55,14 @@ export function riverWalk() {
     strip(grate, 0.55, 0.02, 0.345, 0xb2a574, 4.7, 0);     // the yellow-brown tactile strip down the middle of the path
     if (keep) for (let t = 0.2; t < len; t += 0.36) { const [x, z] = at(t, 4.7); grate.push(box(0.5, 0.025, 0.07, 0x7a6f4a, x, 0.352, z, ang)); }   // its raised ribs
     if (keep) for (let t = 1.2; t < len; t += 1.8) { const [x, z] = at(t, 4.7); path.push(box(3.2, 0.012, 0.05, 0x8d908c, x, 0.346, z, ang)); }   // slab joints across
+    // Leave one full three-metre fence bay open at the wharf. The slope
+    // meets the promenade at 0.34 m and the deck paving at 0.51 m.
+    const wharf = ax === -243 && az === 280 && bx === -226 && bz === 218;
+    const gate = (t) => wharf && t > 18.2 && t < 21.2;
+    if (wharf) {
+      const [x, z] = at(19.7, 1.55);
+      path.push(box(3.11, 0.14, 2.75, 0xbdb7ad, x, 0.355, z, ang, 0, -Math.atan(0.17 / 3.1)));
+    }
     const R = fenceOnly ? [] : rail;
     if (fenceOnly) {   // the closed end of the bank: a plain black steel fence, like the bike park's, instead of the grey scalloped balustrade
       for (let t = 0; t <= len; t += 2.0) { const [x, z] = at(Math.min(t, len), 0.25); pole.push(box(0.07, 1.25, 0.07, 0x23272a, x, 0.75, z, ang)); }
@@ -57,9 +71,13 @@ export function riverWalk() {
     for (let t = 0.2; t < len - 0.2; t += 3.0) {                                                                                            // fence: square posts with pyramid caps
       const [x, z] = at(t, 0.25); R.push(box(0.2, 1.3, 0.2, 0x7d8f95, x, 0.95, z, ang), box(0.28, 0.1, 0.28, 0x8a9ca2, x, 1.65, z, ang), cyl(0.01, 0.15, 0.2, 0x8a9ca2, x, 1.78, z, 4, 0, 0, ang + Math.PI / 4));
     }
-    for (let t = 0.2; t < len - 0.2; t += 0.22) { const [x, z] = at(t, 0.25); if (Math.abs((t - 0.2) % 3.0) > 0.12) R.push(box(0.045, 0.85, 0.045, 0x7d8f95, x, 0.9, z, ang)); }   // close balusters
-    for (let t = 0.2; t < len - 0.5; t += 0.44) { const [x, z] = at(t + 0.22, 0.25); if (Math.abs(((t - 0.2) % 3.0) - 1.5) < 5) { const g2 = new THREE.TorusGeometry(0.22, 0.02, 5, 10, Math.PI); g2.rotateY(Math.PI / 2); g2.rotateY(ang); g2.translate(x, 1.05, z); R.push(paint(g2, 0x7d8f95)); } }   // the scalloped arches under the top rail
-    { const [x, z] = at(len / 2, 0.25); R.push(box(0.1, 0.1, len, 0x7d8f95, x, 1.4, z, ang), box(0.07, 0.07, len, 0x7d8f95, x, 0.58, z, ang)); }
+    for (let t = 0.2; t < len - 0.2; t += 0.22) { const [x, z] = at(t, 0.25); if (!gate(t) && Math.abs((t - 0.2) % 3.0) > 0.12) R.push(box(0.045, 0.85, 0.045, 0x7d8f95, x, 0.9, z, ang)); }   // close balusters
+    for (let t = 0.2; t < len - 0.5; t += 0.44) { const [x, z] = at(t + 0.22, 0.25); if (!gate(t + 0.22)) { const g2 = new THREE.TorusGeometry(0.22, 0.02, 5, 10, Math.PI); g2.rotateY(Math.PI / 2); g2.rotateY(ang); g2.translate(x, 1.05, z); R.push(paint(g2, 0x7d8f95)); } }   // the scalloped arches under the top rail
+    for (const [start, end] of wharf ? [[0, 18.2], [21.2, len]] : [[0, len]]) {
+      const [x, z] = at((start + end) / 2, 0.25);
+      R.push(box(0.1, 0.1, end - start, 0x7d8f95, x, 1.4, z, ang),
+        box(0.07, 0.07, end - start, 0x7d8f95, x, 0.58, z, ang));
+    }
     if (keep) for (let t = 3; t < len - 1; t += 9) { const [x, z] = at(t + (run % 3), 7.4); trees.push({ x, y: 0.32, z, ry: run + t, s: 0.85 + ((Math.round(run + t) % 4) * 0.05) }); }
     if (keep) for (let t = 14; t < len - 6; t += 38) {   // slatted timber bench on the path edge, facing the water, with dark steel ends
       const [x, z] = at(t, 3.4);

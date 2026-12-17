@@ -1,3 +1,4 @@
+import { southbound, cityBound, bridgeBound } from './waterfrontRoutes.js';
 // Motorbikes, cars, people, boats, birds and floating water plants.
 import * as THREE from 'three';
 import { lighterGeometry, v3, rng, box, cyl, ball, rod, merge, mesh, solid, instances, walkLine, inside, distToLine, paint } from './kit.js';
@@ -109,37 +110,52 @@ function traffic(model, road, list, colors) {
   };
 }
 // right-hand traffic: lane is positive on the right of the path's own direction
-// a one-way carriageway (the bridge ramp runs down onto Ton Duc Thang): every vehicle goes the same way, spread over the lanes
-function oneWay(road, count, offsets, speed) {
-  return Array.from({ length: count }, (_, i) => ({ dir: -1, lane: offsets[i % offsets.length] + random.range(-0.3, 0.3), start: ((i + random.range(0, 0.5)) / count) * road.length, speed }));
+// Smooth the complete trip once. Interpolated normals keep outer-lane
+// vehicles on a continuous track through bends and onto the pitched deck.
+function waterfrontPath(points, ramp = []) {
+  const controls = points.map(([x,z]) => v3(x, 0.31, z));
+  if (ramp.length) {
+    controls.pop(); // the shared landing is already the first ramp point
+    for (const c of ramp) controls.push(v3(c.x, c.y + 0.02, c.z));
+  }
+  const curve = new THREE.CatmullRomCurve3(controls);
+  curve.arcLengthDivisions = Math.ceil(curve.getLength() * 2);
+  curve.updateArcLengths();
+  const length = curve.getLength(), n = Math.ceil(length * 2);
+  const samples = curve.getSpacedPoints(n);
+  const headings = samples.map((_, i) => samples[Math.min(i + 1,n)].clone()
+    .sub(samples[Math.max(0,i - 1)]).normalize());
+  return { length, at(d, side) {
+    const u = ((d % length + length) % length) * n / length;
+    const i = Math.min(n - 1, Math.floor(u)), k = u - i;
+    const p = samples[i], q = samples[i+1], a = headings[i], b = headings[i+1];
+    const dx = a.x + k * (b.x - a.x), dz = a.z + k * (b.z - a.z);
+    const z = p.z + k * (q.z - p.z);
+    const offset = ramp.length ? side : side * (0.81 + 0.19 * THREE.MathUtils.smoothstep(z, 142, 181));
+    return { x: p.x + k * (q.x - p.x) - dz * offset, z: z + dx * offset,
+      y: p.y + k * (q.y - p.y), dx, dz, slope: a.y + k * (b.y - a.y) };
+  } };
 }
-// a tidy one-way stream: every vehicle at one speed in its own lane with even gaps, so none ever catches up with or passes through another
-function rampPlan(road, speed) {
-  const plan = { bike: [], sedan: [], suv: [], taxi: [], bus: [] }, kinds = ['sedan', 'suv', 'sedan', 'taxi', 'sedan', 'suv', 'bus'];
-  const L = road.length;
-  [-2.75, 2.75].forEach((lane, li) => { const n = Math.floor(L / 11); for (let i = 0; i < n; i++) plan.bike.push({ dir: 1, lane, start: i * (L / n) + li * 3, speed }); });
-  [-0.95, 0.95].forEach((lane, li) => { const n = Math.floor(L / 22); for (let i = 0; i < n; i++) plan[kinds[(i * 3 + li * 2) % kinds.length]].push({ dir: 1, lane, start: i * (L / n) + li * 7, speed }); });
+
+// Interleave different vehicle types at equal speed in each lane so cars
+// cannot catch a bus or respawn at an intermediate junction.
+function waterfrontPlan(road, wide, phase) {
+  const plan = { bike: [], sedan: [], suv: [], taxi: [], bus: [] };
+  const kinds = ['sedan', 'suv', 'taxi', 'sedan', 'bus', 'suv', 'sedan'];
+  function lane(offset, spacing, shift, bikes) {
+    const n = Math.floor(road.length / spacing);
+    for (let i = 0; i < n; i++) {
+      const kind = bikes ? 'bike' : kinds[(i + phase) % kinds.length];
+      plan[kind].push({ dir: 1, lane: offset, start: (i + shift) * road.length / n, speed: 7.2 });
+    }
+  }
+  lane(-3.04, 28, 0.14 + phase * 0.12, true);
+  lane(3.04, 27, 0.55 + phase * 0.1, true);
+  if (wide) {
+    lane(-1.22, 42, 0.16, false);
+    lane(1.22, 42, 0.65, false);
+  } else lane(0, 32, 0.37, false);
   return plan;
-}
-// the ring road round the Trần Hưng Đạo statue (the OpenStreetMap ways, in driving order: anticlockwise on the map)
-const MELINH_RING = [[-322, 464], [-336, 464], [-349, 465], [-359, 469], [-367, 474], [-374, 481], [-380, 488], [-385, 497], [-388, 507], [-390, 516], [-390, 525], [-389, 534], [-387, 542], [-384, 548], [-379, 554], [-373, 561], [-365, 568], [-357, 572], [-349, 575], [-343, 576], [-334, 577],
-  [-327, 576], [-319, 572], [-314, 565], [-311, 559], [-310, 547], [-309, 534], [-309, 529], [-306, 499], [-306, 490], [-309, 481], [-312, 474], [-317, 468], [-322, 464]];
-// one speed for everyone and even gaps in each lane, so nobody drives through anybody: motorbikes on the outer lanes, cars and buses between
-function ringPlan(road) {
-  const plan = { bike: [], sedan: [], suv: [], taxi: [], bus: [] }, speed = 6;
-  const lane = (offset, count, kind, shift) => { for (let i = 0; i < count; i++) plan[typeof kind === 'string' ? kind : kind[i % kind.length]].push({ dir: 1, lane: offset, start: ((i + shift) / count) * road.length, speed }); };
-  lane(-5.4, 12, 'bike', 0);
-  lane(-1.8, 7, ['sedan', 'suv', 'taxi'], 0.3);
-  lane(1.8, 7, ['suv', 'sedan', 'bus', 'sedan', 'taxi', 'suv', 'sedan'], 0.7);
-  lane(5.4, 16, 'bike', 0.5);
-  return plan;
-}
-// lanes for a road with the bridge ramp alongside on its east (right-hand, northbound) side: the east lanes stay close to the centre line, the west lanes may spread
-function lanesSplit(road, count, east, west, speed) {
-  return Array.from({ length: count }, (_, i) => {
-    const dir = i % 2 ? 1 : -1, list = dir > 0 ? east : west;
-    return { dir, lane: dir * (list[(i >> 1) % list.length] + random.range(-0.3, 0.3)), start: ((i + random.range(0, 0.5)) / count) * road.length, speed };
-  });
 }
 function lanes(road, count, offsets, speed) {
   return Array.from({ length: count }, (_, i) => {
@@ -571,28 +587,28 @@ export function buildLife(bridge, seats) {
   const bike = motorbike();
 
   const deck = path(bridge.centre.map((c) => ({ x: c.x, y: c.y + 0.02, z: c.z })));
-  const ramp = bridge.ramps && bridge.ramps[0] ? path(bridge.ramps[0].map((c) => ({ x: c.x, y: c.y + 0.02, z: c.z }))) : null;   // the river-side ramp road along Tôn Đức Thắng
-  const tdt = path([[-235.7, 142], [-232.1, 129], [-216.3, 73], [-206.5, 38], [-196.6, 3], [-191.8, -14], [-183.4, -44], [-175.2, -73]].map(([x, z]) => ({ x, y: 0.31, z })));
-  // the same road carried on south, past the cafe, 4B, The Landmark and the museum, to the edge of the built area (the asphalt there is about 32 m wide)
-  const tdtS = path([[-296.6, 380], [-290.8, 355], [-284.9, 330], [-278.9, 305], [-272.7, 280], [-266.3, 255], [-259.8, 230], [-253.2, 205], [-246.4, 180], [-240.8, 160], [-235.7, 142]].map(([x, z]) => ({ x, y: 0.31, z })));
+  const routes = [
+    waterfrontPath(southbound),
+    waterfrontPath([...cityBound].reverse()),
+    waterfrontPath([...bridgeBound].reverse(), bridge.ramps?.[0]),
+  ];
   // the road's own surface: 0.08 m along the park, but the first stretch beside the plaza (z above 281) is 0.31 m, with a short ramp between (measured with rays); at a flat 0.08 the first vehicles sank 0.23 m into it
   const streetY = (z) => { const k = Math.min(1, Math.max(0, (z - 277) / 4.5)); return 0.08 + 0.23 * k * k * (3 - 2 * k); };
   const street = path(walkLine(ROAD, 3).map((p) => ({ x: p.x, y: streetY(p.z), z: p.z })));
-  const ring = path(MELINH_RING.map(([x, z]) => ({ x, y: 0.31, z }))), ringP = ringPlan(ring);
-  const ringBikes = traffic(bike, ring, ringP.bike, bikeColors);
   const deckBikes = traffic(bike, deck, lanes(deck, 76, [8.4, 10.4], 8.5), bikeColors);
   const streetBikes = traffic(bike, street, lanes(street, 14, [2.0, 3.8], 6), bikeColors);
   const crowd = new Crowd();
   riders(crowd, deckBikes);
-  riders(crowd, ringBikes);
+
   riders(crowd, streetBikes);
-  const rampP = ramp ? rampPlan(ramp, 7) : null;
-  const rampBikes = ramp ? traffic(bike, ramp, rampP.bike, bikeColors) : null;   // Ton Duc Thang ramp and the ground road in front of the towers: their bikes carry riders too
-  const tdtBikes = traffic(bike, tdt, lanes(tdt, 32, [1.8, 3.3, 4.8], 6.8), bikeColors);
-  if (rampBikes) riders(crowd, rampBikes);
-  riders(crowd, tdtBikes);
-  const tdtSBikes = traffic(bike, tdtS, lanesSplit(tdtS, 48, [2.4, 4.5], [2.6, 5.6, 8.6], 7), bikeColors);
-  riders(crowd, tdtSBikes);
+  const waterfront = routes.flatMap((road, i) => {
+    const plan = waterfrontPlan(road, i !== 1, i);
+    const bikes = traffic(bike, road, plan.bike, bikeColors);
+    riders(crowd, bikes);
+    return [bikes, traffic(sedan(), road, plan.sedan, carColors),
+      traffic(suv(), road, plan.suv, carColors), traffic(taxi(), road, plan.taxi, [0x17b3a6, 0xf2c230]),
+      traffic(bus(), road, plan.bus, [0x2f9a5c, 0x2f7ec0])];
+  });
   const joy = djoy(crowd, seats); // first, so its chairs get people too
   people(crowd, seats);
   aerobics(crowd);
@@ -657,12 +673,9 @@ export function buildLife(bridge, seats) {
     traffic(taxi(), deck, lanes(deck, 6, [2.6], 9.5), [0x17b3a6, 0xf2c230]),
     traffic(bus(), deck, lanes(deck, 3, [5.8], 7.5), [0x2f9a5c, 0x2f7ec0]),
     traffic(truck(), deck, lanes(deck, 3, [5.8], 8), [0x2f6fb8, 0xd8453a]),
-    ...(ramp ? [rampBikes, ...[['sedan', sedan(), carColors], ['suv', suv(), carColors], ['taxi', taxi(), [0x17b3a6, 0xf2c230]], ['bus', bus(), [0x2f9a5c]]].filter(([k]) => rampP[k].length).map(([k, m, c]) => traffic(m, ramp, rampP[k], c))] : []),
-    ...(tdt ? [tdtSBikes, traffic(sedan(), tdtS, lanesSplit(tdtS, 11, [2.8, 4.6], [3, 6, 9], 8.5), carColors), traffic(suv(), tdtS, lanesSplit(tdtS, 6, [3, 4.6], [3.2, 6.2, 9.2], 8), carColors), traffic(taxi(), tdtS, lanesSplit(tdtS, 6, [2.8, 4.6], [3, 6, 9], 7.5), [0x17b3a6, 0xf2c230]), traffic(bus(), tdtS, lanesSplit(tdtS, 3, [3.2], [3.4, 6.4], 6.5), [0x2f9a5c, 0x2f7ec0]), tdtBikes, traffic(sedan(), tdt, lanes(tdt, 7, [2.6, 4.6], 8), carColors), traffic(suv(), tdt, lanes(tdt, 4, [2.8, 4.8], 7.6), carColors),
-      traffic(taxi(), tdt, lanes(tdt, 4, [2.6, 4.6], 7), [0x17b3a6, 0xf2c230]), traffic(bus(), tdt, lanes(tdt, 2, [3.0], 6), [0x2f9a5c, 0x2f7ec0])] : []),   // Ton Duc Thang in front of Lotte, Nexus, Le Meridien and the Waterfront
+    ...waterfront,
     traffic(sedan(), street, lanes(street, 2, [2.6], 7), carColors),
     traffic(taxi(), street, lanes(street, 2, [2.6], 6.4), [0x17b3a6]),
-    ringBikes, traffic(sedan(), ring, ringP.sedan, carColors), traffic(suv(), ring, ringP.suv, carColors), traffic(taxi(), ring, ringP.taxi, [0x17b3a6, 0xf2c230]), traffic(bus(), ring, ringP.bus, [0x2f9a5c]),
     river,
     birds(),
   ];

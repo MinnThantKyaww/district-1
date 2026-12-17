@@ -72,11 +72,89 @@ export function southRow() {
   // ---------- Every Half Coffee Roasters: a small two-storey cafe at the south corner of Lotte's wing ----------
   {
     const z0 = 40, z1 = 52, d = 12, H = 8.2;
-    P.wall.push(box(d, H, z1 - z0, 0xe6dac7, FX - d / 2, H / 2, (z0 + z1) / 2));
-    P.trim.push(box(d + 0.6, 0.5, z1 - z0 + 0.6, 0x8a6a4c, FX - d / 2, H + 0.25, (z0 + z1) / 2), box(2.6, 0.22, z1 - z0 - 1.2, 0x7a5a3c, FX + 1.0, 3.6, (z0 + z1) / 2));
-    P.dark.push(box(0.14, 3.0, z1 - z0 - 2.4, 0x2a3a44, FX + 0.05, 1.8, (z0 + z1) / 2));
-    facade({ z0, z1, floors: 1, fl: 3.2, y0: 4.2, depth: d, pitch: 3.2 }, P);
-    G.add(sign('EVERY HALF COFFEE ROASTERS', 12, 0.9, 40, 0xfff3e0)); const s = G.children.at(-1); s.position.set(FX + 0.2, 5.2, (z0 + z1) / 2);
+    const mid = (z0 + z1) / 2;
+    // Recess the shop behind the stone piers, keeping the pavement clear.
+    const front = (parts, x, y, offset, depth, height, width, color) =>
+      parts.push(box(depth, height, width, color, FX + x, y, mid + offset));
+    const stone = 0xc5a58e, bronze = 0x695247, ivory = 0xffebcb;
+    front(P.wall, -8.5, 1.9, 0, 7, 3.8, d, stone);
+    front(P.wall, -6, 6, 0, d, H - 3.8, d, stone);
+    front(P.trim, -6, H, 0, d + 0.24, 0.18, d + 0.24, bronze);
+    front(P.trim, -1, 3.78, 0, 2.16, 0.18, d, ivory);
+    front(P.trim, -1, 0.17, 0, 2, 0.32, d, 0xbba997);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 7; i++)
+        front(P.wall, -0.98, 0.57 + i * 0.48, side * 5.45, 2.1, 0.473, 1.1, stone);
+      front(P.trim, -1, 3.38, side * 5.45, 2.22, 0.14, 1.24, stone);
+      front(P.trim, -1.8, 1.46, side * 0.14, 0.06, 0.54, 0.045, bronze);
+    }
+    // Shallow interior behind the glass. Keep the tower window shader off this shop.
+    front(P.trim, -3.5, 0.18, 0, 3, 0.32, 12, 0xae9478);
+    front(P.trim, -4.96, 1.98, 0, 0.1, 3.36, 12, 0x79503b);
+    for (const side of [-1, 1])
+      front(P.wall, -3.5, 2, side * 5.46, 3, 3.6, 1.08, stone);
+    front(P.trim, -3.64, 0.82, 0, 0.74, 1, 6.6, 0xac7952);
+    front(P.sill, -3.64, 1.34, 0, 0.88, 0.09, 6.74, ivory);
+    for (const y of [1.65, 2.15]) {
+      front(P.trim, -4.7, y, 0, 0.45, 0.05, 6.7, bronze);
+      for (let i = -6; i <= 6; i++)
+        front(P.trim, -4.63, y + 0.17, i * 0.46, 0.18, 0.29, 0.21, i % 3 ? ivory : 0xb36137);
+    }
+    for (const z of [-2.4, 0, 2.4]) {
+      front(P.trim, -3.6, 3.26, z, 0.025, 1, 0.025, bronze);
+      P.win.push(cyl(0.22, 0.38, 0.36, ivory, FX - 3.6, 2.6, mid + z, 16));
+    }
+    // Two small seating groups under the overhang, flanking the door.
+    for (const side of [-1, 1]) {
+      const z = mid + side * 3.18;
+      P.sill.push(cyl(0.47, 0.47, 0.055, ivory, FX - 1, 1.09, z, 20),
+        cyl(0.045, 0.045, 0.73, bronze, FX - 1, 0.7, z),
+        cyl(0.25, 0.26, 0.04, bronze, FX - 1, 0.36, z, 16));
+      for (const dir of [-1, 1]) {
+        const seat = z + dir * 0.76;
+        P.trim.push(cyl(0.24, 0.24, 0.06, 0xc99868, FX - 1, 0.8, seat, 16),
+          box(0.45, 0.22, 0.05, 0xc99868, FX - 1, 1.13, seat + dir * 0.2));
+        for (const dx of [-0.15, 0.15]) for (const dz of [-1, 1]) {
+          const h = dz === dir ? 0.8 : 0.45;
+          P.sill.push(box(0.035, h, 0.035, ivory, FX - 1 + dx, 0.33 + h / 2, seat + dz * 0.16));
+        }
+      }
+    }
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(9.8, 2.66),
+      new THREE.MeshStandardMaterial({ color: 0x82a5b2, transparent: true, opacity: 0.16, depthWrite: false, roughness: 0.18 }));
+    pane.rotation.y = Math.PI / 2;
+    pane.position.set(FX - 1.95, 1.66, mid);
+    G.add(pane);
+    for (let i = -4; i <= 4; i++)
+      front(P.trim, -1.87, 1.66, i * 1.22, 0.09, 2.68, 0.065, 0xc5afa0);
+    front(P.sill, -1.86, 3.33, 0, 0.22, 0.72, 9.84, ivory);
+    facade({ z0, z1, floors: 1, fl: 3.2, y0: 4.2, depth: d, pitch: 4.4, wh: 2.05, ww: 1.65 }, P);
+    for (const z of [-2.2, 2.2]) {
+      front(P.trim, 0.27, 5.8, z, 0.05, 0.045, 2, bronze);
+      for (const side of [-1, 1])
+        front(P.trim, 0.27, 5.3, z + side * 0.94, 0.04, 1, 0.04, bronze);
+    }
+    // Right-hand lightbox with round ends and a stacked wordmark.
+    front(P.trim, 0.16, 3.94, -3.68, 0.2, 0.94, 1.52, bronze);
+    for (const side of [-1, 1])
+      P.trim.push(cyl(0.47, 0.47, 0.2, bronze, FX + 0.16, 3.94, mid - 3.68 + side * 0.76, 32, 0, Math.PI / 2));
+    const logo = board(2.4, 0.88, 800, (ctx, w, h) => {
+      ctx.fillStyle = '#ffebcb';
+      ctx.beginPath();
+      ctx.roundRect(0, 0, w, h, h / 2);
+      ctx.fill();
+      ctx.translate(144, -8);
+      ctx.fillStyle = '#281d18';
+      ctx.font = 'bold 111px Arial';
+      ctx.fillText('EVERY', 50, 111);
+      ctx.fillText('HALF', 50, 214);
+      ctx.font = 'bold 36px Arial';
+      ctx.fillText('COFFEE ROASTERS', 52, 265);
+    });
+    logo.material.transparent = true;
+    logo.material.color.setScalar(0.48);
+    logo.position.set(FX + 0.265, 3.94, mid - 3.68);
+    G.add(logo);
   }
 
   // ---------- Saigon Riverside Office Center (4B), the building between Lotte's wing and The Landmark (Street View, Jun 2024):
@@ -310,10 +388,21 @@ export function southRow() {
       const cafeShrubs = [], cafeFlowers = [];
       { const z0w = 294, z1w = 306, d = 12, zc = (z0w + z1w) / 2, H = 7.2;
         P.wall.push(box(d, H, z1w - z0w, 0xc9302a, OX - d / 2, H / 2, zc), box(d + 0.5, 0.35, z1w - z0w + 0.5, 0xe8e0d0, OX - d / 2, H + 0.18, zc));
-        P.dark.push(box(0.14, 2.6, z1w - z0w - 2, 0x2a1d17, OX + 0.06, 1.9, zc), box(0.14, 1.8, z1w - z0w - 2, 0x2a3a44, OX + 0.06, 5.4, zc));
+        P.win.push(box(0.14, 2.6, z1w - z0w - 2, 0x2a1d17, OX + 0.06, 1.9, zc), box(0.14, 1.8, z1w - z0w - 2, 0x2a3a44, OX + 0.06, 5.4, zc));
         for (let z = z0w + 1; z <= z1w - 0.9; z += 2.5) P.trim.push(box(0.2, 5.8, 0.3, 0x7a1a16, OX + 0.15, 3.3, z));
         P.wall.push(box(0.3, 0.9, 6.4, 0x2a1d17, OX + 0.35, 3.8, zc), box(0.32, 0.12, 6.7, 0xd9b345, OX + 0.37, 4.3, zc), box(0.32, 0.12, 6.7, 0xd9b345, OX + 0.37, 3.3, zc));
-        for (const sg of [-1, 1]) {                                                                                                           // the bow: two lens-shaped loops and two hanging tails
+        // Carry the facade's timber framing and plinth around the exposed corner.
+        P.trim.push(box(d, 0.38, 0.16, 0x77312a, OX - d / 2, 0.21, z1w + 0.07),
+          box(d, 0.18, 0.24, 0x7a1a16, OX - d / 2, 3.8, z1w + 0.1));
+        for (const dx of [1.65, 4.55, 7.45, 10.35]) {
+          for (const [y, h] of [[1.92, 2.42], [5.4, 1.8]]) {
+            P.trim.push(box(2.38, h + 0.2, 0.16, 0x572520, OX - dx, y, z1w + 0.06),
+              box(0.075, h, 0.09, 0x633129, OX - dx, y, z1w + 0.2),
+              box(2.48, 0.12, 0.32, 0xd7b991, OX - dx, y - h / 2, z1w + 0.14));
+            P.win.push(box(2.16, h, 0.05, 0x33404a, OX - dx, y, z1w + 0.15));
+          }
+        }
+        for (const sg of [-1, 1]) { // the bow: two lens-shaped loops and two hanging tails
           P.wall.push(ball(1.0, 0xd02a22, OX - 4.5, H + 1.1, zc + sg * 1.9, 2, 0.45, 0.85, 1.9));
           P.trim.push(ball(0.7, 0xe6453c, OX - 4.5, H + 1.15, zc + sg * 1.9, 2, 0.3, 0.6, 1.5));
           P.wall.push(box(0.14, 2.4, 0.7, 0xc9302a, OX + 0.4, H - 1.3, zc + sg * 0.9, 0, 0, 0)); }
@@ -371,7 +460,9 @@ export function southRow() {
   }
 
   // the footway in front of the whole row, with a bus stop on the plaza between The Landmark and the museum
-  P.wall.push(box(4.2, 0.36, 160, 0xcfc9bb, FX + 2, 0.19, 124), box(4.2, 0.36, 117.2, 0xcfc9bb, FX + 2, 0.19, 262.6));   // ends at the lot's kerb instead of running on over the road
+  P.wall.push(box(4.2, 0.36, 160, 0xcfc9bb, FX + 2, 0.19, 124), box(4.2, 0.36, 90, 0xcfc9bb, FX + 2, 0.19, 249));
+  // Ease down to the square's existing stone paving beside the red cafe.
+  P.wall.push(box(4.2, 0.18, 6.02, 0xcfc9bb, FX + 2, 0.106, 297, 0, Math.atan(0.348 / 6)));
   P.trim.push(box(4.2, 0.12, 1.6, 0x4d6f86, FX + 2.4, 2.7, 160), box(0.1, 2.6, 1.5, 0x9db6c4, FX + 1.7, 1.5, 160), box(0.1, 2.6, 1.5, 0x9db6c4, FX + 3.1, 1.5, 160));
 
   G.add(mesh(merge(P.wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.12)), mesh(merge(P.trim), std({ roughness: 0.8 })),
@@ -379,31 +470,82 @@ export function southRow() {
 
   // shade trees and palms on the footway, king palms by the museum lawn
   const trees = [];
-  for (let z = 56; z < 324; z += 13) trees.push({ x: FX + 3.3, y: 0.3, z: z + ((z * 7) % 5), ry: z, s: 0.95 + ((z * 3) % 4) * 0.06 });
+  for (let z = 56; z < 303; z += 13) trees.push({ x: FX + 3.3, y: 0.3, z: z + ((z * 7) % 5), ry: z, s: 0.95 + ((z * 3) % 4) * 0.06 });
   G.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees));
   G.add(plant(palm(5), [182, 191, 199].map((z, i) => ({ x: FX - 4.4, y: 0.12, z, ry: i * 2, s: 0.8 }))));
 
   // ---------- the river side: the platform on piles, with a band of trees on the bank ----------
   {
-    const X0 = 23, X1 = 55, Z0 = 72, Z1 = 142, TOP = 0.45;          // a smaller wharf: 32 m out from the bank, 70 m along it
-    const deck = [], pave = [], rail = [], piles = [], dark = [];
-    deck.push(box(X1 - X0, 2.7, Z1 - Z0, 0xaeaca6, (X0 + X1) / 2, TOP - 1.35, (Z0 + Z1) / 2));
-    pave.push(box(X1 - X0 - 1, 0.06, Z1 - Z0 - 1, 0xc9c5ba, (X0 + X1) / 2, TOP + 0.03, (Z0 + Z1) / 2));
-    for (let z = Z0 + 6; z < Z1 - 2; z += 6) pave.push(box(X1 - X0 - 1, 0.04, 0.3, 0xa9a59a, (X0 + X1) / 2, TOP + 0.08, z));
-    for (const [zc, w, d] of [[Z0 + 10, 10, 12], [Z0 + 57, 10, 14]]) pave.push(box(w, 0.07, d, 0xd8a173, X1 - 8, TOP + 0.1, zc));          // the orange paving patches
-    dark.push(box(9, 0.08, 28, 0x3a3d40, X1 - 12, TOP + 0.1, Z0 + 34));                                                     // the big dark rectangle
-    // a proper guard fence round all four edges: posts every 2 m, close balusters, a mid rail and a capped top rail
+    const X0 = 22.35, X1 = 55, Z0 = 72, Z1 = 142, TOP = 0.45;          // a smaller wharf: 32 m out from the bank, 70 m along it
+    const deck = [], rail = [], piles = [], dark = [];
+    const W = X1 - X0, L = Z1 - Z0, CX = (X0 + X1) / 2, CZ = (Z0 + Z1) / 2;
+    const floor = TOP + 0.06;
+    // A pale coping, recessed beam and exposed pile bays at the waterline.
+    deck.push(box(W, 0.42, L, 0xc5bbaa, CX, TOP - 0.21, CZ),
+      box(W - 0.36, 0.65, L - 0.36, 0x847e74, CX, TOP - 0.74, CZ));
+    for (let z = Z0 + 2; z < Z1; z += 6) {
+      deck.push(box(W - 0.48, 0.56, 0.84, 0x736e66, CX, TOP - 1.31, z));
+      for (const x of [X0 + 1.5, CX, X1 - 1.5])
+        piles.push(cyl(0.5, 0.54, 3.1, 0x68685f, x, -2.2, z, 12));
+      dark.push(box(0.24, 1.88, 0.48, 0x383d3e, X1 + 0.04, -0.89, z));
+    }
+    // One continuous surface. The terracotta and slate fields are flush inlays.
+    const lamps = [];
+    for (let z = 81; z < Z1 - 4; z += 16)
+      for (const x of [X0 + 3.1, X1 - 1.35]) lamps.push([x, z]);
+    const paving = canvasTexture(1024, 2048, (ctx, w, h) => {
+      ctx.scale(w / W, h / L);
+      ctx.translate(-X0, -Z0);
+      const field = (x, z, width, depth, colors, size) => {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x, z, width, depth); ctx.clip();
+        ctx.fillStyle = colors[0]; ctx.fillRect(x, z, width, depth);
+        for (let j = 0; j < depth / size; j++) for (let i = -1; i < width / (2 * size); i++) {
+          ctx.fillStyle = colors[1 + Math.floor(Math.abs(Math.sin(19 * i + j * 31.2) * 533)) % (colors.length - 1)];
+          ctx.fillRect(x + (i * 2 + j % 2) * size, z + j * size, size * 2 - 0.023, size - 0.023);
+        }
+        ctx.restore();
+      };
+      field(X0, Z0, W, L, ['#998f81','#d8cfc0','#cfc6b5','#d2c9bc','#d4cbba'], 0.65);
+      for (const [z, depth] of [[76, 12], [122, 14]]) {
+        field(41, z, 9, depth, ['#96674e','#d99a70','#c98560','#d79066'], 0.5);
+      }
+      field(38.5, 92, 9, 28, ['#414748','#687275','#616c70','#657073'], 0.7);
+      ctx.lineWidth = 0.1; ctx.strokeStyle = '#dfbd86';
+      ctx.strokeRect(38.84, 92.34, 8.32, 27.32);
+      // Three sweeping lines recall the river, set into the dark stone.
+      for (let k = -1; k <= 1; k++) {
+        const x = 43 + k * 0.59;
+        ctx.beginPath(); ctx.moveTo(x, 94); ctx.bezierCurveTo(x - 6, 103, x + 6, 109, x, 118); ctx.stroke();
+      }
+      ctx.strokeStyle = '#978b7d'; ctx.lineWidth = 0.16;
+      ctx.strokeRect(X0 + 0.52, Z0 + 0.52, W - 1.04, L - 1.04);
+    }, { repeat: false });
+    const pools = canvasTexture(256, 512, (ctx, w, h) => {
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+      ctx.scale(w / W, h / L); ctx.translate(-X0, -Z0);
+      for (const [x, z] of lamps) {
+        const glow = ctx.createRadialGradient(x, z, 0, x, z, 6.4);
+        glow.addColorStop(0, '#fff'); glow.addColorStop(0.55, '#888'); glow.addColorStop(1, '#000');
+        ctx.fillStyle = glow; ctx.fillRect(x - 6.5, z - 6.5, 13, 13);
+      }
+    }, { repeat: false });
+    const slabs = new THREE.PlaneGeometry(W, L).rotateX(-Math.PI / 2).translate(CX, floor, CZ);
+    G.add(mesh(slabs, glowAtNight(new THREE.MeshStandardMaterial({
+      map: paving, roughness: 0.87, emissiveMap: pools,
+    }), 0xffcd91, 0.42), false));
+    // Rail posts share the same spacing at both corners.
     const edge = (ax, az, bx, bz) => {
       const L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az) - Math.PI / 2, mx = (ax + bx) / 2, mz = (az + bz) / 2;
       for (let t = 0; t <= L + 0.01; t += 2) rail.push(box(0.12, 1.15, 0.12, 0x3f4549, ax + (bx - ax) * t / L, TOP + 0.58, az + (bz - az) * t / L));
       for (let t = 0.5; t < L; t += 0.5) if (t % 2 > 0.01) rail.push(box(0.035, 0.95, 0.035, 0x6d757b, ax + (bx - ax) * t / L, TOP + 0.5, az + (bz - az) * t / L));
-      rail.push(box(L, 0.07, 0.07, 0x8a9298, mx, TOP + 0.6, mz, ang + Math.PI / 2 * 0 , 0, 0), box(L, 0.1, 0.1, 0xb4bcc2, mx, TOP + 1.17, mz, ang + Math.PI / 2 * 0), box(L, 0.05, 0.05, 0x6d757b, mx, TOP + 0.12, mz, ang));
+      rail.push(box(L, 0.07, 0.07, 0x8a9298, mx, TOP + 0.6, mz, ang), box(L, 0.1, 0.1, 0xb4bcc2, mx, TOP + 1.17, mz, ang), box(L, 0.05, 0.05, 0x6d757b, mx, TOP + 0.12, mz, ang));
     };
-    edge(X1 - 0.3, Z0, X1 - 0.3, Z1); edge(X0 + 0.3, Z0, X0 + 0.3, Z1); edge(X0, Z0 + 0.3, X1, Z0 + 0.3); edge(X0, Z1 - 0.3, X1, Z1 - 0.3);
-    for (let x = X0 + 4; x < X1; x += 8) for (let z = Z0 + 4; z < Z1; z += 12) piles.push(cyl(0.4, 0.4, 3.4, 0x8f8c85, x, -2.0, z, 8));
-    G.add(mesh(merge(deck), std({ roughness: 0.95 })), mesh(merge(pave), std({ roughness: 0.9 })), mesh(merge(dark), std({ roughness: 0.6 })), mesh(merge(rail), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(piles), std({ roughness: 0.95 })));
+    edge(X1 - 0.3, Z0, X1 - 0.3, Z1); // The promenade already supplies the landward railing and entrance.
+    edge(X0, Z0 + 0.3, X1, Z0 + 0.3); edge(X0, Z1 - 0.3, X1, Z1 - 0.3);
+    G.add(mesh(merge(deck), std({ roughness: 0.95 })), mesh(merge(dark), std({ roughness: 0.6 })), mesh(merge(rail), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(piles), std({ roughness: 0.95 })));
     const dk = [];
-    for (let z = Z0 + 8; z < Z1 - 6; z += 18) dk.push({ x: X0 + 4, y: TOP, z, ry: z, s: 0.8 });
+    for (const z of [87, 103, 113, 133]) dk.push({ x: X0 + 4.4, y: floor, z, ry: z, s: 0.8 });
     G.add(plant(youngTree(35), dk));
     // dress the empty platform: planters of shrubs and flowers along both long sides, benches facing the water, lamps (glass house layering)
     const so = [], wood = [], post = [], lamp = [], green = [], reds = [], golds = [];
@@ -413,11 +555,55 @@ export function southRow() {
         for (const dz of [-0.9, 0.9]) green.push({ x, y: TOP + 0.55, z: z + dz, ry: z + dz, s: 0.75 });
         for (let k = 0; k < 3; k++) (z % 16 < 8 ? reds : golds).push({ x, y: TOP + 0.6, z: z - 0.5 + k * 0.5, ry: k * 2 + z, s: 0.75 });
       }
-      wood.push(box(0.55, 0.1, 2.2, 0x9a6a3c, X1 - 3.4, TOP + 0.55, z + 4), box(0.08, 0.5, 2.2, 0x9a6a3c, X1 - 3.7, TOP + 0.85, z + 4));
-      for (const dz of [-0.9, 0.9]) post.push(box(0.5, 0.45, 0.1, 0x2b3033, X1 - 3.4, TOP + 0.3, z + 4 + dz));
     }
-    for (let z = Z0 + 9; z < Z1 - 4; z += 16) for (const x of [X0 + 3, X1 - 2.8]) { post.push(cyl(0.06, 0.1, 4.4, 0x2b3033, x, TOP + 2.2, z, 8)); lamp.push(ball(0.22, 0xfff0d0, x, TOP + 4.55, z, 1)); }
-    G.add(mesh(merge(so), std({ roughness: 0.8 })), mesh(merge(wood), std({ roughness: 0.7 })), mesh(merge(post), std({ roughness: 0.45, metalness: 0.5 })), mesh(merge(lamp), glowAtNight(std({ roughness: 0.4 }), 0xffe2a8, 1.6)),
+    // Raised tree beds leave the wharf entrance at z=120 unobstructed.
+    const palms = [];
+    for (const [x, z, rz] of [[33, 84, 5], [32, 105, 6.4], [33, 131, 4.8]]) {
+      const oval = (rx, depth, height, y, color) => {
+        const geo = cyl(1, 1, height, color, 0, 0, 0, 40);
+        so.push(geo.scale(rx, 1, depth).translate(x, floor + y, z));
+      };
+      oval(3.1, rz, 0.38, 0.19, 0xb6a590);
+      oval(3.24, rz + 0.14, 0.12, 0.44, 0xf2e3ca);
+      oval(2.78, rz - 0.32, 0.05, 0.514, 0x598437);
+      for (let i = 0; i < 30; i++) {
+        const a = i * Math.PI / 15;
+        (i % 10 < 6 ? golds : reds).push({ x: x + 2.33 * Math.cos(a), y: floor + 0.51,
+          z: z + (rz - 0.79) * Math.sin(a), ry: a, s: 0.87 + 0.09 * Math.sin(7 * a) });
+        if (i % 2 === 0) green.push({ x: x + 1.54 * Math.cos(a), y: floor + 0.47,
+          z: z + (rz - 1.73) * Math.sin(a), ry: a, s: 1.16 });
+      }
+      palms.push({ x, y: floor + 0.5, z: z - 1.45, ry: z, s: 0.86 },
+        { x: x + 0.42, y: floor + 0.5, z: z + 1.46, ry: z + 2.8, s: 0.66 });
+    }
+    G.add(plant(palm(76), palms));
+    // Slatted timber seats, two steel frames and an open river view.
+    for (let z = 81; z <= 137; z += 8) {
+      const x = X1 - 3.5;
+      for (let k = 0; k < 5; k++)
+        wood.push(box(0.096, 0.065, 2.32, k % 2 ? 0xa66c3e : 0xb57946, x - 0.22 + k * 0.11, floor + 0.46, z));
+      for (let k = 0; k < 3; k++)
+        wood.push(box(0.06, 0.115, 2.32, 0xa6693a, x - 0.29 - k * 0.018, floor + 0.65 + k * 0.13, z));
+      for (const dz of [-0.86, 0.86]) {
+        post.push(box(0.55, 0.07, 0.08, 0x374342, x, floor + 0.4, z + dz),
+          box(0.09, 0.39, 0.09, 0x374342, x + 0.18, floor + 0.195, z + dz),
+          box(0.08, 0.96, 0.08, 0x374342, x - 0.26, floor + 0.48, z + dz, 0, 0, 0.15));
+      }
+    }
+    for (const [x, z] of lamps) {
+      const metal = 0x214b43;
+      post.push(cyl(0.15, 0.24, 0.5, metal, x, floor + 0.25, z, 12),
+        cyl(0.065, 0.11, 3.72, metal, x, floor + 2.34, z, 10),
+        cyl(0.135, 0.16, 0.1, 0xbc965c, x, floor + 0.53, z, 12),
+        box(0.095, 0.1, 1.25, metal, x, floor + 4.1, z));
+      for (const dz of [-0.57, 0.57]) {
+        post.push(cyl(0.06, 0.06, 0.36, metal, x, floor + 3.95, z + dz),
+          cyl(0.1, 0.35, 0.25, metal, x, floor + 3.72, z + dz, 16),
+          cyl(0.36, 0.36, 0.045, 0xb99050, x, floor + 3.59, z + dz, 16));
+        lamp.push(ball(0.23, 0xfff2d5, x, floor + 3.52, z + dz, 1, 1, 0.78, 1));
+      }
+    }
+    G.add(mesh(merge(so), std({ roughness: 0.8 })), mesh(merge(wood), std({ roughness: 0.7 })), mesh(merge(post), std({ roughness: 0.45, metalness: 0.5 })), mesh(merge(lamp), glowAtNight(std({ roughness: 0.4 }), 0xffe2a8, 0.82)),
       instances(shrub(58, [0x2f6d24, 0x4f9430]), leafMaterial, green), instances(flowerClump(33, 0xe8506a), leafMaterial, reds, false), instances(flowerClump(34, 0xf2c230), leafMaterial, golds, false));
   }
   return G;

@@ -478,9 +478,12 @@ function gate(g) {
     const a = bz(i / N), b = bz((i + 1) / N), m = bz((i + 0.5) / N), len = Math.hypot(b.x - a.x, b.z - a.z) + 0.15;
     dark.push(box(3.0, 0.05, len, i % 2 ? 0x8e9093 : 0x85878a, m.x, 0.2, m.z, m.ry), box(0.45, 0.012, 0.2, 0xe4e6e7, m.x - 0.6, 0.23, m.z, m.ry), box(0.45, 0.012, 0.2, 0xe4e6e7, m.x + 0.7, 0.23, m.z + 0.2, m.ry));
   }
-  dark.push(box(1.9, 0.16, 56, 0x5a9a30, GX - 18.5, 0.12, 0));
+  // Break the verge at the station approach and meet the road-side paving.
+  for (const [a, b] of [[-28, 7.5], [14, 28]])
+    dark.push(box(1.9, 0.16, b - a, 0x5a9a30, GX - 18.5, 0.12, (a + b) / 2));
+  dark.push(box(2.8, 0.05, 3.25, 0x929496, GX - 18.6, 0.18, 11.2, -0.67));
   const strip = [], palmsV = [];
-  for (let z = -27; z < 27; z += 1.2) strip.push({ x: GX - 17.6 + (z * 7 % 3) * 0.2, y: 0.12, z, ry: z, s: 0.75 + ((z * 13) % 5) * 0.06 });
+  for (let z = -27; z < 27; z += 1.2) if (z < 7 || z > 14.5) strip.push({ x: GX - 17.6 + (z * 7 % 3) * 0.2, y: 0.12, z, ry: z, s: 0.75 + ((z * 13) % 5) * 0.06 });
   g.add(instances(flowerClump(131, 0xe8392b), leafMaterial, strip.filter((_, i) => i % 3 === 0)), instances(flowerClump(132, 0xf29a1f), leafMaterial, strip.filter((_, i) => i % 3 === 1)), instances(flowerClump(133, 0xf2c230), leafMaterial, strip.filter((_, i) => i % 3 === 2)));
   for (const [x, z] of [[GX - 12, -6], [GX - 4, 16], [GX - 16, 30]]) palmsV.push({ x, y: 0, z, ry: z, s: 0.9 });
   g.add(plant(oilPalm(134), palmsV));
@@ -564,7 +567,7 @@ function gate(g) {
       for (const k of [-1.45, 1.45]) ld.push(box(0.16, 0.1, len, 0xc9c6bd, m.x + cx * k, 0.21, m.z + sz * k, m.ry));
       for (let j = -1; j <= 1; j++) lb.push(box(2.8, 0.008, 0.04, 0x707174, m.x, 0.226, m.z + j * len / 3.2, m.ry)); }
     for (let i = 0; i < 5; i++) { const m = lz(0.1 + i * 0.2); ld.push(cyl(0.12, 0.12, 0.05, 0x474c52, m.x + 1.9, 1.02, m.z - 0.4, 8), cyl(0.05, 0.05, 0.03, 0xfff0c8, m.x + 1.9, 1.05, m.z - 0.4, 8)); }
-    { const bs = [], bf = [], bg = []; for (let i = 0; i < 16; i++) { const m = lz(i / 15); const o = 2.7 + (i % 2) * 0.4; bf.push({ x: m.x - Math.cos(m.ry) * o, y: 0.12, z: m.z + Math.sin(m.ry) * o, s: 0.6 + (i % 3) * 0.1, ry: i }); bs.push({ x: m.x - Math.cos(m.ry) * (o + 0.8), y: 0.12, z: m.z + Math.sin(m.ry) * (o + 0.8), s: 0.75, ry: i * 2 }); }
+    { const bs = [], bf = []; for (let i = 0; i < 16; i++) { const m = lz(0.38 + 0.62 * i / 15); const o = 2.4 + (i % 2) * 0.24; bf.push({ x: m.x - Math.cos(m.ry) * o, y: 0.12, z: m.z + Math.sin(m.ry) * o, s: 0.6 + (i % 3) * 0.1, ry: i }); bs.push({ x: m.x - Math.cos(m.ry) * (o + 0.8), y: 0.12, z: m.z + Math.sin(m.ry) * (o + 0.8), s: 0.75, ry: i * 2 }); }
       g.add(instances(flowerClump(591, 0xf2c230), leafMaterial, bf.filter((_, i) => i % 2 === 0)), instances(flowerClump(592, 0xd8355a), leafMaterial, bf.filter((_, i) => i % 2 === 1)), instances(shrub(593, [0x3f8a2e, 0x57a23a]), leafMaterial, bs)); }
     // white gazebo canopy with four poles on the plaza edge
     const gx = GX + 9, gz = 3;
@@ -904,11 +907,20 @@ const PAVING = grainGround(new THREE.MeshStandardMaterial({ vertexColors: true, 
 // a long low ticket hall: white columns, glass and dark open bays, red ticket banners, a flat roof with the name standing on it, a picture
 // board at the north end and a dark steel canopy at the south end. Route names are public place names; no operator brands.
 function speedTerminal(g, parts, plaza) {
+  const downlight = () => glowAtNight(std({ roughness: 0.5 }), 0xffdfad, 0.48);
   const L = 38, FX = -7, D = 7.4, H = 4.0, cx = FX + D / 2, glass = [];
   plaza.push(box(D + 1.4, 0.16, L + 2, 0xb9b6ad, cx, 0.1, 0));
-  parts.push(box(0.2, H, L, 0x3b4147, FX + D - 0.1, H / 2, 0));
-  for (let z = -L / 2; z <= L / 2 + 0.1; z += 3.8) for (const x of [FX + 0.15, FX + D - 0.3]) parts.push(box(0.26, H, 0.26, 0xf1f0ea, x, H / 2, z));
+  // Central boarding passage aligns with the pontoon, keeping the roof intact.
+  for (const side of [-1, 1]) {
+    parts.push(box(0.2, H, 15.2, 0x3b4147, FX + D - 0.1, H / 2, side * 11.4),
+      box(D, 3.8, 0.14, 0xd2d0c8, cx, 2.05, side * 3.8),
+      box(D, 0.045, 0.14, YELLOW, cx, 0.19, side * 1.55));
+  }
+  parts.push(box(D, 0.07, 7.5, 0xe6e4d8, cx, 3.64, 0));
+  g.add(new THREE.Mesh(merge([-1.55, 1.55].map(z => box(6.8, 0.04, 0.14, 0xffedc6, cx, 3.59, z)).map(clean)), downlight()));
+  for (let z = -L / 2; z <= L / 2 + 0.1; z += 3.8) if (Math.abs(z) > 1) for (const x of [FX + 0.15, FX + D - 0.3]) parts.push(box(0.26, H, 0.26, 0xf1f0ea, x, H / 2, z));
   for (let z = -L / 2 + 1.9; z < L / 2; z += 3.8) {
+    if (Math.abs(z) < 3) continue;
     const k = Math.round((z + L / 2) / 3.8);
     if (k % 3 === 1) parts.push(box(0.1, 2.7, 3.4, 0x20262c, FX + 1.6, 1.55, z));   // an open bay
     else { glass.push(box(0.06, 2.7, 3.4, 0x86a6b4, FX + 0.5, 1.55, z)); for (const o of [-1.1, 0, 1.1]) parts.push(box(0.1, 2.7, 0.07, 0xdfe2e3, FX + 0.45, 1.55, z + o)); }
@@ -916,7 +928,7 @@ function speedTerminal(g, parts, plaza) {
   }
   parts.push(box(D + 1.6, 0.3, L + 0.8, 0xe9e7e0, cx - 0.4, H + 0.15, 0), box(D + 1.4, 0.06, L + 0.6, 0x8b9096, cx - 0.4, H - 0.02, 0));
   // the river side is a window wall too, and the roof has its seams, an edge upstand and plant boxes (seen from above)
-  for (let z = -L / 2 + 1.9; z < L / 2; z += 3.8) { glass.push(box(0.05, 1.7, 3.0, 0x8fb2c2, FX + D + 0.02, 2.0, z)); for (const o of [-1.5, -0.5, 0.5, 1.5]) parts.push(box(0.09, 1.8, 0.07, 0xdfe2e3, FX + D + 0.05, 2.0, z + o)); parts.push(box(0.12, 0.08, 3.1, 0xf1f0ea, FX + D + 0.05, 1.1, z), box(0.12, 0.08, 3.1, 0xf1f0ea, FX + D + 0.05, 2.9, z)); }
+  for (let z = -L / 2 + 1.9; z < L / 2; z += 3.8) { if (Math.abs(z) < 3) continue; glass.push(box(0.05, 1.7, 3.0, 0x8fb2c2, FX + D + 0.02, 2.0, z)); for (const o of [-1.5, -0.5, 0.5, 1.5]) parts.push(box(0.09, 1.8, 0.07, 0xdfe2e3, FX + D + 0.05, 2.0, z + o)); parts.push(box(0.12, 0.08, 3.1, 0xf1f0ea, FX + D + 0.05, 1.1, z), box(0.12, 0.08, 3.1, 0xf1f0ea, FX + D + 0.05, 2.9, z)); }
   for (let z = -L / 2 + 1; z < L / 2; z += 1.6) parts.push(box(D + 1.4, 0.05, 0.07, 0xc9c8c1, cx - 0.4, H + 0.32, z));
   for (const x of [cx - 0.4 - (D + 1.6) / 2, cx - 0.4 + (D + 1.6) / 2]) parts.push(box(0.14, 0.22, L + 0.8, 0xbdbcb5, x, H + 0.4, 0));
   for (const [z, w] of [[-12, 2.2], [-6, 1.6], [4, 2.4], [13, 1.8]]) parts.push(box(1.4, 0.7, w, 0xc3c7ca, cx + 1.2, H + 0.68, z), box(1.2, 0.04, w - 0.3, 0x50575c, cx + 1.2, H + 1.05, z));
@@ -929,11 +941,11 @@ function speedTerminal(g, parts, plaza) {
   parts.push(box(0.08, 0.08, 27, 0x8b9096, FX - 0.2, H + 0.45, 0));
   for (let z = -13; z <= 13; z += 3.25) parts.push(box(0.06, 0.4, 0.06, 0x8b9096, FX - 0.2, H + 0.35, z));
   sign('BẾN TÀU CAO TỐC BẠCH ĐẰNG  •  BACH DANG SPEED FERRY TERMINAL', 27, 1.15, '#3c454d', null, FX - 0.3, H + 1.05, 0);
-  glowAtNight(g.children.at(-1).material, 0xffffff, 9);   // the dark roof letters read as lit after dark
+  glowAtNight(g.children.at(-1).material, 0xffeed2, 0.8);   // the dark roof letters read as lit after dark
   {   // the lit hall: a warm back wall behind the glass bays and lamps under the eave, dim by day
     const wall = [], lamps = [];
-    for (let z = -L / 2 + 1.9; z < L / 2; z += 3.8) { if (Math.round((z + L / 2) / 3.8) % 3 !== 1) wall.push(box(0.04, 2.5, 3.4, 0xcdbb98, FX + 1.9, 1.5, z)); lamps.push(box(0.3, 0.04, 1.6, 0xfff0c8, FX - 0.45, H - 0.07, z)); }
-    g.add(new THREE.Mesh(merge(wall.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), 0xffcf8a, 0.9)), new THREE.Mesh(merge(lamps.map(clean)), warmGlow()));
+    for (let z = -L / 2 + 1.9; z < L / 2; z += 3.8) { if (Math.abs(z) < 3) continue; if (Math.round((z + L / 2) / 3.8) % 3 !== 1) wall.push(box(0.04, 2.5, 3.4, 0xcdbb98, FX + 1.9, 1.5, z)); lamps.push(box(0.3, 0.04, 1.6, 0xfff0c8, FX - 0.45, H - 0.07, z)); }
+    g.add(new THREE.Mesh(merge(wall.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), 0xffcf8a, 0.9)), new THREE.Mesh(merge(lamps.map(clean)), downlight()));
   }
   // the picture board: sky, river and a white ferry, drawn
   {
@@ -953,22 +965,88 @@ function speedTerminal(g, parts, plaza) {
   parts.push(box(D + 1, 0.22, 9, 0x33393f, cx - 0.4, 3.7, zc), box(D + 1.2, 0.5, 0.12, 0x33393f, cx - 0.4, 3.5, zc + 4.5));
   for (const x of [FX, FX + D - 0.6]) for (const z of [zc - 4, zc + 4]) parts.push(cyl(0.1, 0.1, 3.7, 0x33393f, x, 1.85, z, 8));
   // lamp strips under the canopy and a soft pool on the paving, so the walk beneath it is not black at night
-  g.add(new THREE.Mesh(merge([-1.6, 1.6].flatMap((o) => [0, 1].map((k) => box(0.18, 0.05, 3.4, 0xfff0c8, cx - 0.4 + o, 3.56, zc - 2.5 + k * 5))).map(clean)), warmGlow()));
+  g.add(new THREE.Mesh(merge([-1.6, 1.6].flatMap((o) => [0, 1].map((k) => box(0.18, 0.05, 3.4, 0xfff0c8, cx - 0.4 + o, 3.56, zc - 2.5 + k * 5))).map(clean)), downlight()));
   g.add(lightPools([{ x: cx - 0.4, y: 0.2, z: zc - 2, r: 11, halo: 0 }, { x: cx - 0.4, y: 0.2, z: zc + 2.5, r: 11, halo: 0 }], { power: 0.7, color: 0xffe2b0, falloff: 1.4 }));
   g.add(new THREE.Mesh(merge(glass.map(clean)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.6 })));
-  g.add(new THREE.Mesh(merge([box(0.05, 0.12, L - 1, 0xfff0c8, FX + 0.1, H - 0.2, 0)].map(clean)), warmGlow()));
+  g.add(new THREE.Mesh(merge([box(0.05, 0.12, L - 1, 0xfff0c8, FX + 0.1, H - 0.2, 0)].map(clean)), downlight()));
 }
 
 function pier3(P = PIER3, small = false) {
   const g = new THREE.Group(), parts = [], plaza = [], glazing = [], planted = [], shrubs = [];
   const PL = small ? 52 : 34;
-  plaza.push(box(16, 0.12, PL, 0xc6c3ba, -8, 0, small ? 3 : 0), box(0.7, 0.3, PL, 0xc7bba3, 0.2, 0.15, small ? 3 : 0));
-  for (const z of [-15, 15]) rail(parts, [[0.1, 0.3, z], [0.1, 0.3, z * 0.12]]);
-  const top = 0.4, foot = 13, drop = G - DOCK, run = foot - top;
-  const ramp = box(Math.hypot(run, drop), 0.18, 2.8, STEEL, 0, 0, 0);
-  ramp.rotateZ(-Math.atan2(drop, run)).translate((top + foot) / 2, (G + DOCK) / 2 - 0.1, 0);
-  parts.push(ramp);
-  for (const z of [-1.4, 1.4]) rail(parts, [[top, G + 0.3, z], [foot, DOCK, z], [17, DOCK, z]]);
+  plaza.push(box(16, 0.12, PL, 0xc6c3ba, -8, 0, small ? 3 : 0));
+  // Landward connection to the existing pedestrian crossing. A short
+  // level landing leads into a curved stone path clear of the ticket hall.
+  if (small) {
+    const approach = new THREE.CatmullRomCurve3([
+      v3(-34.6, 0.25, 46.4), v3(-28, 0.12, 46.4), v3(-19, 0.04, 40),
+      v3(-12.5, 0.03, 34), v3(-12.5, 0.03, 28.9),
+    ]);
+    const pts = approach.getSpacedPoints(24);
+    const strip = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], tangent = approach.getTangentAt(i / 24);
+      for (const sign of [-1, 1]) strip.push(v3(p.x + sign * 1.8 * tangent.z, p.y + 0.06, p.z - sign * 1.8 * tangent.x));
+    }
+    const surface = new THREE.BufferGeometry().setFromPoints(strip);
+    const indices = [];
+    for (let i = 0; i < strip.length - 2; i += 2) indices.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
+    surface.setIndex(indices); surface.computeVertexNormals();
+    plaza.push(paint(surface, 0xc7bca9));
+    for (const k of [7, 17]) for (const sign of [-1, 1]) {
+      const p = pts[k], tangent = approach.getTangentAt(k / 24);
+      const x = p.x + sign * 2.2 * tangent.z, z = p.z - sign * 2.2 * tangent.x;
+      parts.push(cyl(0.09, 0.13, 0.84, 0x264658, x, 0.44, z, 10),
+        cyl(0.11, 0.11, 0.14, 0xf7d999, x, 0.78, z, 10));
+    }
+  }
+  // Leave the middle route to the gangway free between paired waiting areas.
+  const seats = small ? [-15, -6, 7, 17] : [-12, -6, 6, 12];
+  const bulbs = [], pools = [], flowers = [];
+  for (const z of seats) {
+    const x = small ? -14.6 : -10;
+    for (let i = 0; i < 5; i++)
+      parts.push(box(0.1, 0.06, 2.65, i % 2 ? 0x955b32 : 0xaf7547, x - 0.24 + i * 0.12, 0.54, z));
+    for (const dz of [-1, 1]) parts.push(box(0.56, 0.45, 0.12, 0x273f4c, x, 0.29, z + dz));
+    const lx = x - 0.7, lz = z + Math.sign(z) * 1.9;
+    parts.push(cyl(0.07, 0.13, 3.35, 0x264658, lx, 1.72, lz, 12),
+      cyl(0.14, 0.36, 0.26, 0x264658, lx, 3.67, lz, 16),
+      box(1.16, 0.47, 2.9, 0xd2c4ac, x - 0.96, 0.29, z),
+      box(1.04, 0.05, 2.78, 0x514433, x - 0.96, 0.54, z));
+    for (let j = -2; j <= 2; j++) flowers.push({ x: x - 0.96, y: 0.54, z: z + 0.53 * j, ry: j, s: 0.86 });
+    bulbs.push(ball(0.23, 0xffefcf, lx, 3.4, lz, 1));
+    pools.push({ x: x + 0.5, y: 0.11, z, r: 5.5, halo: 0 });
+  }
+  g.add(instances(flowerClump(93, 0xe75474), leafMaterial, flowers, false),
+    mesh(merge(bulbs), glowAtNight(std(), 0xffdfab, 0.85), false),
+    lightPools(pools, { power: 0.48, color: 0xffdcab, falloff: 1.6 }));
+  const landing = small ? 0.18 : 0.06;
+  for (const [end, shore] of (small ? [[-23, 4], [29, -4]] : [[-17, 1], [17, -1]])) {
+    const gap = Math.sign(end) * 1.8;
+    plaza.push(box(0.7, 0.3, Math.abs(end - gap), 0xc7bba3, 0.2, 0.15, (end + gap) / 2));
+    rail(parts, [[shore - 0.25, 0.3, end], [0.1, 0.3, end], [0.1, 0.3, gap]]);
+    // Raised edge, contrasting nosing and capped mooring posts.
+    for (let z = 4; z < Math.abs(end); z += 6) {
+      parts.push(cyl(0.17, 0.2, 0.62, 0x264658, -0.52, 0.37, Math.sign(end) * z, 12),
+        cyl(0.21, 0.21, 0.085, YELLOW, -0.52, 0.72, Math.sign(end) * z, 12));
+    }
+  }
+  const top = small ? 0.95 : 0, foot = 13, drop = landing - DOCK, run = foot - top;
+  const tilt = -Math.atan2(drop, run), span = Math.hypot(run, drop);
+  const rampPart = (width, thickness, offset, color, z) => {
+    const piece = box(span, thickness, width, color);
+    piece.rotateZ(tilt).translate((top + foot) / 2, (landing + DOCK) / 2 + offset, z);
+    parts.push(piece);
+  };
+  rampPart(2.8, 0.18, -0.09, STEEL, 0);
+  for (const z of [-1.4, 1.4]) {
+    rampPart(0.12, 0.12, 0.055, YELLOW, z);
+    rail(parts, [[top, landing, z], [foot, DOCK, z], [17, DOCK, z]]);
+  }
+  for (let k = 1; k < 24; k++) {
+    const p = k / 24;
+    parts.push(box(0.055, 0.018, 2.64, 0x596a74, top + run * p, landing - drop * p + 0.009, 0, 0, 0, tilt));
+  }
   const L = 36, X0 = 13, X1 = 19, mid = (X0 + X1) / 2;
   parts.push(box(X1 - X0, 0.7, L, 0x3d444c, mid, DOCK - 0.45, 0), box(X1 - X0 + 0.1, 0.14, L + 0.1, 0xa9b0b6, mid, DOCK - 0.07, 0), box(0.45, 0.07, L, YELLOW, X1 - 0.25, DOCK + 0.04, 0));
   for (let z = -L / 2; z <= L / 2; z += 3.2) parts.push(box(X1 - X0, 0.02, 0.035, 0x838b92, mid, DOCK + 0.013, z));
@@ -979,7 +1057,13 @@ function pier3(P = PIER3, small = false) {
   for (const z of [-15, -9, -3]) for (const x of [X0 + 1.2, X1 - 1.5]) parts.push(cyl(0.07, 0.07, 2.8, WHITE, x, DOCK + 1.4, z, 10));
   parts.push(soft(5.0, 0.16, 14, 0.08, WHITE, mid - 0.2, DOCK + 2.9, -9), box(5.02, 0.26, 14.02, 0x2f6fb0, mid - 0.2, DOCK + 2.7, -9));
   if (small) {   // the second wharf: the Bạch Đằng speed ferry terminal (user's Street View, Jun 2024), its front to the road
+    // Bevel the change from the plaza to the raised boarding floor.
+    parts.push(box(1.25, 0.07, 3.35, SLAB, -8.3, 0.085, 0, 0, 0, Math.atan(0.12 / 1.25)));
     speedTerminal(g, parts, plaza);
+    const label = lettering(12, 0.94, 'BẠCH ĐẰNG', '#fff8df', '#16435a');
+    label.rotation.y = Math.PI / 2;
+    label.position.set(0.57, 3.47, 0);
+    g.add(label);
     batch(g);
     for (const z of [-12, 5]) { const b = cruiseBoat(); b.scale.setScalar(0.62); b.rotation.y = 0; b.position.set(X1 + 2.6, WATER, z); g.add(b); }
   } else {
@@ -1026,7 +1110,7 @@ function majesticPark() {
 // the long riverside park at Bến Bạch Đằng: a winding paved path through a lawn, rows of palms, benches, lamps, flower strips and a small round shelter
 function riversidePark() {
   const g = new THREE.Group(), pave = [], seat = [], pole = [], lamp = [], roof = [];
-  const { x0, x1, z0, z1 } = BDP, cx = (x0 + x1) / 2, random = rng(91);
+  const { x0, x1, z0 } = BDP, z1 = PIER3.z - 17, cx = (x0 + x1) / 2, random = rng(91);
   const bushes = [], flowers = [], trees = [], palms = [];
   const px = (z) => cx + Math.sin((z - z0) / 9) * 2.2;
   for (let z = z0 + 1; z < z1 - 1; z += 1.5) { const a = Math.atan2(px(z + 1.5) - px(z), 1.5); pave.push(box(2.4, 0.08, 2.2, 0xcfc8b6, px(z), 0.06, z + 0.75, -a)); }
@@ -1127,7 +1211,7 @@ export function bachDang(crowd) {
   });
   group.add(...boats, pier3(), pier3(PIER2, true), flagpole(), cornerGarden(), northBlock(), majesticPark(), riversidePark());
   // night light for pier 3 and the flagpole: pools on the pontoon and plaza, a glow along the cruise boat's glass, a lit plinth
-  group.add(lightPools([...[-12, 0, 12].map((z) => ({ x: PIER3.x + 16, y: 0.2, z: PIER3.z + z, r: 7, halo: 0.5, hy: 3.2 })), { x: PIER3.x - 6, y: 0.3, z: PIER3.z, r: 12, halo: 0.45, hy: 4 }, { x: PIER3.x + 22.7, y: 1.4, z: PIER3.z + 4, r: 10, halo: 0.5, hy: 4.6 }, { x: -311, y: 0.6, z: 952, r: 9, halo: 0.5, hy: 5 }, ...[-12, 0, 12].map((z) => ({ x: PIER2.x + 16, y: 0.2, z: PIER2.z + z, r: 6, halo: 0.45, hy: 3.2 })), { x: PIER2.x - 6, y: 0.3, z: PIER2.z, r: 10, halo: 0.4, hy: 4 }], { power: 1, color: 0xffe0a8 }));
+  group.add(lightPools([...[-12, 0, 12].map((z) => ({ x: PIER3.x + 16, y: DOCK + 0.055, z: PIER3.z + z, r: 7, halo: 0.5, hy: 3.2 })), { x: PIER3.x - 6, y: 0.09, z: PIER3.z, r: 9, halo: 0, hy: 4 }, { x: PIER3.x + 22.7, y: 1.4, z: PIER3.z + 4, r: 8, halo: 0.15, hy: 4.6 }, { x: -311, y: 0.6, z: 952, r: 9, halo: 0.5, hy: 5 }, ...[-12, 0, 12].map((z) => ({ x: PIER2.x + 16, y: DOCK + 0.055, z: PIER2.z + z, r: 6, halo: 0.45, hy: 3.2 })), { x: PIER2.x - 6, y: 0.21, z: PIER2.z, r: 7, halo: 0, hy: 4 }], { power: 0.42, color: 0xffe0a8 }));
   group.add(lightPools([...[-24, -8, 8, 24].map((z) => ({ x: BD.x + 9.6, y: 0.2, z: BD.z + z, r: 7, halo: 0.5, hy: 4.6 })), { x: BD.x - 14, y: 0.3, z: BD.z + 5, r: 13, halo: 0.5, hy: 4.2 }, { x: BD.x - 18, y: 0.3, z: BD.z + 21, r: 8, halo: 0.5, hy: 5 }], { power: 0.55, color: 0xffd9a0 }));
   let seed = 7700;
   const stand = (lx, y, lz, face, extra) => {

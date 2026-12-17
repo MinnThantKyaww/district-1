@@ -8,7 +8,7 @@ Legend: [x] looked at and good, [~] good with a note, [ ] open. "Seen" = the vie
 - [x] Starbucks Waterfront and the Ba Son ramp area (x -207, z -65). Seen: aerial day. Ramp, kerbs, steps and stairs clean.
 - [x] Le Meridien tower and its front garden (x -251, z -12). Seen: aerial day and night. Lit windows read well.
 - [x] The Nexus tower and Nexus Square (x -259, z 42). Seen: eye height day and night, aerial. Ring sculpture, name wall, planters, columns good. At night the tower is a red LED wall (judged OK, flag colours).
-- [x] Tôn Đức Thắng row (x -230, z 139): Every Half Coffee Roasters, office shopfronts. Seen: aerial day. (the sign text crosses the wall corner; left as it is).
+- [x] Tôn Đức Thắng row (x -230, z 139): Every Half Coffee Roasters, office shopfronts. Seen: aerial day. Every Half updated 2026-12-17. Sign clear at eye height in day, sunset and night via ?view=everyhalf.
 - [x] Lotte Hotel Saigon and its pool terrace (x -258, z 116). Seen: aerial day and night, pool terrace from above. Pools, paving, parasols clean. At night the tower reads orange-pink (warm wash), left.
 - [x] Bạch Đằng waterbus station, pier and boats (x -253, z 528). Seen: aerial day and night, eye height on the pier day. Waterbuses, railings, parasols good.
 - [x] River wall, promenade rail and trees from Nexus to Bạch Đằng. Seen: aerial day and night.
