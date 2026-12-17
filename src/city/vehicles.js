@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, canvasTexture, paint } from './kit.js';
 import { soft, orb, profile, hull } from './shape3d.js';
-import { MAT } from './materials.js';
 import { wheel, gloss, glass, sedan, headlight, taillight } from './cars.js';
 
 export { sedan, suv } from './cars.js';
 
-const TRIMMAT = MAT.paintedMetal({ roughness: 0.55, metalness: 0.2 });
+// trim shares the cars' clean material: the painted-metal one scatters white paint chips that read as snow on black parts
+const TRIMMAT = solid;
 const W = 0xffffff;
 const GLASS = 0x5d86a8, DARK = 0x1d1f23, TRIM = 0x34373d, CHROME = 0xc9ced4, LAMP = 0xfff6d0, RED = 0xd8342a;
 
@@ -43,12 +43,12 @@ export function bus() {
     for (let z = -3.2; z <= 3.3; z += 1.3) trim.push(box(0.04, 1.15, 0.09, TRIM, s * 1.215, 2.15, z));
     trim.push(box(0.03, 0.1, 8.6, 0xf2c230, s * 1.255, 1.45, 0), rod(v3(s * 1.2, 2.6, 4.35), v3(s * 1.45, 2.3, 4.7), 0.035, 0.035, TRIM), soft(0.1, 0.32, 0.12, 0.04, TRIM, s * 1.45, 2.2, 4.72));
   }
-  for (const s of [-1, 1]) for (const z of [2.9, -2.8]) trim.push(paint(new THREE.TorusGeometry(0.6, 0.06, 6, 24, Math.PI).rotateY(Math.PI / 2).translate(s * 1.245, 0.5, z), TRIM));
+  for (const s of [-1, 1]) for (const z of [2.9, -2.8]) trim.push(paint(new THREE.TorusGeometry(0.6, 0.06, 5, 18, Math.PI).rotateY(Math.PI / 2).translate(s * 1.245, 0.5, z), TRIM));
   for (let i = 0; i < 6; i++) trim.push(box(1.3, 0.03, 0.12, 0x9aa2a8, 0, 3.21, -2.3 + i * 0.5));
   for (const x of [-0.6, 0.45]) trim.push(rod(v3(x, 1.62, 4.43), v3(x + 0.55, 2.2, 4.43), 0.018, 0.014, DARK, 6));
   for (const x of [-0.9, -0.3, 0.3, 0.9]) trim.push(box(0.14, 0.07, 0.03, 0xffa428, x, 2.92, 4.46), box(0.14, 0.07, 0.03, RED, x, 2.92, -4.46));
   for (let i = 0; i < 5; i++) trim.push(box(1.2, 0.035, 0.03, DARK, 0, 0.85 + i * 0.09, -4.51));
-  for (const z of [3.5, -0.4]) trim.push(box(0.03, 2, 0.04, DARK, -1.255, 1.55, z), box(0.03, 2, 0.04, DARK, -1.255, 1.55, z - 0.9), box(0.03, 1.9, 0.82, 0x6d93ad, -1.245, 1.55, z - 0.45));
+  for (const z of [3.5, -0.4]) { trim.push(box(0.03, 2, 0.04, DARK, -1.255, 1.55, z), box(0.03, 2, 0.04, DARK, -1.255, 1.55, z - 0.9), box(0.03, 0.05, 0.9, DARK, -1.255, 2.53, z - 0.45), box(0.02, 1.9, 0.03, DARK, -1.26, 1.55, z - 0.45)); windows.push(box(0.03, 1.9, 0.86, GLASS, -1.245, 1.55, z - 0.45)); }
   // head and tail lamps are their own parts, so they can glow at night like the cars' (life.js turns them up)
   const lampsF = [-0.85, 0.85].map((x) => soft(0.34, 0.18, 0.08, 0.05, LAMP, x, 0.86, 4.5)), lampsB = [-0.85, 0.85].map((x) => soft(0.2, 0.34, 0.07, 0.03, RED, x, 1.0, -4.5));
   return [{ geo: merge(painted), mat: gloss, tinted: true }, { geo: merge(windows), mat: glass }, { geo: merge(trim), mat: TRIMMAT }, { geo: merge(lampsF), mat: headlight }, { geo: merge(lampsB), mat: taillight }];
@@ -64,6 +64,9 @@ export function truck() {
     soft(2.05, 1.85, 3.5, 0.08, 0xeef0ee, 0, 1.76, -1.05), box(2.07, 0.3, 3.2, 0x2f86c9, 0, 1.55, -1.05),
     ...plate(2.84, 0.68, false),
     box(0.03, 1.7, 0.03, 0x9aa0a6, 0, 1.76, -2.82),
+    // rear doors: header and sill in grey steel, two handles by the split, three hinges each side
+    box(2.0, 0.09, 0.05, 0x8c939a, 0, 2.64, -2.83), box(2.0, 0.09, 0.05, 0x8c939a, 0, 0.9, -2.83),
+    ...[-1, 1].flatMap((s) => [box(0.05, 0.16, 0.04, DARK, s * 0.11, 1.55, -2.85), ...[1.15, 1.76, 2.37].map((y) => box(0.05, 0.12, 0.05, 0x6f767d, s * 0.98, y, -2.84))]),
   ];
   for (const s of [-1, 1]) {
     for (let z = -2.55; z <= 0.5; z += 0.34) trim.push(box(0.025, 1.74, 0.05, 0xd6dad8, s * 1.032, 1.76, z));
@@ -71,7 +74,7 @@ export function truck() {
     for (const x of [0.25, 0.72]) trim.push(cyl(0.018, 0.018, 1.76, 0x9aa0a6, s * x, 1.76, -2.83, 6));
     trim.push(box(0.34, 0.4, 0.025, DARK, s * 0.86, 0.45, -2.3), rod(v3(s * 0.98, 1.9, 2.4), v3(s * 1.2, 2.0, 2.52), 0.022, 0.022, DARK, 6), soft(0.08, 0.32, 0.14, 0.03, DARK, s * 1.21, 2.0, 2.53));
   }
-  const lampsF = [-0.7, 0.7].map((x) => soft(0.3, 0.16, 0.07, 0.04, LAMP, x, 0.95, 2.79)), lampsB = [-0.8, 0.8].map((x) => box(0.2, 0.14, 0.06, RED, x, 0.9, -2.82));
+  const lampsF = [-0.7, 0.7].map((x) => soft(0.3, 0.16, 0.07, 0.04, LAMP, x, 0.95, 2.79)), lampsB = [-0.82, 0.82].map((x) => box(0.2, 0.14, 0.06, RED, x, 1.07, -2.84));
   return [{ geo: merge(painted), mat: gloss, tinted: true }, { geo: merge(windows), mat: glass }, { geo: merge(trim), mat: TRIMMAT }, { geo: merge(lampsF), mat: headlight }, { geo: merge(lampsB), mat: taillight }];
 }
 

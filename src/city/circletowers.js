@@ -16,7 +16,9 @@ import { melinhPoint, renaissance } from './melinhsquare.js';
 import { mystHotel, grandSaigon } from './melinhhotels.js';
 
 export const VCB = { x: -436, z: 478, ry: 1.18 };   // the front faces the statue; the wing and the yard stay inside the mapped plot, off the roads
-export const HILTON = { x: -415, z: 546, ry: 0.35 };
+// fitted to the mapped Hilton outline (OSM building ring 297, x -428..-403, z 523..570): long side north-south, the broad glass face
+// looking east over the square, at least 3 m of pavement to every kerb (loop road 835, Thi Sách 1213, Tôn Đức Thắng 256)
+export const HILTON = { x: -417, z: 541, ry: -1.48 };
 export const STATUE = { x: -327, z: 520 };   // the statue stands on the flat river-side edge of a half-round plaza (satellite): radius ~45 m, opening west
 export const BITEXCO = { x: -551, z: 900 };      // Bitexco Financial Tower, 2 Hải Triều: OSM footprint x -589..-513, z 861..939
 // the other buildings round the square, from OSM names and positions (Overpass) and the mapped footprints' orientation
@@ -212,9 +214,18 @@ function hilton() {
   // Hilton Saigon, as the street photo shows it: a dark blue-grey glass slab whose every floor edge carries a pale projecting slab,
   // the floors stepping sideways in staggered groups so the long faces read as a stack of shifted terraces, and at the top a deep crown
   // of horizontal louvres wider than the shaft.
-  const W = 40, D = 21, P = 20, FL = 3.6, TOP = 140;
-  glass.push(box(W + 1.5, P - 3, D + 1.5, 0x2c3d4a, 0, P / 2 + 1, 0));
-  for (let y = 4; y < P; y += 4) stone.push(box(W + 2.4, 0.4, D + 2.4, 0xe6dfcf, 0, y, 0));
+  const W = 34, D = 16, P = 20, FL = 3.6, TOP = 140;
+  // the podium stands on the pavement: a stone plinth, a recessed glass lobby floor, then the banded podium above
+  stone.push(box(W + 3.4, 0.45, D + 3.4, 0xd8d0bf, 0, 0.12, 0));
+  glass.push(box(W + 0.6, 5.4, D + 0.6, 0x24323d, 0, 2.7, 0));
+  for (let u = -W / 2; u <= W / 2 + 0.01; u += W / 8) for (const sz of [-1, 1]) stone.push(box(0.7, 5.4, 0.7, 0xe6dfcf, u, 2.7, sz * (D / 2 + 0.75)));
+  for (const sx of [-1, 1]) for (let u = -D / 2; u <= D / 2 + 0.01; u += D / 4) stone.push(box(0.7, 5.4, 0.7, 0xe6dfcf, sx * (W / 2 + 0.75), 2.7, u));
+  glass.push(box(W + 1.5, P - 5.4, D + 1.5, 0x2c3d4a, 0, (P + 5.4) / 2, 0));
+  // the porte-cochère on the square side: a thin stone canopy on two slim posts over the doors
+  stone.push(box(14, 0.5, 5, 0xe6dfcf, 0, 5.6, -(D / 2 + 3.7)), box(14.4, 0.12, 5.4, 0x8d9aa4, 0, 5.3, -(D / 2 + 3.7)));
+  for (const sx of [-1, 1]) stone.push(box(0.35, 5.4, 0.35, 0x8d9aa4, sx * 6.2, 2.7, -(D / 2 + 5.8)));
+  for (let y = 8; y < P; y += 4) stone.push(box(W + 2.4, 0.4, D + 2.4, 0xe6dfcf, 0, y, 0));
+  stone.push(box(W + 2.4, 0.5, D + 2.4, 0xe6dfcf, 0, 5.6, 0));
   stone.push(box(W + 3, 1.2, D + 3, 0xe6dfcf, 0, P + 0.2, 0));
   let group = 0;
   for (let y = P + 1; y < TOP - 0.1; y += FL * 4, group++) {
@@ -233,15 +244,15 @@ function hilton() {
   for (let k = 0; k < 9; k++) { const y = TOP + 0.8 + k * 1.45, cut = k > 5 ? (k - 5) * 5 : 0; stone.push(box(W - 3 - cut, 0.3, D + 0.9, 0xc8d0d6, -cut / 2, y, 0)); }
   for (let u = -W / 2 + 2; u <= W / 2 - 2; u += 6) for (const sz of [-1, 1]) stone.push(box(0.3, u > W / 2 - 14 ? 8 : 13.5, 0.3, 0x8d9aa4, u, TOP + (u > W / 2 - 14 ? 4 : 6.75), sz * D / 2));
   // pale floor lines round the podium, as on the tower
-  for (let y = 6; y < P; y += 4) stone.push(box(W + 3.2, 0.14, D + 3.2, SLAB, 0, y, 0));
+  for (let y = 10; y < P; y += 4) stone.push(box(W + 3.2, 0.14, D + 3.2, SLAB, 0, y, 0));
   g.add(mesh(merge(glass.map(clean)), lightWindows(std({ roughness: 0.12, metalness: 0.66 }), 2.5, FL)), mesh(merge(stone.map(clean)), std({ roughness: 0.6 })));
-  {   // the name in blue on the podium side that looks over the square
+  {   // the name in blue on the podium face that looks over the square (local -z, east)
     const map = canvasTexture(512, 160, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#e8f0ff'; c.font = 'italic 700 128px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Hilton', w / 2, h / 2); });
     const mat = glowAtNight(new THREE.MeshStandardMaterial({ map, transparent: true, alphaTest: 0.35, roughness: 0.4 }), 0x8fb4ff, 2.2);
     mat.emissiveMap = map;
     const name = new THREE.Mesh(new THREE.PlaneGeometry(13, 4), mat);
-    name.position.set(W / 2 + 1.75, P - 2.6, 0); name.rotation.y = Math.PI / 2;
-    g.add(mesh(merge([box(0.3, 4.4, 13.6, 0x16305c, W / 2 + 1.55, P - 2.6, 0)].map(clean)), std({ roughness: 0.4 })), name);
+    name.position.set(0, P - 2.6, -(D / 2 + 1.75)); name.rotation.y = Math.PI;
+    g.add(mesh(merge([box(13.6, 4.4, 0.3, 0x16305c, 0, P - 2.6, -(D / 2 + 1.55))].map(clean)), std({ roughness: 0.4 })), name);
   }
   g.position.set(HILTON.x, 0, HILTON.z);
   g.rotation.y = HILTON.ry;

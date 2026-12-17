@@ -13,6 +13,10 @@ const MEN = ['m09', 'm10', 'm02'];
 // everyday outfits for people on foot: summer dresses and new tops (made by scripts/make-people.py)
 const DRESSED = ['fd1', 'fd2', 'fd3', 'fd4', 'fd5', 'fd6', 'ft1', 'ft2', 'ft3', 'ft4'];
 const SHIRTED = ['md1', 'md2', 'md3', 'md4', 'md5'];
+// the poses stored in each model file (read from public/models/people_small): not every model has every pose, and a person given a
+// pose their model lacks was never drawn while their hat, glasses or bag still floated at head height
+const POSES = { f02: 'ground phone pillion ride sit stand', f05: 'cook crossed ground pillion ride sit stand walk', f08: 'ground pillion ride sit stand', f11: 'cook crossed ground phone pillion ride sit stand walk', f12: 'crossed ground phone pillion ride sit walk', fd1: 'phone sit stand walk', fd2: 'phone sit stand walk', fd3: 'crossed phone sit stand walk', fd4: 'crossed phone sit stand walk', fd5: 'crossed phone sit stand walk', fd6: 'crossed phone sit stand walk', ft1: 'crossed phone sit stand walk', ft2: 'crossed phone sit stand walk', ft3: 'crossed phone sit stand walk', ft4: 'crossed phone sit stand walk', kid1: 'stand walk', kid2: 'pillion stand walk', kid3: 'walk', kid4: 'pillion stand walk', kid5: 'stand walk', kid6: 'pillion stand walk', m02: 'cook ground phone pillion ride sit stand walk', m09: 'cook crossed ground phone pillion ride sit stand walk', m10: 'cook ground phone pillion ride sit stand walk', md1: 'crossed ground phone sit stand walk', md2: 'crossed ground phone sit stand walk', md3: 'crossed ground phone sit stand walk', md4: 'crossed ground phone sit stand walk', md5: 'crossed ground phone sit stand walk' };
+const hasPose = (model, pose) => !POSES[model] || POSES[model].split(' ').includes(pose);
 const WAKE = 150; // metres: a model is fetched once the camera is this close to one of its people
 const NEAR = 30; // metres: full detail inside this
 
@@ -101,15 +105,18 @@ const TOPS = [0xe65046, 0x3578c0, 0xf4f1ea, 0x35a070, 0xf2b03a, 0x8660b8, 0x2f38
 // children: scale picks the age, from about six to eleven
 const KIDS = ['kid1', 'kid2', 'kid5', 'kid6', 'kid1', 'kid2', 'kid5', 'kid6', 'kid3', 'kid4'];
 export const childLook = (i, extra = {}) => {
-  const model = KIDS[i % KIDS.length];
+  let model = KIDS[i % KIDS.length];
+  for (let k = 1; k < KIDS.length && !hasPose(model, extra.pose ?? 'stand'); k++) model = KIDS[(i + k) % KIDS.length];
   return { model, child: ['kid2', 'kid4', 'kid5'].includes(model) ? 'boy' : 'girl', hat: null, backpack: false, accent: TOPS[(i * 3) % TOPS.length], scale: 0.72 + ((i * 37) % 23) / 110, ...extra };
 };
 
+// only the models that have this pose (the same number of random draws either way, so every other choice stays as it was)
+const fit = (list, pose) => { const ok = list.filter((m) => hasPose(m, pose)); return ok.length ? ok : list; };
 export function lookFor(seed, extra = {}) {
   const r = rng(seed * 7919 + 13);
   const woman = r() < 0.5, onFoot = !extra.pose || ['walk', 'stand', 'phone', 'crossed', 'sit'].includes(extra.pose);
   const look = {
-    model: r.pick(woman ? (onFoot ? [...WOMEN, ...DRESSED, ...DRESSED] : WOMEN) : (onFoot ? [...MEN, ...SHIRTED, ...SHIRTED] : MEN)),
+    model: r.pick(fit(woman ? (onFoot ? [...WOMEN, ...DRESSED, ...DRESSED] : WOMEN) : (onFoot ? [...MEN, ...SHIRTED, ...SHIRTED] : MEN), extra.pose ?? 'stand')),
     hat: r() < 0.12 ? 'nonla' : null,
     accent: r.pick(TOPS),
     backpack: r() < 0.14,
@@ -131,7 +138,8 @@ function worn(l) {
   const list = [];
   // men's heads in these models sit higher and further forward than women's
   const face = MALE.test(l.model) ? 'man' : 'woman';
-  if (l.hat === 'helmet') list.push([l.grab || l.open ? make('openhelmet', openHelmet) : make('helmet', HAT.helmet), l.helmet ?? l.accent, l.child ?? (l.open ? 'lady' : l.grab ? 'snug' : 'head')]);
+  // women's heads are smaller and lower: their full helmet uses the lady fit too, or it perched on top like a bowl
+  if (l.hat === 'helmet') list.push([l.grab || l.open ? make('openhelmet', openHelmet) : make('helmet', HAT.helmet), l.helmet ?? l.accent, l.child ?? (l.open || face === 'woman' ? 'lady' : l.grab ? 'snug' : 'head')]);
   if (l.hat === 'cap') list.push([make('cap', CAP), l.helmet ?? l.accent, l.child ?? face]);
   if (l.hat === 'nonla') list.push([make('nonla', HAT.nonla), W, l.child ?? (face === 'woman' ? 'woman' : 'head')]);   // women's heads are lower: the hat sat above the hair
   if (l.grab) list.push([make('helmetlogo', HELMET_LOGO), W, 'snug', logo()]);
@@ -348,6 +356,7 @@ export class Crowd {
         const mesh = this.gear.get(g);
         part.copy(body);
         if (shape) part.multiply(shape[follows === 'torso' ? 'torso' : 'head']).multiply(FIT[follows]);
+        else part.makeScale(0, 0, 0);   // no body drawn yet (still loading): no hat or glasses floating on their own
         mesh.setMatrixAt(mesh.count++, part);
       }
     }

@@ -18,20 +18,20 @@ export const taillight = new THREE.MeshStandardMaterial({ color: 0xe0241c, emiss
 export function wheel(x, y, z, r = 0.34, width = 0.22) {
   const side = Math.sign(x) || 1, half = width / 2;
   const profile = [[r * 0.64, -half * 0.8], [r * 0.82, -half], [r * 0.95, -half * 0.88], [r, -half * 0.55], [r * 0.98, -half * 0.42], [r, -half * 0.3], [r, half * 0.3], [r * 0.98, half * 0.42], [r, half * 0.55], [r * 0.95, half * 0.88], [r * 0.82, half], [r * 0.64, half * 0.8]];
-  const tyre = new THREE.LatheGeometry(profile.map(([a, b]) => new THREE.Vector2(a, b)), 40).rotateZ(Math.PI / 2).translate(x, y, z);
+  const tyre = new THREE.LatheGeometry(profile.map(([a, b]) => new THREE.Vector2(a, b)), 26).rotateZ(Math.PI / 2).translate(x, y, z);
   const face = x + side * half * 0.72;
-  const ring = (radius, tube, color, at) => paint(new THREE.TorusGeometry(radius, tube, 8, 40).rotateY(Math.PI / 2).translate(at, y, z), color);
+  const ring = (radius, tube, color, at) => paint(new THREE.TorusGeometry(radius, tube, 5, 26).rotateY(Math.PI / 2).translate(at, y, z), color);
   const list = [
     paint(tyre, RUBBER),
-    cyl(r * 0.62, r * 0.62, width * 0.4, 0x3b3f45, x, y, z, 32, 0, Math.PI / 2),
+    cyl(r * 0.62, r * 0.62, width * 0.4, 0x3b3f45, x, y, z, 20, 0, Math.PI / 2),
     ring(r * 0.62, r * 0.045, ALLOY, face),
-    cyl(r * 0.2, r * 0.17, width * 0.16, ALLOY, face, y, z, 20, 0, Math.PI / 2),
-    cyl(r * 0.07, r * 0.07, width * 0.04, DARK, face + side * width * 0.09, y, z, 12, 0, Math.PI / 2),
+    cyl(r * 0.2, r * 0.17, width * 0.16, ALLOY, face, y, z, 14, 0, Math.PI / 2),
+    cyl(r * 0.07, r * 0.07, width * 0.04, DARK, face + side * width * 0.09, y, z, 8, 0, Math.PI / 2),
   ];
   for (let i = 0; i < 5; i++) {
     for (const lean of [-0.16, 0.16]) {
       const a = (i / 5) * Math.PI * 2, b = a + lean;
-      list.push(rod(v3(face, y + Math.cos(a) * r * 0.16, z + Math.sin(a) * r * 0.16), v3(face - side * 0.012, y + Math.cos(b) * r * 0.6, z + Math.sin(b) * r * 0.6), r * 0.055, r * 0.04, ALLOY, 8));
+      list.push(rod(v3(face, y + Math.cos(a) * r * 0.16, z + Math.sin(a) * r * 0.16), v3(face - side * 0.012, y + Math.cos(b) * r * 0.6, z + Math.sin(b) * r * 0.6), r * 0.055, r * 0.04, ALLOY, 5));
     }
   }
   return list;
@@ -89,7 +89,7 @@ function passengerCar(suv) {
       return [x * shrink, mid + (y - mid) * (1 - end * 0.35)];
     });
   };
-  const ROWS = 110;
+  const ROWS = 64;
   const zs = Array.from({ length: ROWS + 1 }, (_, i) => -Math.cos((i / ROWS) * Math.PI) * LENGTH);
   const sections = zs.map(section);
   const painted = [], windows = [], trim = [], shine = [];
@@ -102,7 +102,7 @@ function passengerCar(suv) {
 
   // ---- the cabin ----
   const z0 = roof[0][0], z1 = roof.at(-1)[0];
-  const CR = 80, CC = 16;
+  const CR = 50, CC = 16;
   const cz = (i) => z0 + ((z1 - z0) * i) / CR;
   const cabin = (z, j) => {
     const base = along(belt, z) - 0.02, top = Math.max(base + 0.03, along(roof, z)), w = widthAt(z) * 0.9, h = top - base;
@@ -124,7 +124,7 @@ function passengerCar(suv) {
     painted.push(skin(CR, CC, point, W, (i, j) => !isGlass(i, j)));
     windows.push(skin(CR, CC, point, 0x4a6a86, isGlass));
     // chrome strip under the windows, door lines and handles
-    const line = (points, radius, color) => paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 48, radius, 6), color);
+    const line = (points, radius, color) => paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 28, radius, 4), color);
     shine.push(line(Array.from({ length: 24 }, (_, i) => { const z = z0 + 0.1 + (i / 23) * (z1 - z0 - 0.2); return v3(s * widthAt(z) * 0.915, along(belt, z) + 0.005, z); }), 0.011, CHROME));
     for (const z of [0.92, -0.2, -1.12]) {
       const sec = section(z).slice(7, 21).map(([x, y]) => v3(s * (x + 0.002), y, z));
@@ -137,7 +137,7 @@ function passengerCar(suv) {
     trim.push(rod(v3(s * 0.84, along(belt, 1.05) + 0.04, 1.05), v3(s * 0.96, along(belt, 1.02) + 0.1, 1.02), 0.025, 0.02, DARK, 8));
     shine.push(box(0.15, 0.09, 0.006, 0xbfd2e2, s * 1.01, along(belt, 1.02) + 0.13, 0.953));
     // black flare round each arch
-    for (const a of [AXLE, -AXLE]) trim.push(paint(new THREE.TorusGeometry(R + 0.075, 0.022, 8, 36, Math.PI).rotateY(Math.PI / 2).translate(s * widthAt(a) * 0.985, R, a), 0x222529));
+    for (const a of [AXLE, -AXLE]) trim.push(paint(new THREE.TorusGeometry(R + 0.075, 0.022, 5, 22, Math.PI).rotateY(Math.PI / 2).translate(s * widthAt(a) * 0.985, R, a), 0x222529));
     trim.push(...wheel(s * 0.83, R, AXLE, R, 0.23), ...wheel(s * 0.83, R, -AXLE, R, 0.23));
   }
   // wipers
@@ -145,14 +145,14 @@ function passengerCar(suv) {
   // grille, bumpers, plates
   trim.push(soft(0.82, 0.17, 0.07, 0.03, DARK, 0, 0.58, LENGTH - 0.03), soft(1.2, 0.11, 0.1, 0.04, 0x202327, 0, 0.38, LENGTH - 0.08), soft(1.3, 0.14, 0.1, 0.04, 0x202327, 0, 0.42, -LENGTH + 0.07));
   for (let i = 0; i < 4; i++) shine.push(box(0.74 - i * 0.03, 0.012, 0.012, CHROME, 0, 0.525 + i * 0.037, LENGTH + 0.008));
-  shine.push(paint(new THREE.TorusGeometry(0.055, 0.012, 8, 28).translate(0, 0.72, LENGTH - 0.005), CHROME));
+  shine.push(paint(new THREE.TorusGeometry(0.055, 0.012, 5, 16).translate(0, 0.72, LENGTH - 0.005), CHROME));
   for (const z of [LENGTH + 0.02, -LENGTH - 0.02]) trim.push(box(0.36, 0.115, 0.012, 0xf6f6f2, 0, z > 0 ? 0.43 : 0.62, z), box(0.26, 0.03, 0.004, DARK, 0, z > 0 ? 0.43 : 0.62, z + Math.sign(z) * 0.008));
   if (suv) for (const x of [-0.55, 0.55]) shine.push(rod(v3(x, 1.8, -1.5), v3(x, 1.8, 0.0), 0.022, 0.022, CHROME, 10), box(0.05, 0.07, 0.06, CHROME, x, 1.765, -1.45), box(0.05, 0.07, 0.06, CHROME, x, 1.765, -0.05));
 
   const lamps = [], tails = [];
   for (const s of [-1, 1]) {
-    lamps.push(new THREE.SphereGeometry(1, 28, 16).scale(0.17, 0.043, 0.05).rotateZ(s * 0.14).rotateY(s * 0.3).translate(s * 0.56, 0.665, LENGTH - 0.115));
-    tails.push(new THREE.SphereGeometry(1, 28, 16).scale(0.17, 0.065, 0.06).rotateY(-s * 0.25).translate(s * 0.6, 0.82, -LENGTH + 0.07));
+    lamps.push(new THREE.SphereGeometry(1, 16, 9).scale(0.17, 0.043, 0.05).rotateZ(s * 0.14).rotateY(s * 0.3).translate(s * 0.56, 0.665, LENGTH - 0.115));
+    tails.push(new THREE.SphereGeometry(1, 16, 9).scale(0.17, 0.065, 0.06).rotateY(-s * 0.25).translate(s * 0.6, 0.82, -LENGTH + 0.07));
   }
   return [
     { geo: mergeGeometries(painted), mat: gloss, tinted: true },

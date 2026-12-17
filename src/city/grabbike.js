@@ -11,8 +11,8 @@ const gloss = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.
 const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.9 });
 const lens = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.05, metalness: 0.7, emissive: 0x555a60 });
 
-const ring = (r, tube, color, x, y, z, seg = 64) => paint(new THREE.TorusGeometry(r, tube, 14, seg).rotateY(Math.PI / 2).translate(x, y, z), color);
-const tube = (points, radius, color, seg = 32) => paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => v3(...p))), seg, radius, 10), color);
+const ring = (r, tube, color, x, y, z, seg = 40, around = 8) => paint(new THREE.TorusGeometry(r, tube, around, seg).rotateY(Math.PI / 2).translate(x, y, z), color);
+const tube = (points, radius, color, seg = 20, around = 6) => paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => v3(...p))), seg, radius, around), color);
 // a thin curved shell over a wheel, between two angles (0 = forward)
 const fender = (z, radius, from, to, width, color) => {
   const points = [];
@@ -62,8 +62,8 @@ export function grabBike(tinted = false) {
   for (let i = 0; i < 9; i++) trim.push(box(0.25, 0.008, 0.17, 0x55595f, 0, 0.45 + i * 0.016, 0.05 - i * 0.004));
 
   for (const z of [0.65, -0.6]) {
-    trim.push(ring(0.252, 0.05, RUBBER, 0, 0.305, z, 96), ring(0.205, 0.016, ALLOY, 0, 0.305, z, 96));
-    for (const s of [-0.024, 0.024]) trim.push(ring(0.2, 0.004, RED, s, 0.305, z, 96));
+    trim.push(ring(0.252, 0.05, RUBBER, 0, 0.305, z, 48, 10), ring(0.205, 0.016, ALLOY, 0, 0.305, z, 40, 5));
+    for (const s of [-0.024, 0.024]) trim.push(ring(0.2, 0.004, RED, s, 0.305, z, 40, 3));
     for (let i = 0; i < 24; i++) { // tread blocks
       const a = (i / 24) * Math.PI * 2;
       trim.push(box(0.07, 0.008, 0.022, 0x26272a, 0, 0.305 + Math.cos(a) * 0.299, z + Math.sin(a) * 0.299, 0, a));
@@ -74,44 +74,44 @@ export function grabBike(tinted = false) {
         trim.push(rod(v3(0, 0.305 + Math.cos(a) * 0.045, z + Math.sin(a) * 0.045), v3(0, 0.305 + Math.cos(b) * 0.2, z + Math.sin(b) * 0.2), 0.011, 0.008, ALLOY, 8));
       }
     }
-    shine.push(cyl(0.05, 0.05, 0.14, CHROME, 0, 0.305, z, 24, 0, Math.PI / 2));
+    shine.push(cyl(0.05, 0.05, 0.14, CHROME, 0, 0.305, z, 14, 0, Math.PI / 2));
     // brake disc with its holes
-    shine.push(paint(new THREE.RingGeometry(0.075, 0.135, 48).rotateY(Math.PI / 2).translate(0.062, 0.305, z), 0xaab0b6));
+    shine.push(paint(new THREE.RingGeometry(0.075, 0.135, 28).rotateY(Math.PI / 2).translate(0.062, 0.305, z), 0xaab0b6));
     for (let i = 0; i < 14; i++) {
       const a = (i / 14) * Math.PI * 2;
-      trim.push(cyl(0.01, 0.01, 0.006, BLACK, 0.065, 0.305 + Math.cos(a) * 0.108, z + Math.sin(a) * 0.108, 10, 0, Math.PI / 2));
+      trim.push(cyl(0.01, 0.01, 0.006, BLACK, 0.065, 0.305 + Math.cos(a) * 0.108, z + Math.sin(a) * 0.108, 6, 0, Math.PI / 2));
     }
   }
   trim.push(soft(0.045, 0.1, 0.06, 0.015, 0xd9a21c, 0.075, 0.37, 0.54)); // brake caliper
 
   for (const x of [-0.085, 0.085]) {
-    shine.push(rod(v3(x, 0.31, 0.65), v3(x, 0.62, 0.56), 0.022, 0.022, CHROME, 20));
-    trim.push(rod(v3(x, 0.6, 0.566), v3(x, 0.96, 0.465), 0.032, 0.032, BLACK, 20));
+    shine.push(rod(v3(x, 0.31, 0.65), v3(x, 0.62, 0.56), 0.022, 0.022, CHROME, 12));
+    trim.push(rod(v3(x, 0.6, 0.566), v3(x, 0.96, 0.465), 0.032, 0.032, BLACK, 12));
     // rear shock with its coil
     shine.push(rod(v3(x * 1.5, 0.34, -0.6), v3(x * 1.35, 0.74, -0.74), 0.014, 0.014, CHROME, 14));
     const coil = [];
-    for (let i = 0; i <= 120; i++) {
-      const k = i / 120, a = k * Math.PI * 2 * 11;
+    for (let i = 0; i <= 88; i++) {
+      const k = i / 88, a = k * Math.PI * 2 * 11;
       coil.push([x * (1.5 - 0.15 * k) + Math.cos(a) * 0.028, 0.43 + 0.24 * k + Math.sin(a) * 0.009, -0.632 - 0.084 * k + Math.sin(a) * 0.028]);
     }
-    shine.push(tube(coil, 0.0055, CHROME, 240));
-    trim.push(rod(v3(x * 1.2, 0.36, -0.02), v3(x * 1.4, 0.31, -0.6), 0.027, 0.022, ALLOY, 14)); // swing arm
+    shine.push(tube(coil, 0.0055, CHROME, 132, 4));
+    trim.push(rod(v3(x * 1.2, 0.36, -0.02), v3(x * 1.4, 0.31, -0.6), 0.027, 0.022, ALLOY, 10)); // swing arm
   }
   // exhaust on the right-hand side, chain on the left
   shine.push(tube([[-0.08, 0.26, 0.1], [-0.13, 0.2, -0.12], [-0.16, 0.27, -0.36]], 0.022, CHROME));
-  trim.push(rod(v3(-0.165, 0.28, -0.36), v3(-0.175, 0.4, -0.92), 0.052, 0.06, BLACK, 28));
-  shine.push(rod(v3(-0.176, 0.402, -0.92), v3(-0.178, 0.41, -0.95), 0.045, 0.04, CHROME, 28), soft(0.015, 0.05, 0.3, 0.006, CHROME, -0.228, 0.36, -0.62, -0.2));
+  trim.push(rod(v3(-0.165, 0.28, -0.36), v3(-0.175, 0.4, -0.92), 0.052, 0.06, BLACK, 16));
+  shine.push(rod(v3(-0.176, 0.402, -0.92), v3(-0.178, 0.41, -0.95), 0.045, 0.04, CHROME, 16), soft(0.015, 0.05, 0.3, 0.006, CHROME, -0.228, 0.36, -0.62, -0.2));
   for (const y of [0.36, 0.25]) trim.push(rod(v3(0.095, y, -0.02), v3(0.095, 0.305 + (y - 0.305) * 1.3, -0.6), 0.008, 0.008, 0x4a4d52, 8));
-  shine.push(ring(0.075, 0.008, 0x8a9096, 0.095, 0.305, -0.6, 40));
+  shine.push(ring(0.075, 0.008, 0x8a9096, 0.095, 0.305, -0.6, 24, 4));
 
   // handlebar, grips, levers and mirrors
   shine.push(rod(v3(-0.24, 1.07, 0.43), v3(0.24, 1.07, 0.43), 0.016, 0.016, CHROME, 16));
   for (const s of [-1, 1]) {
-    trim.push(rod(v3(s * 0.23, 1.07, 0.43), v3(s * 0.35, 1.065, 0.42), 0.027, 0.027, BLACK, 20));
+    trim.push(rod(v3(s * 0.23, 1.07, 0.43), v3(s * 0.35, 1.065, 0.42), 0.027, 0.027, BLACK, 12));
     trim.push(rod(v3(s * 0.2, 1.07, 0.47), v3(s * 0.34, 1.055, 0.485), 0.007, 0.006, BLACK, 8));
     trim.push(tube([[s * 0.17, 1.09, 0.45], [s * 0.26, 1.17, 0.46], [s * 0.31, 1.25, 0.43]], 0.009, BLACK));
-    trim.push(orb(0.06, 0.04, 0.022, BLACK, s * 0.33, 1.27, 0.425, 32));
-    shine.push(orb(0.05, 0.031, 0.006, 0xbfd4e4, s * 0.33, 1.27, 0.405, 32));
+    trim.push(orb(0.06, 0.04, 0.022, BLACK, s * 0.33, 1.27, 0.425, 14));
+    shine.push(orb(0.05, 0.031, 0.006, 0xbfd4e4, s * 0.33, 1.27, 0.405, 14));
     trim.push(soft(0.05, 0.03, 0.07, 0.012, 0xffa428, s * 0.16, 0.93, 0.56));
     // grab rail round the tail
     shine.push(tube([[s * 0.115, 0.86, -0.5], [s * 0.14, 0.93, -0.78], [s * 0.1, 0.97, -0.98], [0, 0.985, -1.04]], 0.017, CHROME));
@@ -123,8 +123,8 @@ export function grabBike(tinted = false) {
     trim.push(rod(v3(s * 0.14, 0.34, -0.3), v3(s * 0.2, 0.31, -0.3), 0.018, 0.018, BLACK, 10));
   }
   const light = mergeGeometries([
-    new THREE.SphereGeometry(1, 32, 20).scale(0.075, 0.045, 0.03).translate(0, 1.045, 0.665),
-    ...[-0.09, 0.09].map((x) => new THREE.SphereGeometry(1, 24, 16).scale(0.04, 0.025, 0.03).rotateZ(x * 3).translate(x, 0.93, 0.6)),
+    new THREE.SphereGeometry(1, 18, 10).scale(0.075, 0.045, 0.03).translate(0, 1.045, 0.665),
+    ...[-0.09, 0.09].map((x) => new THREE.SphereGeometry(1, 12, 8).scale(0.04, 0.025, 0.03).rotateZ(x * 3).translate(x, 0.93, 0.6)),
   ]);
   // the second and fourth pieces of the body are the panels
   const panels = [body[1], body[3]], black = body.filter((g) => !panels.includes(g));
