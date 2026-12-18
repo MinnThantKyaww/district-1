@@ -71,7 +71,12 @@ function traffic(model, road, list, colors) {
   // one colour per vehicle, drawn in the same order as before so the rest of the scene stays the same
   const tintedParts = colors ? model.filter((p) => p.tinted).length : 0;
   const tint = list.map(() => null);
-  for (let k = 0; k < tintedParts; k++) list.forEach((_, i) => { const c = new THREE.Color(random.pick(colors)); if (k === 0) tint[i] = c; });
+  for (let k = 0; k < tintedParts; k++) {
+    for (let i = 0; i < list.length; i++) {
+      const color = random.pick(colors);
+      if (k === 0) tint[i] = new THREE.Color(color);
+    }
+  }
   // All parts of a vehicle use the same slot and lifetime. Share their
   // attributes within each detail level, never between near and far lists.
   function batch(distant) {
@@ -93,6 +98,9 @@ function traffic(model, road, list, colors) {
     return { meshes, transforms, paintwork, count: 0 };
   }
   const near = batch(false), far = batch(true), batches = [near, far];
+  // Vehicle order and paint are fixed. The packed color arrays can change
+  // only when a vehicle switches batches. Zero means not yet assigned.
+  const membership = tintedParts ? new Uint8Array(list.length) : null;
   const matrices = list.map(() => new THREE.Matrix4());
   const at = v3(0, 0, 0), rotation = new THREE.Euler(), sample = {};
   return {
@@ -101,6 +109,7 @@ function traffic(model, road, list, colors) {
     matrices,
     update(t) {
       near.count = far.count = 0;
+      let paintChanged = false;
       for (let i = 0; i < list.length; i++) {
         const v = list[i];
         const p = road.at(v.start + t * v.speed * v.dir, v.lane, sample);
@@ -109,12 +118,25 @@ function traffic(model, road, list, colors) {
         const target = at.distanceTo(eye) < NEAR ? near : far;
         const slot = target.count++;
         matrices[i].toArray(target.transforms.array, slot * 16);
-        if (target.paintwork) tint[i].toArray(target.paintwork.array, slot * 3);
+        if (membership) {
+          const batchId = target === near ? 1 : 2;
+          if (membership[i] !== batchId) {
+            membership[i] = batchId;
+            paintChanged = true;
+          }
+        }
+      }
+      if (paintChanged) {
+        let n = 0, f = 0;
+        for (let i = 0; i < list.length; i++) {
+          if (membership[i] === 1) tint[i].toArray(near.paintwork.array, n++ * 3);
+          else tint[i].toArray(far.paintwork.array, f++ * 3);
+        }
       }
       for (const { meshes, transforms, paintwork, count } of batches) {
         for (const m of meshes) m.count = count;
         uploadActive(transforms, count);
-        if (paintwork) uploadActive(paintwork, count);
+        if (paintChanged) uploadActive(paintwork, count);
       }
     },
   };
