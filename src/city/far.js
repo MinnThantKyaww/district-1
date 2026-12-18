@@ -1,5 +1,6 @@
 // Everything around the detailed area: simpler land, buildings, trees, skyline.
 import { roadSurface, wornPaint } from './roadwear.js';
+import { tdtCrossings } from './tdtroad.js';
 import { meadow, lotGround } from './textures.js';
 import { grainGround, texture } from './textures.js';
 import { facades, showNear } from './facades.js';
@@ -261,7 +262,7 @@ export async function buildFar(map) {
   const harbour = marina();
   g.add(harbour);
   g.userData.marina = harbour.userData.update;
-  g.add(nexus(), roadside(), waterfront(), southRow(), riverWalk(), quayWall(map.river));
+  g.add(nexus(), roadside(), waterfront(), southRow(), riverWalk(), quayWall(map.river), tdtCrossings());
   await breathe();
   skyline(g, random, map);
   lots(g, map);

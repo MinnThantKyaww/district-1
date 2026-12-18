@@ -4,18 +4,42 @@ import * as THREE from 'three';
 import { MOOD } from './paint.js';
 
 // pools: [{x, y, z, r, color, power}], halos at {x, y, z}
-export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, halo = 1.1, haloHeight = 0, falloff = 2.2 } = {}) {
+// sheen (0 = off): on asphalt, the lamp's glint on the road surface: a soft streak from the lamp's foot toward the viewer,
+// the way street lights shine on a road at night; strongest looking along the road toward the lamps
+export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, halo = 1.1, haloHeight = 0, falloff = 2.2, sheen = 0 } = {}) {
   const group = new THREE.Group();
   if (!spots.length) return group;
   const col = new THREE.Color(color);
-  const uniforms = { uNight: MOOD.uNight, uColor: { value: col }, uPower: { value: power }, uFall: { value: falloff } };
+  const uniforms = { uNight: MOOD.uNight, uColor: { value: col }, uPower: { value: power }, uFall: { value: falloff }, uSheen: { value: sheen } };
   const flat = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
       uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv - 0.5; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform float uNight, uPower, uFall; uniform vec3 uColor; varying vec2 vUv;
-        void main(){ float d = length(vUv) * 2.0; float a = pow(max(1.0 - d, 0.0), uFall); gl_FragColor = vec4(uColor * a * uPower * uNight, 1.0); }`,
+      vertexShader: `varying vec2 vUv; varying vec3 vW, vC; varying float vR;
+        void main(){
+          vUv = uv - 0.5;
+          vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+          vW = w.xyz; vC = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+          vR = length(vec3(instanceMatrix[0][0], instanceMatrix[0][1], instanceMatrix[0][2])) * 0.5;
+          gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+      fragmentShader: `uniform float uNight, uPower, uFall, uSheen; uniform vec3 uColor; varying vec2 vUv; varying vec3 vW, vC; varying float vR;
+        void main(){
+          float d = length(vUv) * 2.0; float a = pow(max(1.0 - d, 0.0), uFall);
+          vec3 c = uColor * a * uPower;
+          if (uSheen > 0.0) {
+            // the glint runs from the lamp's foot toward the camera, narrow near the lamp and widening as it comes closer
+            vec2 toCam = cameraPosition.xz - vC.xz; float camD = max(length(toCam), 0.001); vec2 dir = toCam / camD;
+            vec2 p = vW.xz - vC.xz; float along = dot(p, dir), across = abs(dot(p, vec2(-dir.y, dir.x)));
+            float len = min(vR, camD * 0.85);
+            float w = 0.28 + max(along, 0.0) * 0.045;
+            float streak = exp(-pow(across / w, 2.0)) * smoothstep(-0.6, 0.8, along) * (1.0 - smoothstep(len * 0.35, len, along));
+            // seen from above, a road gives no glint; it shows when looking low along it
+            float graze = 1.0 - smoothstep(0.25, 0.75, (cameraPosition.y - vW.y) / camD);
+            c += uColor * streak * graze * uSheen;
+          }
+          gl_FragColor = vec4(c * uNight, 1.0);
+        }`,
     }), spots.length);
   const ball = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1, 1),

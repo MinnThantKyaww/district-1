@@ -51,9 +51,16 @@ function chain(material, key, edit) {
 // mode 'street': uv.x runs 0..1 across the whole strip (gutters included), uv.y = metres along / 6
 //   total = strip width in metres, gutter = gutter band each side; uv.y below -50 marks junction fans
 // mode 'ribbon': uv.x = metres along, uv.y = -1..1 across the asphalt (shapes.js ribbons)
-export function roadSurface(material, { mode = 'street', total = 12.2, gutter = 0.6, seed = 0 } = {}) {
+// mode 'metres': uv.x = metres across from the centre line, uv.y = metres along (bridge decks); uv.y below -50 marks a fan
+// lanes: centres of the lanes in metres from the centre line (one side; mirrored), for roads with more than one lane a side;
+//   wheel tracks then run 0.9 m either side of each centre. trench / joint: utility trenches and the sealed centre joint
+//   (a bridge deck has neither).
+export function roadSurface(material, { mode = 'street', total = 12.2, gutter = 0.6, seed = 0, lanes = null, trench = true, joint = true } = {}) {
   const half = total / 2 - gutter;
-  return chain(material, `road-${mode}-${total}-${seed}`, (shader) => {
+  const laneK = lanes
+    ? `float aa = abs(acrossM), k = 1e3;\n${lanes.map((l) => `        k = min(k, abs(aa - ${l.toFixed(3)}));`).join('\n')}`
+    : 'float k = abs(an - 0.5) * uRwHalf;';
+  return chain(material, `road-${mode}-${total}-${seed}-${lanes}-${trench}-${joint}`, (shader) => {
     Object.assign(shader.uniforms, { uRwTotal: { value: total }, uRwHalf: { value: half }, uRwSeed: { value: seed } });
     shader.vertexShader = 'varying vec3 vRwW;\nvarying vec2 vRwUv;\n' + shader.vertexShader
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n' + WORLD + '\n vRwUv = uv;');
@@ -63,7 +70,10 @@ export function roadSurface(material, { mode = 'street', total = 12.2, gutter = 
         ${mode === 'street' ? `
         float fan = step(vRwUv.y, -50.0);
         float acrossM = (vRwUv.x - 0.5) * uRwTotal;
-        float along = vRwUv.y * 6.0;` : `
+        float along = vRwUv.y * 6.0;` : mode === 'metres' ? `
+        float fan = step(vRwUv.y, -50.0);
+        float acrossM = vRwUv.x;
+        float along = vRwUv.y;` : `
         float fan = 0.0;
         float acrossM = vRwUv.y * uRwHalf;
         float along = vRwUv.x;`}
@@ -76,7 +86,7 @@ export function roadSurface(material, { mode = 'street', total = 12.2, gutter = 
         // broad tone: each stretch was laid and has aged a little differently
         c *= 0.86 + 0.24 * rwF(w / 16.0 + uRwSeed);
         // wheel tracks: two per lane, darker and polished, broken along their length; an oil line between them
-        float k = abs(an - 0.5) * uRwHalf;
+        ${laneK}
         float track = exp(-pow((k - 0.9) / 0.32, 2.0)) * (0.55 + 0.45 * rwN(vec2(along * 0.12, an * 9.0 + uRwSeed)));
         float oil = exp(-pow(k / 0.22, 2.0)) * smoothstep(0.42, 0.78, rwN(vec2(along * 0.45, an * 3.0)));
         track *= lane * onAsph; oil *= lane * onAsph;
@@ -105,7 +115,7 @@ export function roadSurface(material, { mode = 'street', total = 12.2, gutter = 
           }
           // a long trench where a cable or pipe went in, along one lane
           float ti = floor(along / 90.0), th = rwH(vec2(ti + uRwSeed * 3.0, 9.1));
-          if (th < 0.4 && lane > 0.5) {
+          if (th < ${trench ? '0.4' : '-1.0'} && lane > 0.5) {
             float t0 = 90.0 * (ti + 0.1 * rwH(vec2(ti, 2.2))), tl = 18.0 + 50.0 * rwH(vec2(ti, 4.4));
             float tc = (rwH(vec2(ti, 6.6)) > 0.5 ? 1.0 : -1.0) * (0.72 + 0.12 * rwH(vec2(ti, 8.8)));
             float dU = min(along - t0, t0 + tl - along), dA = 0.42 - abs(n - tc) * uRwHalf;
@@ -121,12 +131,12 @@ export function roadSurface(material, { mode = 'street', total = 12.2, gutter = 
             seal = max(seal, rwLine(along - u, 0.022) * reach);
           }
           // the construction joint down the middle, sealed in stretches
-          seal = max(seal, rwLine(acrossM - (rwN(vec2(along * 0.15, 1.0)) - 0.5) * 0.12, 0.028) * lane * smoothstep(0.35, 0.5, rwN(vec2(along * 0.04, 2.0))));
+          ${joint ? '' : '//'}seal = max(seal, rwLine(acrossM - (rwN(vec2(along * 0.15, 1.0)) - 0.5) * 0.12, 0.028) * lane * smoothstep(0.35, 0.5, rwN(vec2(along * 0.04, 2.0))));
         }
         // a sparse net of sealed map cracks, anywhere (junctions too)
         {
           float v = rwF(w * 0.21 + uRwSeed);
-          float lineV = rwLine(v - 0.5, 0.006 + 0.004 * rwN(w * 3.0)) * smoothstep(0.55, 0.68, rwN(w * 0.045 + 5.0));
+          float lineV = rwLine(v - 0.5, 0.0035 + 0.0025 * rwN(w * 3.0)) * smoothstep(0.55, 0.68, rwN(w * 0.045 + 5.0));
           seal = max(seal, lineV * onAsph);
         }
         c = mix(c, c * 0.42, seal * 0.85);
@@ -166,8 +176,7 @@ export function wornPaint(material, { asphalt = 0x55565a, wear = 1, seed = 0 } =
 
 // ---- kerbs ----
 // profile across the kerb: [metres from the road face toward the footway, height]; road face first
-// (the footways here are laid at road level, so the back of the kerb ramps down to them instead of a second face)
-const KERB_PROFILE = [[0, -0.02], [0, 0.125], [0.025, 0.15], [0.15, 0.15], [0.3, 0.012]];
+const KERB_PROFILE = [[0, -0.02], [0, 0.125], [0.025, 0.15], [0.3, 0.15]];   // the footway behind meets its flat top (streets.js RISE)
 
 // line: [{ x, z, ox, oz, s }] along the kerb's road face; (ox, oz) points from the road toward the footway
 export function kerbGeo(line, y) {
@@ -276,7 +285,9 @@ function leafGeo() {
   return g;
 }
 
-const LEAF_COLOURS = [0xb8862e, 0xc99a3c, 0x9a6a2a, 0x7d5326, 0xd2b04a, 0xa8742c, 0x8a8a32, 0x6f7f2a];
+// dry leaves read against dark asphalt by their warm yellows and oranges; a few brown and green ones among them
+// (the red-orange ones are tropical almond, bàng, the big leaf that turns red and falls on Saigon streets)
+const LEAF_COLOURS = [0xd9a43a, 0xe2b84e, 0xc77d2e, 0x9a6a2a, 0xe8c25a, 0xb8862e, 0xc0502c, 0xd0912f, 0xa83e26];
 
 // spots: { grates: [{x,z,ry}], covers: [{x,z,ry}], utility: [{x,z,ry}], leaves: [{x,z,ry,s,color}] }, y = road level
 export function streetHardware(spots, y) {
@@ -294,7 +305,7 @@ export function streetHardware(spots, y) {
   }
   if (spots.utility.length) {
     const m = new THREE.MeshStandardMaterial({ map: utilityTexture(), roughness: 0.7, metalness: 0.2, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -12 });
-    g.add(instances(new THREE.PlaneGeometry(0.75, 0.75).rotateX(-Math.PI / 2), m, spots.utility.map((p) => ({ ...p, y: y + 0.008 })), false));
+    g.add(instances(new THREE.PlaneGeometry(0.75, 0.75).rotateX(-Math.PI / 2), m, spots.utility.map((p) => ({ ...p, y: (p.y ?? y) + 0.008 })), false));
   }
   if (spots.leaves.length) {
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, side: THREE.DoubleSide });
@@ -309,11 +320,11 @@ export function kerbDrifts(line, random, y) {
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1], b = line[i], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, ax = (b.x - a.x) / L, az = (b.z - a.z) / L;
     for (let d = random() * 7; d < L; d += 7) {
-      if (random() > 0.45) continue;
-      const n = 6 + Math.floor(random() * 12), cx = a.x + ax * d, cz = a.z + az * d;
+      if (random() > 0.6) continue;
+      const n = 8 + Math.floor(random() * 14), cx = a.x + ax * d, cz = a.z + az * d;
       for (let k = 0; k < n; k++) {
         const along = (random() - 0.5) * 2.4, off = -0.04 - random() * random() * 0.35;
-        out.push({ x: cx + ax * along + a.ox * off, z: cz + az * along + a.oz * off, y, ry: random() * 6.28, s: 0.1 + random() * 0.08, color: LEAF_COLOURS[Math.floor(random() * LEAF_COLOURS.length)] });
+        out.push({ x: cx + ax * along + a.ox * off, z: cz + az * along + a.oz * off, y, ry: random() * 6.28, s: 0.15 + random() * 0.13, color: LEAF_COLOURS[Math.floor(random() * LEAF_COLOURS.length)] });
       }
     }
   }
@@ -322,7 +333,7 @@ export function kerbDrifts(line, random, y) {
 
 // pick leaf spots around a street tree: most gathered against the kerb by the wind, the rest strewn on the footway
 // frame: tree position and the road frame there (unit along a, unit toward the footway o, kerb face distance from the tree)
-export function leavesNear(tree, frame, random, count = 26) {
+export function leavesNear(tree, frame, random, count = 36) {
   const out = [];
   for (let i = 0; i < count; i++) {
     const kerbSide = random() < 0.55;
@@ -339,7 +350,7 @@ export function leavesNear(tree, frame, random, count = 26) {
       if (d < 0.35) { x += frame.ox * (0.4 - d); z += frame.oz * (0.4 - d); }
       y = frame.footY;
     }
-    out.push({ x, z, y, ry: random() * Math.PI * 2, s: 0.1 + random() * 0.08, color: LEAF_COLOURS[Math.floor(random() * LEAF_COLOURS.length)] });
+    out.push({ x, z, y, ry: random() * Math.PI * 2, s: 0.15 + random() * 0.13, color: LEAF_COLOURS[Math.floor(random() * LEAF_COLOURS.length)] });
   }
   return out;
 }

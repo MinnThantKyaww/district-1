@@ -20,6 +20,8 @@ export const STREET_WAYS = { 578: 11, 579: 11, 889: 11, 1629: 11, 856: 11, 967: 
 const DIVIDED = new Set([909, 910]);
 const MEDIANS = [[909, 910, 0], [908, 909, 0], [910, 911, 0]]; // [way, way, 0]
 const KERB = 0.6, FOOT = 3.0, FADE = 26, Y = 0.31, BANK_Y = 0.1;
+// the footways stand a kerb's height (15 cm) above the road, with a concrete edge wall round them and a ramp at each zebra
+const RISE = 0.15;
 const EXTEND = new Set([578]); // the street that carries on from the detailed bank road
 const FILLET = 7; // radius of the kerb at a junction corner, metres
 const random = rng(77);
@@ -83,9 +85,12 @@ function strip(run, sOf, from, to, uvOf, yOf = () => Y) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
-  // make sure the strip faces up whichever way the line runs
+  // make sure the strip faces up whichever way the line runs: judged on the whole strip, since a footway that
+  // fades in from nothing has no direction at its first point (those used to come out facing down, unseen from above)
   const n = g.attributes.normal;
-  if (n.getY(0) < 0) {
+  let up = 0;
+  for (let i = 0; i < n.count; i++) up += n.getY(i);
+  if (up < 0) {
     for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
     g.setIndex(idx);
     g.computeVertexNormals();
@@ -232,7 +237,10 @@ function alongPath(path, d) {
 
 const upFace = (g) => {
   g.computeVertexNormals();
-  if (g.attributes.normal.getY(0) < 0) {
+  const n = g.attributes.normal;
+  let up = 0;
+  for (let i = 0; i < n.count; i++) up += n.getY(i);   // the whole shape, not its first point (that can be a sliver)
+  if (up < 0) {
     const idx = g.index.array;
     for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
     g.computeVertexNormals();
@@ -240,6 +248,32 @@ const upFace = (g) => {
   return g;
 };
 // a band between two rows of points
+// vertical walls round a footway drawn as rows of two points (strip / bandGeo): both long edges and both ends,
+// from its top down to `bottom`, so a raised footway never shows a gap under its edge
+function footSkirt(geo, bottom) {
+  const p = geo.attributes.position, rows = p.count / 2;
+  if (rows < 2) return null;
+  const v = (k) => [p.getX(k), p.getY(k), p.getZ(k)], pos = [], uv = [];
+  // each wall twice, once facing each way, so it lights right from either side with the one-sided granite
+  // kerb material; u runs in metres along it (a joint every metre, like the kerb stones), v from foot to top
+  let run = 0;
+  const wall = (a, b) => {
+    const [ax, ay, az] = v(a), [bx, by, bz] = v(b), u0 = run, u1 = (run += Math.hypot(bx - ax, bz - az));
+    const A = [ax, ay, az, u0, 1], B = [bx, by, bz, u1, 1], C = [bx, bottom, bz, u1, 0], D = [ax, bottom, az, u0, 0];
+    for (const q of [A, B, C, A, C, D, A, C, B, A, D, C]) { pos.push(q[0], q[1], q[2]); uv.push(q[3], q[4]); }
+  };
+  // no wall where the footway has faded to nothing (it would stand on the road as a thin fin)
+  const wide = (r) => Math.hypot(p.getX(r * 2) - p.getX(r * 2 + 1), p.getZ(r * 2) - p.getZ(r * 2 + 1)) > 0.08;
+  for (let i = 0; i < rows - 1; i++) if (wide(i) || wide(i + 1)) { wall(i * 2, i * 2 + 2); wall(i * 2 + 1, i * 2 + 3); }
+  if (wide(0)) wall(0, 1);
+  if (wide(rows - 1)) wall((rows - 1) * 2, (rows - 1) * 2 + 1);
+  if (!pos.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
 function bandGeo(rows, y, uvOf = () => [0, 0]) {
   const pos = [], uv = [], idx = [];
   rows.forEach(([p, q], i) => { pos.push(p[0], y, p[1], q[0], y, q[1]); uv.push(...uvOf(i, 0), ...uvOf(i, 1)); });
@@ -279,7 +313,7 @@ function junctionShape(n, extras, clear) {
     extras.kerb.push(bandGeo(rows(R, R + KERB), Y + 0.012));
     // the granite kerb itself, its road face half way across the band, its back toward the corner paving
     extras.kerb3d.push(Array.from({ length: N + 1 }, (_, j) => { const [x, z] = at(R + KERB / 2, j), a = a0 + d * (j / N); return { x, z, ox: -Math.cos(a), oz: -Math.sin(a), s: (j / N) * Math.abs(d) * (R + KERB / 2) }; }));
-    if (R - FOOT > 0.4 && c.a.street && c.b.street) extras.foot.push(bandGeo(rows(R - FOOT, R), Y + 0.003, (j, q) => [q ? FOOT : 0, (j / N) * Math.abs(d) * R]));
+    if (R - FOOT > 0.4 && c.a.street && c.b.street) extras.foot.push(bandGeo(rows(R - FOOT, R), Y + RISE, (j, q) => [q ? FOOT : 0, (j / N) * Math.abs(d) * R]));
   }
   // the footway beside each street arm, along the corner sides and the straight sides alike
   for (let i = 0; i < k; i++) {
@@ -300,7 +334,7 @@ function junctionShape(n, extras, clear) {
         if (clear(o[1][0], o[1][1], new Set(arms.map((m) => m.id))) < 0.5) break;
         rows.push(side > 0 ? o : [o[1], o[0]]);
       }
-      if (rows.length > 1) extras.foot.push(bandGeo(rows, Y + 0.003, (j, q) => [q ? FOOT : 0, from + j * 2]));
+      if (rows.length > 1) extras.foot.push(bandGeo(rows, Y + RISE, (j, q) => [q ? FOOT : 0, from + j * 2]));
     }
   }
   // the asphalt: a fan from the middle of the junction
@@ -316,12 +350,19 @@ function junctionShape(n, extras, clear) {
 
 // a zebra crossing just beyond the junction on one arm, and the stop line
 // behind it across the lane coming in (traffic keeps right)
-function crossingOn(n, a, out) {
+function crossingOn(n, a, out, ramps) {
   const from = a.reach + 0.6;
   if (a.len < from + 6) return;
   const asphaltHalf = a.street ? (a.hw - KERB) : a.hw;
   const across = asphaltHalf - 0.5, nx = -a.uz, nz = a.ux, ry = Math.atan2(a.ux, a.uz);
   const mid = from + 1.6;
+  // a concrete ramp at each end, from the road up to the raised footway (about 1 in 8), as wide as the zebra
+  if (a.street && ramps) for (const side of [-1, 1]) {
+    const P = (o, along, h) => [n.x + a.ux * along + nx * side * o, h, n.z + a.uz * along + nz * side * o];
+    const o0 = asphaltHalf - 0.9, o1 = a.hw - 0.02, l0 = mid - 1.7, l1 = mid + 1.7, lo = Y + 0.004, hi = Y + RISE + 0.004;
+    const A = P(o0, l0, lo), B = P(o0, l1, lo), C = P(o1, l1, hi), D = P(o1, l0, hi), E = P(o1, l1, lo), F = P(o1, l0, lo);
+    ramps.push(A, B, C, A, C, D, B, E, C, A, D, F);   // the slope and its two side wedges
+  }
   for (let o = -across + 0.25; o <= across - 0.2; o += 1.0) {
     out.push(new THREE.PlaneGeometry(0.5, 3.2).rotateX(-Math.PI / 2).rotateY(ry)
       .translate(n.x + a.ux * mid + nx * o, Y + 0.012, n.z + a.uz * mid + nz * o));
@@ -330,6 +371,48 @@ function crossingOn(n, a, out) {
   const d = from + 4.0, side = -1;
   out.push(new THREE.PlaneGeometry(asphaltHalf - 0.3, 0.4).rotateX(-Math.PI / 2).rotateY(ry)
     .translate(n.x + a.ux * d + nx * side * (asphaltHalf / 2), Y + 0.012, n.z + a.uz * d + nz * side * (asphaltHalf / 2)));
+}
+
+// a square pit round each street tree, the usual Saigon footway pit: a low granite frame 1.3 m across, square to
+// the kerb and 4 cm proud of the paving, round dark soil (the leaves round each tree fall on it too)
+let pitSoil = null;
+function treePits(trees, y) {
+  const g = new THREE.Group();
+  if (!trees.length) return g;
+  const W = 1.3, T = 0.12, H = 0.06;
+  const frame = mergeGeometries([
+    new THREE.BoxGeometry(W, H, T).translate(0, H / 2 - 0.02, (W - T) / 2),
+    new THREE.BoxGeometry(W, H, T).translate(0, H / 2 - 0.02, -(W - T) / 2),
+    new THREE.BoxGeometry(T, H, W - T * 2).translate((W - T) / 2, H / 2 - 0.02, 0),
+    new THREE.BoxGeometry(T, H, W - T * 2).translate(-(W - T) / 2, H / 2 - 0.02, 0),
+  ]);
+  const turn = rng(5150);   // each pit a quarter turn or more, so the soil is not the same twice in a row
+  const at = trees.map((p) => ({ x: p.x, y, z: p.z, ry: (p.along ?? 0) + Math.floor(turn() * 4) * Math.PI / 2 }));
+  // drawn in order rim > soil > paving (the paving is pulled forward itself, so both need more pull to stay on top)
+  // the soil: dark loam in clumps, grit, a little moss at the rim and a few fallen leaves (bàng red-orange and yellow)
+  const soilMap = () => canvasTexture(256, 256, (c, w, h) => {
+    c.fillStyle = '#4a3828'; c.fillRect(0, 0, w, h);
+    let r = 97; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 420; i++) { c.fillStyle = ['#3a2b1f', '#5a4532', '#43331f', '#614b36'][i % 4]; c.beginPath(); c.ellipse(rnd() * w, rnd() * h, 3 + rnd() * 9, 2 + rnd() * 6, rnd() * 3.1, 0, 6.3); c.fill(); }
+    for (let i = 0; i < 260; i++) { c.fillStyle = rnd() < 0.5 ? '#8a8174' : '#6f675c'; c.fillRect(rnd() * w, rnd() * h, 1.5 + rnd() * 2, 1.5 + rnd() * 2); }   // grit
+    for (let i = 0; i < 70; i++) {   // moss creeping in from the rim
+      const e = Math.floor(rnd() * 4), t = rnd() * w, d = rnd() * 22;
+      const [x, y] = [[t, d], [t, h - d], [d, t], [w - d, t]][e];
+      c.fillStyle = ['rgba(86,112,40,0.55)', 'rgba(110,130,50,0.45)'][i % 2]; c.beginPath(); c.ellipse(x, y, 4 + rnd() * 8, 3 + rnd() * 5, rnd() * 3, 0, 6.3); c.fill();
+    }
+    for (let i = 0; i < 9; i++) {   // fallen leaves
+      c.save(); c.translate(30 + rnd() * (w - 60), 30 + rnd() * (h - 60)); c.rotate(rnd() * 6.3);
+      c.fillStyle = ['#c0502c', '#d9a43a', '#9a6a2a', '#e2b84e'][i % 4]; c.beginPath(); c.ellipse(0, 0, 11 + rnd() * 6, 5 + rnd() * 2, 0, 0, 6.3); c.fill();
+      c.strokeStyle = 'rgba(60,35,20,0.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-12, 0); c.lineTo(12, 0); c.stroke(); c.restore();
+    }
+  }, { repeat: false });
+  pitSoil ??= [new THREE.MeshStandardMaterial({ map: soilMap(), roughness: 1, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }),
+    new THREE.MeshStandardMaterial({ color: 0xb8b4aa, roughness: 0.82, polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -10 })];
+  const soil = new THREE.PlaneGeometry(W - T * 2, W - T * 2).rotateX(-Math.PI / 2).translate(0, 0.02, 0);
+  const frames = instances(frame, pitSoil[1], at, false), soils = instances(soil, pitSoil[0], at, false);
+  frames.receiveShadow = soils.receiveShadow = true;
+  g.add(frames, soils);
+  return g;
 }
 
 export function streets(map) {
@@ -373,7 +456,7 @@ export function streets(map) {
         const reach = DIVIDED.has(Number(id)) ? hw + FOOT + 1 : hw + FOOT * 0.6; // the boulevard keeps the space between carriageways for its median
         const fit = run.map((p) => p.fade * smooth(0, 2.5, clear(p.x + p.nx * side * reach, p.z + p.nz * side * reach, Number(id))));
         const inner = (i) => side * (hw * run[i].miter - 0.02), outer = (i) => side * (hw * run[i].miter - 0.02 + (FOOT + 0.02) * fit[i]); // no sliver where it narrows to nothing
-        foot.push(strip(run, null, side < 0 ? outer : inner, side < 0 ? inner : outer, (i, a, b) => [Math.abs(a) , run[i].s, Math.abs(b), run[i].s]));
+        foot.push(strip(run, null, side < 0 ? outer : inner, side < 0 ? inner : outer, (i, a, b) => [Math.abs(a) , run[i].s, Math.abs(b), run[i].s], (i) => rampY(i) + RISE));
         // the granite kerb, wherever there is a footway behind it: its road face half way across the gutter band
         let line = [];
         const flush = () => { if (line.length > 1) kerbLines.push(line); line = []; };
@@ -395,7 +478,7 @@ export function streets(map) {
           const q = at(su); if (!q || fit[q.i] < 0.9) continue;
           const o = side * (hw * q.a.miter + 0.75), x = q.x + q.a.nx * o, z = q.z + q.a.nz * o;
           if (nearJoin(x, z) || clear(x, z, Number(id)) < 1 || inCentral(x, z) || inRiverWalk(x, z)) continue;
-          hw_.utility.push({ x, z, ry: Math.atan2(q.a.dx, q.a.dz), side, s: 1 });
+          hw_.utility.push({ x, z, y: Y + RISE, ry: Math.atan2(q.a.dx, q.a.dz), side, s: 1 });
         }
       }
       // round manhole covers in the lanes, one side then the other
@@ -443,9 +526,9 @@ export function streets(map) {
           const off = side * (hw + 0.2 + FOOT * 0.55), px = x + a.nx * off, pz = z + a.nz * off;
           if (inGalleria(px, pz) || inMetropole(px, pz) || inDjoy(px, pz) || inOpera(px, pz) || inPier(px, pz) || inStageArea(px, pz) || inCentral(px, pz) || inSkyled(px, pz, 3) || inWild(px, pz) || inRiverWalk(px, pz)) continue;
           if (inside(ZONE, px, pz) || clear(px, pz, Number(id)) < 2) continue;
-          spots.push({ x: px, z: pz, ry: random() * 6, s: random.range(0.7, 1.0) });
+          spots.push({ x: px, z: pz, ry: random() * 6, s: random.range(0.7, 1.0), along: Math.atan2(a.dx, a.dz) });
           const ko = side * (hw - KERB / 2);
-          hw_.leaves.push(...leavesNear({ x: px, z: pz }, { kx: x + a.nx * ko, kz: z + a.nz * ko, ox: a.nx * side, oz: a.nz * side, ax: a.dx, az: a.dz, footY: Y + 0.016 }, hr));
+          hw_.leaves.push(...leavesNear({ x: px, z: pz }, { kx: x + a.nx * ko, kz: z + a.nz * ko, ox: a.nx * side, oz: a.nz * side, ax: a.dx, az: a.dz, footY: Y + RISE + 0.016 }, hr));
         }
       }
     }
@@ -487,13 +570,26 @@ export function streets(map) {
   // (built afresh: clone() would drop the grain shader)
   const joinMat = roadSurface(grainGround(std({ map: roadMat.map, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 })), { total: 11 + KERB * 2, gutter: KERB, seed: 2 });
   const zebra = [];
-  for (const n of joins) if (n.crossing) for (const a of n.arms) if (a.kind !== 'service') crossingOn(n, a, zebra);
+  const ramps = [];
+  for (const n of joins) if (n.crossing) for (const a of n.arms) if (a.kind !== 'service') crossingOn(n, a, zebra, ramps);
   const paintMat = wornPaint(std({ color: 0xeeebe2, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }), { wear: 0.9, seed: 5 });
   const extras = { kerb: [], foot: [], kerb3d: [] };
   const joinGeos = joins.map((n) => junctionShape(n, extras, clear));
   const edgeMat = wornPaint(std({ color: 0xe9e6dd, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), { wear: 0.75, seed: 9 });
   const kerbMat = std({ color: 0x8a877f, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 }); // the gutter band round the corners
   for (const m of [mk(asphalt, roadMat), mk(foot, footMat), mk(dashParts, dashMat), mk(edgeLines, edgeMat), mk(joinGeos, joinMat), mk(extras.foot, footMat), mk(extras.kerb, kerbMat), mk(zebra, paintMat)]) if (m) g.add(m);
+  // the raised footways' concrete edge, all round each footway down into the ground, and the zebra ramps
+  {
+    const walls = [...foot, ...extras.foot].map((f) => footSkirt(f, 0)).filter(Boolean);
+    if (walls.length) { const m = new THREE.Mesh(mergeGeometries(walls), kerbMaterial()); m.receiveShadow = true; g.add(m); }   // the same granite as the kerbs
+    if (ramps.length) {
+      const rg = new THREE.BufferGeometry();
+      rg.setAttribute('position', new THREE.Float32BufferAttribute(ramps.flat(), 3));
+      rg.computeVertexNormals();
+      const m = new THREE.Mesh(rg, grainGround(std({ color: 0x9c988e, roughness: 0.9, side: THREE.DoubleSide })));
+      m.receiveShadow = true; g.add(m);
+    }
+  }
   // granite kerbs along the streets and round the corners, then the drains, covers and leaves
   const kerbs = [...kerbLines, ...extras.kerb3d].map((l) => kerbGeo(l, Y)).filter(Boolean);
   if (kerbs.length) { const km = new THREE.Mesh(mergeGeometries(kerbs), kerbMaterial()); km.receiveShadow = true; km.castShadow = true; g.add(km); }
@@ -506,7 +602,11 @@ export function streets(map) {
     const m = mk(narrow, narrowMat);
     if (m) g.add(m);
   }
-  g.add(plant(shadeTree(89, [0x4a9a22, 0x6aa828]), spots, false));
+  // the trees stand 2.4 m apart at least (plant() drops the rest), so their pits follow the same list
+  const kept = [];
+  const trees = spots.filter((p) => { if (kept.some((k) => Math.hypot(k.x - p.x, k.z - p.z) < 2.4)) return false; kept.push(p); return true; });
+  g.add(plant(shadeTree(89, [0x4a9a22, 0x6aa828]), trees, false));
+  g.add(treePits(trees, Y + RISE));
   const grass = grainGround(std({ color: 0x4f9a2a, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
   g.add(medians(map, clear, grass));
   return g;

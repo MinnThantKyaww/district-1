@@ -268,6 +268,55 @@
     <div class="track"><div id="loadbar"></div></div>
     <div id="loadpct">0%</div>
   </div>
+  <!-- device check: a quiet note at the bottom of the loading screen; advice only, it never blocks anyone -->
+  <div id="devcheck" role="status" aria-live="polite"><i></i><span>Checking your device…</span></div>
+  <style>
+    #devcheck{position:absolute;left:50%;bottom:clamp(18px,3.4vh,34px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:min(720px,90vw);
+      padding:8px 16px;border-radius:99px;background:rgba(58,2,6,.42);color:#f8ecd6;font:400 clamp(12px,.95vw,14px)/1.45 system-ui,sans-serif;letter-spacing:.02em;text-align:left}
+    #devcheck i{flex:none;width:9px;height:9px;border-radius:50%;background:#f8ecd6;opacity:.6}
+    #devcheck.ok i{background:#7fe39a;opacity:1;box-shadow:0 0 0 3px rgba(127,227,154,.25)}
+    #devcheck.warn i{background:#ffd36a;opacity:1;box-shadow:0 0 0 3px rgba(255,211,106,.25)}
+    #devcheck.bad i{background:#ff8f8f;opacity:1;box-shadow:0 0 0 3px rgba(255,143,143,.28)}
+    #devcheck b{font-weight:600}
+  </style>
+  <script>
+  // Runs before the 3D code, so it still explains things when the 3D cannot start at all.
+  (function () {
+    var box = document.getElementById('devcheck'), say = box.querySelector('span');
+    var issues = [], gpu = '', soft = false, gl2 = false;
+    try {
+      var cv = document.createElement('canvas'), gl = cv.getContext('webgl2');
+      gl2 = !!gl;
+      if (gl) {
+        var dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        gpu = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '');
+        soft = /swiftshader|llvmpipe|softpipe|basic render|software/i.test(gpu);
+        var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+      }
+    } catch (e) { gl2 = false; }
+    // "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)" -> "NVIDIA GeForce RTX 3060"
+    var name = gpu.replace(/^ANGLE \(([^,]*,\s*)?/, '').replace(/\s*(Direct3D|OpenGL|Vulkan|Metal|\(0x).*$/i, '').replace(/[,)]\s*$/, '').trim();
+    var ua = navigator.userAgent, mobile = (navigator.userAgentData && navigator.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobi/i.test(ua)
+      || (matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches);
+    var mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency;
+    if (!gl2) {
+      box.className = 'bad';
+      say.innerHTML = '<b>This browser can’t show the 3D city.</b> WebGL 2 is off or missing: use the latest Chrome, Edge or Firefox and turn on hardware acceleration.';
+      return;
+    }
+    if (soft) issues.push('No graphics card is in use, so the city will run slowly (in Chrome or Edge: Settings › System › <b>Use graphics acceleration</b>).');
+    if (mobile) issues.push('The city is made for desktop computers: on a phone or tablet it may be slow and the controls won’t fit.');
+    else if (innerWidth < 1100 || innerHeight < 600) issues.push('The window is small: it looks best at 1280 × 720 or larger.');
+    if ((mem && mem < 4) || (cores && cores < 4)) issues.push('This computer has little memory or few processor cores, so loading may take a while.');
+    if (issues.length) {
+      box.className = 'warn';
+      say.innerHTML = '<b>You can enter, but:</b> ' + issues.join(' ');
+    } else {
+      box.className = 'ok';
+      say.innerHTML = '<b>Your device is ready.</b>' + (name ? ' Graphics: ' + name.replace(/[<>&]/g, '') : '');
+    }
+  })();
+  </script>
 </div>
 <div id="peoplepill" style="position:fixed;left:50%;bottom:118px;transform:translateX(-50%);padding:6px 14px;border-radius:99px;background:rgba(10,20,30,.7);color:#f4efe4;font:12px system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .4s;z-index:20">Loading people…</div>
 <style>body.quiet #peoplepill{display:none}</style>

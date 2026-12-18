@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, ball, rod, v3, merge, mesh, instances, rng, paint, canvasTexture, batch, farCopy } from './kit.js';
+import { wornPaint } from './roadwear.js';
 import { shrub, shadeTree, plant, leafMaterial, youngTree, flowerClump, grassTuft, grassMaterial } from './plants.js';
 import { glassMaterial } from './marina.js';
 import { glowAtNight, lightWindows } from './paint.js';
@@ -262,7 +263,7 @@ function hilton() {
 // the oval park's centre: round pool, granite base, terracotta pedestal, bronze figure facing east (the river)
 function statue() {
   const g = new THREE.Group();
-  const st = [], dark = [], hedge = [], flowers = [];
+  const st = [], dark = [], hedge = [], flowers = [], zebras = [];
   const GRAN = 0x4b4a47, TAN = 0xc9a876, TAN2 = 0xd9c39a, CAP = 0xcdbf9f, RED = 0x7a3b2e;
   // Layout from the user's satellite crop and 2023-2025 drone photos (Google Images): a half-round plaza of pale stone (radius 45 m) opening
   // west; a wide half-round pool with darker water rings round the statue's stepped dais; six star-shaped hedge gardens on the arc; curved hedge
@@ -415,7 +416,7 @@ function statue() {
       red.push(box(16.8, 0.012, 4.6, 0x9a4238, x, 0.18, z, turn));
       for (let u = -7.8; u <= 7.9; u += 1.2) { const [px, pz] = at2(u); white.push(box(0.55, 0.012, 3.6, 0xe6e2d8, px, 0.19, pz, turn)); }
     }
-    st.push(...red, ...white);
+    zebras.push(...red, ...white);   // drawn on their own, as worn paint like the other crossings (roadwear.js)
   }
   // Street View from the road (Jun 2024): three low round steps and one plain tan granite shaft, no plinth and no cornices
   // curved granite steps that run down into the water, each with a thin shadow line under its nosing
@@ -505,6 +506,7 @@ function statue() {
     }
   });
   g.add(mesh(merge(st.map(clean)), std({ roughness: 0.75 })), mesh(merge(dark.map(clean)), std({ roughness: 0.9 })), mesh(merge(hedge.map(clean)), std({ roughness: 1 })));
+  if (zebras.length) g.add(mesh(merge(zebras.map(clean)), wornPaint(std({ roughness: 0.8 }), { wear: 0.8, seed: 61 })));
   for (const l of layers.values()) { const m = new THREE.Mesh(mergeGeometries(l.list), new THREE.MeshStandardMaterial({ color: l.color, roughness: l.rough, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; g.add(m); }   // the flat bands lie only 8 mm above the paving disc: the offset stops them shimmering with it from the drone view
   g.add(instances(shrub(91, [0x2f6d24, 0x4c8d2c]), leafMaterial, lows));
   g.add(farCopy(instances(shrub(78, [0x2c5f22, 0x457f28, 0x5b9a30]), leafMaterial, clipped, false), 0.3, 80, 70));

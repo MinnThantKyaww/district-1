@@ -3164,3 +3164,62 @@ Checked the 75 m circle round the Trần Hưng Đạo statue with scripted scans
 - Checked (headless Chromium, software GL, 1280 x 720, no console errors): park road at eye level in day, evening and night; kerb, gutter and grate close-up; manhole close-up; the park road from 34 m up; a Thủ Thiêm junction with zebras from 9 m and 45 m. Not checked: frame rate and `npm run profile` (software rendering only here), `npm run check` (Mac only), the bridge, Tôn Đức Thắng up close.
 - Still weak: night has no real road reflections yet (lamps are glow pools, not lights); leaves are hard to see except close to the kerb; the footway is at road level, so the kerb's back is a ramp rather than a step up; wear on the far map roads only shows close up.
 - Next: area 2 (Tôn Đức Thắng: crossings, arrows and stop lines, Vietnamese signs, tactile paving, footway detail) and area 3 (Ba Son bridge: expansion joints, studs, barriers, night reflections; bridge.js already has joints, grates, studs and arrows, to be checked first).
+
+## 2026-12-18 Road polish, part 2: the Ba Son bridge deck (area 3)
+- References: no browser pane, so no photos opened (rule not met). Text only: QCVN 41:2019 marking widths (lane dashes 0.15 m, edge lines 0.2 m). Guesses: dash rhythm (4 m on, 8 m off), stud spacing and colours (white on lane lines, amber on edge lines), the look of the expansion-joint nosing.
+- Bug found: the main deck asphalt was a lighter grey (#6b6d73) than the streets, just light enough that `grainGround` classed it as paving, so from the air the carriageway read as cobbles. It is now the street asphalt colour (0x55565a) with the `asphalt_02` grain.
+- `src/city/bridge.js`:
+  - Main deck and ramps use `roadSurface()` in the new 'metres' mode (strip uv = metres across, metres along): wheel tracks in each of the three lanes a side, repair patches, sealed cracks, tone changes; no utility trenches or centre joint on a deck.
+  - The lane lines are no longer baked into a canvas picture: they are worn paint quads in one mesh (`paintQuads`): dashed lane lines at 4.2 and 7.7 m, solid edge lines 1 m in from the kerb, broken where a ramp joins. Arrows and the ramp lines use `wornPaint`.
+  - Raised road studs (instanced): white in the gaps of the lane lines, amber on the edge lines, a faint glow at night. Expansion joints (every 48 m on the high deck) got a pale concrete nosing either side of the steel teeth.
+- `src/city/roadwear.js`: `roadSurface()` options `mode: 'metres'`, `lanes` (lane centres for multi-lane roads), `trench`, `joint`; the map cracks are drawn thinner (they read as wide tar snakes up close).
+- Checked (headless Chromium, software GL, 1280 x 720, no console errors): deck from 30 m up, at eye level from the footpath, an expansion joint, low over the lanes (day), and eye level at night. Not checked: frame rate on a real GPU, `npm run check` (Mac only), the ramps up close.
+- Still weak: night has no real reflections on the deck (the lamp pools wash it pale and even); the barriers were not changed (rails, posts and fins already exist); the old orange studs by the median stay as they were.
+- Next: area 2, Tôn Đức Thắng.
+
+## 2026-12-18 Road polish, part 3: Tôn Đức Thắng crossings (area 2), and a device check on the loading screen
+- Device check (owner's idea): `index.html` has a small note at the bottom of the loading screen, run by an inline script before the 3D code, so it still explains things when the 3D cannot start. Advice only, it never blocks entry. Green: "Your device is ready. Graphics: <card name>". Amber ("You can enter, but:"): no graphics card in use (software renderer such as SwiftShader, llvmpipe, Microsoft Basic Render; tells how to turn on graphics acceleration), a phone or tablet (desktop only), a window under 1100 x 600, or under 4 GB memory or 4 cores. Red: no WebGL 2. Checked headless: software GL (amber), a mocked NVIDIA card (green), WebGL 2 removed (red), an iPhone 13 profile (amber, two notes).
+- References: no browser pane, so no photos opened (rule not met). QCVN 41:2019 by name only: sign I.423b (pedestrian crossing: blue square, white triangle, walker on stripes), stop line before a crossing, lane arrows. Guesses: the stop line 0.4 m wide, 1.5 m before the stripes; arrows 9 m before it; sign height (centre 2.45 m); yellow dot tiles at the kerb as on HCMC's renovated footways.
+- New `src/city/tdtroad.js` (`tdtCrossings()`, added in `far.js`): at the two red crossings beside Mê Linh square (one-way northbound there) and the crossing north of Ngô Văn Năm (two-way): stop lines across the approach lanes, straight-ahead arrows per lane, I.423b signs facing the oncoming traffic (moved clear of a kerbside tree), yellow tactile pads where a footway meets the zebra (footway heights measured in the scene: 0.16 and 0.24 m; the Ngô Văn Năm crossing has no footway ends, the west end at Mê Linh 1 is lawn, so no pads there). No text on the signs.
+- `nexus.js`: Tôn Đức Thắng's lane lines, yellow centre lines and the Ngô Văn Năm zebra use `wornPaint`.
+- Also: the Mê Linh-to-Ba Son leaves are bigger (0.14 to 0.24 m) and warmer in colour so they read on dark asphalt (`roadwear.js`); the bridge's lamp pools are smaller and fall off faster (r 34, falloff 1.9), so the deck at night has pools of light with darker road between instead of one pale sheet (`bridge.js`).
+- Checked (headless Chromium, software GL, 1280 x 720, no console errors): Mê Linh crossings from 28 m up and at eye level, the sign close up, Ngô Văn Năm from 24 m up and at eye level (day); the bridge deck and Mê Linh at night; leaves close up. Not checked: frame rate on a real GPU, `npm run check` (Mac only).
+- Still weak: no real road reflections at night (the lamps are additive glow pools, not lights); the red zebra surface at Mê Linh is still flat paint (it is merged into circletowers' vertex-coloured mesh); "natural roadside shadows" were not changed (trees and lamps already cast shadows).
+
+## 2026-12-18 Road polish, part 4: street light at night, leaves, worn red zebras
+- Bug fix, `src/city/roadlight.js`: the night light pools of every mapped road were laid at y 0.14, under the asphalt (roads are drawn at 0.3 to 0.315), so the roads had no lamp light at all. They now lie at 0.335. Street pools a little stronger (power 0.32).
+- `src/city/glow.js`: `lightPools()` has an optional `sheen`: each lamp's glint on the road, a soft streak from the lamp's foot toward the viewer, only when looking low along the road (none from above). Used by the street lights (0.55). Tried on the bridge too and taken off there: its lamps stand on the median, so the glint fell at the pole, not under the lamp heads. The bridge keeps its tighter pools (power 0.4). Not a true mirror reflection; costs no extra draw calls.
+- `src/city/roadwear.js`: more leaves (36 per street tree, kerb drifts every 7 m at 60% with 8 to 21 leaves).
+- `src/city/circletowers.js`: the two red crossings at Mê Linh are drawn as their own mesh with `wornPaint`, so the red and white wear through like the other crossings.
+- Checked (headless Chromium, software GL, 1280 x 720, no console errors), night: Tôn Đức Thắng at eye level (pools and glints along the road), the park road at eye level, Mê Linh from 28 m up, the bridge deck low. The final sheen value (0.55, down from 0.8) was not re-shot.
+- Still weak: the bridge deck at night is still pale and even close to the camera; leaves still read only near the kerb; no reference photos opened this session.
+
+## 2026-12-18 Road polish, part 5: bridge lamps, bigger leaves, cost measured
+- `src/city/bridge.js`: the night light now sits under each of the two lamp heads (2.62 m out over the lanes) instead of at the median pole, smaller and softer (r 26, power 0.3), with the heads' glint on the deck (`sheen` 0.5). The pale patch seen near the camera in the night test was the headlights of the car beside it, not the lamps.
+- `src/city/roadwear.js`: leaves 0.15 to 0.28 m, with the red-orange of tropical almond (bàng) leaves added. Checked in the scene: 4,879 leaves; they lie on the asphalt (0.322 on 0.31 m), 139 within 25 m of the park-road kerb camera.
+- Cost (renderer.info, one frame, headless software GL, 1280 x 720; the commit before the road work, f4e5f24, against now; traffic moves, so about 1 to 2% is noise):
+  - drone day 2,862 calls / 22.65 M triangles → 2,886 / 22.74 M; night 3,676 / 31.65 M → 3,686 / 31.59 M
+  - Tôn Đức Thắng eye day 4,220 / 21.12 M → 4,269 / 21.23 M; park road eye day 1,594 / 12.69 M → 1,604 / 12.58 M; bridge from above at night 1,458 → 1,543 calls
+  - So the road work costs well under 1% in triangles and about 1% in draw calls. Frame rate on a real GPU not measured (`npm run profile` and `npm run check` are Mac only).
+- Still open: no reference photos were opened this session (no browser pane); the footways are at road level, so the kerb's back is a ramp, not a step up (raising the footways would mean lifting trees, lamps, covers and building kerb ramps at every crossing: a separate job).
+
+## 2026-12-18 Road polish, part 6: raised footways in Thủ Thiêm
+- Reference: the usual Vietnamese street build (a 15 cm granite kerb with the paved footway level with its top, and a concrete ramp at each zebra). From memory of the earlier research; no photos were opened this session.
+- `src/city/streets.js`:
+  - Footways (long strips and junction corners) are now 0.15 m above the road (`RISE`), level with the kerb top. Utility covers and fallen leaves were lifted with them.
+  - `footSkirt()` gives each footway a pale concrete side (0xc9c5bb) down to the ground, so a raised edge never shows a gap. It is skipped where a footway has faded to nothing (it stood on the road as a thin fin).
+  - Each zebra on a street arm has a concrete ramp at both ends, from the road up to the footway, as wide as the zebra.
+  - Bug fix: `strip()` and `upFace()` decided "which way is up" from the first point only. A footway that fades in from zero width has no direction there, so some came out facing down and could not be seen from above. That included the footway on the sunflower side of the park road, where the lower park pavement and a bare wall showed behind the kerb instead. Both now go by the whole shape.
+- `src/city/roadwear.js`: the kerb's back is flat (it meets the raised footway) instead of ramping down.
+- Checked (headless Chromium, software GL, 1280 x 720, day, no console errors): the park road kerb at eye level from both sides, the park road from 34 m up, a 4-way crossing from above and at eye level (ramps visible), the junction near (297, 518). Height cross-sections were taken with rays to confirm what lies behind the kerb.
+- Still weak: corners with no rounded kerb show the plain concrete side instead of granite; tree trunks stand straight in the paving with no tree pits; sunset and night not re-shot for this part.
+
+## 2026-12-18 Road polish, part 7: granite footway edges, tree pits, sunset and night
+- `src/city/streets.js`:
+  - The footways' side edges (`footSkirt`) now use the granite kerb material, with a joint every metre, instead of plain grey concrete. Corners with no rounded kerb now show granite at the road edge too. Each wall is built facing both ways, so it lights right from either side.
+  - New `treePits()`: a square pit round every street tree, square to the kerb. It has a pale granite rim 1.3 m across (12 cm wide, 4 cm above the paving) and dark soil inside. The pits use the same 2.4 m spacing filter as `plant()`, so no pit is left without a tree. Polygon offsets keep the rim drawn over the soil, and the soil over the paving; without them, the soil covered the rim from a distance.
+  - Cost: two instanced meshes (rims, soil). The side edges are still one merged mesh.
+- Checked (headless Chromium, software GL, 1280 x 720, no console errors): a tree pit close up and at eye level; the 4-way crossing from above in day and sunset; the park road at eye level at sunset and night; the square-corner edge at the junction near (297, 518).
+- Pit soil: a canvas texture (dark loam in clumps, grit, moss creeping in from the rim, a few fallen bàng leaves). Each pit is turned a random quarter turn, so neighbours differ. Checked close up by day and at night.
+- Still weak: no reference photos opened this session; frame rate on a real GPU not measured.
+
