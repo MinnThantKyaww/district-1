@@ -1,0 +1,21 @@
+#ride,body.cycling :is(#keys,#bar,#next,#peoplepill,#shade){display:none!important}
+body.cycling #ride{display:block!important}
+#ride{color:#fff;font:600 13px system-ui}
+#ride :is(.dial,.tools,.drive,.guide,.bearing){position:fixed;z-index:3;background:#111c2cde;border:1px solid #ffffff35;box-shadow:0 3px 14px #0003;border-radius:16px;backdrop-filter:blur(9px)}
+#ride .bearing,#ride .guide{left:50%;transform:translateX(-50%);white-space:nowrap;padding:6px 16px;letter-spacing:.06em}
+#ride .bearing{top:70px;text-transform:uppercase;font-size:11px}
+#ride .guide{bottom:24px;font-size:11px}
+#ride .dial{left:18px;bottom:151px;width:88px;height:88px;border-radius:50%;display:grid;align-content:center;justify-items:center}
+#ride .dial:before{content:'';position:absolute;inset:5px;border-radius:50%;background:conic-gradient(from 226deg,#edff54 var(--arc),#ffffff3b var(--arc) 268deg,transparent 268deg);mask:radial-gradient(circle,transparent 59%,black 61%)}
+#ride b{font-size:26px;line-height:1.1}
+#ride small{font-size:9px;letter-spacing:2px}
+#ride .tools,#ride .drive{display:flex;gap:3px;padding:4px}
+#ride .tools{right:16px;bottom:151px}
+#ride .drive{right:18px;bottom:95px}
+#ride button{font:700 12px system-ui;color:white;padding:0 11px;height:38px;border-radius:11px;touch-action:none;user-select:none}
+#ride .drive button{min-width:44px;background:#ffffff18}
+#ride button:hover,#ride button:active,#ride button[data-ride=go],#mode button[data-mode=bike].on{background:#edff54;color:#172339}
+
+@media(max-width:1060px){#ride .guide{display:none}}
+@media(max-width:410px){#ride button{padding:0 6px}}
+@media(max-height:450px){#ride .bearing{display:none}}
