@@ -18,6 +18,7 @@ Three.js + Vite, plain JavaScript. Most code is in `src/city/`, one file per pla
 - Use shared materials from `src/city/materials.js` (`MAT.*`) before making new ones. Add no new npm dependencies without asking.
 - Guard merges: `mergeGeometries([])` crashes the whole scene.
 - Heavy repeated models (over about 1,000 triangles, drawn many times) need a far copy: `farCopy(im)` for still ones, `lighterGeometry(geo)` for moving ones (both in `src/city/kit.js`).
+- Desktop only: no phone or touch layout is needed (the user's call, 2026-12-18).
 - Keep the frame rate. The drone view runs at about 30 fps; instance and merge repeats.
 
 ## Check every change

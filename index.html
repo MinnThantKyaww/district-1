@@ -74,8 +74,8 @@
   #compass::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,var(--glass),transparent 24%,transparent 76%,var(--glass))}
   #compass::after{content:"";position:absolute;left:50%;bottom:1px;border:4px solid transparent;border-bottom-color:#ff5a44;border-top:0;transform:translateX(-50%);z-index:2}
 
-  /* bottom centre: how you see the place */
-  #dock{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:4px;padding:6px}
+  /* bottom left: how you see the place */
+  #dock{position:fixed;left:18px;bottom:18px;display:flex;gap:4px;padding:6px}
   #dock button{display:flex;flex-direction:column;align-items:center;gap:4px;width:76px;padding:9px 0 8px;border-radius:9px;color:#fdf6ecd0;transform:skewX(-10deg);transition:background .25s,color .25s,transform .25s}
   #dock button>*{transform:skewX(10deg)}
   #dock button svg.ic{width:26px;height:26px}
@@ -85,7 +85,7 @@
   #dock{border-radius:16px}
 
   /* a ring speedometer while you ride (after the round gauges of the HUD reference) */
-  #ride{position:fixed;left:18px;bottom:150px;width:104px;height:104px;display:none;pointer-events:none;border-radius:50%;place-items:center}
+  #ride{position:fixed;left:18px;bottom:144px;width:104px;height:104px;display:none;pointer-events:none;border-radius:50%;place-items:center}
   body[data-ride="1"] #ride{display:grid}
   #ride svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-linecap:round}
   #ride .trk{stroke:#ffffff2e;stroke-width:6}
@@ -107,7 +107,7 @@
   #altnow small{font-size:8px;letter-spacing:.1em;opacity:.7}
 
   /* places for the current way of looking: only the ones that suit it are shown */
-  #bar{position:fixed;left:18px;bottom:100px;display:flex;gap:2px;padding:5px;max-width:min(520px,42vw);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+  #bar{position:fixed;left:18px;bottom:94px;display:flex;gap:2px;padding:5px;max-width:min(520px,42vw);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
   #bar button{height:30px;min-width:26px;flex:none;border-radius:20px;display:flex;align-items:center;justify-content:center;transition:background .25s}
   #bar button[hidden]{display:none}
   #bar button:hover{background:#ffffff26}
@@ -120,12 +120,16 @@
   #story h1{margin:0;font:500 clamp(30px,4.8vw,68px)/1.2 'Bodoni Moda','Title',var(--serif);text-transform:uppercase;white-space:pre-line}
   #story p{margin:14px 0 0;font-size:clamp(12px,1.1vw,15px);line-height:1.65;opacity:.85;white-space:pre-line}
   #story.change{opacity:0;transition:none}
+  /* on the bike the handlebars fill the bottom: the place name moves up as a small title */
+  body[data-ride="1"] #story{bottom:auto;top:66px;right:24px}
+  body[data-ride="1"] #story h1{font-size:clamp(20px,2vw,28px)}
+  body[data-ride="1"] #story p{display:none}
   #next{position:fixed;right:24px;bottom:22px}
   #prev{position:fixed;right:168px;bottom:22px;padding:10px 20px;border-radius:5px;font-weight:600;font-style:italic;letter-spacing:.03em;transform:skewX(-12deg);transition:background .2s}
   #prev>span{display:inline-block;transform:skewX(12deg)}
   #prev:hover{background:#1c2845e0}
 
-  #keys{position:fixed;left:18px;bottom:20px;max-width:30vw;padding:9px 14px 5px;border-radius:14px;font-size:11px;line-height:1;letter-spacing:.05em;pointer-events:none;transition:opacity 1.2s;display:flex;flex-wrap:wrap;gap:6px 14px}
+  #keys{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(560px,34vw);justify-content:center;padding:9px 14px 5px;border-radius:14px;font-size:11px;line-height:1;letter-spacing:.05em;pointer-events:none;transition:opacity 1.2s;display:flex;flex-wrap:wrap;gap:6px 14px}
   #keys .pr{display:inline-flex;align-items:center;gap:3px;margin-bottom:5px;text-transform:uppercase;font-weight:600;font-style:italic}
   #keys kbd{min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;display:inline-grid;place-items:center;font:600 10px/1 system-ui,sans-serif;font-style:normal;color:var(--cream);border:1.5px solid #ffffffa8;border-radius:6px;box-shadow:0 2px 0 #ffffff40;margin-right:1px}
   #keys .pr>kbd:last-of-type{margin-right:6px}
@@ -269,7 +273,7 @@
     <div id="loadpct">0%</div>
   </div>
 </div>
-<div id="peoplepill" style="position:fixed;left:50%;bottom:156px;transform:translateX(-50%);padding:6px 14px;border-radius:99px;background:rgba(10,20,30,.7);color:#f4efe4;font:12px system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .4s;z-index:20">Loading people…</div>
+<div id="peoplepill" style="position:fixed;left:50%;bottom:118px;transform:translateX(-50%);padding:6px 14px;border-radius:99px;background:rgba(10,20,30,.7);color:#f4efe4;font:12px system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .4s;z-index:20">Loading people…</div>
 <style>body.quiet #peoplepill{display:none}</style>
 <script type="module" src="/src/city/main.js"></script>
 </body>

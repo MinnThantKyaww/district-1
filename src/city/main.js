@@ -453,7 +453,7 @@ life.update(0); // puts the boats on the river before a view looks for one
 setView(VIEWS[asked] ? asked : 'drone', true);
 
 // used by `npm run check` and for debugging: move the camera, pick a view or a light
-window.__w = { THREE, renderer, scene, camera, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, mode: setMode, rider, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
+window.__w = { THREE, renderer, scene, camera, effects, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, mode: setMode, rider, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
 const clock = new THREE.Timer();
 // draw calls decide the frame rate here (3.7k calls = 37 fps, 7.3k = 22 fps in the bird view), and in the far views about a fifth of all
 // meshes are under 3 pixels across. Every 15 frames those are taken off the camera layer; they come back as soon as the camera nears.
