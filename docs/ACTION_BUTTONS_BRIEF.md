@@ -23,7 +23,7 @@ Not buttons, but they sit with them and should match:
 - **Speed gauge** while riding the bike.
 - **Altitude** while flying the drone.
 - **Compass** at the top.
-- **Place title** for where you are (moves to the top right while riding, so it doesn't cover the handlebars).
+- **Place title** for where you are: the big title with its sub-text on the right. The owner likes it as it is: **do not change it** (not its place, size or style).
 
 ## Limits
 
