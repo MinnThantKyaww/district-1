@@ -16,8 +16,49 @@ for (const b of dock.children) {
 const byId = id => document.getElementById(id);
 const lights = byId('light');
 const gameMode = byId('game-mode');
+let gameAudio;
+async function playButton(enabled = null) {
+  if (!window.AudioContext) return;
+  try {
+    gameAudio ??= new AudioContext();
+    if (gameAudio.state === 'suspended') await gameAudio.resume();
+    const start = gameAudio.currentTime + 0.01;
+    if (enabled === null) {
+      // Short pitched tap, with a quick decay so repeated clicks stay distinct.
+      const tone = gameAudio.createOscillator(), gain = gameAudio.createGain();
+      tone.frequency.setValueAtTime(1050, start);
+      tone.frequency.exponentialRampToValueAtTime(390, start + 0.045);
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(0.075, start + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.084);
+      tone.connect(gain).connect(gameAudio.destination);
+      tone.start(start);
+      tone.stop(start + 0.09);
+      tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+      return;
+    }
+    const notes = enabled ? [587.33, 880] : [739.99, 493.88];
+    notes.forEach((hz, i) => {
+      const tone = gameAudio.createOscillator(), gain = gameAudio.createGain();
+      const t = start + i * 0.069;
+      tone.frequency.value = hz;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.055, t + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      tone.connect(gain).connect(gameAudio.destination);
+      tone.start(t);
+      tone.stop(t + 0.17);
+      tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+    });
+  } catch { /* The switch still works if audio is blocked. */ }
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest('#mode button, #bar button, #light button, #next, #view-back, #corner-tools button, #ride button');
+  if (button && !button.disabled && event.isTrusted) playButton();
+}, true);
 gameMode.onclick = () => {
   const enabled = document.body.classList.toggle('game-on');
+  playButton(enabled);
   gameMode.setAttribute('aria-checked', String(enabled));
   gameMode.querySelector('b').textContent = enabled ? 'On' : 'Off';
 };
@@ -42,7 +83,7 @@ const help=document.createElement('div');
 help.id='city-help';
 help.popover='auto';
 help.innerHTML=`<strong>Explore Ba Son</strong>
-<p><b>Game Mode</b> lets you walk and cycle. Turn it off to return to sightseeing. The numbered shortcuts select views in either mode.</p><p>Drag to look around. Scroll to zoom.</p>
+<p><b>Game</b> lets you walk and cycle. Turn it off to return to sightseeing. The numbered shortcuts select views in either mode.</p><p>Drag to look around. Scroll to zoom.</p>
 <p><b>Walk</b> · W A S D to move, Shift to walk faster. Drag or use ← → to turn.</p>
 <p><b>Bike</b> · Hold W to pedal, S to brake. Steer with A and D or use the ride buttons.</p>
 <p><b>Z</b> changes the light. The eye button hides or restores controls while keeping the scene caption.</p>`;

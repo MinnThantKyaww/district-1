@@ -29,7 +29,7 @@ body.cycling #bar.glass,body.cycling #next.glass{display:flex!important}
   body.cycling #ride .drive{right:8px;bottom:75px}
   body.cycling #ride .dial{left:8px;bottom:134px;width:74px;height:74px}
 }
-@media(max-width:490px){body.cycling #bar.glass{display:none!important}#view-back{font-size:0;right:92px}#view-back:before{content:'←';font-size:14px}}
+@media(max-width:490px){body.cycling #bar.glass{display:none!important}#view-back{font-size:0;right:92px}}
 @media(max-height:510px){body.cycling #bar.glass{display:none!important}body.cycling #ride .dial{bottom:91px}body.cycling #ride .tools{bottom:130px}body.cycling #ride .drive{bottom:78px}}
 
 #peoplepill{bottom:auto!important;top:105px}
@@ -61,7 +61,7 @@ body.cycling #bar.glass,body.cycling #next.glass{display:flex!important}
 
 body.quiet :is(#light,#game-mode,#heading,#bar,#ride,#view-back,#next,#mode){display:none!important}
 #story p:not(:empty){display:block;text-shadow:0 1px 4px #000,0 1px 12px #000b;color:white}
-#story p:empty,body.quiet #corner-tools button:not(#words),body.quiet #words .slash{display:none}
+#story p:empty,body.quiet #corner-tools button:not(#words),body.quiet #words .eye-closed,body:not(.quiet) #words .eye-open{display:none}
 #corner-tools #words{display:grid;place-items:center}
 body.quiet #story{display:block!important;opacity:1}
 @media(max-width:960px){
@@ -98,7 +98,18 @@ body.cycling.quiet #bar.glass,body.cycling.quiet #next.glass{display:none!import
 #game-mode{position:fixed;left:16px;top:14px;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 12px;font:600 14px system-ui;background:#132237ed}
 #game-mode b{border-radius:20px;padding:5px 10px;min-width:26px;text-transform:uppercase;font:750 12px system-ui;letter-spacing:.04em;background:#ffffff22}
 #game-mode[aria-checked=true] b{background:#eafa54;color:#12202b}
-#mode.glass button.on,#next.glass,#view-back{clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+/* Angle only the surface so the rounded corners and lettering stay clean. */
+#mode.glass button{position:relative}
+#next.glass,#view-back{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;box-sizing:border-box;border:0;backdrop-filter:none}
+#next.glass{width:132px;padding:0}
+#mode.glass button.on,#next.glass,#view-back{isolation:isolate;background:none;box-shadow:none;border-radius:11px}
+#mode.glass button.on::before,#next.glass::before,#view-back::before{
+  content:'';position:absolute;inset:0 3px;z-index:-1;border-radius:10px;transform:skewX(-9deg);
+}
+#view-back::before{background:#12202bea;box-shadow:inset 0 1px 1px #ffffff42,0 3px 12px #15203755}
+@media(max-width:640px){#next.glass,#view-back{height:36px;gap:3px}#next.glass{width:82px}#next.glass svg{width:12px}}
+@media(max-width:490px){#view-back{width:36px;right:94px}#view-back::after{content:'←';font-size:15px}}
+@media(max-width:360px){#next.glass{width:72px}#view-back{right:83px}}
 #mode.glass button:focus-visible,#next.glass:focus-visible,#view-back:focus-visible{outline:2px solid #32cfff;outline-offset:-5px}
 #light{transform:none;left:calc(50% - 166px)}
 #light button{font:600 14px system-ui}
@@ -122,3 +133,42 @@ body.cycling:not(.quiet) #story{bottom:214px}
 }
 #game-mode[aria-checked=true] svg{color:#eafa54}
 @media(min-width:640px) and (max-width:690px){#game-mode{left:6px;gap:5px;font-size:13px}}
+
+/* Translucent lime surfaces, with fully opaque labels and icons. */
+#mode.glass button.on::before, #next.glass::before, body #ride button[data-ride=go] {
+  background-color: rgb(234 250 84 / 91%);
+  background-image:
+    linear-gradient(112deg, transparent 32%, #ffffff20 43%, #ffffff70 48%, transparent 53%),
+    linear-gradient(180deg, #ffffff4d, transparent 43%, #71890012 70%, #ffffff40),
+    radial-gradient(circle, #5567002b .65px, transparent .95px);
+  background-size: auto, auto, 3px 3px;
+  box-shadow: inset 0 1px 2px #ffffffa6, inset 0 -2px 4px #71860030, 0 2px 12px #edff5426;
+}
+
+/* Keep the flat selection concentric with the travel dock. */
+#mode.glass{padding:5px;gap:4px;border-radius:18px}
+#mode.glass button,#mode.glass button.on{border-radius:12px}
+#mode.glass button.on::before{transform:none;inset:0;border-radius:inherit;box-shadow:none}
+#mode.glass button:not(.on):hover{background:#ffffff20}
+#mode.glass button svg path{stroke-width:2.2}
+
+/* Morph only the navigation surfaces. Text and hit areas stay fixed. */
+#next.glass,#view-back{font-weight:800;height:43px}
+#next.glass::before{box-shadow:inset 0 2px #ffffbc,inset 0 -2px #d2df32,0 4px 0 #98a623,0 7px 12px #131d3155}
+#view-back::before{box-shadow:inset 0 1px #ffffff50,0 4px 0 #0a1320,0 7px 12px #131d3155}
+@media(prefers-reduced-motion:no-preference){
+  #next.glass::before,#view-back::before{
+    transition:transform .19s cubic-bezier(.2,.85,.3,1.25),border-radius .19s ease,box-shadow .16s ease;
+  }
+  :is(#next.glass,#view-back):enabled:is(:hover,:focus-visible)::before{
+    border-radius:22px;transform:translateY(-1px) skewX(-4deg) scaleX(1.035);
+  }
+  :is(#next.glass,#view-back):enabled:active::before{
+    border-radius:14px;transform:translateY(2px) scale(.97,.92);
+    box-shadow:inset 0 2px 4px #0002,0 1px 0 #14203466;transition-duration:.07s;
+  }
+}
+@media(max-width:640px){
+  #mode.glass{gap:2px}
+  #next.glass,#view-back{height:36px}
+}
