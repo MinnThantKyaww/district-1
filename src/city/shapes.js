@@ -13,9 +13,11 @@ export function flatPolygons(rings, y, material) {
 }
 
 // Flat strips along lines (roads, paths), merged into one mesh.
+// uv: x = metres along the line, y = -1..1 across it (roadwear.js reads lanes and wheel tracks from it)
 export function ribbons(lines, y, material) {
-  const pos = [];
+  const pos = [], uv = [];
   for (const { pts, width } of lines) {
+    let along = 0;
     const half = width / 2;
     for (let i = 0; i < pts.length - 1; i++) {
       const [ax, az] = pts[i];
@@ -29,16 +31,21 @@ export function ribbons(lines, y, material) {
       const a = [ax - dx * e, az - dz * e], b = [bx + dx * e, bz + dz * e];
       const p = [a[0] + nx, y, a[1] + nz], q = [b[0] + nx, y, b[1] + nz];
       const r = [b[0] - nx, y, b[1] - nz], s = [a[0] - nx, y, a[1] - nz];
-      pushUp(pos, p, q, r);
-      pushUp(pos, p, r, s);
+      const u0 = along - e, u1 = along + len + e;
+      pushUp(pos, p, q, r, uv, [u0, 1], [u1, 1], [u1, -1]);
+      pushUp(pos, p, r, s, uv, [u0, 1], [u1, -1], [u0, -1]);
+      along += len;
     }
   }
-  return meshFrom(pos, material);
+  const mesh = meshFrom(pos, material);
+  mesh.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return mesh;
 }
 
-function pushUp(pos, a, b, c) {
+function pushUp(pos, a, b, c, uv, ua, ub, uc) {
   const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
   pos.push(...a, ...(ny >= 0 ? b : c), ...(ny >= 0 ? c : b));
+  if (uv) uv.push(...ua, ...(ny >= 0 ? ub : uc), ...(ny >= 0 ? uc : ub));
 }
 
 function meshFrom(pos, material) {

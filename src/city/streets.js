@@ -8,6 +8,7 @@ import { rng, inside, instances } from './kit.js';
 import { plant, shadeTree, shrub, flowerClump, leafMaterial } from './plants.js';
 import { canvasTexture } from './kit.js';
 import { grainGround } from './textures.js';
+import { roadSurface, wornPaint, kerbGeo, kerbMaterial, streetHardware, leavesNear, kerbDrifts } from './roadwear.js';
 import { pavers } from './residence.js';
 import { inRiverWalk } from './riverwalk.js';
 import { ZONE, inGalleria, inMetropole, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild } from './layout.js';
@@ -58,13 +59,10 @@ function asphaltMap(asphalt) {
   const total = asphalt + KERB * 2, S = 512;
   const m = (v) => Math.round((v / total) * S);
   return canvasTexture(S, 64, (c, w, h) => {
-    c.fillStyle = '#8f8a80';
-    c.fillRect(0, 0, S, h);
+    // all asphalt colour: roadSurface() (roadwear.js) turns the outer KERB band into the concrete gutter
+    // and lays the wheel tracks, patches and cracks
     c.fillStyle = '#55565a';
-    c.fillRect(m(KERB), 0, m(asphalt), h);
-    // a darker worn strip where wheels run
-    c.fillStyle = 'rgba(30,30,34,0.16)';
-    for (const x of [KERB + 2.0, KERB + asphalt - 3.6]) c.fillRect(m(x), 0, m(1.6), h);
+    c.fillRect(0, 0, S, h);
   }, { repeat: false });
 }
 
@@ -279,6 +277,8 @@ function junctionShape(n, extras, clear) {
     // kerb stones on the asphalt side of the arc, and paving beside it on the grass side
     const rows = (r0, r1) => Array.from({ length: N + 1 }, (_, j) => [at(r0, j), at(r1, j)]);
     extras.kerb.push(bandGeo(rows(R, R + KERB), Y + 0.012));
+    // the granite kerb itself, its road face half way across the band, its back toward the corner paving
+    extras.kerb3d.push(Array.from({ length: N + 1 }, (_, j) => { const [x, z] = at(R + KERB / 2, j), a = a0 + d * (j / N); return { x, z, ox: -Math.cos(a), oz: -Math.sin(a), s: (j / N) * Math.abs(d) * (R + KERB / 2) }; }));
     if (R - FOOT > 0.4 && c.a.street && c.b.street) extras.foot.push(bandGeo(rows(R - FOOT, R), Y + 0.003, (j, q) => [q ? FOOT : 0, (j / N) * Math.abs(d) * R]));
   }
   // the footway beside each street arm, along the corner sides and the straight sides alike
@@ -304,8 +304,8 @@ function junctionShape(n, extras, clear) {
     }
   }
   // the asphalt: a fan from the middle of the junction
-  const pos = [n.x, Y + 0.006, n.z], uv = [0.5, 0], idx = [];
-  for (const [x, z] of pts) pos.push(x, Y + 0.006, z), uv.push(0.5, 0);
+  const pos = [n.x, Y + 0.006, n.z], uv = [0.5, -100], idx = [];
+  for (const [x, z] of pts) pos.push(x, Y + 0.006, z), uv.push(0.5, -100);
   for (let i = 0; i < pts.length; i++) idx.push(0, 1 + ((i + 1) % pts.length), 1 + i);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -340,11 +340,12 @@ export function streets(map) {
   const nearJoin = (x, z) => joins.some((n) => Math.hypot(x - n.x, z - n.z) < Math.max(...n.arms.map((a) => a.reach)) + (n.crossing ? 8 : 2));
   const asphalt = [], foot = [], dashes = [], spots = [];
   const narrow = [];
-  const roadMat = grainGround(std({ map: asphaltMap(11), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+  const roadMat = roadSurface(grainGround(std({ map: asphaltMap(11), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), { total: 11 + KERB * 2, gutter: KERB });
   const tile = pavers(0xcfc7b4, 128, 64, 0.04, '#9a9488');
   tile.repeat.set(1 / 4.8, 1 / 2.4);
   const footMat = grainGround(std({ map: tile, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }));
-  const dashMat = std({ color: 0xe8c552, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+  const dashMat = wornPaint(std({ color: 0xe8c552, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), { wear: 1.0, seed: 3 });
+  const kerbLines = [], hw_ = { grates: [], covers: [], utility: [], leaves: [] }, hr = rng(4242);
   const dashParts = [], ends = new Map(), edgeLines = [];
 
   for (const [id, width] of Object.entries(STREET_WAYS)) {
@@ -373,6 +374,37 @@ export function streets(map) {
         const fit = run.map((p) => p.fade * smooth(0, 2.5, clear(p.x + p.nx * side * reach, p.z + p.nz * side * reach, Number(id))));
         const inner = (i) => side * (hw * run[i].miter - 0.02), outer = (i) => side * (hw * run[i].miter - 0.02 + (FOOT + 0.02) * fit[i]); // no sliver where it narrows to nothing
         foot.push(strip(run, null, side < 0 ? outer : inner, side < 0 ? inner : outer, (i, a, b) => [Math.abs(a) , run[i].s, Math.abs(b), run[i].s]));
+        // the granite kerb, wherever there is a footway behind it: its road face half way across the gutter band
+        let line = [];
+        const flush = () => { if (line.length > 1) kerbLines.push(line); line = []; };
+        run.forEach((p, i) => {
+          if (fit[i] < 0.6 || (ext && p.s < 16)) { flush(); return; }
+          const o = side * (hw * p.miter - KERB / 2);
+          line.push({ x: p.x + p.nx * o, z: p.z + p.nz * o, ox: p.nx * side, oz: p.nz * side, s: p.s });
+        });
+        flush();
+        // a gully grate in the gutter every 30 m, a square utility cover on the footway every 41 m
+        const at = (s) => { const i = run.findIndex((q, k) => k < run.length - 1 && run[k + 1].s >= s); if (i < 0) return null; const a = run[i], b = run[i + 1], t = (s - a.s) / Math.max(0.01, b.s - a.s); return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, a, i }; };
+        for (let sg = (side > 0 ? 11 : 26); sg < len - 8; sg += 30) {
+          const q = at(sg); if (!q || fit[q.i] < 0.9) continue;
+          const o = side * (hw * q.a.miter - KERB * 0.75), x = q.x + q.a.nx * o, z = q.z + q.a.nz * o;
+          if (nearJoin(x, z) || clear(x, z, Number(id)) < 0.5) continue;
+          hw_.grates.push({ x, z, ry: Math.atan2(q.a.dx, q.a.dz) });
+        }
+        for (let su = (side > 0 ? 5 : 25); su < len - 6; su += 41) {
+          const q = at(su); if (!q || fit[q.i] < 0.9) continue;
+          const o = side * (hw * q.a.miter + 0.75), x = q.x + q.a.nx * o, z = q.z + q.a.nz * o;
+          if (nearJoin(x, z) || clear(x, z, Number(id)) < 1 || inCentral(x, z) || inRiverWalk(x, z)) continue;
+          hw_.utility.push({ x, z, ry: Math.atan2(q.a.dx, q.a.dz), side, s: 1 });
+        }
+      }
+      // round manhole covers in the lanes, one side then the other
+      for (let sc = 20, k = 0; sc < len - 10; sc += 52, k++) {
+        const i = run.findIndex((q, j) => j < run.length - 1 && run[j + 1].s >= sc); if (i < 0) continue;
+        const a = run[i], b = run[i + 1], t = (sc - a.s) / Math.max(0.01, b.s - a.s);
+        const o = (k % 2 ? 1 : -1) * (hw - KERB) * (0.42 + 0.1 * hr()), x = a.x + (b.x - a.x) * t + a.nx * o, z = a.z + (b.z - a.z) * t + a.nz * o;
+        if (nearJoin(x, z) || clear(x, z, Number(id)) < 0) continue;
+        hw_.covers.push({ x, z, ry: hr() * 6.28 });
       }
       // white edge lines, drawn as their own strips so they can stop before a junction instead of
       // running on across the mouth of the rounded corners
@@ -412,6 +444,8 @@ export function streets(map) {
           if (inGalleria(px, pz) || inMetropole(px, pz) || inDjoy(px, pz) || inOpera(px, pz) || inPier(px, pz) || inStageArea(px, pz) || inCentral(px, pz) || inSkyled(px, pz, 3) || inWild(px, pz) || inRiverWalk(px, pz)) continue;
           if (inside(ZONE, px, pz) || clear(px, pz, Number(id)) < 2) continue;
           spots.push({ x: px, z: pz, ry: random() * 6, s: random.range(0.7, 1.0) });
+          const ko = side * (hw - KERB / 2);
+          hw_.leaves.push(...leavesNear({ x: px, z: pz }, { kx: x + a.nx * ko, kz: z + a.nz * ko, ox: a.nx * side, oz: a.nz * side, ax: a.dx, az: a.dz, footY: Y + 0.016 }, hr));
         }
       }
     }
@@ -425,8 +459,8 @@ export function streets(map) {
     for (const e of list) for (const d of [0, Math.min(e.reach, e.hw + 1)]) for (const k of [-1, 1]) pts.push([e.x + e.dx * d - e.dz * k * e.hw, e.z + e.dz * d + e.dx * k * e.hw]);
     const hull = hullOf(pts);
     const cx = hull.reduce((a, p) => a + p[0], 0) / hull.length, cz = hull.reduce((a, p) => a + p[1], 0) / hull.length;
-    const pos = [cx, Y + 0.002, cz], uv = [0.5, 0];
-    for (const [x, z] of hull) pos.push(x, Y + 0.002, z), uv.push(0.5, 0);
+    const pos = [cx, Y + 0.002, cz], uv = [0.5, -100];
+    for (const [x, z] of hull) pos.push(x, Y + 0.002, z), uv.push(0.5, -100);
     const idx = [];
     for (let i = 0; i < hull.length; i++) idx.push(0, 1 + i, 1 + ((i + 1) % hull.length));
     const pg = new THREE.BufferGeometry();
@@ -451,17 +485,24 @@ export function streets(map) {
   };
   // the junctions themselves, laid over the strips so edge lines and kerbs stop at the mouth
   // (built afresh: clone() would drop the grain shader)
-  const joinMat = grainGround(std({ map: roadMat.map, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }));
+  const joinMat = roadSurface(grainGround(std({ map: roadMat.map, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 })), { total: 11 + KERB * 2, gutter: KERB, seed: 2 });
   const zebra = [];
   for (const n of joins) if (n.crossing) for (const a of n.arms) if (a.kind !== 'service') crossingOn(n, a, zebra);
-  const paintMat = std({ color: 0xeeebe2, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
-  const extras = { kerb: [], foot: [] };
+  const paintMat = wornPaint(std({ color: 0xeeebe2, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }), { wear: 0.9, seed: 5 });
+  const extras = { kerb: [], foot: [], kerb3d: [] };
   const joinGeos = joins.map((n) => junctionShape(n, extras, clear));
-  const edgeMat = std({ color: 0xe9e6dd, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
-  const kerbMat = std({ color: 0x8f8a80, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 });
+  const edgeMat = wornPaint(std({ color: 0xe9e6dd, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), { wear: 0.75, seed: 9 });
+  const kerbMat = std({ color: 0x8a877f, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 }); // the gutter band round the corners
   for (const m of [mk(asphalt, roadMat), mk(foot, footMat), mk(dashParts, dashMat), mk(edgeLines, edgeMat), mk(joinGeos, joinMat), mk(extras.foot, footMat), mk(extras.kerb, kerbMat), mk(zebra, paintMat)]) if (m) g.add(m);
+  // granite kerbs along the streets and round the corners, then the drains, covers and leaves
+  const kerbs = [...kerbLines, ...extras.kerb3d].map((l) => kerbGeo(l, Y)).filter(Boolean);
+  if (kerbs.length) { const km = new THREE.Mesh(mergeGeometries(kerbs), kerbMaterial()); km.receiveShadow = true; km.castShadow = true; g.add(km); }
+  // no utility cover under a tree
+  hw_.utility = hw_.utility.filter((u) => !spots.some((t) => Math.hypot(t.x - u.x, t.z - u.z) < 1.8));
+  for (const l of kerbLines) hw_.leaves.push(...kerbDrifts(l, hr, Y + 0.012));
+  g.add(streetHardware(hw_, Y));
   if (narrow.length) {
-    const narrowMat = grainGround(std({ map: asphaltMap(7.5), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    const narrowMat = roadSurface(grainGround(std({ map: asphaltMap(7.5), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), { total: 7.5 + KERB * 2, gutter: KERB, seed: 4 });
     const m = mk(narrow, narrowMat);
     if (m) g.add(m);
   }
