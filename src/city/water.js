@@ -92,8 +92,12 @@ function makeWaves() {
       if (t - lastPush > 0.25) hadLast = false;          // a new stroke starts fresh, it does not join the old one
       // a moving pointer drags a continuous wake: dents every half radius along its path, gentler the closer they lie
       const from = hadLast ? last.clone() : new THREE.Vector2(x, z), to = new THREE.Vector2(x, z);
-      const n = Math.min(8, Math.max(1, Math.ceil(from.distanceTo(to) / (wr * 0.5))));
-      for (let i = 1; i <= n; i++) queue.push([from.x + (to.x - from.x) * i / n, from.y + (to.y - from.y) * i / n, wr, hadLast ? -0.32 : -0.8]);
+      // Distribute pressure by distance so high-rate mice don't dig a bright trench.
+      const travel = from.distanceTo(to) / wr;
+      const n = Math.min(8, Math.max(1, Math.ceil(travel / 0.5)));
+      const strength = hadLast ? -Math.min(0.32, 0.65 * travel / n) : -0.8;
+      if (strength === 0) return;
+      for (let i = 1; i <= n; i++) queue.push([from.x + (to.x - from.x) * i / n, from.y + (to.y - from.y) * i / n, wr, strength]);
       while (queue.length > 32) queue.shift();
       last.copy(to); hadLast = true; lastPush = t;
     },
@@ -103,6 +107,8 @@ function makeWaves() {
       const before = renderer.getRenderTarget();
       if (t - lastPush > 7) {   // calm again: clear the patch and stop stepping
         box.w = 0;
+        queue.length = 0;
+        pending = null;
         renderer.setRenderTarget(read); renderer.clear(); renderer.setRenderTarget(before);
         return;
       }
@@ -197,22 +203,38 @@ const shader = {
       vec4 hit = inverseVP * vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0);
       float path = z > 0.9999 || abs(hit.w) < 0.00001 ? 400.0 : clamp(distance(hit.xyz / hit.w, vW), 0.05, 600.0);
       vec3 ray = reflect(-view, n), ideal = reflect(-view, vec3(0.0, 1.0, 0.0));
-      vec4 proj = reflectedVP * vec4(vW + path * normalize(mix(ideal, ray, 0.52)), 1.0);
+      // Broad swells carry the image. The finer capillaries still catch direct light.
+      float offshore = smoothstep(35.0, 420.0, dist);
+      vec2 swell = a.xy * 0.30 * keep(34.0, fp) + transpose(turn) * b.xy * 0.24 * keep(15.0, fp);
+      vec2 slope = mix(g - wg, swell, 0.36 + 0.42 * offshore) + wg * 0.72;
+      vec3 surface = normalize(vec3(-slope.x, 1.0, -slope.y));
+      vec3 bounced = reflect(-view, surface);
+      vec4 proj = reflectedVP * vec4(vW + path * normalize(mix(ideal, bounced, 0.36)), 1.0);
       vec2 shift = proj.xy / max(0.02, proj.w) * 0.5 + 0.5 - uv;
-      vec2 coord = clamp(uv + shift / (1.0 + 13.0 * length(shift)), 0.001, 0.999);
-      vec2 texel = 0.65 / vec2(textureSize(tDiffuse, 0));
-      vec3 refl = texture2D(tDiffuse, coord).rgb * 0.56 + 0.22 * (texture2D(tDiffuse, coord + texel).rgb + texture2D(tDiffuse, coord - texel).rgb);
+      // Ease distortion at screen edges to avoid stretching a single border pixel.
+      vec2 border = min(uv, 1.0 - uv);
+      vec2 coord = uv + smoothstep(vec2(0.0), vec2(0.065), border) * shift / (1.0 + 15.0 * length(shift));
+      vec2 px = 1.0 / vec2(textureSize(tDiffuse, 0));
+      float spread = smoothstep(1.0, 75.0, path);
+      vec2 dx = vec2(px.x * (0.52 + 0.42 * spread), 0.0);
+      vec2 dy = vec2(0.0, px.y * (0.6 + spread * (0.85 + 1.25 * uNight)));
+      // A narrow core keeps quay edges sharp. Longer vertical taps soften distant lights.
+      vec3 centre = texture2D(tDiffuse, coord).rgb;
+      vec3 sides = texture2D(tDiffuse, coord - dx).rgb + texture2D(tDiffuse, coord + dx).rgb;
+      vec3 lobes = texture2D(tDiffuse, coord - dy).rgb + texture2D(tDiffuse, coord + dy).rgb;
+      vec3 tails = texture2D(tDiffuse, coord - 2.4 * dy).rgb + texture2D(tDiffuse, coord + 2.4 * dy).rgb;
+      vec3 refl = mix(centre, centre * 0.34 + sides * 0.12 + lobes * 0.15 + tails * 0.06, 0.45 + 0.55 * spread);
 
       // turquoise river (user: green-blue, aesthetic, like a sunlit lagoon): bright jade-cyan close by,
       // deepening to sapphire blue far off, with slow patches of greener water. The sky still
       // shows on the surface at low angles, so the far river stays a calm blue mirror.
-      float facing = clamp(dot(n, view), 0.01, 1.0);
+      float facing = clamp(dot(surface, view), 0.01, 1.0);
       float fres = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
       float silt = noise2(p * 0.012 + uTime * 0.01);
       vec3 shallow = mix(vec3(0.06, 0.60, 0.56), vec3(0.13, 0.66, 0.48), silt);
       vec3 near = shallow * (0.9 + 0.3 * a.z);
       vec3 body = mix(near, vec3(0.02, 0.25, 0.52), smoothstep(70.0, 520.0, dist));
-      vec3 c = mix(body * uTint, refl, 0.08 + 0.74 * fres);
+      vec3 c = mix(body * uTint, refl, 0.105 + 0.735 * fres);
       // the silver sheen on wave backs turned toward the sky, broken up by the larger ripples
       vec2 along = normalize(view.xz + 1e-5);
       float rolled = dot(g, along), broken = smoothstep(-0.16, 0.18, b.z * 0.79 + cs.z * 0.49);
@@ -241,7 +263,8 @@ const shader = {
       // crests of the mouse waves: bright streaks on the slopes that face you, and troughs a shade deeper
       float crest = smoothstep(0.06, 0.45, dot(wg, along)) * (0.5 + 0.5 * smoothstep(0.0, 0.3, -wave));
       c *= 1.0 - clamp(wave, -0.25, 0.25) * 0.5;
-      c += vec3(0.88, 1.0, 1.0) * uTint * crest * mix(0.14, 0.06, uNight);
+      // At grazing angles the sky reflection already lights the crest.
+      c += vec3(0.88, 1.0, 1.0) * uTint * crest * (1.0 - fres) * mix(0.14, 0.06, uNight);
       // sun glitter: a broad sheen plus a sharp core that breaks up on the ripples
       float rs = max(dot(ray, uSun), 0.0);
       c += vec3(1.0, 0.93, 0.78) * uTint * (pow(rs, 90.0) * 0.6 + pow(rs, 900.0) * 3.0) * (1.0 - uNight);
@@ -253,10 +276,10 @@ const shader = {
       vec3 hue = h1 < 0.3 ? vec3(1.0, 0.55, 0.18) : h1 < 0.5 ? vec3(1.0, 0.2, 0.25) : h1 < 0.75 ? vec3(1.0, 0.82, 0.5) : h1 < 0.9 ? vec3(0.35, 0.6, 1.0) : vec3(1.0, 0.35, 0.7);
       float reach = exp(-max(172.0 - across, 0.0) / 65.0) * (1.0 - smoothstep(172.0, 182.0, across));
       float u = fract(alongB / 11.0) - 0.5;
-      float core = exp(-u * u * 70.0);
+      float core = exp(-u * u * 42.0);
       float shimmer = pow(0.5 + 0.5 * sin(across * 1.1 + g.x * 40.0 + g.y * 25.0 + uTime * 2.2 + band * 3.0), 2.0) * (0.45 + 0.9 * noise2(vec2(alongB * 0.35, across * 0.12 + uTime * 0.3)));
       float lowView = pow(1.0 - clamp(view.y * 1.5, 0.0, 1.0), 2.2);
-      c += hue * step(0.4, h2) * core * reach * shimmer * lowView * uNight * 1.7;
+      c += hue * step(0.4, h2) * core * reach * mix(shimmer, 0.32, smoothstep(0.35, 2.8, fp)) * lowView * uNight * 1.25;
       gl_FragColor = vec4(hazeOnly(c, vW), 1.0);
     }`,
 };

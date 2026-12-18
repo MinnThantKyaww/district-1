@@ -3,6 +3,7 @@ import { southbound, cityBound, bridgeBound } from './waterfrontRoutes.js';
 import * as THREE from 'three';
 import { lighterGeometry, v3, rng, box, cyl, ball, rod, merge, mesh, solid, instances, walkLine, inside, distToLine, paint } from './kit.js';
 import { Crowd, lookFor, childLook, eye } from './people.js';
+import { uploadActive } from './instanceUpdates.js';
 import { soft } from './shape3d.js';
 import { sedan, suv, taxi, bus, truck, motorbike, foodTruck } from './vehicles.js';
 import { doubleDecker, DECK_SEATS, DECK_FLOOR, GUIDE_SPOT } from './tourbus.js';
@@ -41,7 +42,7 @@ function path(points) {
   const length = s.at(-1);
   return {
     length,
-    at(d, side) {
+    at(d, side, out = {}) {
       d = ((d % length) + length) % length;
       let lo = 0, hi = s.length - 1;
       while (hi - lo > 1) {
@@ -51,7 +52,11 @@ function path(points) {
       }
       const a = points[lo], b = points[hi], len = s[hi] - s[lo] || 1, k = (d - s[lo]) / len;
       const dx = (b.x - a.x) / len, dz = (b.z - a.z) / len;
-      return { x: a.x + (b.x - a.x) * k - dz * side, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k + dx * side, dx, dz, slope: (b.y - a.y) / len };
+      out.x = a.x + (b.x - a.x) * k - dz * side;
+      out.y = a.y + (b.y - a.y) * k;
+      out.z = a.z + (b.z - a.z) * k + dx * side;
+      out.dx = dx; out.dz = dz; out.slope = (b.y - a.y) / len;
+      return out;
     },
   };
 }
@@ -66,45 +71,72 @@ function traffic(model, road, list, colors) {
   // one colour per vehicle, drawn in the same order as before so the rest of the scene stays the same
   const tintedParts = colors ? model.filter((p) => p.tinted).length : 0;
   const tint = list.map(() => null);
-  for (let k = 0; k < tintedParts; k++) list.forEach((_, i) => { const c = new THREE.Color(random.pick(colors)); if (k === 0) tint[i] = c; });
-  const make = (geo, mat, tinted) => {
-    const im = new THREE.InstancedMesh(geo, mat, list.length);
-    im.castShadow = true;
-    im.receiveShadow = true;
-    im.frustumCulled = false;
-    im.userData.tinted = tinted && colors;
-    if (im.userData.tinted) for (let i = 0; i < list.length; i++) im.setColorAt(i, tint[i]);
-    group.add(im);
-    return im;
-  };
-  const near = model.map(({ geo, mat, tinted }) => make(geo, mat, tinted));
-  const far = model.map(({ geo, mat, tinted }) => {
-    const im = make(geo, mat, tinted);
-    lighterGeometry(geo, 0.2).then((g) => (im.geometry = g));
-    return im;
-  });
+  for (let k = 0; k < tintedParts; k++) {
+    for (let i = 0; i < list.length; i++) {
+      const color = random.pick(colors);
+      if (k === 0) tint[i] = new THREE.Color(color);
+    }
+  }
+  // All parts of a vehicle use the same slot and lifetime. Share their
+  // attributes within each detail level, never between near and far lists.
+  function batch(distant) {
+    let transforms, paintwork;
+    const meshes = model.map(({ geo, mat, tinted }) => {
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      im.castShadow = im.receiveShadow = true;
+      im.frustumCulled = false;
+      transforms ??= im.instanceMatrix;
+      im.instanceMatrix = transforms;
+      if (tinted && colors) {
+        paintwork ??= new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3), 3);
+        im.instanceColor = paintwork;
+      }
+      if (distant) lighterGeometry(geo, 0.2).then((g) => (im.geometry = g));
+      group.add(im);
+      return im;
+    });
+    return { meshes, transforms, paintwork, count: 0 };
+  }
+  const near = batch(false), far = batch(true), batches = [near, far];
+  // Vehicle order and paint are fixed. The packed color arrays can change
+  // only when a vehicle switches batches. Zero means not yet assigned.
+  const membership = tintedParts ? new Uint8Array(list.length) : null;
   const matrices = list.map(() => new THREE.Matrix4());
-  const at = v3(0, 0, 0);
+  const at = v3(0, 0, 0), rotation = new THREE.Euler(), sample = {};
   return {
     group,
     list,
     matrices,
     update(t) {
-      let n = 0, f = 0;
-      list.forEach((v, i) => {
-        const p = road.at(v.start + t * v.speed * v.dir, v.lane);
-        quat.setFromEuler(new THREE.Euler(-Math.atan(p.slope * v.dir), Math.atan2(p.dx * v.dir, p.dz * v.dir), 0, 'YXZ'));
+      near.count = far.count = 0;
+      let paintChanged = false;
+      for (let i = 0; i < list.length; i++) {
+        const v = list[i];
+        const p = road.at(v.start + t * v.speed * v.dir, v.lane, sample);
+        quat.setFromEuler(rotation.set(-Math.atan(p.slope * v.dir), Math.atan2(p.dx * v.dir, p.dz * v.dir), 0, 'YXZ'));
         matrices[i].compose(at.set(p.x, p.y, p.z), quat, one);
-        const close = at.distanceTo(eye) < NEAR, slot = close ? n++ : f++;
-        for (const m of close ? near : far) {
-          m.setMatrixAt(slot, matrices[i]);
-          if (m.userData.tinted) m.setColorAt(slot, tint[i]);
+        const target = at.distanceTo(eye) < NEAR ? near : far;
+        const slot = target.count++;
+        matrices[i].toArray(target.transforms.array, slot * 16);
+        if (membership) {
+          const batchId = target === near ? 1 : 2;
+          if (membership[i] !== batchId) {
+            membership[i] = batchId;
+            paintChanged = true;
+          }
         }
-      });
-      for (const [meshes, count] of [[near, n], [far, f]]) for (const m of meshes) {
-        m.count = count;
-        m.instanceMatrix.needsUpdate = true;
-        if (m.userData.tinted) m.instanceColor.needsUpdate = true;
+      }
+      if (paintChanged) {
+        let n = 0, f = 0;
+        for (let i = 0; i < list.length; i++) {
+          if (membership[i] === 1) tint[i].toArray(near.paintwork.array, n++ * 3);
+          else tint[i].toArray(far.paintwork.array, f++ * 3);
+        }
+      }
+      for (const { meshes, transforms, paintwork, count } of batches) {
+        for (const m of meshes) m.count = count;
+        uploadActive(transforms, count);
+        if (paintChanged) uploadActive(paintwork, count);
       }
     },
   };
@@ -125,15 +157,18 @@ function waterfrontPath(points, ramp = []) {
   const samples = curve.getSpacedPoints(n);
   const headings = samples.map((_, i) => samples[Math.min(i + 1,n)].clone()
     .sub(samples[Math.max(0,i - 1)]).normalize());
-  return { length, at(d, side) {
+  return { length, at(d, side, out = {}) {
     const u = ((d % length + length) % length) * n / length;
     const i = Math.min(n - 1, Math.floor(u)), k = u - i;
     const p = samples[i], q = samples[i+1], a = headings[i], b = headings[i+1];
     const dx = a.x + k * (b.x - a.x), dz = a.z + k * (b.z - a.z);
     const z = p.z + k * (q.z - p.z);
     const offset = ramp.length ? side : side * (0.81 + 0.19 * THREE.MathUtils.smoothstep(z, 142, 181));
-    return { x: p.x + k * (q.x - p.x) - dz * offset, z: z + dx * offset,
-      y: p.y + k * (q.y - p.y), dx, dz, slope: a.y + k * (b.y - a.y) };
+    out.x = p.x + k * (q.x - p.x) - dz * offset;
+    out.z = z + dx * offset;
+    out.y = p.y + k * (q.y - p.y);
+    out.dx = dx; out.dz = dz; out.slope = a.y + k * (b.y - a.y);
+    return out;
   } };
 }
 
@@ -207,7 +242,8 @@ function children(crowd) {
 // people riding the motorbikes: helmets, sun jackets, face masks, passengers
 function riders(crowd, bikes) {
   bikes.matrices.forEach((matrix, i) => {
-    const place = () => ({ matrix, phase: i });
+    const seat = { matrix, phase: i };
+    const place = () => seat;
     const extra = {
       hat: 'helmet', pose: 'ride', skirt: false, shorts: random() < 0.15, backpack: random() < 0.2, bag: false,
       helmet: random.pick([0xf4f2ec, 0xd8352b, 0x2462a8, 0x25262a, 0xf2b630, 0xf08ea8, 0x2f8f6a]),
@@ -354,17 +390,18 @@ function people(crowd, seats) {
   let seed = 1;
   for (let i = 0; i < 40; i++) {
     const start = random() * walkPath.length, speed = random.range(0.7, 1.35) * (i % 2 ? 1 : -1), side = random.range(-1.8, 1.8);
-    const matrix = new THREE.Matrix4();
+    const matrix = new THREE.Matrix4(), sample = {}, step = { matrix, phase: 0 };
     crowd.add(lookFor(seed++, { pose: 'walk' }), (t) => {
-      const p = walkPath.at(start + t * speed, side);
+      const p = walkPath.at(start + t * speed, side, sample);
       matrix.makeRotationY(Math.atan2(p.dx * Math.sign(speed), p.dz * Math.sign(speed))).setPosition(p.x, p.y, p.z);
-      return { matrix, phase: t * Math.abs(speed) * 4.6 + i };
+      step.phase = t * Math.abs(speed) * 4.6 + i;
+      return step;
     });
   }
   const put = (x, z, ry, extra = {}, y = 0.08) => {
     const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
-    const phase = seed * 1.7;
-    crowd.add(lookFor(seed++, { pose: random.pick(['stand', 'stand', 'phone', 'crossed']), ...extra }), () => ({ matrix, phase }));
+    const place = { matrix, phase: seed * 1.7 };
+    crowd.add(lookFor(seed++, { pose: random.pick(['stand', 'stand', 'phone', 'crossed']), ...extra }), () => place);
   };
   for (const s of seats) put(s.x, s.z, s.ry, { pose: s.pose, backpack: false, bag: false }, s.y);
   for (const t of TENTS) {

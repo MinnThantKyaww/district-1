@@ -204,6 +204,14 @@ export function buildSunflower(name, seed) {
     return out;
   };
   const pa = join(sg.attributes.position.array, hg.attributes.position.array);
+  // Expand only the head around its attachment point as its projected size shrinks.
+  const offsets = new Float32Array(pa.length);
+  for (let i = sg.attributes.position.array.length; i < pa.length; i += 3) {
+    offsets[i] = pa[i] - top.x;
+    offsets[i + 1] = pa[i + 1] - top.y;
+    offsets[i + 2] = pa[i + 2] - top.z;
+  }
+  geo.setAttribute('headOffset', new THREE.BufferAttribute(offsets, 3));
   const ca = join(sg.attributes.color.array, hg.attributes.color.array);
   geo.setAttribute('position', new THREE.BufferAttribute(pa, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(ca, 3));
@@ -215,6 +223,11 @@ export function buildSunflower(name, seed) {
 export const sunflowerMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide });
 sunflowerMaterial.customProgramCacheKey = () => 'sunflower-glow';
 sunflowerMaterial.onBeforeCompile = (shader) => {
+  shader.vertexShader = 'attribute vec3 headOffset;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+    #include <begin_vertex>
+    float depth = -(modelViewMatrix * instanceMatrix[3]).z;
+    transformed += headOffset * (0.48 * smoothstep(24.0, 145.0, depth / projectionMatrix[1][1]));
+  `);
   shader.fragmentShader = shader.fragmentShader.replace(
     '#include <emissivemap_fragment>',
     '#include <emissivemap_fragment>\n  float gold = smoothstep(0.28, 0.62, diffuseColor.r) * smoothstep(0.35, 0.05, diffuseColor.b);\n  totalEmissiveRadiance = diffuseColor.rgb * (0.1 + 0.5 * gold + gold * uNight * 0.6);',

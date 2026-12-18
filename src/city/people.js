@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { v3, rng, cyl, box, rod, merge, solid, canvasTexture, paint } from './kit.js';
 import { soft, orb } from './shape3d.js';
+import { uploadActive } from './instanceUpdates.js';
 
 const W = 0xffffff;
 const WOMEN = ['f11', 'f02', 'f05', 'f08', 'f12'];
@@ -184,7 +185,6 @@ const FIT = { head: new THREE.Matrix4().makeTranslation(0, 0.07, 0.022),
 const FRAMES = { walk: 8, aero: 24, play: 2 };
 const BAKED = new WeakSet();
 const frameOf = (pose, phase) => { const n = FRAMES[pose]; return ((Math.floor((phase / (Math.PI * 2)) * n) % n) + n) % n; };
-const poseName = (pose, phase) => (FRAMES[pose] ? pose + frameOf(pose, phase) : pose);
 
 // a soft dark patch where the feet meet the ground
 const FEET = new Set(['stand', 'walk', 'phone', 'crossed', 'cook', 'aero', 'play', 'wave', 'cheer']);
@@ -342,6 +342,20 @@ export class Crowd {
         torso: new THREE.Matrix4().fromArray(node.userData.torso),
       });
     }
+    // Model and pose are fixed when the crowd is built. Resolve both detail
+    // levels once when the model arrives, keeping missing frames undefined.
+    const poses = new Map();
+    for (const person of mine) {
+      const pose = person.look.pose ?? 'stand';
+      if (!poses.has(pose)) {
+        const frames = Array.from({ length: FRAMES[pose] ?? 1 }, (_, i) => {
+          const key = `${model}/${FRAMES[pose] ? pose + i : pose}`;
+          return { hi: this.shapes.get(key + '/hi'), lo: this.shapes.get(key + '/lo') };
+        });
+        poses.set(pose, frames);
+      }
+      person.frames = poses.get(pose);
+    }
   }
 
   update(t) {
@@ -360,7 +374,8 @@ export class Crowd {
         if (!this.started.has(look.model)) this.wanted.add(look.model);
         if (!this.loaded.has(look.model) && away < (this.dist.get(look.model) ?? Infinity)) this.dist.set(look.model, away);
       }
-      const shape = this.shapes.get(`${look.model}/${poseName(look.pose ?? 'stand', phase)}/${detail}`);
+      const frames = person.frames;
+      const shape = frames?.[frames.length === 1 ? 0 : frameOf(look.pose, phase)]?.[detail];
       if (shape) {
         if (look.shirt !== undefined) shape.mesh.setColorAt(shape.mesh.count, tint.set(look.shirt));
         shape.mesh.setMatrixAt(shape.mesh.count++, body);
@@ -377,10 +392,10 @@ export class Crowd {
     if (this.wanted.size && !hold.on) this.wake();
     for (const { mesh } of this.shapes.values()) {
       mesh.visible = mesh.count > 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      uploadActive(mesh.instanceMatrix, mesh.count);
+      if (mesh.instanceColor) uploadActive(mesh.instanceColor, mesh.count);
     }
-    this.shadows.instanceMatrix.needsUpdate = true;
+    uploadActive(this.shadows.instanceMatrix, this.shadows.count);
     for (const mesh of this.gear.values()) mesh.instanceMatrix.needsUpdate = true;
   }
 }

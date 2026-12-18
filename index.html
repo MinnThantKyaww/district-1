@@ -35,11 +35,6 @@
   #shade{position:fixed;inset:0;pointer-events:none;transition:opacity .8s;
     background:radial-gradient(120% 90% at 100% 100%,#070b18c4 0,#070b1866 30%,transparent 55%),linear-gradient(#070b1840,transparent 16%,transparent 80%,#070b1855)}
 
-  #brand{position:fixed;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:6px 6px 6px 7px;white-space:nowrap}
-  #brand i{width:32px;height:32px;border-radius:9px;background:var(--red);display:grid;place-items:center;font:normal 600 14px var(--serif)}
-  #brand strong{font:400 18px var(--serif);letter-spacing:.04em;padding-right:14px;border-right:1px solid #ffffff2e;line-height:26px}
-  #tour{background:linear-gradient(#f4452f,#d22415);border-radius:30px;padding:9px 20px;font-weight:500;box-shadow:0 0 18px #ff40208c}
-  #tour:hover{filter:brightness(1.1)}
   #light{display:flex;gap:2px}
   #light button{padding:7px 12px;border-radius:30px;transition:background .25s}
   #light button:hover{background:#ffffff26}
@@ -68,17 +63,17 @@
 
   #keys{position:fixed;left:20px;bottom:70px;padding:7px 14px;font-size:11px;letter-spacing:.04em;pointer-events:none;transition:opacity 1.5s}
   #keys.gone{opacity:0}
-  #playkeys{position:fixed;left:20px;bottom:70px;padding:7px 14px;font-size:11px;letter-spacing:.04em;pointer-events:none;opacity:0;transition:opacity .6s}
+  #playkeys{position:fixed;left:16px;top:66px;max-width:calc(100vw - 32px);z-index:5;padding:7px 14px;font-size:11px;letter-spacing:.04em;pointer-events:none;opacity:0;transition:opacity .6s}
   #playkeys.on{opacity:1}
   #credit{position:fixed;right:12px;top:8px;color:#fffc;font-size:10px;text-shadow:0 1px 3px #000a}
-  body.quiet :is(#story,#shade,#keys,#brand,#next){opacity:0;pointer-events:none}
-  @media (max-width:720px){#keys,#brand strong,#story p,#credit{display:none}#story{right:18px}}
+  body.quiet :is(#shade,#keys,#next){opacity:0;pointer-events:none}
+  @media (max-width:720px){#keys,#credit{display:none}#story{right:18px}}
 </style>
-</head>
+<link rel="stylesheet" href="/src/city/actions.css"></head>
 <body>
 <div id="shade"></div>
-<div id="brand" class="glass"><i>SG</i><strong>Ba Son</strong><span id="light"><button data-light="day" class="on" title="Day (Z)">Day</button><button data-light="sunset" title="Sunset (Z)">Sunset</button><button data-light="night" title="Night (Z)">Night</button></span><button id="tour">Take the tour</button></div>
-<div id="mode" class="glass" role="group" aria-label="How to look at the place"><button data-mode="sky" title="From the air: the whole place at once (1, or [ ] to switch)">Sky</button><button data-mode="walk" title="On foot at eye height: the detail (W A S D to move, [ ] to switch)">Walk</button><button data-mode="river" title="From a boat on the river: the skyline (6, or [ ] to switch)">River</button><button data-mode="play" title="Walk the riverside yourself as a tourist: W A S D to walk, Shift to hurry, drag to look round, Esc to stop">Play</button></div>
+<button id="game-mode" class="glass" role="switch" aria-checked="false" aria-label="Game"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 5.5h10c2 0 3.3 1.6 3.8 4l1.3 6.1c.6 3.4-2.2 4.6-4.2 2.4L15 15H9l-2.9 3c-2 2.2-4.8 1-4.2-2.4l1.3-6.1c.5-2.4 1.8-4 3.8-4Z"/><path d="M6 10.4h4m-2-2v4M15 11.4h.1M17.6 9.2h.1"/></svg>Game <b>Off</b></button><span id="light"><button data-light="day" class="on" title="Day (Z)">Day</button><button data-light="sunset" title="Sunset (Z)">Sunset</button><button data-light="night" title="Night (Z)">Night</button></span>
+<div id="mode" class="glass" role="group" aria-label="How to look at the place"><button data-mode="sky" title="From the air: the whole place at once (1, or [ ] to switch)">Sky</button><button data-mode="walk" title="On foot at eye height: the detail (W A S D to move, [ ] to switch)">Walk</button><button data-mode="bike" title="Ride a bicycle along the promenade">Bike</button><button data-mode="river" title="From a boat on the river: the skyline (6, or [ ] to switch)">River</button><button data-mode="play" title="Play: go anywhere as a tourist. W A S D to walk, B for the motorbike, Esc to stop">Play</button></div>
 <div id="story"><h1></h1><p></p></div>
 <div id="playkeys" class="glass">W A S D walk · Shift hurry · drag to look round · ← → swing the camera · Esc stop</div>
 <div id="keys" class="glass">W A S D move · E Q up / down · Shift faster · ← → turn · ↓ look behind · hold Ctrl to spin · drag to look around · [ ] Sky / Walk / River · Z day / sunset / night</div>
@@ -115,9 +110,14 @@
   <button data-view="skyled" title="SKY LED Thủ Thiêm (Y)"><b>Y</b><span>Sky LED</span></button>
   <button data-view="djoy" title="D-Joy pickleball (F)"><b>F</b><span>Pickleball</span></button>
   <button data-view="funpark" title="D-Joy fun park (N)"><b>N</b><span>Fun park</span></button>
-  <button id="words" class="" title="Hide or show the words">Aa</button>
+  <button id="words" title="Enter Clear Mode" aria-label="Enter Clear Mode">
+  <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+    <g class="eye-open"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.4"/></g>
+    <path class="eye-closed" d="M2 9C6 16 18 16 22 9M5 12L3 14.5M9.5 14L9 17M14.5 14L15 17M19 12L21 14.5"/>
+  </svg>
+</button>
 </div>
-<button id="next" class="glass">Next view →</button>
+<button id="view-back" disabled aria-label="Back to previous view">← Back</button><button id="next" class="glass">Next view<svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
 <div id="credit">Map data © OpenStreetMap contributors</div>
 <div id="loading" style="--p:0">
   <style>
@@ -187,5 +187,6 @@
 <div id="peoplepill" style="position:fixed;left:50%;bottom:64px;transform:translateX(-50%);padding:6px 14px;border-radius:99px;background:rgba(10,20,30,.7);color:#f4efe4;font:12px system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .4s;z-index:20">Loading people…</div>
 <style>body.quiet #peoplepill{display:none}</style>
 <script type="module" src="/src/city/main.js"></script>
+
 </body>
 </html>
