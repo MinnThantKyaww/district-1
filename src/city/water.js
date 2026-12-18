@@ -92,8 +92,12 @@ function makeWaves() {
       if (t - lastPush > 0.25) hadLast = false;          // a new stroke starts fresh, it does not join the old one
       // a moving pointer drags a continuous wake: dents every half radius along its path, gentler the closer they lie
       const from = hadLast ? last.clone() : new THREE.Vector2(x, z), to = new THREE.Vector2(x, z);
-      const n = Math.min(8, Math.max(1, Math.ceil(from.distanceTo(to) / (wr * 0.5))));
-      for (let i = 1; i <= n; i++) queue.push([from.x + (to.x - from.x) * i / n, from.y + (to.y - from.y) * i / n, wr, hadLast ? -0.32 : -0.8]);
+      // Distribute pressure by distance so high-rate mice don't dig a bright trench.
+      const travel = from.distanceTo(to) / wr;
+      const n = Math.min(8, Math.max(1, Math.ceil(travel / 0.5)));
+      const strength = hadLast ? -Math.min(0.32, 0.65 * travel / n) : -0.8;
+      if (strength === 0) return;
+      for (let i = 1; i <= n; i++) queue.push([from.x + (to.x - from.x) * i / n, from.y + (to.y - from.y) * i / n, wr, strength]);
       while (queue.length > 32) queue.shift();
       last.copy(to); hadLast = true; lastPush = t;
     },
@@ -103,6 +107,8 @@ function makeWaves() {
       const before = renderer.getRenderTarget();
       if (t - lastPush > 7) {   // calm again: clear the patch and stop stepping
         box.w = 0;
+        queue.length = 0;
+        pending = null;
         renderer.setRenderTarget(read); renderer.clear(); renderer.setRenderTarget(before);
         return;
       }
@@ -241,7 +247,8 @@ const shader = {
       // crests of the mouse waves: bright streaks on the slopes that face you, and troughs a shade deeper
       float crest = smoothstep(0.06, 0.45, dot(wg, along)) * (0.5 + 0.5 * smoothstep(0.0, 0.3, -wave));
       c *= 1.0 - clamp(wave, -0.25, 0.25) * 0.5;
-      c += vec3(0.88, 1.0, 1.0) * uTint * crest * mix(0.14, 0.06, uNight);
+      // At grazing angles the sky reflection already lights the crest.
+      c += vec3(0.88, 1.0, 1.0) * uTint * crest * (1.0 - fres) * mix(0.14, 0.06, uNight);
       // sun glitter: a broad sheen plus a sharp core that breaks up on the ripples
       float rs = max(dot(ray, uSun), 0.0);
       c += vec3(1.0, 0.93, 0.78) * uTint * (pow(rs, 90.0) * 0.6 + pow(rs, 900.0) * 3.0) * (1.0 - uNight);
