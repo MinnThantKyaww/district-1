@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { Crowd } from './people.js';
 import { SOLID, onMap } from './far.js';
-import { motorbike } from './vehicles.js';
+import { motorbike, motorbikeWheel, MOTORBIKE_WHEELS } from './vehicles.js';
 
 const START = [119, 154];         // on the Thủ Thiêm riverside walk, a few steps ahead of the Walk view
 const START_LOOK = [146, 100];    // facing along the walk toward the bridge
@@ -16,7 +16,7 @@ const HEAD = 1.55;                // the camera looks at the tourist's head
 const STEP_UP = 0.45;             // kerbs and low steps are climbed; anything taller is a wall
 const RADIUS = 0.3;               // how close the tourist comes to a wall
 const RAIL = 0.85;                // the riverside railings stand about this far in from the water's edge (bank.js)
-// on the bike: the same man (Rocketbox Male_Adult_09, whose file has the riding pose) in a helmet, as the law asks
+// on the bike: the same man (Rocketbox Male_Adult_09, in the same file as on foot, which has the riding pose) in a helmet, as the law asks
 const RIDER = { model: 'm09', pose: 'ride', hat: 'helmet', helmet: 0x1f2f4a, backpack: true, accent: 0xd9542b, scale: 1 };
 const RIDE = 8.5, RACE = 14, BACK = 1.2;   // metres a second on the bike: cruising, with Shift, rolling back
 const BIKE_RADIUS = 0.6;
@@ -25,7 +25,7 @@ const DECK_STEP = 0.8;            // the bridge ends sit a little above the road
 const LOW = 2.2;                  // a deck lower than this overhead is a wall, not something to pass under
 const DROP = 1.5;                 // no jumping off anything higher than this
 const EDGE = 3;                   // metres kept in from the edge of the map
-const LOOK = { model: 'md4', hat: 'cap', helmet: 0x1f2f4a, backpack: true, accent: 0xd9542b, camera: true, scale: 1 };
+const LOOK = { model: 'm09', hat: 'cap', helmet: 0x1f2f4a, backpack: true, accent: 0xd9542b, camera: true, scale: 1 };
 
 // point in polygon, and rings kept with their bounding boxes for a quick first test
 const inside = (ring, x, z) => {
@@ -53,30 +53,57 @@ const nearEdge = (list, x, z, m) => list.some((b) => {
   return false;
 });
 
-// the meshes near each 16 m square that the tourist can bump into or stand on (built once, when Play starts)
+// the meshes near each 16 m square that the tourist can bump into or stand on (built once, when Play starts), and the
+// thin standing things drawn as instances (lamp posts, poles, bollards, railing posts, tree trunks): one circle each
 const CELL = 16;
 function meshGrid(scene, ignore) {
-  const grid = new Map(), box = new THREE.Box3();
+  const grid = new Map(), postGrid = new Map(), box = new THREE.Box3(), im = new THREE.Matrix4();
+  const put = (map, x0, z0, x1, z1, o) => {
+    for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) {
+      for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) {
+        const key = i + ',' + j;
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(o);
+      }
+    }
+  };
+  // people and traffic move: they are left out here (traffic is checked as it goes, below)
+  const moving = (o) => { for (let a = o; a; a = a.parent) if (a.userData.moving || a.userData.traffic) return true; return false; };
+  const posts = (o) => {
+    const g = o.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    if (g.boundingBox.isEmpty()) return;
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, im);
+      im.premultiply(o.matrixWorld);
+      box.copy(g.boundingBox).applyMatrix4(im);
+      // standing on the ground, at least knee high, and thin (a lamp's arm and head, high up, are their own instances)
+      if (box.min.y < -0.6 || box.min.y > 0.6 || box.max.y < 0.9 || box.max.y - box.min.y < 0.6) continue;
+      const foot = Math.min(box.max.x - box.min.x, box.max.z - box.min.z);
+      if (foot > 1.2 || foot < 0.02) continue;
+      // the instance's own origin is its foot when it lies inside the box (poles and trunks are modelled standing on it)
+      let x = im.elements[12], z = im.elements[14];
+      if (x < box.min.x || x > box.max.x || z < box.min.z || z > box.max.z) { x = (box.min.x + box.max.x) / 2; z = (box.min.z + box.max.z) / 2; }
+      const r = Math.min(0.5, Math.max(0.08, foot / 2));
+      put(postGrid, x - r, z - r, x + r, z + r, { x, z, r, base: box.min.y, top: box.max.y });
+    }
+  };
   // grass, flowers and leaves are walked through: anything cut out (alphaTest) or see-through, and the planted groups
   const soft = (o) => { for (let a = o; a; a = a.parent) if (ignore.includes(a)) return true; return [].concat(o.material).some((m) => m.alphaTest > 0 || m.transparent); };
   scene.updateMatrixWorld();
   scene.traverseVisible((o) => {
-    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.isReflector || soft(o)) return;
+    if (!o.isMesh || o.isSkinnedMesh || o.isReflector || soft(o)) return;
+    if (o.isInstancedMesh) { if (!moving(o)) posts(o); return; }
     const g = o.geometry, pos = g?.attributes?.position;
     if (!pos || (g.index ? g.index.count : pos.count) / 3 > 20000) return;   // the big merged city pieces: the footprints stand in for them
     if (!g.boundingBox) g.computeBoundingBox();
     box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
     if (box.max.y < 0.1 || box.min.y > 3) return;                               // flat marks on the ground, or things overhead
     if (box.max.x - box.min.x > 300 || box.max.z - box.min.z > 300) return;
-    for (let i = Math.floor(box.min.x / CELL); i <= Math.floor(box.max.x / CELL); i++) {
-      for (let j = Math.floor(box.min.z / CELL); j <= Math.floor(box.max.z / CELL); j++) {
-        const key = i + ',' + j;
-        if (!grid.has(key)) grid.set(key, []);
-        grid.get(key).push(o);
-      }
-    }
+    put(grid, box.min.x, box.min.z, box.max.x, box.max.z, o);
   });
-  return (x, z) => grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)) ?? [];
+  const cell = (map) => (x, z) => map.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)) ?? [];
+  return { meshes: cell(grid), posts: cell(postGrid), count: [...postGrid.values()].reduce((n, l) => n + l.length, 0) };
 }
 
 export function buildPlayer({ scene, camera, controls, map, held, bridge = null, ignore = [] }) {
@@ -107,7 +134,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     }
     return out;
   };
-  let blocks = null, near = null;
+  let blocks = null, near = null, postsAt = () => [], traffic = [];
   const me = { x: START[0], z: START[1], y: 0, floor: 0, ry: 0, speed: 0, phase: 0 };
   let playing = false, saved = null;
 
@@ -122,13 +149,21 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   crowd.add(RIDER, show('ride'));
   // the scooter: one red bike, drawn as plain meshes. It waits where you get off, and comes to you when you press B again
   const bike = new THREE.Group();
-  for (const { geo, mat, tinted } of motorbike()) {
+  for (const { geo, mat, tinted } of motorbike({ wheels: false })) {
     const m = tinted ? mat.clone() : mat;
     if (tinted) m.color = new THREE.Color(0xd8352b);
     const mesh = new THREE.Mesh(geo, m);
     mesh.castShadow = mesh.receiveShadow = true;
     bike.add(mesh);
   }
+  // the wheels turn as you ride: 0.305 m across to the tread
+  const wheel = motorbikeWheel(), wheels = MOTORBIKE_WHEELS.map((z) => {
+    const w = new THREE.Mesh(wheel.geo, wheel.mat);
+    w.position.set(0, 0.305, z);
+    w.castShadow = w.receiveShadow = true;
+    bike.add(w);
+    return w;
+  });
   bike.matrixAutoUpdate = false;
   bike.visible = false;
   const group = new THREE.Group();
@@ -150,9 +185,67 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     const hit = ray.intersectObjects(list, false)[0];
     return hit ? Math.max(0, hit.point.y) : 0;
   };
+  // the circles that stand for you when bumping into posts and traffic: on foot one; on the bike its middle and both wheels
+  const body3 = (x, z, out) => {
+    if (!riding) { out[0] = [x, z, RADIUS]; out.length = 1; return out; }
+    const sx = Math.sin(me.ry), sz = Math.cos(me.ry);
+    out[0] = [x, z, 0.45]; out[1] = [x + sx * 0.8, z + sz * 0.8, 0.25]; out[2] = [x - sx * 0.75, z - sz * 0.75, 0.25];
+    out.length = 3; return out;
+  };
+  const was = [], next = [];
+  // a post or a vehicle in the way: blocked only when the move takes you further into it, so you can always back out
+  const hitPost = (nx, nz) => {
+    body3(me.x, me.z, was); body3(nx, nz, next);
+    for (let k = 0; k < next.length; k++) {
+      const [x, z, r] = next[k], [px, pz] = was[k];
+      for (const c of postsAt(x, z)) {
+        if (c.top < me.floor + STEP_UP || c.base > me.floor + 1.5) continue;
+        const d = Math.hypot(x - c.x, z - c.z);
+        if (d < c.r + r && d < Math.hypot(px - c.x, pz - c.z)) return true;
+      }
+    }
+    return false;
+  };
+  // how far (x, z) is inside a vehicle's box, in its own frame (negative: clear of it)
+  const inside3 = (t, e, x, z, r) => {
+    const dx = x - e[12], dz = z - e[14], lx = dx * e[0] + dz * e[2], lz = dx * e[8] + dz * e[10], b = t.box;
+    return Math.min(lx - (b.min.x - r), b.max.x + r - lx, lz - (b.min.z - r), b.max.z + r - lz);
+  };
+  const hitTraffic = (nx, nz) => {
+    body3(me.x, me.z, was); body3(nx, nz, next);
+    for (const t of traffic) for (const m of t.matrices) {
+      const e = m.elements, dx = nx - e[12], dz = nz - e[14];
+      if (dx * dx + dz * dz > 100 || Math.abs(e[13] - me.floor) > 1.5) continue;
+      for (let k = 0; k < next.length; k++) {
+        const [x, z, r] = next[k], [px, pz] = was[k], d = inside3(t, e, x, z, r);
+        if (d > 0 && d > inside3(t, e, px, pz, r)) return true;
+      }
+    }
+    return false;
+  };
+  // a vehicle that drives into you pushes you out of its way, to the nearest side that is open
+  const shove = () => {
+    const r = riding ? 0.45 : RADIUS;
+    for (const t of traffic) for (const m of t.matrices) {
+      const e = m.elements, dx = me.x - e[12], dz = me.z - e[14];
+      if (dx * dx + dz * dz > 100 || Math.abs(e[13] - me.floor) > 1.5) continue;
+      if (inside3(t, e, me.x, me.z, r) <= 0) continue;
+      const lx = dx * e[0] + dz * e[2], lz = dx * e[8] + dz * e[10], b = t.box;
+      const outs = [[b.max.x + r + 0.05 - lx, 0], [b.min.x - r - 0.05 - lx, 0], [0, b.max.z + r + 0.05 - lz], [0, b.min.z - r - 0.05 - lz]]
+        .sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]));
+      for (const [ox, oz] of outs) {
+        const wx = me.x + ox * e[0] + oz * e[8], wz = me.z + ox * e[2] + oz * e[10];
+        // on a deck: anywhere on the same deck (it runs over water); elsewhere: open ground
+        const deck = decksAt(wx, wz, r).find((d) => Math.abs(d.y - me.floor) <= DECK_STEP && !d.wall);
+        if (deck || (me.floor < STEP_UP && !offLimits(wx, wz, RADIUS))) { me.x = wx; me.z = wz; if (deck) me.floor = deck.y; if (riding) me.speed = 0; return true; }
+      }
+    }
+    return false;
+  };
   const tryMove = (nx, nz) => {
     const r = riding ? BIKE_RADIUS : RADIUS;
     if (!onMap(nx, nz, EDGE)) return false;
+    if (hitPost(nx, nz) || hitTraffic(nx, nz)) return false;
     // on the bridge: the deck within reach of where you are now; a deck just overhead is too low to go under
     let deck = null, wall = false, low = false;
     for (const { y, wall: w } of decksAt(nx, nz, r)) {
@@ -187,10 +280,15 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     get active() { return playing; },
     get riding() { return riding; },
     where: () => ({ x: me.x, y: me.y, z: me.z, ry: me.ry }),
+    // for tests: the posts and the traffic near you
+    near: (x = me.x, z = me.z) => ({ posts: postsAt(x, z), traffic: traffic.map((t) => t.matrices.map((m) => [m.elements[12], m.elements[13], m.elements[14]]).filter(([vx, , vz]) => Math.hypot(vx - x, vz - z) < 30)).flat() }),
     // start where the camera stands if it is low over open land, otherwise on the riverside walk
     enter() {
       blocks ??= boxed(SOLID);
-      near = meshGrid(scene, [group, ...ignore]);
+      const found = meshGrid(scene, [group, ...ignore]);
+      near = found.meshes; postsAt = found.posts;
+      traffic = [];
+      scene.traverse((o) => { if (o.userData.traffic) traffic.push(o.userData.traffic); });
       camera.getWorldDirection(ahead).setY(0).normalize();
       let [x, z] = START, ry = Math.atan2(START_LOOK[0] - START[0], START_LOOK[1] - START[1]);
       const cx = camera.position.x + ahead.x * 4, cz = camera.position.z + ahead.z * 4;
@@ -260,6 +358,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         const d = me.speed * dt, nx = me.x + Math.sin(me.ry) * d, nz = me.z + Math.cos(me.ry) * d;
         if (!tryMove(nx, nz) && !tryMove(nx, me.z)) tryMove(me.x, nz);   // slide along a wall
       }
+      shove();
       const walked = Math.hypot(me.x - x0, me.z - z0);
       if (walked < 1e-4 && me.speed > 0.15) me.speed *= 0.5;   // pressing into a wall: stop the legs
       me.phase += walked * (hurry ? 3.6 : 4.6);                 // the crowd's stride: one step pair per 1.37 m
@@ -285,9 +384,12 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       me.ry -= s * grip * dt * Math.sign(me.speed || 1);
       lean += (THREE.MathUtils.clamp(s * Math.abs(me.speed) * 0.035, -0.32, 0.32) - lean) * Math.min(1, dt * 5);
       if (Math.abs(me.speed) > 0.01) {
-        const d = me.speed * dt, nx = me.x + Math.sin(me.ry) * d, nz = me.z + Math.cos(me.ry) * d;
+        const x0 = me.x, z0 = me.z, d = me.speed * dt, nx = me.x + Math.sin(me.ry) * d, nz = me.z + Math.cos(me.ry) * d;
         if (!tryMove(nx, nz) && !tryMove(nx, me.z) && !tryMove(me.x, nz)) me.speed = 0;   // ran into something: stop dead
+        const rolled = Math.hypot(me.x - x0, me.z - z0) * Math.sign(d) / 0.305;
+        for (const w of wheels) w.rotation.x += rolled;
       }
+      shove();
       me.y += (me.floor - me.y) * Math.min(1, dt * 12);
       body.makeRotationY(me.ry).multiply(tilt.makeRotationZ(lean)).setPosition(me.x, me.y, me.z);
       bike.matrix.copy(body);

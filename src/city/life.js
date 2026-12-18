@@ -102,6 +102,10 @@ function traffic(model, road, list, colors) {
   // only when a vehicle switches batches. Zero means not yet assigned.
   const membership = tintedParts ? new Uint8Array(list.length) : null;
   const matrices = list.map(() => new THREE.Matrix4());
+  // Play reads where each vehicle is and how big it is, so you cannot ride through traffic (player.js)
+  const box = new THREE.Box3();
+  for (const { geo } of model) { if (!geo.boundingBox) geo.computeBoundingBox(); box.union(geo.boundingBox); }
+  group.userData.traffic = { matrices, box };
   const at = v3(0, 0, 0), rotation = new THREE.Euler(), sample = {};
   return {
     group,

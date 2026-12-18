@@ -299,6 +299,7 @@ export class Crowd {
 
   instanced(geometry, material, capacity) {
     const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+    mesh.userData.moving = true;   // people walk about: Play does not treat them as posts
     mesh.count = 0;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
