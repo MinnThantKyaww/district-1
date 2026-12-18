@@ -21,6 +21,7 @@ import { updateFarCopies } from './kit.js';
 import { buildWildlife } from './wildlife.js';
 import { windTime } from './plants.js';
 import { stirPool } from './residence.js';
+import { buildPlayer } from './player.js';
 
 // 1 unit = 1 metre. x = east, z = south, y = up. Land is y = 0.
 
@@ -34,7 +35,8 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 1, 7000);
 // in the garden you may crouch among the flowers; elsewhere stay above the ground
-const floorAt = () => (Math.hypot(camera.position.x - GARDEN.x, camera.position.z - GARDEN.z) < 26 || current === 'wharfgate' || current === 'wharfwalk' || current === 'grab' || current === 'dog' || current === 'aerobics' || current === 'funpark' ? 0.9 : current === 'taxi' || current === 'pier' ? -0.8 : current === 'cafe' || current === 'park' || current === 'temple' || current === 'highlands' || current === 'katinat' || current === 'lar' || current === 'meadow' ? 0.9 : 3);
+let player = null; // Play: the tourist you walk round yourself (player.js), made once the keys are set up below
+const floorAt = () => (player?.active ? 0.35 : Math.hypot(camera.position.x - GARDEN.x, camera.position.z - GARDEN.z) < 26 || current === 'wharfgate' || current === 'wharfwalk' || current === 'grab' || current === 'dog' || current === 'aerobics' || current === 'funpark' ? 0.9 : current === 'taxi' || current === 'pier' ? -0.8 : current === 'cafe' || current === 'park' || current === 'temple' || current === 'highlands' || current === 'katinat' || current === 'lar' || current === 'meadow' ? 0.9 : 3);
 camera.layers.enable(1); // the pond grass
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -190,6 +192,7 @@ const STORIES = {
   drone: ['A bridge over\nthe morning', 'Ba Son leans out across the Saigon River.\nBelow it, the city is already awake.'],
   postcard: ['A postcard\nfrom Saigon', 'Grass, flowers and one bending tree,\nwith the white cables behind them.'],
   bird: ['As the birds\nsee it', 'One river, two banks,\nand a single tower between them.'],
+  play: ['Your turn\nto explore', 'Walk the riverside as a tourist.\nW A S D to walk, B to ride a motorbike.'],
   street: ['Along the\nriverside', 'Barbecue tents, young trees\nand motorbikes heading home.'],
   bridge: ['Under the\nwhite cables', 'Six lanes climb toward the tower.\nOpened to the city in 2022.'],
   river: ['Slow water,\ntall city', 'Barges and water buses\ndrift past the piers.'],
@@ -217,7 +220,7 @@ const MODES = {
   river: { go: 'river', views: ['river', 'quay', 'taxi', 'wharf', 'ferryfront', 'pierthree', 'harbourroad'] },
 };
 const modeOf = (view) => Object.keys(MODES).find((m) => MODES[m].views.includes(view));
-function markMode() { const m = modeOf(current); for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === m); }
+function markMode() { const m = current === 'play' ? 'play' : modeOf(current); for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === m); }
 
 // this view travels along with the boat
 const boat = life.taxiBoat, wasAt = new THREE.Vector3(), moved = new THREE.Vector3();
@@ -232,6 +235,7 @@ function follow() {
   flight?.look.add(moved);
 }
 function setView(name, instant) {
+  if (player?.active) leavePlay();
   const place = name === 'taxi' ? aboard : (v) => new THREE.Vector3(...v);
   const pos = place(VIEWS[name][0]), look = place(VIEWS[name][1]);
   wasAt.copy(boat.position);
@@ -275,7 +279,7 @@ addEventListener('resize', resize);
 resize();
 
 const names = Object.keys(VIEWS);
-for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { stopTour(); setView(MODES[b.dataset.mode].go); };
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { stopTour(); if (b.dataset.mode === 'play') startPlay(); else setView(MODES[b.dataset.mode].go); };
 markMode();   // light the right button at load, before any click
 for (const b of document.querySelectorAll('button[data-view]')) b.onclick = () => { stopTour(); setView(b.dataset.view); };
 const words = document.getElementById('words');
@@ -300,6 +304,7 @@ document.getElementById('next').onclick = () => { stopTour(); nextView(); };
 addEventListener('keydown', (e) => {
   const name = { t: 'tulips', p: 'pavilion', g: 'grab', b: 'bus', j: 'dog', k: 'aerobics', r: 'taxi', f: 'djoy', n: 'funpark', h: 'pier', c: 'cafe', v: 'stage', l: 'highlands', o: 'katinat', m: 'lar', u: 'park', i: 'temple', x: 'expo', y: 'skyled' }[e.key] ?? names[e.key === '0' ? 9 : e.key - 1];
   if (!name || e.metaKey || e.ctrlKey) return;
+  if (player?.active && /^[a-z]$/.test(e.key)) return;   // in Play the letters are game keys (B: the bike); numbers and buttons still change view
   stopTour();
   setView(name);
 });
@@ -321,7 +326,7 @@ const turn = (angle) => {
   v.applyAxisAngle(new THREE.Vector3(0, 1, 0), angle);
   controls.target.copy(camera.position).add(v);
 };
-addEventListener('keydown', (e) => { if (e.code === 'ArrowDown' && !e.metaKey && !e.ctrlKey && !e.repeat) { e.preventDefault(); turn(Math.PI); } });
+addEventListener('keydown', (e) => { if (e.code === 'ArrowDown' && !e.metaKey && !e.ctrlKey && !e.repeat && !player?.active) { e.preventDefault(); turn(Math.PI); } });
 function walk(dt) {
   const spin = held.has('ArrowLeft') - held.has('ArrowRight');
   if (spin) turn(spin * 1.8 * dt);
@@ -344,6 +349,36 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   pointer.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
   water.stir(pointer, camera);
   stirPool(pointer, camera);
+});
+// Play: walk the riverside as a tourist. The Play button starts it; any view, or Esc, ends it
+player = buildPlayer({ scene, camera, controls, map, held, bridge, ignore: [carpet.group, wild.group, zoo.group] });
+scene.add(player.group);
+function startPlay() {
+  if (player.active) return;
+  flight = null;
+  player.enter();
+  current = 'play';
+  wide = 62;
+  lens();
+  tell('play');
+  markMode();
+  for (const b of document.querySelectorAll('[data-view]')) if (b !== document.body) b.classList.remove('on');
+  document.getElementById('keys').classList.add('gone');
+  document.getElementById('playkeys').textContent = WALK_KEYS;
+  document.getElementById('playkeys').classList.add('on');
+}
+function leavePlay() {
+  player.exit();
+  current = 'walk';
+  markMode();
+  document.getElementById('playkeys').classList.remove('on');
+}
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && player.active) leavePlay(); });
+const WALK_KEYS = 'W A S D walk · Shift hurry · B ride the motorbike · drag to look round · ← → swing the camera · Esc stop';
+const RIDE_KEYS = 'W go · S brake · A D steer · Shift faster · B get off · drag to look round · Esc stop';
+addEventListener('keydown', (e) => {
+  if (e.code !== 'KeyB' || !player.active || e.repeat || e.metaKey || e.ctrlKey) return;
+  document.getElementById('playkeys').textContent = player.toggleBike() ? RIDE_KEYS : WALK_KEYS;
 });
 // the time of day: three buttons at the top, or Z to go round them
 const LIGHTS = ['day', 'sunset', 'night'];
@@ -370,7 +405,7 @@ life.update(0); // puts the boats on the river before a view looks for one
 setView(VIEWS[asked] ? asked : 'drone', true);
 
 // used by `npm run check` and for debugging: move the camera, pick a view or a light
-window.__w = { THREE, renderer, scene, camera, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
+window.__w = { THREE, renderer, scene, camera, controls, player, held, bridge, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
 const clock = new THREE.Timer();
 // draw calls decide the frame rate here (3.7k calls = 37 fps, 7.3k = 22 fps in the bird view), and in the far views about a fifth of all
 // meshes are under 3 pixels across. Every 15 frames those are taken off the camera layer; they come back as soon as the camera nears.
@@ -399,7 +434,8 @@ renderer.setAnimationLoop(() => {
   clock.update();
   const t = clock.getElapsed(), dt = Math.min(clock.getDelta(), 0.1);
   fly(dt);
-  walk(dt);
+  if (player.active) player.update(dt, t);
+  else walk(dt);
   controls.update();
   camera.position.y = Math.max(camera.position.y, floorAt()); // never go under water
   const near = camera.position.y < 3 ? 0.15 : 1;

@@ -43,6 +43,10 @@ const outside = (x, z) => crop && !(x > crop.x0 && x < crop.x1 && z > crop.z0 &&
 // the full slab keeps the river holes intact; fragments beyond the crop are discarded in the shader
 let riverRing = null;
 const inRiver = (x, z) => riverRing && inside(riverRing, x, z);
+// footprints of the mapped blocks that are really built, so the tourist in Play cannot walk through them (player.js)
+export const SOLID = [];
+// is (x, z) on the ground that is drawn, at least `m` metres in from its edge (Play keeps the tourist on it)
+export const onMap = (x, z, m = 0) => !ground || (x > ground.x0 + m && x < ground.x1 - m && z > ground.z0 + m && z < ground.z1 - m);
 const towerBases = [], endShrubs = [];   // filled while building: filler tower podiums and the ends of dead-end roads, planted later
 function keepInside(m) {
   const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey ? m.customProgramCacheKey() : '', c = ground;
@@ -338,6 +342,7 @@ function buildings(g, map, random, clear) {
       if (Math.hypot(dx, dz) < 165 && dx * 0.971 + dz * 0.238 > -45) continue;
     }
     if (inMetropole(cx, cz) || cx > 378 && cx < 385 && cz > 160 && cz < 170) undo = [detailed3d.length, tops.length, clutter.length];   // the second test: the Galleria's third building
+    if (!undo) SOLID.push(ring);
     const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
     let height = random.range(7, 17);
     if (size > 900 && random() < 0.55) height = random.range(35, 95);
