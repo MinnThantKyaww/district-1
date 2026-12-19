@@ -7,6 +7,7 @@ import { soft, orb, profile } from './shape3d.js';
 import { ROAD } from './layout.js';
 import { grainGround, grain3d } from './textures.js';
 import { lightPools } from './glow.js';
+import { roadSurface, wornPaint } from './roadwear.js';
 
 const DECK_H = 12;
 const PYLON = [73, 50];
@@ -15,21 +16,6 @@ const smooth = THREE.MathUtils.smoothstep;
 const M = {};
 function materials() {
   const random = rng(7);
-  const asphalt = canvasTexture(512, 256, (g, w, h) => {
-    g.fillStyle = '#6b6d73';
-    g.fillRect(0, 0, w, h);
-    speckle(g, 0, 0, w, h, 5000, ['#77787e', '#5e6066', '#82838a'], 3, random);
-    g.fillStyle = '#e9e7df';
-    // u runs across the road (24.8 m), v along it (12 m)
-    const m = w / 24.8;
-    const line = (at, dashed) => g.fillRect((at + 12.4) * m - 1.5, 0, 3, dashed ? h * 0.42 : h);
-    for (const side of [-1, 1]) {
-      if (side > 0) line(0);   // one centre line, not a double (a double read as clutter from the drone)
-      line(side * 4.2, true);
-      line(side * 7.7, true);
-      line(side * 11.4);
-    }
-  });
   const pave = canvasTexture(128, 128, (g, w, h) => {
     g.fillStyle = '#b9b5ab';
     g.fillRect(0, 0, w, h);
@@ -52,8 +38,11 @@ function materials() {
   Object.assign(M, {
     // The ramp has its own painted strips; the main road map contains
     // additional baked markings that would be compressed onto this lane.
-    rampSurface: grainGround(std({ color: 0x55565a, roughness: 0.92 })),
-    asphalt: grainGround(std({ map: asphalt, roughness: 0.82 })),
+    // both decks are the street asphalt colour (a lighter grey made grainGround read them as paving slabs), worn like
+    // the streets (roadwear.js): wheel tracks in every lane, repairs, sealed cracks; no trenches or centre joint on a deck.
+    // The lane lines are their own worn paint (roadWorks), no longer baked into a picture.
+    rampSurface: roadSurface(grainGround(std({ color: 0x55565a, roughness: 0.92 })), { mode: 'metres', total: 8.2, gutter: 0, seed: 23, lanes: [0], trench: false, joint: false }),
+    asphalt: roadSurface(grainGround(std({ color: 0x55565a, roughness: 0.82 })), { mode: 'metres', total: 24.8, gutter: 0, seed: 21, lanes: [2.1, 5.95, 9.55], trench: false, joint: false }),
     pave: grainGround(std({ map: pave, roughness: 0.9 })),
     concrete: grain3d(std({ map: concrete, roughness: 0.78 }), 'mossy_rock', 5, 0.1),   // (0.28 laid a green mossy marbling on the ramp soffit panels; real Ba Son concrete is grey)
     fascia: grain3d(std({ color: 0xe4ded0, roughness: 0.7 }), 'mossy_rock', 6, 0.25),
@@ -161,7 +150,7 @@ export function buildBridge(map) {
     group.add(deck(line, { sidewalks: false, lamps: false, inside: insideMain, openAt: (pm, pq) => { const e = (p) => centre.reduce((a, c) => Math.min(a, Math.hypot(c.x - p.x, c.z - p.z) - c.w / 2), 1e9); return e(pm) < D && e(pm) < e(pq); } }));
     // painted lanes so nothing drives on the fence: solid white edge lines, dashed lines between the bike lanes and the car lanes
     {
-      const paint = new THREE.MeshStandardMaterial({ color: 0xf2f0e8, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const paint = wornPaint(new THREE.MeshStandardMaterial({ color: 0xf2f0e8, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { wear: 0.7, seed: 31 });
       const stripe = (o, i) => strip([line[i], line[i + 1]], (c) => at(c, o - 0.07, 0.03), (c) => at(c, o + 0.07, 0.03), paint, () => [0, 1, 0]);
       for (let i = 0; i < line.length - 1; i++) {
         if (insideMain(line[i]) || insideMain(line[i + 1])) continue;
@@ -218,8 +207,8 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
     return openAt(pm, pq);
   };
   const runsOf = (flags, want) => { const out = []; let st = -1; for (let i = 0; i <= flags.length; i++) { if (i < flags.length && flags[i] === want) { if (st < 0) st = i; } else if (st >= 0) { out.push(line.slice(st, i + 1)); st = -1; } } return out; };
-  const roadSurface = sidewalks ? M.asphalt : M.rampSurface;
-  g.add(strip(line, (c) => at(c, -road(c)), (c) => at(c, road(c)), roadSurface));
+  const deckSurface = sidewalks ? M.asphalt : M.rampSurface;
+  g.add(strip(line, (c) => at(c, -road(c)), (c) => at(c, road(c)), deckSurface, (c) => [-road(c), road(c), c.s]));
   const gapFlags = { '-1': line.slice(0, -1).map((_, i) => flagGap(i, -1)), '1': line.slice(0, -1).map((_, i) => flagGap(i, 1)) };
   if (sidewalks && openAt) {   // main deck: its rear fence stops 1 block sooner at one end of the opening, where it meets the ramp's fence
     for (const k of ['-1', '1']) { const f = gapFlags[k], first = f.indexOf(true), last = f.lastIndexOf(true); if (first < 0) continue;
@@ -238,7 +227,7 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
       const top = (c) => at(c, s * half(c), 0.22), bottom = (c) => at(c, s * half(c), -0.75);
       g.add(s > 0 ? strip(part, top, bottom, M.fascia) : strip(part, bottom, top, M.fascia));
     }
-    for (const part of runsOf(fl, true)) g.add(strip(part, (c) => at(c, lo(c), 0.012), (c) => at(c, hi(c), 0.012), roadSurface));
+    for (const part of runsOf(fl, true)) g.add(strip(part, (c) => at(c, lo(c), 0.012), (c) => at(c, hi(c), 0.012), deckSurface, () => [0, 0, -100]));
   }
   g.add(strip(line, (c) => at(c, half(c), -0.55), (c) => at(c, -half(c), -0.55), M.fascia));
 
@@ -246,7 +235,7 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
     // the concrete median: wide foot, sloped waist, narrow top
     const shape = [[-0.36, 0.01], [-0.34, 0.08], [-0.17, 0.3], [-0.11, 0.86], [0.11, 0.86], [0.17, 0.3], [0.34, 0.08], [0.36, 0.01]];
     for (let k = 0; k < shape.length - 1; k++) g.add(strip(line, (c) => at(c, shape[k][0], shape[k][1]), (c) => at(c, shape[k + 1][0], shape[k + 1][1]), M.median));
-    g.add(roadWorks(line, towerS));
+    g.add(roadWorks(line, towerS, gapFlags));
   }
 
   const rails = [], girders = [], posts = [], kerbs = [], pipes = [], fins = [], leds = [];
@@ -346,14 +335,35 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
     const glow = new THREE.BoxGeometry(0.6, 0.08, 0.26);
     const heads = merge([-2.62, 2.62].map((x) => glow.clone().translate(x, 11.07, 0)));
     g.add(instances(heads, M.lamp, spots, false));
-    // warm light on the lanes under every lamp, so the deck is not black at night (lamp spacing about 32 m)
-    g.add(lightPools(spots.map((p) => ({ x: p.x, y: p.y - 0.5, z: p.z, r: 42, halo: 1.2, hy: p.y + 10.5 })), { power: 0.6, color: 0xfff4e6, falloff: 1.25 }));
+    // warm light on the lanes under each of the two heads (2.62 m out over the lanes, lamps about 32 m apart), with the
+    // heads' glint on the asphalt toward the viewer (glow.js sheen)
+    const under = spots.flatMap((p) => [-2.62, 2.62].map((o) => ({ x: p.x + Math.cos(p.ry) * o, y: p.y - 0.5, z: p.z - Math.sin(p.ry) * o, r: 26, halo: 0.9, hy: p.y + 10.37 })));
+    g.add(lightPools(under, { power: 0.3, color: 0xfff1de, falloff: 1.8, sheen: 0.5 }));
   }
   return g;
 }
 
+// lane paint as flat quads in one mesh: items [{ i, o, w }] = segment i..i+1, offset across (m), width (m)
+function paintQuads(line, items, material) {
+  if (!items.length) return new THREE.Group();
+  const pos = [];
+  for (const { i, o, w } of items) {
+    const c = line[i], d = line[i + 1];
+    const a = at(c, o - w / 2, 0.016), b = at(c, o + w / 2, 0.016), e = at(d, o + w / 2, 0.016), f = at(d, o - w / 2, 0.016);
+    for (const q of [a, b, e, a, e, f]) pos.push(q.x, q.y, q.z);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  // the quads are wound for a downward normal when the across offset grows to the left; make them face up
+  if (g.attributes.normal.getY(0) < 0) { const n = g.attributes.normal; for (let k = 0; k < n.count; k++) n.setXYZ(k, -n.getX(k), -n.getY(k), -n.getZ(k)); }
+  const m = mesh(g, material);
+  m.receiveShadow = true; m.castShadow = false;
+  return m;
+}
+
 // joints across the deck, drain grates, studs, lane arrows and name boards
-function roadWorks(line, towerS) {
+function roadWorks(line, towerS, gapFlags) {
   const g = new THREE.Group();
   const spot = (c, across, dy) => {
     const p = at(c, across, dy);
@@ -379,8 +389,36 @@ function roadWorks(line, towerS) {
       }
     }
   });
+  // lane lines, worn like the streets (QCVN 41: lane dashes 0.15 m, edge lines 0.2 m): dashed lane lines 4 m on, 8 m off,
+  // solid edge lines a metre in from the kerb, broken where a ramp joins; the centre is under the median
+  const lines = [], cats = [], nosing = [];
+  line.slice(0, -1).forEach((c, i) => {
+    const half = Math.min(12.4, c.w / 2 - 1.2);
+    for (const s of [-1, 1]) {
+      if (i % 3 === 0) for (const o of [4.2, 7.7]) lines.push({ i, o: s * o, w: 0.15 });
+      const open = gapFlags?.[s]?.[i];
+      if (!open || i % 2 === 0) lines.push({ i, o: s * (half - 1.0), w: 0.2 });
+      // raised retroreflective road studs: white in the gaps of the lane lines, amber on the edge line
+      if (i % 3 === 1) for (const o of [4.2, 7.7]) cats.push({ ...spot(c, s * o, 0.012), sx: 0.1, sy: 0.022, sz: 0.1, color: 0xf2f0e8 });
+      if (i % 3 === 2 && !open) cats.push({ ...spot(c, s * (half - 1.0), 0.012), sx: 0.1, sy: 0.022, sz: 0.1, color: 0xffb02e });
+    }
+    // expansion joints: a pale concrete nosing either side of the steel teeth, across the carriageway
+    if (i % 12 === 6 && c.y > 4) {
+      for (const d of [-0.62, 0.62]) {
+        const p = spot(c, 0, 0.006);
+        nosing.push({ ...p, x: p.x + c.tx * d, z: p.z + c.tz * d, sx: half * 2 - 0.1, sy: 0.012, sz: 0.5 });
+      }
+    }
+  });
+  const lineMat = wornPaint(new THREE.MeshStandardMaterial({ color: 0xe9e7df, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { wear: 0.85, seed: 17 });
+  g.add(paintQuads(line, lines, lineMat));
   const unit = new THREE.BoxGeometry(1, 1, 1);
+  // a road stud: a low rounded body with its reflector faces; it shines back a little at night
+  const stud = new THREE.CylinderGeometry(0.42, 0.5, 1, 10).translate(0, 0.5, 0);
+  const catMat = glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.1 }), 0xfff0d0, 0.55);
+  const nosingMat = grain3d(new THREE.MeshStandardMaterial({ color: 0x9c988e, roughness: 0.9 }), 'mossy_rock', 3, 0.06);
   g.add(instances(unit, M.joint, teeth, false), instances(unit, M.joint, grates, false), instances(unit, M.reflect, studs, false));
+  g.add(instances(stud, catMat, cats, false), instances(unit, nosingMat, nosing, false));
   const paintMap = canvasTexture(64, 256, (c) => {
     c.fillStyle = '#e9e7df';
     c.beginPath();
@@ -396,7 +434,7 @@ function roadWorks(line, towerS) {
   }, { repeat: false });
   // the tip of the picture points to the plane's -z, so turn it to face forward
   const arrow = new THREE.PlaneGeometry(0.95, 3.8).rotateX(-Math.PI / 2).rotateY(Math.PI);
-  g.add(instances(arrow, new THREE.MeshStandardMaterial({ map: paintMap, transparent: true, alphaTest: 0.4, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3 }), arrows, false));
+  g.add(instances(arrow, wornPaint(new THREE.MeshStandardMaterial({ map: paintMap, transparent: true, alphaTest: 0.4, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3 }), { wear: 0.8, seed: 19 }), arrows, false));
 
   return g;
 }

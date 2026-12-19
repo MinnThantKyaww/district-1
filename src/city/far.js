@@ -1,4 +1,6 @@
 // Everything around the detailed area: simpler land, buildings, trees, skyline.
+import { roadSurface, wornPaint } from './roadwear.js';
+import { tdtCrossings } from './tdtroad.js';
 import { meadow, lotGround } from './textures.js';
 import { grainGround, texture } from './textures.js';
 import { facades, showNear } from './facades.js';
@@ -199,7 +201,7 @@ export async function buildFar(map) {
   }
   // Fill the narrow seam between the frontage lane and the north arc of the square.
   roads.push({ pts: [[-349, 455.3], [-335, 454.4], [-322, 454.5]], width: 3 });
-  g.add(ribbons(paths, 0.2, flat(0xe6d9b8)), ribbons(roads, 0.3, flat(0x55565a)));
+  g.add(ribbons(paths, 0.2, flat(0xe6d9b8)), ribbons(roads, 0.3, roadSurface(flat(0x55565a), { mode: 'ribbon', total: 7, gutter: 0, seed: 6 })));   // wheel tracks, patches and sealed cracks (roadwear.js)
   // lane markings on the Thủ Thiêm side streets (x > 150): a white dashed centre line and solid edge lines; left out near junctions
   {
     const count = new Map(), key = (p) => `${Math.round(p[0] / 4)},${Math.round(p[1] / 4)}`;
@@ -216,7 +218,7 @@ export async function buildFar(map) {
       }
       if (len > 24) for (const s of [-1, 1]) marks.push(box(len - 14, 0.02, 0.14, 0xe8e4d8, (a[0] + b[0]) / 2 - tz * hw * s, 0.325, (a[1] + b[1]) / 2 + tx * hw * s, ry));
     }
-    if (marks.length) g.add(mesh(merge(marks.map((m) => { m.deleteAttribute('uv'); return m.index ? m.toNonIndexed() : m; })), flat(0xe8e4d8), false));
+    if (marks.length) g.add(mesh(merge(marks.map((m) => { m.deleteAttribute('uv'); return m.index ? m.toNonIndexed() : m; })), wornPaint(flat(0xe8e4d8), { wear: 0.8, seed: 12 }), false));
     // dead-end roads stop in a turning bulb with two bollards and a few shrubs, not in the bare grass
     const bulbs = [], posts = [];
     for (const r of map.roads) {
@@ -264,7 +266,7 @@ export async function buildFar(map) {
   const harbour = marina();
   g.add(harbour);
   g.userData.marina = harbour.userData.update;
-  g.add(nexus(), roadside(), waterfront(), southRow(), riverWalk(), quayWall(map.river));
+  g.add(nexus(), roadside(), waterfront(), southRow(), riverWalk(), quayWall(map.river), tdtCrossings());
   await breathe();
   skyline(g, random, map);
   lots(g, map);

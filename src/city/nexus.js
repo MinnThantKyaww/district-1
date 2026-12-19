@@ -10,6 +10,7 @@ import { plant, youngTree, shadeTree, palm, shrub, flowerClump, leafMaterial } f
 import { lightPools } from './glow.js';
 import { glowAtNight, boostAtNight } from './paint.js';
 import { lotteHotel } from './lotte.js';
+import { wornPaint } from './roadwear.js';
 
 export const NEXUS = { x: -259.5, z: 41.7, ry: -0.3416 };   // square to Ton Duc Thang, like the Waterfront and Le Meridien beside it
 // Le Meridien, lined up with the river road (photo: Nexus, Le Meridien, Waterfront stand in one row, a short gap between each).
@@ -377,13 +378,14 @@ export function roadside() {
         if (to - from > 0.6) line([[from,z+d],[to,z+d+(to-from)*0.55]], 0, false);
       }
     }
-    g.add(mesh(merge(white), std({ roughness: 0.85 })), mesh(merge(yellow), std({ roughness: 0.85 })));
+    // worn like the other streets' paint (roadwear.js)
+    g.add(mesh(merge(white), wornPaint(std({ roughness: 0.85 }), { wear: 0.75, seed: 51 })), mesh(merge(yellow), wornPaint(std({ roughness: 0.85 }), { wear: 0.6, seed: 53 })));
   }
   // zebra crossing over Ton Duc Thang just north of the Ngo Van Nam junction (satellite)
   {
     const zb = [], dx = 11, dz = -30, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = uz, nz = -ux, ang = Math.atan2(ux, uz), cx0 = -190.3, cz0 = -21;
     for (let o = -7.2; o <= 7.3; o += 1.25) zb.push(box(0.65, 0.04, 3.2, 0xf0f0ec, cx0 + nx * o, 0.33, cz0 + nz * o, ang + Math.PI / 2 * 0));
-    g.add(mesh(merge(zb), std({ roughness: 0.85 })));
+    g.add(mesh(merge(zb), wornPaint(std({ roughness: 0.85 }), { wear: 0.85, seed: 55 })));
   }
   // the T-shaped concrete jetty off the river bank opposite Lotte (satellite): a long narrow deck with a cross-head, bollards and planted strips
   {

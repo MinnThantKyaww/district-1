@@ -436,21 +436,38 @@ addEventListener('keydown', (e) => {
 });
 // the time of day: three buttons at the top, or Z to go round them
 const LIGHTS = ['day', 'sunset', 'night'];
-let light = 'day';
-function setLight(name) {
-  light = name;
+let light = 'day', wantLight = 'day', fading = false;
+const fade = document.getElementById('fade');
+const FADE = { day: '#fff3d6', sunset: '#ff9a5a', night: '#070c26' };
+const markLight = (name) => { for (const b of document.querySelectorAll('[data-light]')) b.classList.toggle('on', b.dataset.light === name); };
+function setLight(name) {   // instant: used at load and by the checks
+  light = wantLight = name;
   sky.setMood(name);
   effects.setMood(name);
-  for (const b of document.querySelectorAll('[data-light]')) b.classList.toggle('on', b.dataset.light === name);
+  markLight(name);
 }
-for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => setLight(b.dataset.light);
+// from the buttons and Z: the screen washes into the new light and the switch happens under the wash (the sky and reflections rebuild there)
+function changeLight(name) {
+  markLight(name);
+  wantLight = name;
+  if (fading || name === light) return;
+  fading = true;
+  fade.style.setProperty('--c', FADE[name]);
+  fade.classList.add('in');
+  setTimeout(() => {
+    setLight(wantLight);
+    fade.classList.remove('in');
+    setTimeout(() => { fading = false; if (wantLight !== light) changeLight(wantLight); }, 850);
+  }, 340);
+}
+for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => changeLight(b.dataset.light);
 // [ and ] step back and forward through Sky, Walk and River (Ctrl is already the spin key, so no Ctrl combos)
 addEventListener('keydown', (e) => {
   if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey) return;
   const order = Object.keys(MODES).filter(m=>gameOn() || m!=='bike'), i = order.indexOf(modeOf(current));
   setView(MODES[order[(i + (e.key === ']' ? 1 : -1) + order.length) % order.length]].go);
 });
-addEventListener('keydown', (e) => e.key === 'z' && !e.metaKey && !e.ctrlKey && setLight(LIGHTS[(LIGHTS.indexOf(light) + 1) % 3]));
+addEventListener('keydown', (e) => e.key === 'z' && !e.metaKey && !e.ctrlKey && changeLight(LIGHTS[(LIGHTS.indexOf(wantLight) + 1) % 3]));
 const wanted = new URLSearchParams(location.search).get('light');
 setLight(LIGHTS.includes(wanted) ? wanted : 'day');
 const asked = new URLSearchParams(location.search).get('view');
@@ -458,7 +475,7 @@ life.update(0); // puts the boats on the river before a view looks for one
 setView(VIEWS[asked] || asked === 'bike' ? asked : 'drone', true);
 
 // used by `npm run check` and for debugging: move the camera, pick a view or a light
-window.__w = { THREE, renderer, scene, camera, controls, player, held, bridge, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
+window.__w = { THREE, renderer, scene, camera, effects, controls, player, held, bridge, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
 const clock = new THREE.Timer();
 // draw calls decide the frame rate here (3.7k calls = 37 fps, 7.3k = 22 fps in the bird view), and in the far views about a fifth of all
 // meshes are under 3 pixels across. Every 15 frames those are taken off the camera layer; they come back as soon as the camera nears.

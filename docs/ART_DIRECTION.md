@@ -14,6 +14,7 @@ Goal: premium stylized-realistic 3D world (professionally art-directed adventure
 9. Priority order: landmarks, buildings, vehicles, rides, trees, roads and pavement, street furniture, final polish.
 10. Keep interactions, camera and navigation working. Work autonomously; keep PROGRESS.md current (done, weak, references, QA, issues, next).
 11. No Chinese-style motifs (user rejected them). Reference images show quality bar only, not objects to copy.
+12. Desktop only: no mobile or phone version (owner, 2026-12-18). Design and check the UI at 1280 x 720 and wider.
 
 ## Tooling notes
 - Vite dev server port 5175; `window.__w = {renderer, scene, look}`; `look([pos],[target],fov)`; add `quiet` class to body to hide UI. Wait ~25 s after edits (hot reload).

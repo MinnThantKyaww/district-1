@@ -50,17 +50,18 @@ export function roadLights(map) {
     let carry = GAP / 2, n = 0;
     for (let i = 1; i < r.pts.length; i++) {
       const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], L = Math.hypot(bx - ax, bz - az);
-      for (let d = carry; d < L; d += GAP) { const t = d / L; spots.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, y: 0.14, r: w * 1.3, halo: 0.9, hy: 10.7 }); post(ax, az, bx, bz, t, hwOwn, n++); carry = d + GAP - L; }
+      for (let d = carry; d < L; d += GAP) { const t = d / L; spots.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, y: 0.335, r: w * 1.3, halo: 0.9, hy: 10.7 }); post(ax, az, bx, bz, t, hwOwn, n++); carry = d + GAP - L; }
       if (L < carry) carry -= L;
     }
   }
   // the Thủ Thiêm carriageway beside the park (drawn on the bank's own ground, not in the map roads)
-  for (const p of walkLine(ROAD, 34, 17)) spots.push({ x: p.x, z: p.z, y: 0.14, r: 24, halo: 0.9, hy: 10.7 });
+  for (const p of walkLine(ROAD, 34, 17)) spots.push({ x: p.x, z: p.z, y: 0.335, r: 24, halo: 0.9, hy: 10.7 });
+  // the pools lie at 0.335, just over the asphalt (streets are drawn at 0.3 to 0.315); at 0.14 they were hidden under it
   const group = new THREE.Group();
   if (poles.length) {
     group.add(instances(poleGeometry(), solid, poles, false));
     group.add(instances(headGeometry(), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }), 0xf4f8ff, 1.8), poles, false));
   }
-  group.add(lightPools(spots, { power: 0.26, color: 0xfff1de, falloff: 1.9 }));
+  group.add(lightPools(spots, { power: 0.32, color: 0xfff1de, falloff: 1.9, sheen: 0.55 }));
   return group;
 }

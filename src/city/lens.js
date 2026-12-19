@@ -22,7 +22,10 @@ const shader = {
       vec3 color = texture2D(tDiffuse, vUv).rgb;
       if (texture2D(tDepth, vUv).x < 0.99999 && dist < 420.0) {
         float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-        vec3 n = normalize(cross(dFdx(p), dFdy(p)));
+        // a flat surface seen edge-on (the river from a boat) can give a zero-length normal;
+        // normalize() of that is NaN, and bloom then spreads one NaN pixel over the whole frame
+        vec3 c = cross(dFdx(p), dFdy(p));
+        vec3 n = c / max(length(c), 1e-8);
         float radius = clamp(dist * 0.035, 0.45, 5.0);
         float pixels = clamp(radius * uScale / dist, 3.0, 90.0);
         float shade = 0.0;
@@ -32,9 +35,13 @@ const shader = {
           float len = length(v) + 0.0001;
           shade += max(0.0, dot(n, v) / len - 0.12) * (1.0 - smoothstep(radius * 0.6, radius * 1.6, len));
         }
+        if (!(shade >= 0.0)) shade = 0.0;   // false for NaN: never let a bad depth sample through
         float ao = clamp(1.0 - shade / 14.0 * 1.5, 0.55, 1.0);
         color *= mix(ao, 1.0, smoothstep(250.0, 420.0, dist));
       }
+      vec3 base = texture2D(tDiffuse, vUv).rgb;
+      if (!(dot(color, vec3(1.0)) >= 0.0)) color = base;
+      if (!(dot(color, vec3(1.0)) >= 0.0)) color = vec3(0.0);   // the scene itself gave a NaN here: drop it before bloom
       gl_FragColor = vec4(color, 1.0);
     }`,
 };
