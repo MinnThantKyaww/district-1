@@ -3416,3 +3416,15 @@ Checked the 75 m circle round the Trần Hưng Đạo statue with scripted scans
   - Full is remembered after reload.
   - Light and Auto switch correctly.
   - 0 console errors. The Full picture looks as before.
+
+### 2026-12-19 Performance check: Full vs Light (headless, software GL, 1600x900, Day)
+Measured per frame after the graphics setting was merged with main (traffic stops, mini-map).
+| View | Mode | Pixels | Draw calls | Triangles | Frame time (software GL) |
+| --- | --- | --- | --- | --- | --- |
+| drone | Full | 1600x900 | 3126 | 26.6 M | 5547 ms |
+| drone | Light | 1280x720 | 3101 | 24.6 M | 3768 ms (-32%) |
+| opera | Full | 1600x900 | 1992 | 18.7 M | 4192 ms |
+| opera | Light | 1280x720 | 1891 | 17.2 M | 3366 ms (-20%) |
+- Light draws 36% fewer pixels and has lighter shadows; the screenshots look almost the same as Full. 0 console errors.
+- Still weak: the triangle count (17-27 million a frame, shadows and the river mirror included) hardly drops in Light. On a weak graphics chip that is the next wall. Next step: `npm run profile -- --view=drone` and cut the top costs in Light (far copies, fewer shadow casters, shorter mirror range).
+- Software GL frame times are only relative; real fps must be read on a real computer (? panel).
