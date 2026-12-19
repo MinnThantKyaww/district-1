@@ -10,6 +10,8 @@ import { SOLID, onMap } from './far.js';
 import { motorbikeWheel, MOTORBIKE_WHEELS } from './vehicles.js';
 import { vespa } from './vespa.js';
 import { dog } from './dog.js';
+import { MOOD } from './paint.js';
+import { engineSound, hornSound, knockSound } from './sound.js';
 
 const START = [119, 154];         // on the Thủ Thiêm riverside walk, a few steps ahead of the Walk view
 const START_LOOK = [146, 100];    // facing along the walk toward the bridge
@@ -159,7 +161,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   let playing = false, saved = null;
 
   const body = new THREE.Matrix4();
-  let riding = false, lean = 0, boost = 0, bounceT = 0, steer = 0, pitch = 0, slope = 0, push = 0, shake = 0, kick = 0;   // boost: 0 to 1, builds the longer W is held; bounceT: seconds left of a rebound (see ride)
+  let riding = false, lean = 0, boost = 0, bounceT = 0, steer = 0, pitch = 0, slope = 0, push = 0, shake = 0, kick = 0;
+  let fallT = 0, fallSide = 1, throttle = 0, braking = false;   // fallT: seconds left lying down after a hard crash   // boost: 0 to 1, builds the longer W is held; bounceT: seconds left of a rebound (see ride)
   const state = () => (riding ? 'ride' : me.speed > 0.15 ? 'walk' : 'stand');
   // the characters: skinned models made in Blender or from Grab3D (CC0), each with the clips stand / walk / ride.
   // The Hiker is called "Tourist" and is the default; "avatar" is the user's own portfolio character, labelled with his name, Minn.
@@ -270,6 +273,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       o.castShadow = o.receiveShadow = true;
       if (o.material.name === 'Paint') { o.material = o.material.clone(); o.material.color.set(0xd8352b); o.material.roughness = 0.3; }
       if (o.material.emissive && o.material.emissiveIntensity > 0) o.material.emissiveIntensity *= 0.8;
+      if (o.material.name === 'Tail') { o.material = o.material.clone(); tail = o.material; tailBase = Math.max(0.6, tail.emissiveIntensity); }
     });
     bike.remove(shell);
     shell.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
@@ -281,10 +285,27 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   const wheel = motorbikeWheel(), wheels = MOTORBIKE_WHEELS.map((z) => {
     const w = new THREE.Mesh(wheel.geo, wheel.mat);
     w.position.set(0, 0.305, z);
+    w.rotation.order = 'YXZ';   // the front one turns with the bars (y), and both spin (x) about their own axle
     w.castShadow = w.receiveShadow = true;
     bike.add(w);
     return w;
   });
+  const front = wheels[MOTORBIKE_WHEELS.indexOf(Math.max(...MOTORBIKE_WHEELS))];
+  // lights: the tail lamp burns brighter under the brakes; after dark the headlamp throws a pool of light on the road ahead
+  let tail = null, tailBase = 1;
+  const pool = (() => {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 128;
+    const g = c.getContext('2d'), grad = g.createRadialGradient(32, 96, 4, 32, 70, 64);
+    grad.addColorStop(0, 'rgba(255,240,205,0.9)'); grad.addColorStop(0.5, 'rgba(255,232,190,0.35)'); grad.addColorStop(1, 'rgba(255,230,190,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 128);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 9).rotateX(-Math.PI / 2).translate(0, 0.05, 5.4),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    m.matrixAutoUpdate = false;
+    m.renderOrder = 2;
+    m.visible = false;
+    return m;
+  })();
   // a little dog sits behind the rider on the back of the seat (dog.js); the group turns about the dog's own seat spot so it can sway there
   const DOG_AT = [0, 0.99, -0.62];
   const dogSeat = new THREE.Group();
@@ -334,7 +355,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   bike.matrixAutoUpdate = false;
   bike.visible = false;
   const group = new THREE.Group();
-  group.add(bike, cy.root);
+  group.add(bike, cy.root, pool);
   group.visible = false;
 
   // in the water, or too close to it: the river is kept back to its railing (or, where there is none, the same distance
@@ -552,6 +573,9 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     me.speed = dir * Math.min(4, 1 + mag * 0.2); bounceT = mag > 3 ? 0.6 : 0.35;
     boost = 0;
     shake = Math.max(shake, Math.min(1, mag / 12));
+    knockSound(Math.min(1, mag / 15));
+    // a hard one (over about 32 km/h) puts the bike and the rider down on their side; up again in 1.6 s
+    if (mag > 9 && riding) { fallT = 1.6; bounceT = 1.6; me.speed = 0; fallSide = lean ? Math.sign(lean) : 1; shake = 1; }
   };
   let stuck = 0;
   const watchStuck = (dt, pushing, still) => {
@@ -579,6 +603,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     get active() { return playing; },
     get riding() { return riding; },
     get kmh() { return Math.abs(me.speed) * 3.6; },
+    get down() { return fallT > 0; },   // lying on its side after a hard crash
     spotNear: (x, z) => (playing ? spotNear(x, z) : null),
     // the delivery box on the rack (delivery.js)
     set cargo(on) { cargo.visible = !!on; },
@@ -626,12 +651,15 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       bike.visible = false;
       group.visible = false;
       camera.position.sub(shook); shook.set(0, 0, 0); shake = kick = 0;
+      fallT = 0; pool.visible = false;
+      engineSound(false, 0, 0); hornSound(false);
       Object.assign(controls, { minDistance: saved.min, maxDistance: saved.max, maxPolarAngle: saved.polar, enablePan: saved.pan });
     },
     // B: get on (the bike comes to you, wherever it was left) or get off (it stays parked, you step off to the left)
     toggleBike() {
       if (!playing) return riding;
       camera.position.sub(shook); shook.set(0, 0, 0); shake = kick = 0;
+      fallT = 0; front.rotation.y = 0; pool.visible = false;
       if (riding) {
         const lx = me.x + Math.cos(me.ry) * 0.9, lz = me.z - Math.sin(me.ry) * 0.9;
         riding = false;
@@ -659,6 +687,16 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         }
         if (riding) this.ride(dt / steps, t);
         else this.walk(dt / steps, t);
+      }
+      throttle += ((riding && held.has('KeyW') && bounceT <= 0 ? 1 : 0) - throttle) * Math.min(1, dt * 6);
+      engineSound(riding, throttle, me.speed);
+      hornSound(riding && held.has('KeyH'));
+      const night = MOOD.uNight.value;
+      if (tail) tail.emissiveIntensity = tailBase * (riding && braking ? 3.2 : 1) * (1 + night * 0.8);
+      pool.visible = riding && night > 0.05;
+      if (pool.visible) {
+        pool.material.opacity = Math.min(1, night) * 0.5;
+        pool.matrix.makeRotationY(me.ry).setPosition(me.x, me.floor, me.z);
       }
     },
     walk(dt, t) {
@@ -728,7 +766,13 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       steer += (s - steer) * Math.min(1, dt * 8);
       const v = Math.abs(me.speed), yaw = steer * Math.min(0.4 + 1.2 * Math.min(1, v / 3), LAT / Math.max(v, 0.1));
       me.ry -= yaw * dt * Math.sign(me.speed || 1);
-      lean += (THREE.MathUtils.clamp(Math.atan(v * yaw / 9.8) * 0.8, -0.55, 0.55) - lean) * Math.min(1, dt * 6);
+      if (fallT > 0) {   // down after a hard crash: over in a third of a second, up again in the last half second
+        fallT -= dt;
+        lean += ((fallT > 0.45 ? fallSide * 1.3 : 0) - lean) * Math.min(1, dt * (fallT > 0.45 ? 9 : 5));
+      } else lean += (THREE.MathUtils.clamp(Math.atan(v * yaw / 9.8) * 0.8, -0.55, 0.55) - lean) * Math.min(1, dt * 6);
+      // the front wheel turns with the bars: a lot at walking pace, a few degrees at speed
+      front.rotation.y = steer * (0.42 - 0.34 * Math.min(1, v / 14));
+      braking = f < 0 && me.speed > 0.3;
       if (Math.abs(me.speed) > 0.01) {
         const x0 = me.x, z0 = me.z, d = me.speed * dt, nx = me.x + Math.sin(me.ry) * d, nz = me.z + Math.cos(me.ry) * d;
         if (!tryMove(nx, nz)) {

@@ -5,6 +5,7 @@
 // The food places are ones built in the city (the market food truck, the grill under the white umbrella, the café deck,
 // the kiosk by the Riverstage); the drop-offs are its landmarks. No delivery app's name or colours are used.
 import * as THREE from 'three';
+import { chime } from './sound.js';
 
 const PICKUPS = [
   { food: 'Bánh mì', from: 'the food truck by the market', at: [133.5, 206] },
@@ -104,6 +105,7 @@ export function buildDelivery({ scene, camera, player, start }) {
       pick.visible = true;
       drop.visible = false;
       player.cargo = false;
+      chime('order');
       say(`<small>New order</small><b>${p.food}</b><span>from ${p.from}, for ${d.to}</span>`);
       return true;
     }
@@ -161,6 +163,7 @@ export function buildDelivery({ scene, camera, player, start }) {
           pick.visible = false;
           drop.position.set(order.D.x, order.D.y, order.D.z);
           drop.visible = true;
+          chime('pickup');
           say(`<small>Picked up</small><b>${order.p.food}</b><span>now to ${order.d.to}</span>`);
         } else {
           const share = left / limit, stars = share >= 0.4 ? 3 : share >= 0.15 ? 2 : 1;
@@ -171,6 +174,7 @@ export function buildDelivery({ scene, camera, player, start }) {
           player.cargo = false;
           drop.visible = false;
           wait = PAUSE;
+          chime(left > 0 ? 'done' : 'late');
           say(`<small>${left > 0 ? 'Delivered' : 'Delivered late'}</small><b class="stars">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></b><span>+${money(pay)}</span>`, PAUSE);
         }
       } else if (there) say('<small>Too fast</small><b>Slow down</b><span>under 30 km/h to stop here</span>', 0.6);
