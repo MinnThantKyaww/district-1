@@ -36,6 +36,7 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 1, 7000);
 // in the garden you may crouch among the flowers; elsewhere stay above the ground
+let lensKick = 0;   // what the bike last added to the lens (see lens)
 let player = null; // Game mode: the tourist you walk round and the motorbike he rides (player.js), made once the keys are set up below
 const floorAt = () => (player?.active ? 0.35 : Math.hypot(camera.position.x - GARDEN.x, camera.position.z - GARDEN.z) < 26 || current === 'wharfgate' || current === 'wharfwalk' || current === 'grab' || current === 'dog' || current === 'aerobics' || current === 'funpark' ? 0.9 : current === 'taxi' || current === 'pier' ? -0.8 : current === 'cafe' || current === 'park' || current === 'temple' || current === 'highlands' || current === 'katinat' || current === 'lar' || current === 'meadow' ? 0.9 : 3);
 camera.layers.enable(1); // the pond grass
@@ -317,7 +318,7 @@ function fly(dt) {
 // keeps the same left-to-right view on any window shape
 function lens() {
   const v = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(wide / 2)) / camera.aspect));
-  camera.fov = THREE.MathUtils.clamp(v, 38, 80);
+  camera.fov = THREE.MathUtils.clamp(v, 38, 80) + (player?.fovKick ?? 0);   // the bike widens the lens a little at speed
   camera.updateProjectionMatrix();
 }
 function resize() {
@@ -552,6 +553,7 @@ renderer.setAnimationLoop(() => {
   fly(dt);
   if (player.active) player.update(dt, t);
   else walk(dt);   // W A S D fly the camera in Drone, Walk and River, with Game on or off (the owner's ask, 2026-12-18)
+  if ((player.fovKick ?? 0) !== lensKick) { lensKick = player.fovKick ?? 0; lens(); }
   controls.update();
   camera.position.y = Math.max(camera.position.y, floorAt()); // never go under water
   const near = camera.position.y < 3 ? 0.15 : 1;

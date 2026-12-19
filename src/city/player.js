@@ -1,12 +1,11 @@
 // Play: walk the riverside yourself as a tourist (cap, backpack, a camera on a strap round the neck).
 // W A S D walk the way the camera looks, Shift hurries, drag to look round, ← → swing the camera, Esc stops.
 // B gets on a Saigon scooter (the traffic's own model): W goes, S brakes, A D steer, Shift opens it up; B again parks it.
-// The tourist is one more Rocketbox person from people.js, so they look like everyone else in the city. They keep out
+// The character (Tourist, Minn, Cyborg or Santa) is a skinned model with stand / walk / ride clips, blended. They keep out
 // of the river and the ponds, off the mapped blocks (far.js SOLID), and bump into what is built by hand; kerbs and
 // low steps are climbed. Both go over the Ba Son bridge (its main deck and the side ramps) and stop at the edge of the map.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Crowd } from './people.js';
 import { SOLID, onMap } from './far.js';
 import { motorbikeWheel, MOTORBIKE_WHEELS } from './vehicles.js';
 import { vespa } from './vespa.js';
@@ -19,8 +18,9 @@ const HEAD = 1.55;                // the camera looks at the tourist's head
 const STEP_UP = 0.45;             // kerbs and low steps are climbed; anything taller is a wall
 const RADIUS = 0.3;               // how close the tourist comes to a wall
 const RAIL = 0.85;                // the riverside railings stand about this far in from the water's edge (bank.js)
-// on the bike: the same man (Rocketbox Male_Adult_09, in the same file as on foot, which has the riding pose) in a helmet, as the law asks
-const RIDER = { model: 'm09', pose: 'ride', hat: 'helmet', helmet: 0x1f2f4a, backpack: true, accent: 0xd9542b, scale: 1 };
+const ACC = 7, ACC_FAST = 10;    // throttle in m/s² from a standstill, easing off toward the top speed (0-40 km/h in about 2 s, 1.3 s with Shift)
+const BRAKE = 9;                  // S: about 0.9 g, so 47 km/h stops in about 9 m
+const LAT = 13;                   // the hardest a turn may pull, m/s²: slow corners are tight, fast ones wide, as on a real bike
 const RIDE = 13, RACE = 30, BACK = 1.2;   // metres a second on the bike: where W starts (~47 km/h), the top speed it builds to (~108 km/h), rolling back
 const BIKE_RADIUS = 0.6;
 const BIKE_REACH = 1.0;           // the front wheel is this far ahead of the rider, so the bike keeps that far off the water
@@ -28,7 +28,6 @@ const DECK_STEP = 0.8;            // the bridge ends sit a little above the road
 const LOW = 2.2;                  // a deck lower than this overhead is a wall, not something to pass under
 const DROP = 1.5;                 // no jumping off anything higher than this
 const EDGE = 3;                   // metres kept in from the edge of the map
-const LOOK = { model: 'm09', hat: 'cap', helmet: 0x1f2f4a, backpack: true, accent: 0xd9542b, camera: true, scale: 1 };
 
 // point in polygon, and rings kept with their bounding boxes for a quick first test
 const inside = (ring, x, z) => {
@@ -159,66 +158,81 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   const me = { x: START[0], z: START[1], y: 0, floor: 0, ry: 0, speed: 0, phase: 0 };
   let playing = false, saved = null;
 
-  // three copies of the tourist (walking, standing, riding): only the one that fits is drawn, the others are parked far below
-  const body = new THREE.Matrix4(), parked = new THREE.Matrix4().makeScale(0, 0, 0).setPosition(0, -1e4, 0);
-  let riding = false, lean = 0, boost = 0, bounceT = 0;   // boost: 0 to 1, builds the longer W is held; bounceT: seconds left of a rebound (see ride)
+  const body = new THREE.Matrix4();
+  let riding = false, lean = 0, boost = 0, bounceT = 0, steer = 0, pitch = 0, slope = 0, push = 0, shake = 0, kick = 0;   // boost: 0 to 1, builds the longer W is held; bounceT: seconds left of a rebound (see ride)
   const state = () => (riding ? 'ride' : me.speed > 0.15 ? 'walk' : 'stand');
-  const crowd = new Crowd();
-  // the character changer: the tourist (the crowd's own man, the default) or the Cyborg, a skinned character made in Blender
-  // (scripts/blender/cyborg_character.py -> public/models/cyborg.glb, clips stand / walk / ride). The choice is remembered.
-  // A third choice is the user's own portfolio Avatar (scripts/blender/avatar_character.py -> public/models/avatar_player.glb, the same three clips).
-  // Both skinned characters use the code below (named "cyborg" for the first one): one is loaded at a time, in `cy`.
+  // the characters: skinned models made in Blender or from Grab3D (CC0), each with the clips stand / walk / ride.
+  // The Hiker is called "Tourist" and is the default; "avatar" is the user's own portfolio character, labelled with his name, Minn.
+  // The choice is remembered. Every character that has loaded stays loaded, so switching back is instant; while a new one
+  // downloads the one you had stays on screen, so nothing else ever flashes up. (The crowd's code-built man is gone: the user
+  // did not want him, and his three swapped copies read as a glitch.)
   const SKINNED = { cyborg: ['Cyborg', '/models/cyborg.glb'], avatar: ['Minn', '/models/avatar_player.glb'], santa: ['Santa', '/models/santa.glb'], hiker: ['Tourist', '/models/hiker.glb'] };
-  // the user's choices, in the order the button cycles. The old code-built tourist (the crowd's man) is gone from the list: the user did not
-  // like it. The Hiker (Grab3D, CC0) is now called "Tourist" and is the default; the crowd's man only shows for the moment the file loads.
-  // "avatar" is the user's own portfolio character and is labelled with his name, Minn.
   const ORDER = ['hiker', 'avatar', 'cyborg', 'santa'];
   let character = 'hiker';
   try { const c = localStorage.getItem('district1.character'); if (c in SKINNED) character = c; } catch { /* storage may be blocked */ }
-  const cy = { root: new THREE.Group(), mixer: null, acts: null, model: null, floor: 0, ready: false, loading: false, key: '' };
+  const cy = { root: new THREE.Group(), chars: {}, shown: null };   // chars: key -> { model, mixer, acts, floor } once loaded
   cy.root.matrixAutoUpdate = false;
   cy.root.visible = false;
-  const useCyborg = () => character in SKINNED && cy.ready && cy.key === character;
-  const show = (kind) => () => ({ matrix: playing && !useCyborg() && state() === kind ? body : parked, phase: me.phase });
-  crowd.add({ ...LOOK, pose: 'walk' }, show('walk'));
-  crowd.add({ ...LOOK, pose: 'stand' }, show('stand'));
-  crowd.add(RIDER, show('ride'));
-  const loadCyborg = () => {
-    const key = character;
-    if (!(key in SKINNED) || (cy.ready && cy.key === key) || cy.loading) return;
-    cy.loading = true;
-    new GLTFLoader().load(SKINNED[key][1], (file) => {
+  const pending = {};   // key -> the promise of a character still downloading, so it is never fetched twice
+  const loadChar = (key) => {
+    if (!(key in SKINNED)) return Promise.resolve(null);
+    if (cy.chars[key]) return Promise.resolve(cy.chars[key]);
+    return (pending[key] ??= new Promise((done) => new GLTFLoader().load(SKINNED[key][1], (file) => {
       const model = file.scene;
       model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
-      if (cy.model) cy.root.remove(cy.model);   // the other character, if one was loaded before
-      cy.ready = false;
-      cy.key = key;
-      cy.root.add(model);
-      cy.model = model;
-      cy.mixer = new THREE.AnimationMixer(model);
-      cy.acts = {};
-      for (const clip of file.animations) { const a = cy.mixer.clipAction(clip); a.play(); a.enabled = false; cy.acts[clip.name] = a; }
+      const mixer = new THREE.AnimationMixer(model), acts = {};
+      for (const clip of file.animations) { const a = mixer.clipAction(clip); a.play(); a.enabled = false; acts[clip.name] = a; }
+      acts.stand ??= acts.walk; acts.walk ??= acts.stand; acts.ride ??= acts.stand;   // a file missing a clip still stands
       // how far the boots sit above y 0 in the standing pose (walking and standing are lowered by it; the ride pose is already fitted to the bike)
-      cy.acts.stand.enabled = true; cy.mixer.update(0); model.updateMatrixWorld(true);
-      cy.floor = new THREE.Box3().setFromObject(model, true).min.y;
-      cy.ready = true;
-      cy.loading = false;
-      if (character in SKINNED && cy.key !== character) loadCyborg();   // the choice changed while this one was loading
-    }, undefined, () => { cy.loading = false; });   // if the file is missing the tourist stays
+      acts.stand.enabled = true; mixer.update(0); model.updateMatrixWorld(true);
+      const floor = new THREE.Box3().setFromObject(model, true).min.y;
+      acts.stand.enabled = false;
+      model.visible = false;
+      cy.root.add(model);
+      cy.chars[key] = { model, mixer, acts, floor, move: 0, ride: 0 };
+      delete pending[key];
+      if (key === character) wear(key);
+      done(cy.chars[key]);
+    }, undefined, () => { delete pending[key]; done(null); })));
   };
-  // one frame of the cyborg: where the player is, and which clip (walking is driven by distance walked, like the crowd's stride)
-  const updateCyborg = () => {
-    const on = playing && useCyborg();
-    cy.root.visible = on;
-    if (!on) return;
-    const st = state();
+  // put on a loaded character in place of the one shown, in the same pose
+  const wear = (key) => {
+    const c = cy.chars[key];
+    if (!c) return;
+    const was = cy.chars[cy.shown];
+    if (was) { was.model.visible = false; c.move = was.move; c.ride = was.ride; }
+    else { c.move = me.speed > 0.15 ? 1 : 0; c.ride = riding ? 1 : 0; }
+    c.model.visible = true;
+    cy.shown = key;
+  };
+  // the others load one at a time in the background once you are playing, so the Character button never waits
+  let preloading = false;
+  const preload = async () => {
+    if (preloading) return;
+    preloading = true;
+    for (const key of ORDER) await loadChar(key);
+  };
+  // one frame of the character: where the player is, and the clips blended by how much he is walking, standing or riding,
+  // so starting, stopping and getting on or off the bike flow in place of snapping (walking is driven by distance walked)
+  const updateCyborg = (dt = 1 / 30) => {
+    const c = cy.chars[cy.shown];
+    cy.root.visible = playing && !!c;
+    if (!cy.root.visible) return;
     cy.root.matrix.copy(body);
     cy.root.matrixWorldNeedsUpdate = true;
-    cy.model.position.y = st === 'ride' ? 0 : -cy.floor;
-    for (const name in cy.acts) cy.acts[name].enabled = name === st;
-    const a = cy.acts[st];
-    a.time = st === 'walk' ? ((me.phase / (Math.PI * 2)) % 1) * a.getClip().duration : 0;
-    cy.mixer.update(0);
+    const k = Math.min(1, dt * 9);
+    c.move += ((me.speed > 0.15 ? 1 : 0) - c.move) * k;
+    c.ride += ((riding ? 1 : 0) - c.ride) * Math.min(1, dt * 8);
+    const weight = { walk: (1 - c.ride) * c.move, stand: (1 - c.ride) * (1 - c.move), ride: c.ride };
+    const used = new Map();   // a clip can stand in for two (see loadChar)
+    for (const name of ['walk', 'stand', 'ride']) used.set(c.acts[name], (used.get(c.acts[name]) ?? 0) + weight[name]);
+    for (const [a, w] of used) { a.enabled = w > 0.002; a.setEffectiveWeight(w); }
+    for (const a of Object.values(c.acts)) if (!used.has(a)) a.enabled = false;
+    c.acts.walk.time = ((me.phase / (Math.PI * 2)) % 1 + 1) % 1 * c.acts.walk.getClip().duration;
+    if (c.acts.stand !== c.acts.walk) c.acts.stand.time = 0;
+    if (c.acts.ride !== c.acts.walk) c.acts.ride.time = 0;
+    c.model.position.y = -c.floor * (1 - c.ride);
+    c.mixer.update(0);
   };
   const picker = document.createElement('button');
   picker.id = 'character';
@@ -229,13 +243,14 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   picker.onclick = () => {
     character = ORDER[(ORDER.indexOf(character) + 1) % ORDER.length];
     try { localStorage.setItem('district1.character', character); } catch { /* ignore */ }
-    if (character in SKINNED) loadCyborg();
+    if (cy.chars[character]) wear(character);   // already here: at once
+    else loadChar(character);                 // the first time: the one you had stays on until this one is ready
     pickerLabel();
     picker.blur();
   };
   pickerLabel();
   document.body.appendChild(picker);
-  if (character in SKINNED) loadCyborg();
+  loadChar(character);
   // the scooter: one red bike, drawn as plain meshes. It waits where you get off, and comes to you when you press B again
   const bike = new THREE.Group();
   // the code-built Vespa shows at once; the Blender one (scripts/blender/vespa.py -> public/models/vespa.glb) replaces it when it has loaded
@@ -306,7 +321,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   bike.matrixAutoUpdate = false;
   bike.visible = false;
   const group = new THREE.Group();
-  group.add(crowd.build(), bike, cy.root);
+  group.add(bike, cy.root);
   group.visible = false;
 
   // in the water, or too close to it: the river is kept back to its railing (or, where there is none, the same distance
@@ -343,7 +358,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         traffic.push(t);
         for (const source of t.matrices) movers.push({ source, box: t.box });
       }
-      if (o !== crowd.group && o.userData.walkers) {
+      if (o.userData.walkers) {
         for (const source of o.userData.walkers) movers.push({ source, box: pedestrian, parent: o });
       }
       if (o.isInstancedMesh && o.geometry.isPlayBench) {
@@ -520,8 +535,10 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   const crash = (hit) => {
     if (bounceT > 0.25) return;   // a rebound is already under way: a car brushing the bike every frame must not re-trigger it and lock the throttle
     const mag = Math.abs(hit), dir = hit < 0 ? 1 : -1;
-    if (mag > 3) { me.speed = dir * Math.min(15, mag * 0.9); bounceT = 0.9; } else { me.speed = dir * 4; bounceT = 0.4; }
+    // a knock back of a metre or two and a shake of the camera, not a fling: the bike used to bounce off at up to 54 km/h
+    me.speed = dir * Math.min(4, 1 + mag * 0.2); bounceT = mag > 3 ? 0.6 : 0.35;
     boost = 0;
+    shake = Math.max(shake, Math.min(1, mag / 12));
   };
   let stuck = 0;
   const watchStuck = (dt, pushing, still) => {
@@ -530,7 +547,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   };
 
   const ahead = new THREE.Vector3(), side = new THREE.Vector3(), dir = new THREE.Vector3(), head = new THREE.Vector3(), moved = new THREE.Vector3();
-  const UP = new THREE.Vector3(0, 1, 0), tilt = new THREE.Matrix4();
+  const UP = new THREE.Vector3(0, 1, 0), tilt = new THREE.Matrix4(), nod = new THREE.Matrix4(), shook = new THREE.Vector3();
+  const climb = { x: 0, z: 0, y: 0 };   // where the slope was last measured (see ride)
   const headAt = (v) => v.set(me.x, me.y + (riding ? HEAD - 0.1 : HEAD), me.z);
 
   return {
@@ -538,6 +556,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     get active() { return playing; },
     get riding() { return riding; },
     get kmh() { return Math.abs(me.speed) * 3.6; },
+    // degrees main.js adds to the lens while riding fast
+    get fovKick() { return playing && riding ? kick : 0; },
     where: () => ({ x: me.x, y: me.y, z: me.z, ry: me.ry }),
     // for tests: the posts and the traffic near you
     near: (x = me.x, z = me.z) => ({ posts: postsAt(x, z), traffic: traffic.map((t) => t.matrices.map((m) => [m.elements[12], m.elements[13], m.elements[14]]).filter(([vx, , vz]) => Math.hypot(vx - x, vz - z) < 30)).flat() }),
@@ -571,6 +591,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       me.floor = me.y = floorAt(x, z, 2, near(x, z));
       playing = true;
       group.visible = true;
+      preload();   // the other characters, one by one, so the Character button switches at once
       saved = { min: controls.minDistance, max: controls.maxDistance, polar: controls.maxPolarAngle, pan: controls.enablePan };
       Object.assign(controls, { minDistance: 2.2, maxDistance: 30, maxPolarAngle: Math.PI * 0.53, enablePan: false });
       controls.target.copy(headAt(head));
@@ -583,11 +604,13 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       riding = false;
       bike.visible = false;
       group.visible = false;
+      camera.position.sub(shook); shook.set(0, 0, 0); shake = kick = 0;
       Object.assign(controls, { minDistance: saved.min, maxDistance: saved.max, maxPolarAngle: saved.polar, enablePan: saved.pan });
     },
     // B: get on (the bike comes to you, wherever it was left) or get off (it stays parked, you step off to the left)
     toggleBike() {
       if (!playing) return riding;
+      camera.position.sub(shook); shook.set(0, 0, 0); shake = kick = 0;
       if (riding) {
         const lx = me.x + Math.cos(me.ry) * 0.9, lz = me.z - Math.sin(me.ry) * 0.9;
         riding = false;
@@ -601,7 +624,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         if (off.length() < 6) camera.position.copy(controls.target).add(off.setLength(6));
       }
       me.speed = 0;
-      lean = 0;
+      lean = steer = pitch = slope = push = 0;
+      Object.assign(climb, { x: me.x, z: me.z, y: me.floor });
       return riding;
     },
     update(dt, t) {
@@ -652,8 +676,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       controls.target.add(moved);
       camera.position.add(moved);
       if (bike.visible) animateDog(t, 0, 0);   // the dog waits on the parked bike
-      crowd.update(t);
-      updateCyborg();
+      updateCyborg(dt);
     },
     // on the bike: W throttle, S brake (then roll back), A D steer; it leans into turns and the camera swings round behind
     ride(dt, t) {
@@ -666,13 +689,25 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       // letting go bleeds it off slowly, braking kills it fast, a crash resets it
       boost = f > 0 ? Math.min(1, boost + dt * (fast ? 0.4 : 0.16)) : Math.max(0, boost - dt * (f < 0 ? 2 : 0.5));
       if (bounceT > 0) bounceT -= dt;   // just hit something: the throttle is ignored while the bike rolls back
-      const want = bounceT > 0 ? 0 : f > 0 ? RIDE + (RACE - RIDE) * boost : f < 0 ? (me.speed > 0.3 ? 0 : -BACK) : 0;
-      const rate = bounceT > 0 ? 2.2 : f < 0 && me.speed > 0.3 ? 6 : want === 0 ? 1.2 : 2.4;   // brakes bite harder than the engine pulls
-      me.speed += (want - me.speed) * Math.min(1, dt * rate);
-      // steering: tighter at walking pace, a little even when stopped so you can line up
-      const grip = 0.5 + 1.5 * Math.min(1, Math.abs(me.speed) / 4);
-      me.ry -= s * grip * dt * Math.sign(me.speed || 1);
-      lean += (THREE.MathUtils.clamp(s * Math.abs(me.speed) * 0.035, -0.32, 0.32) - lean) * Math.min(1, dt * 5);
+      // speed as forces, in m/s²: the engine pulls hard from a standstill and eases off toward the top speed, which
+      // grows the longer W is held; rolling and the wind slow it gently when you let go; the brakes stop it in metres
+      const v0 = me.speed, cap = RIDE + (RACE - RIDE) * boost;
+      const drag = 0.8 + 0.005 * me.speed * me.speed;
+      const ease = (to, by) => { me.speed = me.speed > to ? Math.max(to, me.speed - by) : Math.min(to, me.speed + by); };
+      if (bounceT > 0) ease(0, 3 * dt);                                      // knocked back: rolls to a stop, the throttle is ignored
+      else if (f > 0 && me.speed < 0) ease(0, BRAKE * dt);                    // rolling back: W brakes first
+      else if (f > 0 && me.speed <= cap) me.speed += (fast ? ACC_FAST : ACC) * Math.max(0, 1 - (me.speed / cap) ** 2) * dt;
+      else if (f > 0) ease(cap, drag * dt);                                   // faster than the engine can hold: drifts down to it
+      else if (f < 0 && me.speed > 0.3) ease(0, (BRAKE + drag) * dt);
+      else if (f < 0) ease(-BACK, 2.5 * dt);                                  // stopped: S rolls it back slowly
+      else ease(0, drag * dt);
+      push += ((me.speed - v0) / dt - push) * Math.min(1, dt * 6);             // smoothed, for the nose dipping under the brakes
+      // steering: A D turn the bars in about a tenth of a second; how fast the bike turns falls with speed, so a
+      // corner taken fast is wide and one taken slowly is tight; it leans by what the turn pulls, up to about 30 degrees
+      steer += (s - steer) * Math.min(1, dt * 8);
+      const v = Math.abs(me.speed), yaw = steer * Math.min(0.4 + 1.2 * Math.min(1, v / 3), LAT / Math.max(v, 0.1));
+      me.ry -= yaw * dt * Math.sign(me.speed || 1);
+      lean += (THREE.MathUtils.clamp(Math.atan(v * yaw / 9.8) * 0.8, -0.55, 0.55) - lean) * Math.min(1, dt * 6);
       if (Math.abs(me.speed) > 0.01) {
         const x0 = me.x, z0 = me.z, d = me.speed * dt, nx = me.x + Math.sin(me.ry) * d, nz = me.z + Math.cos(me.ry) * d;
         if (!tryMove(nx, nz)) {
@@ -695,7 +730,13 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       shove();
       watchStuck(dt, f !== 0, Math.hypot(me.x - px, me.z - pz) < 1e-3);
       me.y += (me.floor - me.y) * Math.min(1, dt * 12);
-      body.makeRotationY(me.ry).multiply(tilt.makeRotationZ(lean)).setPosition(me.x, me.y, me.z);
+      // the slope under the wheels, measured every metre and a half (up the bridge the nose rises; a kerb is only a small nod), plus the dip under the brakes
+      const run = Math.hypot(me.x - climb.x, me.z - climb.z);
+      if (run > 6) Object.assign(climb, { x: me.x, z: me.z, y: me.floor });
+      else if (run > 1.5) { slope = THREE.MathUtils.clamp((me.floor - climb.y) / run, -0.1, 0.1) * Math.sign(me.speed || 1); Object.assign(climb, { x: me.x, z: me.z, y: me.floor }); }
+      else if (v < 0.05) slope *= 1 - Math.min(1, dt * 2);
+      pitch += (Math.atan(slope) + THREE.MathUtils.clamp(push * 0.0035, -0.035, 0.03) - pitch) * Math.min(1, dt * 6);
+      body.makeRotationY(me.ry).multiply(nod.makeRotationX(-pitch)).multiply(tilt.makeRotationZ(lean)).setPosition(me.x, me.y, me.z);
       bike.matrix.copy(body);
       animateDog(t, me.speed, lean);
       // the camera follows, and on the move it swings round behind the bike
@@ -708,8 +749,13 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         turn = Math.atan2(Math.sin(turn), Math.cos(turn));
         camera.position.copy(controls.target).add(off.applyAxisAngle(UP, turn * Math.min(1, dt * 2.2)));
       }
-      crowd.update(t);
-      updateCyborg();
+      // a short shake after a knock (taken back off the next step, so the camera never drifts)
+      camera.position.sub(shook);
+      shook.set(0, 0, 0);
+      if (shake > 0) { shake = Math.max(0, shake - dt * 2.5); shook.set(Math.sin(t * 61), Math.sin(t * 47 + 1), Math.sin(t * 53 + 2)).multiplyScalar(shake * 0.18); camera.position.add(shook); }
+      // the lens widens a little with speed (main.js adds this to its own), up to 9 degrees at the top speed
+      kick += (9 * THREE.MathUtils.clamp((v - 8) / 22, 0, 1) - kick) * Math.min(1, dt * 2);
+      updateCyborg(dt);
     },
   };
 }
