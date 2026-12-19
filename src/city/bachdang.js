@@ -1112,6 +1112,30 @@ function majesticPark() {
 // Hoàng Triều's NLD aerial shows pale walks framing leaf-shaped lawns,
 // clear landings and sparse dark lamps. Satellite shows a fan of paths at
 // the point. Edges follow bason.json, bed shapes and fixtures are estimated.
+// Continuous granite footway with a shallow slab edge at each side.
+// Rows are ordered along the river as [z, west edge, east edge, height].
+function gradedQuayPaving(rows, color) {
+  const depth = .24;
+  const vertices = [], indices = [];
+  for (const [z, west, east, height] of rows) {
+    vertices.push(west,height,z, east,height,z, west,height-depth,z, east,height-depth,z);
+  }
+  for (let i = 0; i < rows.length - 1; i++) {
+    const a = i * 4, b = a + 4;
+    indices.push(a,b,a+1, a+1,b,b+1);
+    indices.push(a,a+2,b, b,a+2,b+2, a+1,b+1,a+3, a+3,b+1,b+3);
+  }
+  const last = (rows.length - 1) * 4;
+  indices.push(0,1,2, 2,1,3, last,last+2,last+1, last+1,last+2,last+3);
+  const surface = new THREE.BufferGeometry();
+  surface.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  surface.setIndex(indices);
+  const flat = surface.toNonIndexed();
+  surface.dispose();
+  flat.computeVertexNormals();
+  return paint(flat, color);
+}
+
 function southQuay() {
   const g = new THREE.Group(), floors = [], stone = [], steel = [], bulbs = [], pools = [], beds = [], flowers = [], hedge = [];
   const slab = (list, pts, top, depth, color) => {
@@ -1193,8 +1217,17 @@ function southQuay() {
   const bank=[[-327,1010],[-327.6,1034],[-327.2,1048.5],[-325.8,1069.5],[-323.6,1085],
     [-319.1,1110.1],[-318.8,1114.7],[-319.6,1124],[-321.8,1132.1],[-326.5,1140.3],
     [-332.7,1147.2],[-339.6,1152.1],[-353.3,1157.1],[-385.5,1166.3]];
-  apron([[927,-330,-313.5],[946,-331.8,-316.5],[957.5,-332.8,-319.8],[980,-334.7,-325]],.27);
-  apron([[980,-335,-332.6],[1010,-337.95,-335.3]],.31);
+  // Grade from the Pier 3 apron to the harbour landing so both seams are flush.
+  const pierWalk = [
+    [926.92,-327.8,-313.5,.062], [931,-330.28,-314.1,.27],
+    [946,-331.82,-316.5,.273], [957.5,-332.8,-319.8,.283],
+    [975,-334.32,-325.4,.292], [987,-335.35,-330,.3],
+    [1004,-337.08,-333.8,.307], [1010.06,-337.95,-335.3,.31],
+  ];
+  floors.push(gradedQuayPaving(pierWalk, 0xd4cebf));
+  // A thin running border follows the same grade at walkway height.
+  const border = pierWalk.map(([z,west,,height]) => [z,west+.26,west+.51,height+.006]);
+  floors.push(gradedQuayPaving(border, 0xb3ad9f));
   const city=[[-337.95,1010],[-338.9,1020],[-337.6,1023.1],[-333.6,1032.2],[-331.4,1041.7],[-331.4,1046.5],[-331.4,1050.6],[-333,1058.4],[-344,1101.8],
     [-350.5,1120],[-357.5,1140],[-366,1153],[-385.5,1164]];
   slab(floors,[...bank,...city.slice().reverse()],.31,.55,0xd2cbbb);

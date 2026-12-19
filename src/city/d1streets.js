@@ -43,7 +43,7 @@ export function d1Streets(map) {
     if (Math.abs(o.ux * s.ux + o.uz * s.uz) > 0.95) return d < o.w / 2 - 1.2;   // the same street carrying on
     return d < o.w / 2 + pad;
   });
-  const paint = [], kerb = [], zebra = [], done = [];
+  const paint = [], kerb = [], zebra = [], done = [], gutter = [];
   const flat = (w, l, x, z, ry) => new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2).rotateY(ry).translate(x, Y, z);
   for (const s of segs) {
     const mx = s.ax + s.ux * s.L / 2, mz = s.az + s.uz * s.L / 2;
@@ -121,6 +121,11 @@ export function d1Streets(map) {
         kerb.push(box(0.3, 0.2, Math.hypot(next - outer, 3) + 0.01,
           0xbab6ad, x + side * 0.15, 0.3, z + 1.5, Math.atan2(next - outer, 3)));
       }
+      // A flush gutter ties the painted edge to the granite kerb by Pier 3.
+      if (side > 0 && z >= 855 && !crossing) {
+        gutter.push(box(.28,.021,Math.hypot(next-outer,3)+.005,0x777976,
+          x-.05,.299,z+1.5,Math.atan2(next-outer,3)));
+      }
       if (!crossing && z % 9 === 0) for (const lane of [1, 2])
         paint.push(flat(0.16, len, mid + slope * 1.5 + side * width * lane / 6, z + 1.5, angle));
     }
@@ -148,6 +153,7 @@ export function d1Streets(map) {
   const paintMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
   const marks = [...paint, ...zebra];
   if (marks.length) { const m = new THREE.Mesh(merge(marks), paintMat); m.receiveShadow = true; g.add(m); }
+  if (gutter.length) g.add(mesh(merge(gutter), undefined, false));
   if (kerb.length) g.add(mesh(merge(kerb), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), false));
   // big shade trees on the pavement outside the ring road round the square (drone photos); spots by rule
   const ringTrees = [], tr = rng(91);
