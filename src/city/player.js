@@ -600,25 +600,52 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   const climb = { x: 0, z: 0, y: 0 };   // where the slope was last measured (see ride)
   // the customer waiting at a delivery stop (delivery.js): a copy of one of the other loaded characters, standing still,
   // facing the way you come from. One at a time; a still pose, so it costs no animation work.
-  let guest = null;
+  let guest = null;   // { model, mixer, stand, walk, mats, leave: null or { x, z, t } }
+  const dropGuest = () => { group.remove(guest.model); for (const m of guest.mats) m.dispose(); guest = null; };
   const customer = (spot, fromX, fromZ) => {
-    if (guest) { group.remove(guest); guest = null; }
+    if (guest) dropGuest();
     if (!spot) return;
     let keys = ['hiker', 'cyborg', 'santa'].filter((k) => k !== cy.shown && cy.chars[k]);
     if (!keys.length) keys = Object.keys(cy.chars).filter((k) => cy.chars[k]);   // the others still loading: a double of yours
     const c = cy.chars[keys[Math.floor(Math.random() * keys.length)]];
     if (!c) return;
-    const m = cloneSkinned(c.model);
+    const m = cloneSkinned(c.model), mats = [];
     m.visible = true;
-    m.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
-    const mixer = new THREE.AnimationMixer(m), clip = c.acts.stand.getClip();
-    mixer.clipAction(clip).play();
+    // its own materials, so it can fade out without fading you
+    m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.material = o.material.clone(); mats.push(o.material); } });
+    const mixer = new THREE.AnimationMixer(m);
+    const stand = mixer.clipAction(c.acts.stand.getClip()), walk = mixer.clipAction(c.acts.walk.getClip());
+    stand.play(); walk.play(); walk.setEffectiveWeight(0);
     mixer.update(0);
     m.position.set(spot.x, spot.y - c.floor, spot.z);
     m.rotation.y = Math.atan2(fromX - spot.x, fromZ - spot.z);
-    m.updateMatrixWorld(true);
     group.add(m);
-    guest = m;
+    guest = { model: m, mixer, stand, walk, mats, leave: null };
+  };
+  // after the hand-over: walk to (x, z) and fade in about 3 s
+  const customerLeave = (x, z) => { if (guest) guest.leave = { x, z, t: 0 }; };
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const updateGuest = (dt) => {
+    if (!guest) return;
+    const m = guest.model, L = guest.leave;
+    if (!L) {   // waiting: turns to face you as you come up (a still pose, so no animation work)
+      const dx = me.x - m.position.x, dz = me.z - m.position.z;
+      if (dx * dx + dz * dz < 900) m.rotation.y += wrap(Math.atan2(dx, dz) - m.rotation.y) * Math.min(1, dt * 3);
+      return;
+    }
+    L.t += dt;
+    const k = Math.min(1, L.t * 2.5);
+    guest.stand.setEffectiveWeight(1 - k); guest.walk.setEffectiveWeight(k);
+    const dx = L.x - m.position.x, dz = L.z - m.position.z, d = Math.hypot(dx, dz);
+    if (d > 0.05) {
+      m.rotation.y += wrap(Math.atan2(dx, dz) - m.rotation.y) * Math.min(1, dt * 6);
+      const step = Math.min(d, 1.35 * k * dt);
+      m.position.x += (dx / d) * step; m.position.z += (dz / d) * step;
+    }
+    guest.mixer.update(dt);
+    const fade = Math.max(0, Math.min(1, (3 - L.t) / 0.8));
+    for (const mt of guest.mats) { mt.transparent = fade < 1; mt.opacity = fade; }
+    if (L.t >= 3) dropGuest();
   };
 
   const headAt = (v) => v.set(me.x, me.y + (riding ? HEAD - 0.1 : HEAD), me.z);
@@ -633,7 +660,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     // the delivery box on the rack (delivery.js)
     set cargo(on) { cargo.visible = !!on; },
     customer: (spot, fromX, fromZ) => customer(playing ? spot : null, fromX, fromZ),
-    get guest() { return guest ? guest.position.toArray().map((n) => +n.toFixed(1)) : null; },   // for tests
+    customerLeave,
+    get guest() { return guest ? guest.model.position.toArray().map((n) => +n.toFixed(1)) : null; },
     get cargo() { return cargo.visible; },
     // degrees main.js adds to the lens while riding fast
     get fovKick() { return playing && riding ? kick : 0; },
@@ -719,6 +747,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         else this.walk(dt / steps, t);
       }
       Object.assign(YOU, { on: true, x: me.x, y: me.floor, z: me.z });   // the traffic brakes for you (life.js)
+      updateGuest(dt);
       throttle += ((riding && held.has('KeyW') && bounceT <= 0 ? 1 : 0) - throttle) * Math.min(1, dt * 6);
       engineSound(riding, throttle, me.speed);
       hornSound(riding && held.has('KeyH'));

@@ -20,9 +20,9 @@ export function buildMinimap({ map, bridge }) {
     if (i === undefined) { i = xs.length; key.set(k, i); xs.push(x); zs.push(z); links.push([]); street.push(0); }
     return i;
   };
-  const join = (a, b) => {
+  const join = (a, b, cost = 1) => {   // cost: footways count 1.8 times their length, so the way keeps to streets where it can
     if (a === b) return;
-    const d = Math.hypot(xs[a] - xs[b], zs[a] - zs[b]);
+    const d = Math.hypot(xs[a] - xs[b], zs[a] - zs[b]) * cost;
     links[a].push(b, d); links[b].push(a, d);
   };
   for (const r of map.roads) {
@@ -32,7 +32,7 @@ export function buildMinimap({ map, bridge }) {
       if (!onMap(x, z, 4)) { prev = -1; continue; }
       const i = node(x, z);
       if (!FOOT.has(r.kind)) street[i] = 1;
-      if (prev >= 0) join(prev, i);
+      if (prev >= 0) join(prev, i, FOOT.has(r.kind) ? 1.8 : 1);
       prev = i;
     }
   }
@@ -171,7 +171,9 @@ export function buildMinimap({ map, bridge }) {
       if (way?.length > 1) {
         v.beginPath();
         way.forEach(([px, pz], i) => { const [a, c] = P(px, pz); i ? v.lineTo(a, c) : v.moveTo(a, c); });
-        v.strokeStyle = color; v.globalAlpha = 0.95; v.lineWidth = 5 / k; v.lineCap = v.lineJoin = 'round'; v.stroke(); v.globalAlpha = 1;
+        v.lineCap = v.lineJoin = 'round';
+        v.strokeStyle = '#0b1216'; v.globalAlpha = 0.7; v.lineWidth = 9 / k; v.stroke();   // a dark edge so the line reads on any ground
+        v.strokeStyle = color; v.globalAlpha = 1; v.lineWidth = 5 / k; v.stroke();
       }
       v.restore();
       // the stop: on the map, or a dot on the rim pointing to it
@@ -180,6 +182,9 @@ export function buildMinimap({ map, bridge }) {
         let sx = (dx * Math.cos(a) - dz * Math.sin(a)) / PX * k, sy = (dx * Math.sin(a) + dz * Math.cos(a)) / PX * k;
         const r = Math.hypot(sx, sy), lim = s / 2 - 9 * dpr;
         if (r > lim) { sx *= lim / r; sy *= lim / r; }
+        const pulse = (now * 1.2) % 1;   // a ring that swells out from the stop and fades
+        v.beginPath(); v.arc(s / 2 + sx, s / 2 + sy, (7 + pulse * 9) * dpr, 0, Math.PI * 2);
+        v.globalAlpha = 1 - pulse; v.lineWidth = 2 * dpr; v.strokeStyle = color; v.stroke(); v.globalAlpha = 1;
         v.beginPath(); v.arc(s / 2 + sx, s / 2 + sy, 6.5 * dpr, 0, Math.PI * 2);
         v.fillStyle = color; v.fill(); v.lineWidth = 2 * dpr; v.strokeStyle = '#101820'; v.stroke();
       }

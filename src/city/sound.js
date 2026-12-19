@@ -116,9 +116,11 @@ export function knockSound(strength) {
   src.start(t); src.stop(t + 0.4);
 }
 let lastCarHorn = 0;
+let honks = 0;
 export function carHorn(distance) {
   if (!ctx || ctx.state !== 'running' || ctx.currentTime - lastCarHorn < 2.5) return;
   lastCarHorn = ctx.currentTime;
+  honks++;
   const t = ctx.currentTime, g = ctx.createGain(), band = ctx.createBiquadFilter();
   band.type = 'bandpass'; band.frequency.value = 900; band.Q.value = 0.7;
   const loud = 0.12 * Math.max(0.2, 1 - distance / 25);
@@ -143,4 +145,4 @@ export function chime(kind) {
   });
 }
 // for tests: is the sound running, and what the engine is doing
-export const soundState = () => ({ ctx: ctx?.state ?? 'none', muted, engine: !!engine, hz: engine ? +engine.osc.frequency.value.toFixed(1) : 0, gain: engine ? +engine.out.gain.value.toFixed(3) : 0, horn: !!horn });
+export const soundState = () => ({ ctx: ctx?.state ?? 'none', muted, engine: !!engine, hz: engine ? +engine.osc.frequency.value.toFixed(1) : 0, gain: engine ? +engine.out.gain.value.toFixed(3) : 0, horn: !!horn, honks });
