@@ -26,3 +26,9 @@ body.delivering #order{display:flex}
 body.quiet #deliver,body.quiet #order{display:none!important}
 /* the "Loading people" note sits where the order panel goes: while delivering it drops to the bottom middle */
 body.delivering #peoplepill{top:auto!important;bottom:26px!important}
+
+/* the round mini-map while playing (minimap.js), top right under the delivery button */
+#minimap{position:fixed;top:172px;right:14px;width:196px;height:196px;border-radius:50%;display:none;z-index:4;pointer-events:none;
+  box-shadow:0 6px 22px rgba(0,0,0,.35),0 0 0 2px rgba(255,255,255,.55)}
+body.in-play #minimap{display:block}
+body.quiet #minimap{display:none}

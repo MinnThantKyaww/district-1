@@ -6,12 +6,14 @@
 // low steps are climbed. Both go over the Ba Son bridge (its main deck and the side ramps) and stop at the edge of the map.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { SOLID, onMap } from './far.js';
 import { motorbikeWheel, MOTORBIKE_WHEELS } from './vehicles.js';
 import { vespa } from './vespa.js';
 import { dog } from './dog.js';
 import { MOOD } from './paint.js';
 import { engineSound, hornSound, knockSound } from './sound.js';
+import { YOU } from './you.js';
 
 const START = [119, 154];         // on the Thủ Thiêm riverside walk, a few steps ahead of the Walk view
 const START_LOOK = [146, 100];    // facing along the walk toward the bridge
@@ -596,6 +598,29 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   const ahead = new THREE.Vector3(), side = new THREE.Vector3(), dir = new THREE.Vector3(), head = new THREE.Vector3(), moved = new THREE.Vector3();
   const UP = new THREE.Vector3(0, 1, 0), tilt = new THREE.Matrix4(), nod = new THREE.Matrix4(), shook = new THREE.Vector3();
   const climb = { x: 0, z: 0, y: 0 };   // where the slope was last measured (see ride)
+  // the customer waiting at a delivery stop (delivery.js): a copy of one of the other loaded characters, standing still,
+  // facing the way you come from. One at a time; a still pose, so it costs no animation work.
+  let guest = null;
+  const customer = (spot, fromX, fromZ) => {
+    if (guest) { group.remove(guest); guest = null; }
+    if (!spot) return;
+    let keys = ['hiker', 'cyborg', 'santa'].filter((k) => k !== cy.shown && cy.chars[k]);
+    if (!keys.length) keys = Object.keys(cy.chars).filter((k) => cy.chars[k]);   // the others still loading: a double of yours
+    const c = cy.chars[keys[Math.floor(Math.random() * keys.length)]];
+    if (!c) return;
+    const m = cloneSkinned(c.model);
+    m.visible = true;
+    m.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+    const mixer = new THREE.AnimationMixer(m), clip = c.acts.stand.getClip();
+    mixer.clipAction(clip).play();
+    mixer.update(0);
+    m.position.set(spot.x, spot.y - c.floor, spot.z);
+    m.rotation.y = Math.atan2(fromX - spot.x, fromZ - spot.z);
+    m.updateMatrixWorld(true);
+    group.add(m);
+    guest = m;
+  };
+
   const headAt = (v) => v.set(me.x, me.y + (riding ? HEAD - 0.1 : HEAD), me.z);
 
   return {
@@ -607,6 +632,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     spotNear: (x, z) => (playing ? spotNear(x, z) : null),
     // the delivery box on the rack (delivery.js)
     set cargo(on) { cargo.visible = !!on; },
+    customer: (spot, fromX, fromZ) => customer(playing ? spot : null, fromX, fromZ),
+    get guest() { return guest ? guest.position.toArray().map((n) => +n.toFixed(1)) : null; },   // for tests
     get cargo() { return cargo.visible; },
     // degrees main.js adds to the lens while riding fast
     get fovKick() { return playing && riding ? kick : 0; },
@@ -636,6 +663,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       bike.visible = false;
       me.floor = me.y = floorAt(x, z, 2, near(x, z));
       playing = true;
+      Object.assign(YOU, { on: true, x, y: me.floor, z });   // the traffic sees you from the first frame
       group.visible = true;
       preload();   // the other characters, one by one, so the Character button switches at once
       saved = { min: controls.minDistance, max: controls.maxDistance, polar: controls.maxPolarAngle, pan: controls.enablePan };
@@ -647,12 +675,14 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     exit() {
       if (!playing) return;
       playing = false;
+      customer(null);
       riding = false;
       bike.visible = false;
       group.visible = false;
       camera.position.sub(shook); shook.set(0, 0, 0); shake = kick = 0;
       fallT = 0; pool.visible = false;
       engineSound(false, 0, 0); hornSound(false);
+      YOU.on = false;
       Object.assign(controls, { minDistance: saved.min, maxDistance: saved.max, maxPolarAngle: saved.polar, enablePan: saved.pan });
     },
     // B: get on (the bike comes to you, wherever it was left) or get off (it stays parked, you step off to the left)
@@ -688,6 +718,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         if (riding) this.ride(dt / steps, t);
         else this.walk(dt / steps, t);
       }
+      Object.assign(YOU, { on: true, x: me.x, y: me.floor, z: me.z });   // the traffic brakes for you (life.js)
       throttle += ((riding && held.has('KeyW') && bounceT <= 0 ? 1 : 0) - throttle) * Math.min(1, dt * 6);
       engineSound(riding, throttle, me.speed);
       hornSound(riding && held.has('KeyH'));
