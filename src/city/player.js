@@ -11,14 +11,14 @@ import { motorbike, motorbikeWheel, MOTORBIKE_WHEELS } from './vehicles.js';
 
 const START = [119, 154];         // on the Thủ Thiêm riverside walk, a few steps ahead of the Walk view
 const START_LOOK = [146, 100];    // facing along the walk toward the bridge
-const WALK = 1.45, HURRY = 3.4;   // metres a second
+const WALK = 3.0, HURRY = 6.0;   // metres a second on foot (was 1.45 and 3.4)
 const HEAD = 1.55;                // the camera looks at the tourist's head
 const STEP_UP = 0.45;             // kerbs and low steps are climbed; anything taller is a wall
 const RADIUS = 0.3;               // how close the tourist comes to a wall
 const RAIL = 0.85;                // the riverside railings stand about this far in from the water's edge (bank.js)
 // on the bike: the same man (Rocketbox Male_Adult_09, in the same file as on foot, which has the riding pose) in a helmet, as the law asks
 const RIDER = { model: 'm09', pose: 'ride', hat: 'helmet', helmet: 0x1f2f4a, backpack: true, accent: 0xd9542b, scale: 1 };
-const RIDE = 8.5, RACE = 14, BACK = 1.2;   // metres a second on the bike: cruising, with Shift, rolling back
+const RIDE = 13, RACE = 22, BACK = 1.2;   // metres a second on the bike: cruising (~47 km/h), with Shift (~79 km/h), rolling back
 const BIKE_RADIUS = 0.6;
 const BIKE_REACH = 1.0;           // the front wheel is this far ahead of the rider, so the bike keeps that far off the water
 const DECK_STEP = 0.8;            // the bridge ends sit a little above the road: rolled onto, not a wall
@@ -378,7 +378,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       if (spin) camera.position.sub(controls.target).applyAxisAngle(UP, spin * 1.8 * dt).add(controls.target);
       const fast = held.has('ShiftLeft') || held.has('ShiftRight');
       const want = f > 0 ? (fast ? RACE : RIDE) : f < 0 ? (me.speed > 0.3 ? 0 : -BACK) : 0;
-      const rate = f < 0 && me.speed > 0.3 ? 6 : want === 0 ? 1.2 : 1.6;   // brakes bite harder than the engine pulls
+      const rate = f < 0 && me.speed > 0.3 ? 6 : want === 0 ? 1.2 : 2.4;   // brakes bite harder than the engine pulls
       me.speed += (want - me.speed) * Math.min(1, dt * rate);
       // steering: tighter at walking pace, a little even when stopped so you can line up
       const grip = 0.5 + 1.5 * Math.min(1, Math.abs(me.speed) / 4);

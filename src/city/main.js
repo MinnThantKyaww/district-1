@@ -524,7 +524,7 @@ renderer.setAnimationLoop(() => {
   // the km/h dial (hud.css), while the tourist rides the motorbike
   const kmh = player.active && player.riding ? player.kmh : null;
   if ((kmh !== null) !== showingSpeed) { showingSpeed = kmh !== null; document.body.dataset.speedo = showingSpeed ? '1' : '0'; }
-  if (kmh !== null) { const k = Math.round(kmh); if (k !== lastKmh) { kmhEl.textContent = k; gaugeEl.style.strokeDasharray = `${Math.min(1, kmh / 40) * 188.5} 251.3`; lastKmh = k; } }
+  if (kmh !== null) { const k = Math.round(kmh); if (k !== lastKmh) { kmhEl.textContent = k; gaugeEl.style.strokeDasharray = `${Math.min(1, kmh / 90) * 188.5} 251.3`; lastKmh = k; } }
 });
 // warm-up: look at the main views once, hidden behind the loading screen, so the graphics card has already
 // prepared them (shaders, textures, shadows) and the first visit to each does not stutter

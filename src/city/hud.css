@@ -12,6 +12,9 @@ body #mode.glass button:not(.on):hover{background:#ffffff22;color:#fff;transform
 body #mode.glass button.on{background:var(--lime);color:var(--ink);box-shadow:0 0 20px #e6f45c55,inset 0 0 0 1px #ffffff90;isolation:auto}
 body #mode.glass button.on::before{display:none}
 body:not(.game-on) #mode button[data-mode="bike"]{display:flex}   /* the bike is always on offer, not only in Game mode */
+/* Game off: no Drone / Walk / Bike / River dock, only the place keys, which drop into its place */
+body:not(.game-on) #mode{display:none}
+body:not(.game-on) #bar.glass{bottom:18px}
 
 /* the place keys */
 body #bar.glass{left:18px;bottom:94px;gap:2px;padding:5px;max-width:min(520px,42vw)}
