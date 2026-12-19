@@ -283,7 +283,8 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
     } else if (c.y > 0.9) {
       // low end: solid ramp down to the ground
       for (const s of [-1, 1]) {
-        const a = at(c, s * (half(c) - 0.4)), b = at(line[i + 1], s * (half(line[i + 1]) - 0.4));
+        // 0.65 in (was 0.4): the block's outer face lay on the white edge beam's plane and the red flickered through it
+        const a = at(c, s * (half(c) - 0.65)), b = at(line[i + 1], s * (half(line[i + 1]) - 0.65));
         const hgt = (c.y + line[i + 1].y) / 2;
         girders.push({ a: v3(a.x, hgt / 2 - 0.4, a.z), b: v3(b.x, hgt / 2 - 0.4, b.z), w: 0.8, h: hgt });
       }

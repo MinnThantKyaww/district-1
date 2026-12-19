@@ -38,3 +38,9 @@ body[data-speedo="1"] #speedo{display:grid}
 #speedo small{font-size:9.5px;letter-spacing:.16em;opacity:.75}
 body #ride .dial{display:none}
 body.quiet #speedo{opacity:0}
+
+/* the character changer (player.js): a small button under the top-right icons, only in Game mode */
+#character{position:fixed;top:78px;right:14px;z-index:4;display:none;padding:9px 14px;border:0;border-radius:12px;color:#e4e0d2;font:700 12px system-ui;letter-spacing:.07em;text-transform:uppercase;cursor:pointer}
+body.game-on #character{display:block}
+#character:hover{background:#1c2e3c}
+body.quiet #character{display:none!important}

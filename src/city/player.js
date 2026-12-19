@@ -5,6 +5,7 @@
 // of the river and the ponds, off the mapped blocks (far.js SOLID), and bump into what is built by hand; kerbs and
 // low steps are climbed. Both go over the Ba Son bridge (its main deck and the side ramps) and stop at the edge of the map.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Crowd } from './people.js';
 import { SOLID, onMap } from './far.js';
 import { motorbikeWheel, MOTORBIKE_WHEELS } from './vehicles.js';
@@ -98,11 +99,16 @@ function meshGrid(scene, ignore) {
     if (!o.isMesh || o.isSkinnedMesh || o.isReflector || soft(o)) return;
     if (o.isInstancedMesh) { if (!moving(o)) posts(o); return; }
     const g = o.geometry, pos = g?.attributes?.position;
-    if (!pos || (g.index ? g.index.count : pos.count) / 3 > 20000) return;   // the big merged city pieces: the footprints stand in for them
+    const tris = pos ? (g.index ? g.index.count : pos.count) / 3 : 0;
+    if (!pos || tris > 20000) return;   // the big merged city pieces: the footprints stand in for them
     if (!g.boundingBox) g.computeBoundingBox();
     box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
-    if (box.max.y < 0.1 || box.min.y > 3) return;                               // flat marks on the ground, or things overhead
-    if (box.max.x - box.min.x > 300 || box.max.z - box.min.z > 300) return;
+    if (box.max.y < 0.005 || box.min.y > 3) return;                             // under the ground, or things overhead
+    // low floors count too: the road (+0.08 m), pavement and kerb tops (+0.2 to +0.3 m) and flat marks. They can always be
+    // stepped onto, so they are floors, never walls. Without them the walker stood at y 0 and sank into the road.
+    const low = box.max.y <= 0.4;
+    const wide = box.max.x - box.min.x > 300 || box.max.z - box.min.z > 300;
+    if (wide && (!low || tris > 8000)) return;
     put(grid, box.min.x, box.min.z, box.max.x, box.max.z, o);
   });
   const cell = (map) => (x, z) => map.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)) ?? [];
@@ -158,19 +164,101 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   let riding = false, lean = 0, boost = 0, bounceT = 0;   // boost: 0 to 1, builds the longer W is held; bounceT: seconds left of a rebound (see ride)
   const state = () => (riding ? 'ride' : me.speed > 0.15 ? 'walk' : 'stand');
   const crowd = new Crowd();
-  const show = (kind) => () => ({ matrix: playing && state() === kind ? body : parked, phase: me.phase });
+  // the character changer: the tourist (the crowd's own man, the default) or the Cyborg, a skinned character made in Blender
+  // (scripts/blender/cyborg_character.py -> public/models/cyborg.glb, clips stand / walk / ride). The choice is remembered.
+  // A third choice is the user's own portfolio Avatar (scripts/blender/avatar_character.py -> public/models/avatar_player.glb, the same three clips).
+  // Both skinned characters use the code below (named "cyborg" for the first one): one is loaded at a time, in `cy`.
+  const SKINNED = { cyborg: ['Cyborg', '/models/cyborg.glb'], avatar: ['Avatar', '/models/avatar_player.glb'] };
+  const ORDER = ['tourist', 'cyborg', 'avatar'];
+  let character = 'tourist';
+  try { const c = localStorage.getItem('district1.character'); if (c in SKINNED) character = c; } catch { /* storage may be blocked */ }
+  const cy = { root: new THREE.Group(), mixer: null, acts: null, model: null, floor: 0, ready: false, loading: false, key: '' };
+  cy.root.matrixAutoUpdate = false;
+  cy.root.visible = false;
+  const useCyborg = () => character in SKINNED && cy.ready && cy.key === character;
+  const show = (kind) => () => ({ matrix: playing && !useCyborg() && state() === kind ? body : parked, phase: me.phase });
   crowd.add({ ...LOOK, pose: 'walk' }, show('walk'));
   crowd.add({ ...LOOK, pose: 'stand' }, show('stand'));
   crowd.add(RIDER, show('ride'));
+  const loadCyborg = () => {
+    const key = character;
+    if (!(key in SKINNED) || (cy.ready && cy.key === key) || cy.loading) return;
+    cy.loading = true;
+    new GLTFLoader().load(SKINNED[key][1], (file) => {
+      const model = file.scene;
+      model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
+      if (cy.model) cy.root.remove(cy.model);   // the other character, if one was loaded before
+      cy.ready = false;
+      cy.key = key;
+      cy.root.add(model);
+      cy.model = model;
+      cy.mixer = new THREE.AnimationMixer(model);
+      cy.acts = {};
+      for (const clip of file.animations) { const a = cy.mixer.clipAction(clip); a.play(); a.enabled = false; cy.acts[clip.name] = a; }
+      // how far the boots sit above y 0 in the standing pose (walking and standing are lowered by it; the ride pose is already fitted to the bike)
+      cy.acts.stand.enabled = true; cy.mixer.update(0); model.updateMatrixWorld(true);
+      cy.floor = new THREE.Box3().setFromObject(model, true).min.y;
+      cy.ready = true;
+      cy.loading = false;
+      if (character in SKINNED && cy.key !== character) loadCyborg();   // the choice changed while this one was loading
+    }, undefined, () => { cy.loading = false; });   // if the file is missing the tourist stays
+  };
+  // one frame of the cyborg: where the player is, and which clip (walking is driven by distance walked, like the crowd's stride)
+  const updateCyborg = () => {
+    const on = playing && useCyborg();
+    cy.root.visible = on;
+    if (!on) return;
+    const st = state();
+    cy.root.matrix.copy(body);
+    cy.root.matrixWorldNeedsUpdate = true;
+    cy.model.position.y = st === 'ride' ? 0 : -cy.floor;
+    for (const name in cy.acts) cy.acts[name].enabled = name === st;
+    const a = cy.acts[st];
+    a.time = st === 'walk' ? ((me.phase / (Math.PI * 2)) % 1) * a.getClip().duration : 0;
+    cy.mixer.update(0);
+  };
+  const picker = document.createElement('button');
+  picker.id = 'character';
+  picker.type = 'button';
+  picker.tabIndex = -1;
+  picker.className = 'glass';
+  const pickerLabel = () => { picker.textContent = 'Character: ' + (SKINNED[character] ? SKINNED[character][0] : 'Tourist'); };
+  picker.onclick = () => {
+    character = ORDER[(ORDER.indexOf(character) + 1) % ORDER.length];
+    try { localStorage.setItem('district1.character', character); } catch { /* ignore */ }
+    if (character in SKINNED) loadCyborg();
+    pickerLabel();
+    picker.blur();
+  };
+  pickerLabel();
+  document.body.appendChild(picker);
+  if (character in SKINNED) loadCyborg();
   // the scooter: one red bike, drawn as plain meshes. It waits where you get off, and comes to you when you press B again
   const bike = new THREE.Group();
+  // the code-built Vespa shows at once; the Blender one (scripts/blender/vespa.py -> public/models/vespa.glb) replaces it when it has loaded
+  const shell = new THREE.Group();
   for (const { geo, mat, tinted } of vespa()) {
     const m = tinted ? mat.clone() : mat;
     if (tinted) m.color = new THREE.Color(0xd8352b);
     const mesh = new THREE.Mesh(geo, m);
     mesh.castShadow = mesh.receiveShadow = true;
-    bike.add(mesh);
+    shell.add(mesh);
   }
+  bike.add(shell);
+  new GLTFLoader().load('/models/vespa.glb', (file) => {
+    const model = file.scene;
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true;
+      if (o.material.name === 'Paint') { o.material = o.material.clone(); o.material.color.set(0xd8352b); o.material.roughness = 0.3; }
+      if (o.material.emissive && o.material.emissiveIntensity > 0) o.material.emissiveIntensity *= 0.8;
+    });
+    bike.remove(shell);
+    shell.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+    bike.add(model);
+    DOG_AT[1] = Math.min(DOG_AT[1], 0.93);   // the new seat is a little lower than the code-built one
+    dogSeat.position.y = DOG_AT[1];
+  }, undefined, () => {});   // if the file is missing the code-built bike stays
   // the wheels turn as you ride: 0.305 m across to the tread
   const wheel = motorbikeWheel(), wheels = MOTORBIKE_WHEELS.map((z) => {
     const w = new THREE.Mesh(wheel.geo, wheel.mat);
@@ -191,18 +279,31 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     dogSeat.add(mesh);
   }
   bike.add(dogSeat);
+  // the realistic golden retriever (CC0, Grab3D; scripts/blender/dog_realistic.py -> public/models/dog.glb) replaces the code-built dog when it
+  // has loaded: seated, nose toward +z like the old one, so the same turn-round and sway apply. If the file is missing the old dog stays.
+  new GLTFLoader().load('/models/dog.glb', (file) => {
+    const model = file.scene;
+    model.scale.setScalar(0.76);          // 0.68 m seated becomes about 0.52 m on the seat (0.52 looked too small)
+    model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
+    dogSeat.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+    dogSeat.clear();
+    dogSeat.add(model);
+    DOG_AT[1] = 0.9; DOG_AT[2] = -0.66;   // its seat on the back of the saddle
+    dogSeat.position.set(DOG_AT[0], DOG_AT[1], DOG_AT[2]);
+  }, undefined, () => {});
   // it is never quite still: it breathes and sways, turns its head a little, bobs with the road, and lurches in a crash
   const animateDog = (t, speed, leanNow) => {
     const go = Math.min(1, Math.abs(speed) / 8);
-    dogSeat.rotation.z = Math.sin(t * 1.7) * 0.03 + leanNow * 0.5;
-    dogSeat.rotation.y = Math.sin(t * 0.7) * 0.18;
+    // it sits turned right round, facing back down the road; turned about y, so the lean in its own frame is reversed
+    dogSeat.rotation.z = Math.sin(t * 1.7) * 0.03 - leanNow * 0.5;
+    dogSeat.rotation.y = Math.PI + Math.sin(t * 0.7) * 0.18;
     dogSeat.rotation.x = Math.sin(t * 2.3) * 0.015 - go * 0.04 + (bounceT > 0 ? bounceT * 0.45 : 0);
     dogSeat.position.y = DOG_AT[1] + Math.sin(t * 9) * 0.005 * go + Math.sin(t * 1.3) * 0.003;
   };
   bike.matrixAutoUpdate = false;
   bike.visible = false;
   const group = new THREE.Group();
-  group.add(crowd.build(), bike);
+  group.add(crowd.build(), bike, cy.root);
   group.visible = false;
 
   // in the water, or too close to it: the river is kept back to its railing (or, where there is none, the same distance
@@ -549,6 +650,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       camera.position.add(moved);
       if (bike.visible) animateDog(t, 0, 0);   // the dog waits on the parked bike
       crowd.update(t);
+      updateCyborg();
     },
     // on the bike: W throttle, S brake (then roll back), A D steer; it leans into turns and the camera swings round behind
     ride(dt, t) {
@@ -604,6 +706,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         camera.position.copy(controls.target).add(off.applyAxisAngle(UP, turn * Math.min(1, dt * 2.2)));
       }
       crowd.update(t);
+      updateCyborg();
     },
   };
 }

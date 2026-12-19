@@ -153,7 +153,8 @@ function worn(l) {
   // men's heads in these models sit higher and further forward than women's
   const face = MALE.test(l.model) ? 'man' : 'woman';
   // women's heads are smaller and lower: their full helmet uses the lady fit too, or it perched on top like a bowl
-  if (l.hat === 'helmet') list.push([l.grab || l.open ? make('openhelmet', openHelmet) : make('helmet', HAT.helmet), l.helmet ?? l.accent, l.child ?? (l.open || face === 'woman' ? 'lady' : l.grab ? 'snug' : 'head')]);
+  // every rider wears the open-face helmet (the user's call, 2026-12-19); the roomier "snug" fit for men, the lady fit for women
+  if (l.hat === 'helmet') list.push([make('openhelmet', openHelmet), l.helmet ?? l.accent, l.child ?? (l.open || face === 'woman' ? 'lady' : 'snug')]);
   if (l.hat === 'cap') list.push([make('cap', CAP), l.helmet ?? l.accent, l.child ?? face]);
   if (l.hat === 'nonla') list.push([make('nonla', HAT.nonla), W, l.child ?? (face === 'woman' ? 'woman' : 'head')]);   // women's heads are lower: the hat sat above the hair
   if (l.grab) list.push([make('helmetlogo', HELMET_LOGO), W, 'snug', logo()]);
