@@ -71,6 +71,7 @@ function meshGrid(scene, ignore) {
   const moving = (o) => { for (let a = o; a; a = a.parent) if (a.userData.moving || a.userData.traffic) return true; return false; };
   const posts = (o) => {
     const g = o.geometry;
+    if (g.isPlayBench) return; // full oriented seat below
     if (!g.boundingBox) g.computeBoundingBox();
     if (g.boundingBox.isEmpty()) return;
     for (let i = 0; i < o.count; i++) {
@@ -120,6 +121,18 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   // on the main deck's concrete median (0.36 m either side of its centre line, lamp posts on top): a wall
   const decksAt = (x, z, r) => {
     const out = [];
+    // Bạch Đằng T landing. Overlap dry land by the river setback so
+    // the entrance stays open. Keep both wheels inside the edge.
+    if (x > -333 && x < -293 && z > 993 && z < 1036) {
+      const c = Math.cos(.066), s = Math.sin(.066);
+      const u = (x + 299.1) * c + (z - 1014.2) * s;
+      const v = (z - 1014.2) * c - (x + 299.1) * s;
+      const reach = r === BIKE_RADIUS ? BIKE_REACH : r;
+      if ((u > -31.4 && u <= 0 && Math.abs(v) < 1.7 - reach) ||
+          (Math.abs(u) < 2.7 - reach && Math.abs(v) < 18.8 - reach)) {
+        out.push({ y: .31, wall: false });
+      }
+    }
     for (const [k, d] of decks.entries()) {
       if (x < d.x0 || x > d.x1 || z < d.z0 || z > d.z1) continue;
       let best = null;
@@ -192,7 +205,62 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     out[0] = [x, z, 0.45]; out[1] = [x + sx * 0.8, z + sz * 0.8, 0.25]; out[2] = [x - sx * 0.75, z - sz * 0.75, 0.25];
     out.length = 3; return out;
   };
-  const was = [], next = [];
+  const was = [], next = [], benches = [], movers = [], nearby = [];
+  const pedestrian = new THREE.Box3(new THREE.Vector3(-0.24, 0, -0.24), new THREE.Vector3(0.24, 1.8, 0.24));
+  let lastTime;
+  function collectObstacles() {
+    benches.length = movers.length = traffic.length = 0;
+    lastTime = undefined;
+    scene.traverseVisible(o => {
+      const t = o.userData.traffic;
+      if (t) {
+        traffic.push(t);
+        for (const source of t.matrices) movers.push({ source, box: t.box });
+      }
+      if (o !== crowd.group && o.userData.walkers) {
+        for (const source of o.userData.walkers) movers.push({ source, box: pedestrian, parent: o });
+      }
+      if (o.isInstancedMesh && o.geometry.isPlayBench) {
+        const geo = o.geometry;
+        if (!geo.boundingBox) geo.computeBoundingBox();
+        for (let i = 0; i < o.count; i++) {
+          const matrix = new THREE.Matrix4();
+          o.getMatrixAt(i, matrix);
+          benches.push({ matrix: matrix.premultiply(o.matrixWorld), box: geo.boundingBox, fixed: true });
+        }
+      }
+    });
+    for (const o of movers) {
+      o.matrix = new THREE.Matrix4();
+      o.position = new THREE.Vector3();
+      o.delta = new THREE.Vector3();
+    }
+  }
+  // Sample only nearby paths. Reject route wraps and resets instead of sweeping across town.
+  function prepare(t) {
+    const elapsed = Math.min(3, Math.max(0, t - (lastTime ?? t)));
+    lastTime = t;
+    nearby.length = 0;
+    for (const b of benches) {
+      const e = b.matrix.elements;
+      if (Math.abs(e[12] - me.x) < 10 && Math.abs(e[14] - me.z) < 10) nearby.push(b);
+    }
+    let distance = 0;
+    for (const o of movers) {
+      o.matrix.copy(o.source);
+      if (o.parent) o.matrix.premultiply(o.parent.matrixWorld);
+      const p = o.position, d = o.delta.copy(p);
+      p.setFromMatrixPosition(o.matrix);
+      d.sub(p);
+      const limit = elapsed * (o.parent ? 6 : 24);
+      if (!elapsed || d.lengthSq() > (limit + 0.5) ** 2) d.setScalar(0);
+      if (Math.abs(p.x - me.x) > 12 + Math.abs(d.x) || Math.abs(p.z - me.z) > 12 + Math.abs(d.z)
+        || Math.abs(p.y - me.floor) > 3 + Math.abs(d.y)) continue;
+      nearby.push(o);
+      distance = Math.max(distance, d.length());
+    }
+    return Math.max(1, Math.ceil(distance / 0.25));
+  }
   // a post or a vehicle in the way: blocked only when the move takes you further into it, so you can always back out
   const hitPost = (nx, nz) => {
     body3(me.x, me.z, was); body3(nx, nz, next);
@@ -213,7 +281,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   };
   const hitTraffic = (nx, nz) => {
     body3(me.x, me.z, was); body3(nx, nz, next);
-    for (const t of traffic) for (const m of t.matrices) {
+    for (const t of nearby) {
+      const m = t.matrix;
       const e = m.elements, dx = nx - e[12], dz = nz - e[14];
       if (dx * dx + dz * dz > 100 || Math.abs(e[13] - me.floor) > 1.5) continue;
       for (let k = 0; k < next.length; k++) {
@@ -223,21 +292,34 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     }
     return false;
   };
-  // a vehicle that drives into you pushes you out of its way, to the nearest side that is open
+  // A moving vehicle should pass beside you instead of carrying you down its lane.
   const shove = () => {
     const r = riding ? 0.45 : RADIUS;
-    for (const t of traffic) for (const m of t.matrices) {
+    for (const t of nearby) {
+      if (t.fixed) continue;
+      const m = t.matrix;
       const e = m.elements, dx = me.x - e[12], dz = me.z - e[14];
       if (dx * dx + dz * dz > 100 || Math.abs(e[13] - me.floor) > 1.5) continue;
-      if (inside3(t, e, me.x, me.z, r) <= 0) continue;
-      const lx = dx * e[0] + dz * e[2], lz = dx * e[8] + dz * e[10], b = t.box;
-      const outs = [[b.max.x + r + 0.05 - lx, 0], [b.min.x - r - 0.05 - lx, 0], [0, b.max.z + r + 0.05 - lz], [0, b.min.z - r - 0.05 - lz]]
-        .sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]));
+      if (!body3(me.x, me.z, was).some(([x, z, radius]) => inside3(t, e, x, z, radius) > 0)) continue;
+      const b = t.box;
+      let left = Infinity, right = -Infinity, rear = Infinity, front = -Infinity;
+      for (const [x, z, radius] of was) {
+        const lx = (x - e[12]) * e[0] + (z - e[14]) * e[2];
+        const lz = (x - e[12]) * e[8] + (z - e[14]) * e[10];
+        left = Math.min(left, lx - radius);
+        right = Math.max(right, lx + radius);
+        rear = Math.min(rear, lz - radius);
+        front = Math.max(front, lz + radius);
+      }
+      const sideways = !t.parent && t.delta.lengthSq() > 0.0001;
+      const cost = ([x, z]) => Math.abs(x) + Math.abs(z) + (sideways && z ? 10 : 0);
+      const outs = [[b.max.x + 0.05 - left, 0], [b.min.x - 0.05 - right, 0],
+        [0, b.max.z + 0.05 - rear], [0, b.min.z - 0.05 - front]].sort((a, b) => cost(a) - cost(b));
       for (const [ox, oz] of outs) {
         const wx = me.x + ox * e[0] + oz * e[8], wz = me.z + ox * e[2] + oz * e[10];
         // on a deck: anywhere on the same deck (it runs over water); elsewhere: open ground
         const deck = decksAt(wx, wz, r).find((d) => Math.abs(d.y - me.floor) <= DECK_STEP && !d.wall);
-        if (deck || (me.floor < STEP_UP && !offLimits(wx, wz, RADIUS))) { me.x = wx; me.z = wz; if (deck) me.floor = deck.y; if (riding) me.speed = 0; return true; }
+        if (onMap(wx, wz, EDGE) && !hitPost(wx, wz) && !hitTraffic(wx, wz) && (deck || (me.floor < STEP_UP && !offLimits(wx, wz, riding ? BIKE_RADIUS : RADIUS)))) { me.x = wx; me.z = wz; if (deck) me.floor = deck.y; if (riding) me.speed = 0; return true; }
       }
     }
     return false;
@@ -287,8 +369,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       blocks ??= boxed(SOLID);
       const found = meshGrid(scene, [group, ...ignore]);
       near = found.meshes; postsAt = found.posts;
-      traffic = [];
-      scene.traverse((o) => { if (o.userData.traffic) traffic.push(o.userData.traffic); });
+      collectObstacles();
       camera.getWorldDirection(ahead).setY(0).normalize();
       let [x, z] = START, ry = Math.atan2(START_LOOK[0] - START[0], START_LOOK[1] - START[1]);
       const cx = camera.position.x + ahead.x * 4, cz = camera.position.z + ahead.z * 4;
@@ -334,7 +415,17 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     },
     update(dt, t) {
       if (!playing) return;
-      if (riding) return this.ride(dt, t);
+      const steps = Math.max(prepare(t), Math.ceil((riding ? RACE : HURRY) * dt / 0.25));
+      for (let i = 1; i <= steps; i++) {
+        for (const o of nearby) if (!o.fixed) {
+          const p = o.position, d = o.delta, f = 1 - i / steps;
+          o.matrix.setPosition(p.x + d.x * f, p.y + d.y * f, p.z + d.z * f);
+        }
+        if (riding) this.ride(dt / steps, t);
+        else this.walk(dt / steps, t);
+      }
+    },
+    walk(dt, t) {
       // ← → swing the camera round the tourist
       const spin = held.has('ArrowLeft') - held.has('ArrowRight');
       if (spin) camera.position.sub(controls.target).applyAxisAngle(UP, spin * 1.8 * dt).add(controls.target);

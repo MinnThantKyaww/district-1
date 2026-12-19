@@ -511,7 +511,7 @@ function streetDetails(random) {
   // benches face the water
   const benches = walkLine(WALK, 12, 12).map((p) => ({ x: p.x - p.nx * 1.9, z: p.z - p.nz * 1.9, ry: Math.atan2(p.nx, p.nz) + Math.PI }))
     .filter((b) => inside(ZONE, b.x, b.z));
-  g.add(instances(bench, TIMBER, benches));
+  g.add(instances(Object.assign(bench, { isPlayBench: true }), TIMBER, benches));
   g.add(instances(bin, PAINT, walkLine(WALK, 36, 18).map((p) => ({ x: p.x + p.nx * 2.9, z: p.z + p.nz * 2.9 }))));
 
   // bollards where the walk meets the crossings

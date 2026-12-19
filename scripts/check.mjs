@@ -15,13 +15,17 @@ const PORT = Number(arg('port', 5175));
 const SETTLE = Number(arg('wait', 4)) * 1000; // after each change of view or light
 const MIN_FPS = Number(arg('minfps', 0)); // headless Chrome is slower than a real window: off by default
 const OUT = 'tmp/check';
-const CHROME = arg('chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+const WIN = process.platform === 'win32';
+const CHROME_DEFAULT = WIN
+  ? ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'].find(existsSync)
+  : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = arg('chrome', CHROME_DEFAULT);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const problems = [];
 
 // ---- 1. build ----
 console.log('build…');
-const build = spawnSync('npx', ['vite', 'build', '--outDir', join(OUT, 'build'), '--emptyOutDir'], { encoding: 'utf8' });
+const build = spawnSync('npx', ['vite', 'build', '--outDir', join(OUT, 'build'), '--emptyOutDir'], { encoding: 'utf8', shell: WIN });
 if (build.status !== 0) {
   console.error(build.stdout + build.stderr);
   console.error('✗ build failed');
@@ -35,7 +39,7 @@ const base = `http://localhost:${PORT}`;
 const up = () => fetch(base).then((r) => r.ok, () => false);
 let server = null;
 if (!(await up())) {
-  server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
+  server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', shell: WIN });
   for (let i = 0; i < 60 && !(await up()); i++) await sleep(500);
   if (!(await up())) throw new Error(`dev server did not start on ${base}`);
 }
@@ -45,7 +49,7 @@ if (!existsSync(CHROME)) throw new Error(`Chrome not found at ${CHROME} (pass --
 mkdirSync(OUT, { recursive: true });
 const profile = join(OUT, 'chrome-profile');
 const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=9339', `--user-data-dir=${profile}`, '--window-size=1280,800',
-  '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=metal', '--no-first-run', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+  '--ignore-gpu-blocklist', '--enable-gpu', ...(WIN ? [] : ['--use-angle=metal']), '--no-first-run', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
 let pageWs;
 for (let i = 0; i < 40 && !pageWs; i++) {
   await sleep(250);

@@ -1,5 +1,6 @@
 // District 1 between the Trần Hưng Đạo square and the Ba Son bridge: paved city ground in place of bare lawn, and the plain map roads
 // given kerbs, edge lines, lane dashes and zebra crossings (the real streets have them; positions of the crossings are by rule, not surveyed).
+import { harbourJunction } from './harbourJunction.js';
 import * as THREE from 'three';
 import { box, merge, mesh, inside, rng, batch } from './kit.js';
 import { grainGround } from './textures.js';
@@ -17,6 +18,7 @@ const Y = 0.315;
 
 export function d1Streets(map) {
   const g = new THREE.Group();
+  g.add(harbourJunction(map));
   // the ground: pale grey city paving under everything else (mapped parks sit a little above it and stay green)
   const tile = pavers(0xb9b4a9, 128, 64, 0.05, '#8d897f');
   tile.repeat.set(1 / 3.2, 1 / 1.6);
@@ -102,7 +104,7 @@ export function d1Streets(map) {
     const [x0, z0] = way[i - 1], [x1, z1] = way[i];
     return x0 + (x1 - x0) * (z - z0) / (z1 - z0);
   };
-  for (let z = 594; z < 927; z += 3) {
+  for (let z = 594; z < 999; z += 3) {
     const left = edgeX(westWay, z) - 9, right = edgeX(eastWay, z) + 9;
     const width = right - left, mid = (left + right) / 2;
     const slope = (edgeX(eastWay, z + 3) - edgeX(eastWay, z)) / 3;
@@ -124,6 +126,21 @@ export function d1Streets(map) {
     }
     if (!turn && !crossing) for (const offset of [-0.16, 0.16])
       paint.push(flat(0.12, len + 0.02, mid + offset + slope * 1.5, z + 1.5, angle));
+  }
+  // Follow the mapped bend toward Khánh Hội, leaving the junction open.
+  const bend = [...map.roads[126].pts.slice(1).reverse()];
+  let run = 0;
+  for(let i=1;i<bend.length;i++){
+    const [x,z]=bend[i-1], [X,Z]=bend[i], dx=X-x, dz=Z-z, len=Math.hypot(dx,dz);
+    const angle=Math.atan2(dx,dz), nx=dz/len, nz=-dx/len;
+    for(const offset of [-8.45,8.45]){
+      stripe(x+nx*offset,z+nz*offset,X+nx*offset,Z+nz*offset);
+    }
+    for(let d=(9-run%9)%9;d<len;d+=9){
+      const span=Math.min(3,len-d), u=(d+span/2)/len;
+      for(const offset of [-3,3]) paint.push(flat(.16,span,x+u*dx+nx*offset,z+u*dz+nz*offset,angle));
+    }
+    run+=len;
   }
   // Existing pedestrian way 1074 crosses both carriageways.
   for (let x = -347; x <= -320; x += 1.12)

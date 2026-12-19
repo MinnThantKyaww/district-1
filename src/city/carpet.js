@@ -67,6 +67,8 @@ function riversideLawn(map) {
     const cell = buckets.get(Math.floor(x / BUCKET) * 7919 + Math.floor(z / BUCKET));
     if (!cell || !cell.green.some((r) => inside(r, x, z))) return false;
     if (cell.solid.some((r) => inside(r, x, z)) || cell.lines.some((l) => onLine(l, x, z))) return false;
+    // Raised ferry aprons and the canal paving replace the old OSM lawns.
+    if (z>717 && z<1167 && x>-386 && x<-280 && x>-320-.155*(z-717)) return false;
     if (!nearBank(x, z) || pierPlaza(x, z) || inMeLinh(x, z) || inMelinhLot(x, z) || inD1Paved(x, z) || inBdPark(x, z)) return false;
     if ((inBachDang(x, z) || inRiverWalk(x, z)) && !pierZone(x, z)) return false;
     return true;

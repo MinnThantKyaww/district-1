@@ -226,11 +226,14 @@ export class Crowd {
 
   // place(t) returns { matrix, phase }
   add(look, place) {
-    this.people.push({ look, place, worn: worn(look) });
+    const feet = FEET.has(look.pose ?? 'stand') ? new THREE.Matrix4() : null;
+
+    this.people.push({ look, place, worn: worn(look), feet });
   }
 
   build() {
     this.group = new THREE.Group();
+    this.group.userData.walkers = this.people.map(p => p.feet).filter(Boolean);
     this.group.userData.noMirror = true;
 
     const count = new Map();
@@ -377,6 +380,10 @@ export class Crowd {
       }
       const frames = person.frames;
       const shape = frames?.[frames.length === 1 ? 0 : frameOf(look.pose, phase)]?.[detail];
+      if (person.feet) {
+        if (shape) person.feet.copy(matrix);
+        else person.feet.makeTranslation(0, -10000, 0);
+      }
       if (shape) {
         if (look.shirt !== undefined) shape.mesh.setColorAt(shape.mesh.count, tint.set(look.shirt));
         shape.mesh.setMatrixAt(shape.mesh.count++, body);

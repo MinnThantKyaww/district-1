@@ -79,6 +79,11 @@
 <button id="game-mode" class="glass" role="switch" aria-checked="false" aria-label="Game"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 5.5h10c2 0 3.3 1.6 3.8 4l1.3 6.1c.6 3.4-2.2 4.6-4.2 2.4L15 15H9l-2.9 3c-2 2.2-4.8 1-4.2-2.4l1.3-6.1c.5-2.4 1.8-4 3.8-4Z"/><path d="M6 10.4h4m-2-2v4M15 11.4h.1M17.6 9.2h.1"/></svg>Game <b>Off</b></button><span id="light"><button data-light="day" class="on" title="Day (Z)">Day</button><button data-light="sunset" title="Sunset (Z)">Sunset</button><button data-light="night" title="Night (Z)">Night</button></span>
 <div id="mode" class="glass" role="group" aria-label="How to look at the place"><button data-mode="sky" title="From the air: the whole place at once (1, or [ ] to switch)">Sky</button><button data-mode="walk" title="On foot at eye height: the detail (W A S D to move, [ ] to switch)">Walk</button><button data-mode="bike" title="Ride a bicycle along the promenade">Bike</button><button data-mode="river" title="From a boat on the river: the skyline (6, or [ ] to switch)">River</button><button data-mode="play" title="Play: go anywhere as a tourist. W A S D to walk, B for the motorbike, Esc to stop">Play</button></div>
 <div id="story"><h1></h1><p></p></div>
+<div id="playpad">
+  <div><button data-key="KeyA" aria-label="Left">←</button><button data-key="KeyD" aria-label="Right">→</button></div>
+  <div><button data-bike>Ride</button><button data-exit>Exit</button></div>
+  <div><button data-key="ShiftLeft">Fast</button><button data-key="KeyW" aria-label="Forward">↑</button><button data-key="KeyS" aria-label="Brake or reverse">↓</button></div>
+</div>
 <div id="playkeys" class="glass">W A S D walk · Shift hurry · drag to look round · ← → swing the camera · Esc stop</div>
 <div id="keys" class="glass">W A S D move · E Q up / down · Shift faster · ← → turn · ↓ look behind · hold Ctrl to spin · drag to look around · [ ] Sky / Walk / River · Z day / sunset / night</div>
 <div id="bar" class="glass">

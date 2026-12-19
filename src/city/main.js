@@ -151,8 +151,17 @@ const VIEWS = {
   kimngan: [[-321, 1.8, 475], [-334, 3, 435], 60],
   rampview: [[-225, 7.2, 145], [-265, 2, 289], 54],
   redroad: [[-276, 7, 334], [-309, 0, 485], 58],
+  harbourfront: [[-243, 70, 1017], [-323, 0.4, 1012], 59],
   ferryfront: [[-252, 6, 786], [-297, 1, 745], 55],
   pierthree: [[-273, 8, 941], [-317, 0, 904], 56],
+  thungu: [[-294, 27, 1035], [-345, 14, 1120], 60],
+  hamnghi: [[-286, 67, 1114], [-370, 0, 1020], 64],
+  harbourstreet: [[-334.5, 2.1, 995], [-346, 1.6, 1051], 68],
+  ferrywalk: [[-317.8, 2.1, 791], [-309, 1.6, 742], 66],
+  quayfront: [[-315, 2.2, 1025], [-304, 0, 1014], 65],
+  landing: [[-264, 5, 1040], [-303, 0, 1011], 56],
+  southquay: [[-224, 102, 1212], [-332, 0, 1048], 58],
+  quaywalk: [[-315, 5, 1140], [-338, 1, 1116], 62],
   harbourroad: [[-274, 94, 842], [-318, 0, 765], 56],
   wharfwalk: [[-217.55, 2.16, 282.7], [-211.9, 2.1, 240.7], 64],
   wharfgate: [[-243.4, 1.95, 259.5], [-232, 1.1, 262.6], 62],
@@ -170,6 +179,15 @@ const VIEWS = {
 };
 // the words shown for each view: [title, two short lines]
 const STORIES = {
+  harbourfront: ['Bạch Đằng landing', 'From the platform to Tôn Đức Thắng.'],
+  thungu: ['Thủ Ngữ', 'Where Bến Nghé meets the Saigon River.'],
+  hamnghi: ['Hàm Nghi', 'The boulevard meets Tôn Đức Thắng.'],
+  harbourstreet: ['Tôn Đức Thắng', 'Along the quay toward Khánh Hội.'],
+  ferrywalk: ['Bạch Đằng', 'On foot to the ferry terminal.'],
+  quayfront: ['At the landing', 'A timber walkway over the river.'],
+  landing: ['Bạch Đằng', 'The landing from the river.'],
+  southquay: ['The southern quay', 'From Bạch Đằng toward Nhà Rồng.'],
+  quaywalk: ['The river bend', 'A walk around the flagpole gardens.'],
   bike: ['The shape\nof the bend', ''],
   galleria: ['The Galleria\nResidence', 'Three twelve-storey towers over a glass base,\nsteps of green and a pool above the court.'],
   taxi: ['By river\ninstead', 'The yellow boat slips past the towers\nwhile the roads sit full.'],
@@ -223,7 +241,7 @@ const MODES = {
   sky: { go: 'drone', views: ['drone', 'postcard', 'bird', 'top', 'opera', 'galleria', 'skyled', 'stage', 'expo'] },
   walk: { go: 'walk', views: ['walk', 'street', 'close', 'detail', 'garden', 'tulips', 'pavilion', 'park', 'temple', 'lawn', 'cafe', 'highlands', 'katinat', 'lar', 'pier', 'grab', 'dog', 'aerobics', 'djoy', 'funpark', 'meadow', 'bridge', 'bus', 'pavilion', 'rampview', 'redroad', 'wharfgate', 'wharfwalk', 'kimngan', 'everyhalf', 'd1walk', 'd1bank', 'd1north', 'd1wall'] },
   bike: { go: 'bike', views: ['bike'] },
-  river: { go: 'river', views: ['river', 'quay', 'taxi', 'wharf', 'ferryfront', 'pierthree', 'harbourroad'] },
+  river: { go: 'river', views: ['river', 'quay', 'taxi', 'wharf', 'ferryfront', 'pierthree', 'harbourroad', 'harbourfront', 'southquay', 'quaywalk', 'landing', 'thungu', 'hamnghi', 'harbourstreet', 'ferrywalk', 'quayfront'] },
 };
 const modeOf = (view) => Object.keys(MODES).find((m) => MODES[m].views.includes(view));
 function markMode() { const m = current === 'play' ? 'play' : modeOf(current); for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === m); }
@@ -411,6 +429,8 @@ function startPlay() {
   ride.set(false);
   controls.enabled = true;
   player.enter();
+  document.body.classList.add("playing");
+  bikeButton.textContent = "Ride";
   current = 'play';
   wide = 62;
   lens();
@@ -422,6 +442,8 @@ function startPlay() {
   document.getElementById('playkeys').classList.add('on');
 }
 function leavePlay() {
+  releasePad();
+  document.body.classList.remove("playing");
   player.exit();
   current = 'walk';
   markMode();
@@ -432,8 +454,38 @@ const WALK_KEYS = 'W A S D walk · Shift hurry · B ride the motorbike · drag t
 const RIDE_KEYS = 'W go · S brake · A D steer · Shift faster · B get off · drag to look round · Esc stop';
 addEventListener('keydown', (e) => {
   if (e.code !== 'KeyB' || !player.active || e.repeat || e.metaKey || e.ctrlKey) return;
-  document.getElementById('playkeys').textContent = player.toggleBike() ? RIDE_KEYS : WALK_KEYS;
+  changeBike();
 });
+const pad = document.getElementById('playpad');
+const bikeButton = pad.querySelector('[data-bike]');
+function changeBike() {
+  const riding = player.toggleBike();
+  document.getElementById('playkeys').textContent = riding ? RIDE_KEYS : WALK_KEYS;
+  bikeButton.textContent = riding ? 'Get off' : 'Ride';
+}
+bikeButton.onclick = changeBike;
+pad.querySelector('[data-exit]').onclick = leavePlay;
+const touches = new Map();
+function releasePad(id) {
+  for (const [pointer, button] of touches) {
+    if (id !== undefined && pointer !== id) continue;
+    touches.delete(pointer);
+    if (![...touches.values()].includes(button)) {
+      held.delete(button.dataset.key);
+      button.classList.remove('pressed');
+    }
+  }
+}
+pad.onpointerdown = e => {
+  const button = e.target.closest('[data-key]');
+  if (!button || !player.active) return;
+  button.setPointerCapture(e.pointerId);
+  touches.set(e.pointerId, button);
+  held.add(button.dataset.key);
+  button.classList.add('pressed');
+};
+pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = e => releasePad(e.pointerId);
+addEventListener('blur', () => releasePad());
 // the time of day: three buttons at the top, or Z to go round them
 const LIGHTS = ['day', 'sunset', 'night'];
 let light = 'day', wantLight = 'day', fading = false;
@@ -507,7 +559,11 @@ renderer.setAnimationLoop(() => {
   else if (current === 'bike') ride.update(dt);
   else {
     fly(dt);
-    if (player.active) player.update(dt, t);
+    if (player.active) {
+      life.update(t);
+      extras.update(t);
+      player.update(dt, t);
+    }
     else if(gameOn()) walk(dt);
     controls.update();
     camera.position.y = Math.max(camera.position.y, floorAt());
@@ -522,8 +578,7 @@ renderer.setAnimationLoop(() => {
   tintBridge(t);
   bank.update(t);
   eye.copy(camera.position);
-  life.update(t);
-  extras.update(t);
+  if (!player.active) { life.update(t); extras.update(t); }
   follow();
   details.update(t);
   garden.update(t, camera);
