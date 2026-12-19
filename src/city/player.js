@@ -168,9 +168,12 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   // (scripts/blender/cyborg_character.py -> public/models/cyborg.glb, clips stand / walk / ride). The choice is remembered.
   // A third choice is the user's own portfolio Avatar (scripts/blender/avatar_character.py -> public/models/avatar_player.glb, the same three clips).
   // Both skinned characters use the code below (named "cyborg" for the first one): one is loaded at a time, in `cy`.
-  const SKINNED = { cyborg: ['Cyborg', '/models/cyborg.glb'], avatar: ['Avatar', '/models/avatar_player.glb'], santa: ['Santa', '/models/santa.glb'] };
-  const ORDER = ['tourist', 'cyborg', 'avatar', 'santa'];
-  let character = 'tourist';
+  const SKINNED = { cyborg: ['Cyborg', '/models/cyborg.glb'], avatar: ['Minn', '/models/avatar_player.glb'], santa: ['Santa', '/models/santa.glb'], hiker: ['Tourist', '/models/hiker.glb'] };
+  // the user's choices, in the order the button cycles. The old code-built tourist (the crowd's man) is gone from the list: the user did not
+  // like it. The Hiker (Grab3D, CC0) is now called "Tourist" and is the default; the crowd's man only shows for the moment the file loads.
+  // "avatar" is the user's own portfolio character and is labelled with his name, Minn.
+  const ORDER = ['hiker', 'avatar', 'cyborg', 'santa'];
+  let character = 'hiker';
   try { const c = localStorage.getItem('district1.character'); if (c in SKINNED) character = c; } catch { /* storage may be blocked */ }
   const cy = { root: new THREE.Group(), mixer: null, acts: null, model: null, floor: 0, ready: false, loading: false, key: '' };
   cy.root.matrixAutoUpdate = false;
