@@ -7,7 +7,9 @@
 import * as THREE from 'three';
 import { Crowd } from './people.js';
 import { SOLID, onMap } from './far.js';
-import { motorbike, motorbikeWheel, MOTORBIKE_WHEELS } from './vehicles.js';
+import { motorbikeWheel, MOTORBIKE_WHEELS } from './vehicles.js';
+import { vespa } from './vespa.js';
+import { dog } from './dog.js';
 
 const START = [119, 154];         // on the Thủ Thiêm riverside walk, a few steps ahead of the Walk view
 const START_LOOK = [146, 100];    // facing along the walk toward the bridge
@@ -149,7 +151,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   crowd.add(RIDER, show('ride'));
   // the scooter: one red bike, drawn as plain meshes. It waits where you get off, and comes to you when you press B again
   const bike = new THREE.Group();
-  for (const { geo, mat, tinted } of motorbike({ wheels: false })) {
+  for (const { geo, mat, tinted } of vespa()) {
     const m = tinted ? mat.clone() : mat;
     if (tinted) m.color = new THREE.Color(0xd8352b);
     const mesh = new THREE.Mesh(geo, m);
@@ -164,6 +166,26 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     bike.add(w);
     return w;
   });
+  // a little dog sits behind the rider on the back of the seat (dog.js); the group turns about the dog's own seat spot so it can sway there
+  const DOG_AT = [0, 0.99, -0.62];
+  const dogSeat = new THREE.Group();
+  dogSeat.position.set(...DOG_AT);
+  for (const { geo, mat, tinted } of dog()) {
+    const m = tinted ? mat.clone() : mat;
+    if (tinted) m.color = new THREE.Color(0xd9a066);   // a tan coat
+    const mesh = new THREE.Mesh(geo.clone().translate(-DOG_AT[0], -DOG_AT[1], -DOG_AT[2]), m);
+    mesh.castShadow = true;
+    dogSeat.add(mesh);
+  }
+  bike.add(dogSeat);
+  // it is never quite still: it breathes and sways, turns its head a little, bobs with the road, and lurches in a crash
+  const animateDog = (t, speed, leanNow) => {
+    const go = Math.min(1, Math.abs(speed) / 8);
+    dogSeat.rotation.z = Math.sin(t * 1.7) * 0.03 + leanNow * 0.5;
+    dogSeat.rotation.y = Math.sin(t * 0.7) * 0.18;
+    dogSeat.rotation.x = Math.sin(t * 2.3) * 0.015 - go * 0.04 + (bounceT > 0 ? bounceT * 0.45 : 0);
+    dogSeat.position.y = DOG_AT[1] + Math.sin(t * 9) * 0.005 * go + Math.sin(t * 1.3) * 0.003;
+  };
   bike.matrixAutoUpdate = false;
   bike.visible = false;
   const group = new THREE.Group();
@@ -237,7 +259,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         const wx = me.x + ox * e[0] + oz * e[8], wz = me.z + ox * e[2] + oz * e[10];
         // on a deck: anywhere on the same deck (it runs over water); elsewhere: open ground
         const deck = decksAt(wx, wz, r).find((d) => Math.abs(d.y - me.floor) <= DECK_STEP && !d.wall);
-        if (deck || (me.floor < STEP_UP && !offLimits(wx, wz, RADIUS))) { me.x = wx; me.z = wz; if (deck) me.floor = deck.y; if (riding) me.speed = 0; return true; }
+        if (deck || (me.floor < STEP_UP && !offLimits(wx, wz, RADIUS))) { me.x = wx; me.z = wz; if (deck) me.floor = deck.y; if (riding) crash(me.speed); return true; }
       }
     }
     return false;
@@ -300,6 +322,11 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       me.x = x; me.z = z; me.floor = fy; me.speed = 0; boost = 0;
       return;
     }
+  };
+  // a crash on the bike: a hard hit (over ~11 km/h) throws it back 2-4 m with the throttle dead for 0.8 s, a gentle touch just stops it
+  const crash = (hit) => {
+    if (hit > 3) { me.speed = -Math.min(9, hit * 0.55); bounceT = 0.8; } else me.speed = 0;
+    boost = 0;
   };
   let stuck = 0;
   const watchStuck = (dt, pushing, still) => {
@@ -406,6 +433,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       moved.copy(headAt(head)).sub(controls.target);
       controls.target.add(moved);
       camera.position.add(moved);
+      if (bike.visible) animateDog(t, 0, 0);   // the dog waits on the parked bike
       crowd.update(t);
     },
     // on the bike: W throttle, S brake (then roll back), A D steer; it leans into turns and the camera swings round behind
@@ -420,7 +448,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       boost = f > 0 ? Math.min(1, boost + dt * (fast ? 0.4 : 0.16)) : Math.max(0, boost - dt * (f < 0 ? 2 : 0.5));
       if (bounceT > 0) bounceT -= dt;   // just hit something: the throttle is ignored while the bike rolls back
       const want = bounceT > 0 ? 0 : f > 0 ? RIDE + (RACE - RIDE) * boost : f < 0 ? (me.speed > 0.3 ? 0 : -BACK) : 0;
-      const rate = bounceT > 0 ? 3 : f < 0 && me.speed > 0.3 ? 6 : want === 0 ? 1.2 : 2.4;   // brakes bite harder than the engine pulls
+      const rate = bounceT > 0 ? 2.2 : f < 0 && me.speed > 0.3 ? 6 : want === 0 ? 1.2 : 2.4;   // brakes bite harder than the engine pulls
       me.speed += (want - me.speed) * Math.min(1, dt * rate);
       // steering: tighter at walking pace, a little even when stopped so you can line up
       const grip = 0.5 + 1.5 * Math.min(1, Math.abs(me.speed) / 4);
@@ -428,10 +456,10 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       lean += (THREE.MathUtils.clamp(s * Math.abs(me.speed) * 0.035, -0.32, 0.32) - lean) * Math.min(1, dt * 5);
       if (Math.abs(me.speed) > 0.01) {
         const x0 = me.x, z0 = me.z, d = me.speed * dt, nx = me.x + Math.sin(me.ry) * d, nz = me.z + Math.cos(me.ry) * d;
-        if (!tryMove(nx, nz) && !tryMove(nx, me.z) && !tryMove(me.x, nz)) {   // ran into something: a hard hit bounces the bike back, a gentle touch just stops it
-          const hit = me.speed;
-          if (hit > 4) { me.speed = -Math.min(7, hit * 0.35); bounceT = 0.45; } else me.speed = 0;
-          boost = 0;
+        if (!tryMove(nx, nz)) {
+          // ran into something: head on, or only a scrape along it (the slide gets less than 40% of the way): bounce back
+          const hit = me.speed, slid = tryMove(nx, me.z) || tryMove(me.x, nz);
+          if (!slid || Math.hypot(me.x - x0, me.z - z0) < 0.4 * Math.abs(d)) crash(hit);
         }
         const rolled = Math.hypot(me.x - x0, me.z - z0) * Math.sign(d) / 0.305;
         for (const w of wheels) w.rotation.x += rolled;
@@ -441,6 +469,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       me.y += (me.floor - me.y) * Math.min(1, dt * 12);
       body.makeRotationY(me.ry).multiply(tilt.makeRotationZ(lean)).setPosition(me.x, me.y, me.z);
       bike.matrix.copy(body);
+      animateDog(t, me.speed, lean);
       // the camera follows, and on the move it swings round behind the bike
       moved.copy(headAt(head)).sub(controls.target);
       controls.target.add(moved);
