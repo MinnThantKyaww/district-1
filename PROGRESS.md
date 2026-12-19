@@ -3351,6 +3351,25 @@ Checked the 75 m circle round the Trần Hưng Đạo statue with scripted scans
 - Full city (day): loaded, crossed onto the bridge, climbed to 12.6 m with the rider and dog on the Vespa; full throttle at the Thủ Thiêm riverside railing: knocked back each time, no fling, stayed on land; 0 errors. Not checked: evening, night.
 - Still weak / ideas: no engine or horn sound; the front wheel and bars do not turn; the tail light does not brighten under the brakes and the headlamp casts no beam at night; traffic pushes you aside instead of braking for you; a high-speed crash does not throw the rider; people walking are not solid.
 
+## 2026-12-19 Nothing through the Ba Son bridge; less traffic on the District 1 side
+- The user saw metal lamp posts and trees coming up through the bridge. A raycast scan of everything planted against the bridge meshes found them mostly at the District 1 landing (x −420 to −470, deck 2–4 m up), a tree crown in the median there, and park tree crowns spreading over the deck edge at the Thủ Thiêm end.
+- `src/city/treefix.js` `clearUnderBridge(scene, bridge)` (called in `main.js` after `removeTreesUnderSlabs`) uses the bridge's own centre line and ramps (x, z, width, deck height). It tests each planted instance's rotated outline (centre, corners pulled in 15%, edge middles), and switches off anything 1 m or taller that:
+  - reaches the deck from below within 1 m of its edge,
+  - hangs over the deck lower than 3 m, or
+  - rises past the railing within 3 m of a deck that is 3 m up or more.
+  It then removes crowns and leaves that stood on a removed trunk. Traffic, moving things and the bridge's own parts are left alone. 169 were removed.
+- `src/city/bridge.js` now exports `DECK` and `nearDeck(x, z, margin)`, the real deck outline. `tallposts.js` keeps its posts and masts 6 m clear of it; `underBridge` in `layout.js` is a straight line that drifts off the curved ends.
+- District 1 traffic (`life.js` `waterfrontPlan`, the three Tôn Đức Thắng routes): spacing doubled, so half the motorbikes and cars. Bridge traffic is unchanged.
+- Checked: headless, software GL, 1280×720.
+  - Measured check of the whole 1,010 m deck and the District 1 ramp: nothing left going into or standing on it.
+  - Leftovers in the check:
+    - the spiral staircase under the deck at the District 1 bank (`marina.js`), which is meant to reach the deck;
+    - a 0.9 m bush at the very end of the Thủ Thiêm landing;
+    - one crown that only meets the deck at its box corner.
+  - Screenshots by day from the deck at 3, 12, 22, 32, 42, 52, 62, 72, 82 and 95% of its length, both ends from the side, the middle, the ramp from above and from the ground, the District 1 end at night. 0 console errors.
+  - The lamp next to the District 1 ramp and a 14 m mast at the Thủ Thiêm end only look close because of the camera angle. Each is a street lamp beside the deck (the mast is 14 m clear of it).
+- Not checked: evening; frame rate on a real GPU.
+
 ## 2026-12-19: Food deliveries (a simple first version)
 - The user asked for a simple food-delivery game. New `src/city/delivery.js` + `delivery.css`, hooked into `main.js` (built after the player, updated every frame, `window.__w.delivery` for tests) and linked in `index.html`.
 - How it plays: the "Deliver food" button (top right, under Character; shown with Game on or while playing) or O on the bike starts a shift and puts you on the motorbike. An order comes in: a warm beam and ring mark the food place, an arrow panel at the top shows the food, the place, the distance and the time left. Ride into the ring under 30 km/h ("Too fast" says so otherwise): an insulated box appears on the rear rack (`player.cargo`) and a lime beam marks the drop-off. Hand it over in time for up to three stars and a tip in đồng; the next order comes 3 s later. "Stop delivering", O or leaving the game ends the shift with a total.

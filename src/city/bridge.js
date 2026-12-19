@@ -73,6 +73,13 @@ export function tintBridge(t) {
   for (const w of washes) w.color.copy(tint).multiplyScalar(w.strength * MOOD.uNight.value);
 }
 
+// the deck's real outline (centre line and ramps: x, z, width w, deck top y), filled in by buildBridge, for anything placed later
+// that must stay clear of it (tallposts.js); layout.js underBridge is a straight-line guess that drifts off the curved ends
+export const DECK = { lines: [] };
+export function nearDeck(x, z, margin = 0) {
+  for (const line of DECK.lines) for (const c of line) if (Math.abs(c.x - x) < 40 && Math.abs(c.z - z) < 40 && Math.hypot(c.x - x, c.z - z) < c.w / 2 + margin) return c;
+  return null;
+}
 export function buildBridge(map) {
   materials();
   lit.length = 0; washes.length = 0;
@@ -161,6 +168,7 @@ export function buildBridge(map) {
   }
 
   group.add(tower(centre, base));
+  DECK.lines = [centre, ...ramps];
   return { group, centre, ramps, length: total, towerS: base.s };
 }
 

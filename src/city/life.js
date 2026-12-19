@@ -188,12 +188,13 @@ function waterfrontPlan(road, wide, phase) {
       plan[kind].push({ dir: 1, lane: offset, start: (i + shift) * road.length / n, speed: 7.2 });
     }
   }
-  lane(-3.04, 28, 0.14 + phase * 0.12, true);
-  lane(3.04, 27, 0.55 + phase * 0.1, true);
+  // spacing in metres; doubled on 2026-12-19 (the user asked for less traffic on the District 1 side): half the vehicles as before
+  lane(-3.04, 56, 0.14 + phase * 0.12, true);
+  lane(3.04, 54, 0.55 + phase * 0.1, true);
   if (wide) {
-    lane(-1.22, 42, 0.16, false);
-    lane(1.22, 42, 0.65, false);
-  } else lane(0, 32, 0.37, false);
+    lane(-1.22, 84, 0.16, false);
+    lane(1.22, 84, 0.65, false);
+  } else lane(0, 64, 0.37, false);
   return plan;
 }
 function lanes(road, count, offsets, speed) {
