@@ -3258,6 +3258,9 @@ Checked the 75 m circle round the Trần Hưng Đạo statue with scripted scans
   - the desktop-only notes (`CLAUDE.md`, `docs/ART_DIRECTION.md`) and the action-buttons brief (`docs/`)
 - `far.js` merged without conflict (main's additions plus the road surface, worn paint and Tôn Đức Thắng crossings).
 
+## 2026-12-19 Second merge of the same branch, from another session, plus the day/night wash
+- Another session merged the road branch into main at the same time (the entry above). Both merges kept main's UI and brought in the same road work, so the two were joined with no code differences except one addition kept from this session: the soft wash when the time of day changes (`#fade` in `index.html`, `changeLight()` in `src/city/main.js`; Z and the Day / Evening / Night buttons use it, `?light=` and `__w.light` stay instant). `rider.js` stays removed.
+- Checked in the full city (headless Chromium, software GL, 1280 x 720): the device check note on the loading screen; the Thủ Thiêm junction from 32 m (worn asphalt, cracks, zebras, granite footways), the park road kerb at eye level by day and at night; the Night button starts the wash, lights the button and the wash clears; Play walks, B mounts the motorbike, Esc leaves; the Game switch, its Walk and Bike buttons; Z goes round the lights; 0 console errors. Not checked: the bridge deck up close (the shot missed it), frame rate on a real GPU.
 
 ## 2026-12-19 Bottom HUD back in the earlier game-style look
 - Reference: the user's screenshot of the earlier HUD (commit 94a1582). Only the bottom was restored, as asked ("only bottom action UI style dont need top"). Main's top bar (Game switch, Day / Evening / Night, ?, eye) is unchanged.
