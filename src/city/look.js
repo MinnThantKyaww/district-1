@@ -204,8 +204,8 @@ export function setupEffects(renderer, scene, camera) {
     setMood(name) {
       [bloom.strength, bloom.radius, bloom.threshold] = MOODS[name].bloom;
     },
-    resize(w, h) {
-      composer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    resize(w, h, pixelRatio = Math.min(devicePixelRatio, 2)) {   // quality.js passes a lower one in Light and Auto
+      composer.setPixelRatio(pixelRatio);
       composer.setSize(w, h);
     },
   };

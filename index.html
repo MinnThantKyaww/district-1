@@ -233,6 +233,7 @@
     var ua = navigator.userAgent, mobile = (navigator.userAgentData && navigator.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobi/i.test(ua)
       || (matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches);
     var mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency;
+    window.__device = { soft: soft, mem: mem, cores: cores, gpu: name, gl2: gl2 };   // read by quality.js for Auto's first guess
     if (!gl2) {
       box.className = 'bad';
       say.innerHTML = '<b>This browser can’t show the 3D city.</b> WebGL 2 is off or missing: use the latest Chrome, Edge or Firefox and turn on hardware acceleration.';
