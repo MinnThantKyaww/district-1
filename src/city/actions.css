@@ -172,3 +172,14 @@ body.cycling:not(.quiet) #story{bottom:214px}
   #mode.glass{gap:2px}
   #next.glass,#view-back{height:36px}
 }
+
+#playpad{display:none}
+@media (any-pointer:coarse), (max-width:640px){
+  body.playing :is(#bar,#mode,#story,#playkeys,#next,#view-back,#keys){display:none!important}
+  body.playing #playpad{display:flex;justify-content:space-between;align-items:end;position:fixed;inset:auto 10px max(16px,env(safe-area-inset-bottom));z-index:10;pointer-events:none}
+  #playpad div{display:grid;grid-template-columns:repeat(2, minmax(44px,auto));gap:5px}
+  #playpad div:last-child button:first-child{grid-column:1/-1}
+  #playpad button{pointer-events:auto;touch-action:none;user-select:none;height:48px;min-width:44px;padding:0 6px;border:1px solid #ffffff45;border-radius:14px;background:#121f29ed;color:white;font:600 13px system-ui}
+  #playpad button[aria-label]{font-size:23px}
+  #playpad button.pressed,#playpad button[data-bike]{background:#eafa54;color:#10192d}
+}

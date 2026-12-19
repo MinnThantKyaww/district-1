@@ -8,6 +8,7 @@
 // Place: OSM "Cầu tàu số 1" at (-254, 522); the water edge is x about -253; the Trần Hưng Đạo statue stands across the road at (-327, 520).
 // Local frame: origin on the quay edge at world (BD.x, BD.z); +x points at the river (east), +z runs south along the bank;
 // the road-side hedge wall is at local x -26 (world -279).
+import { MAT } from './materials.js';
 import * as THREE from 'three';
 import { v3, box, cyl, rod, ball, merge, mesh, instances, canvasTexture, rng, paint, batch } from './kit.js';
 import { soft, orb } from './shape3d.js';
@@ -1107,7 +1108,245 @@ function majesticPark() {
   return g;
 }
 
-// the long riverside park at Bến Bạch Đằng: a winding paved path through a lawn, rows of palms, benches, lamps, flower strips and a small round shelter
+// Bạch Đằng, Pier 2 to the mouth of Bến Nghé. World coordinates in metres.
+// Hoàng Triều's NLD aerial shows pale walks framing leaf-shaped lawns,
+// clear landings and sparse dark lamps. Satellite shows a fan of paths at
+// the point. Edges follow bason.json, bed shapes and fixtures are estimated.
+function southQuay() {
+  const g = new THREE.Group(), floors = [], stone = [], steel = [], bulbs = [], pools = [], beds = [], flowers = [], hedge = [];
+  const slab = (list, pts, top, depth, color) => {
+    const shape = new THREE.Shape(pts.map(([x,z]) => new THREE.Vector2(x,-z)));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled:false });
+    list.push(paint(geo.rotateX(-Math.PI/2).translate(0,top-depth,0), color));
+  };
+  const line = (list, a, b, width, y, h, color) => {
+    const dx=b[0]-a[0], dz=b[1]-a[1];
+    list.push(box(width,h,Math.hypot(dx,dz),color,(a[0]+b[0])/2,y,(a[1]+b[1])/2,Math.atan2(dx,dz)));
+  };
+  const lamp = (x,z,y) => {
+    steel.push(cyl(.13,.21,.46,0x223c39,x,y+.23,z,12),cyl(.055,.105,3.85,0x244740,x,y+2,z,12),
+      cyl(.16,.12,.12,0xc19957,x,y+3.88,z,12),box(.085,.08,1.16,0x244740,x,y+4,z));
+    for (const side of [-.47,.47]) {
+      steel.push(cyl(.09,.25,.16,0x1c3937,x,y+4.04,z+side,12));
+      bulbs.push(ball(.19,0xffefd3,x,y+3.81,z+side,1));
+    }
+    pools.push({x,z,y:y+.04,r:6,hy:3.8,halo:.45});
+  };
+  // A continuous paved base keeps the openings between planted islands clear.
+  const apron = (rows,y) => {
+    slab(floors,[...rows.map(([z,l])=>[l,z]),...rows.slice().reverse().map(([z,,r])=>[r,z])],y,y+.12,0xd4cebf);
+    for(let i=1;i<rows.length;i++){
+      const [a,l,r]=rows[i-1], [b,L,R]=rows[i];
+      for(let j=Math.ceil(a/2)*2;j<b;j+=2){
+          const u=(j-a)/(b-a);
+          line(stone,[l+(L-l)*u,j],[r+(R-r)*u,j],.025,y+.003,.006,0xa69e8e);
+      }
+      for(const [x,X] of [[l+.35,L+.35],[r-.35,R-.35]])
+        line(stone,[x,a],[X,b],.22,y+.007,.014,0x928e84);
+    }
+  };
+  apron([[771,-317.6,-297],[788,-319,-299.5],[802,-320,-302],[813,-321,-304],
+    [846,-323.7,-308],[853,-324.3,-309.8]],.22);
+  // Curved sectors with a pale coping and a dark soil reveal.
+  function leaf(a,b,bow,other,color,y) {
+    const outline = [];
+    const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+    for (const [sign,w] of [[1,bow],[-1,other]]) for(let i=0;i<24;i++){
+      const u=sign===1?i/24:1-i/24,d=sign*w*4*u*(1-u);
+      outline.push([a[0]+dx*u+dz*d/len,a[1]+dz*u-dx*d/len]);
+    }
+    const inner = scale => outline.map(([x,z])=>[(a[0]+b[0])*.5*(1-scale)+x*scale,(a[1]+b[1])*.5*(1-scale)+z*scale]);
+    slab(stone,outline,y+.09,.1,0xaaa598);
+    slab(stone,inner(.975),y+.115,.03,0xf2e8d3);
+    slab(beds,inner(.935),y+.14,.03,color);
+  }
+  // Two planted crescents flank the broad, level ticket-hall approach.
+  apron([[719,-313.3,-301],[755,-316.2,-301],[771,-317.6,-301]],.17);
+  leaf([-310,720],[-305,738],2.8,3.3,0x80aa36,.17);
+  leaf([-305,746],[-313,769],3.7,2.65,0x6e9f30,.17);
+  for(const [x,z] of [[-312,725],[-313,739],[-314,748],[-315,765]]) lamp(x,z,.17);
+  const shade=[];
+  for (const [x,z,y,s] of [[-308,728,.31,.72],[-309,757,.31,.82],[-312,765,.31,.58],
+    [-311,809,.36,.66],[-315,838,.36,.73],[-333,1080,.45,.75],[-327,1100,.45,.61],
+    [-344,1140,.45,.78],[-334,1110,.45,.55]]) {
+    shade.push({x,y,z,ry:z,s});
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      hedge.push({x:x+.89*Math.sin(a),z:z+.89*Math.cos(a),ry:a,y,s:.68});
+      if(i%2===0) flowers.push({x:x+1.25*Math.sin(a),z:z+1.25*Math.cos(a),ry:a,y,s:.6});
+    }
+  }
+  g.add(plant(shadeTree(184,[0x497b26,0x74a237,0x90b839]),shade));
+  leaf([-314,794],[-310,820],6.3,2.8,0x85b942,.22);
+  leaf([-316,802],[-316,829],2.4,2.1,0x608e35,.22);
+  leaf([-310,823],[-318,850],5.1,2.9,0x8abc46,.22);
+  leaf([-303,797],[-307,815],1.7,1.6,0x598835,.22);
+  // Keep the crossing at 787 and the curve to the ferry clear.
+  for(const [x,z] of [[-316,779],[-317.9,796],[-319.8,824],[-322,845]]) lamp(x,z,.22);
+  for(let i=0;i<22;i++){
+    const z=796+i*2.5,x=-318.4-(z-788)*.081;
+    if([796,824,845].some(k=>Math.abs(z-k)<1.7)) continue;
+    hedge.push({x,y:.22,z,s:.72,ry:i});
+    flowers.push({x:x+.48,y:.22,z:z+.38,s:.7,ry:i});
+  }
+  // Broad waterfront footway between the road and the quay south of the mast.
+  const bank=[[-327,1010],[-327.6,1034],[-327.2,1048.5],[-325.8,1069.5],[-323.6,1085],
+    [-319.1,1110.1],[-318.8,1114.7],[-319.6,1124],[-321.8,1132.1],[-326.5,1140.3],
+    [-332.7,1147.2],[-339.6,1152.1],[-353.3,1157.1],[-385.5,1166.3]];
+  apron([[927,-330,-313.5],[946,-331.8,-316.5],[957.5,-332.8,-319.8],[980,-334.7,-325]],.27);
+  apron([[980,-335,-332.6],[1010,-337.95,-335.3]],.31);
+  const city=[[-337.95,1010],[-338.9,1020],[-337.6,1023.1],[-333.6,1032.2],[-331.4,1041.7],[-331.4,1046.5],[-331.4,1050.6],[-333,1058.4],[-344,1101.8],
+    [-350.5,1120],[-357.5,1140],[-366,1153],[-385.5,1164]];
+  slab(floors,[...bank,...city.slice().reverse()],.31,.55,0xd2cbbb);
+  // Stone bands and expansion joints follow the changing quay width.
+  const atZ = (path,z) => {
+    const i=path.findIndex(p=>p[1]>=z);
+    if(i<=0) return path[i===0?0:path.length-1][0];
+    const [x,a]=path[i-1], [X,b]=path[i];
+    return x+(X-x)*(z-a)/(b-a);
+  };
+  for(let z=1012;z<1164;z+=2){
+    const l=atZ(city,z),r=atZ(bank,z);
+    line(stone,[l,z],[r,z],z%10===0 ? .13 : .026,.314,.008,z%10===0?0xa49c8b:0xb8b1a1);
+    for(let x=Math.ceil(l/2)*2;x<r-1;x+=2) if(x>atZ(city,z+2)&&x<atZ(bank,z+2))
+      line(stone,[x,z],[x,z+2],.023,.314,.008,0xbab4a7);
+  }
+  // Paired stone seats with recessed bases, set back from the rail.
+  for (const [x,z,a] of [[-330,1024,0],[-329,1062,.08],[-324,1090,.18],[-323,1107,.18],[-343,1150,-1.2]]) {
+    for(const sign of [-1,1]){
+      const px=x+sign*1.22*Math.sin(a),pz=z+sign*1.22*Math.cos(a);
+      stone.push(box(.56,.36,1.64,0x827f76,px,.49,pz,a),box(.76,.13,2.17,0xe6dfcc,px,.735,pz,a));
+    }
+  }
+  // Carry the zebra's river-side landing through the verge to the deck.
+  slab(floors, [
+    [-337.42, 1004.05], [-335.25, 1003.95], [-332.1, 1007.7],
+    [-327.02, 1010.52], [-327.12, 1014.08], [-332.85, 1013.49],
+    [-335.5, 1009.58], [-337.59, 1008.1],
+  ], .365, .24, 0xded6c7);
+  // Flush drainage channel just inland of the timber deck threshold.
+  const drainAngle = -.027;
+  stone.push(box(.32, .025, 3.42, 0x3c4548, -327.61, .353, 1012.28, drainAngle));
+  for (let i = 0; i < 24; i++) {
+    stone.push(box(.27, .019, .032, 0x6a7374, -327.61, .369, 1010.68 + i * .14, drainAngle));
+  }
+  // OSM footways 930 and 931 trace a T landing. Keep the walking surface
+  // flush with the quay and split the guard rail at the approach.
+  rail(steel,[[-327,.42,1010],[-327.03,.42,1010.5]]);
+  rail(steel,[[-327.12,.42,1014.1],...bank.slice(1).map(([x,z])=>[x,.42,z])]);
+  const jet = new THREE.Group(), beams = [], fittings = [], timber = [];
+  jet.position.set(-299.1,0,1014.2);
+  jet.rotation.y = -.066;
+  beams.push(box(5.8,.55,38,0x8d9089,0,-.085,0),box(25.4,.46,3.6,0x878e8b,-15.6,-.04,0));
+  for (let j=-18;j<=18;j+=6) {
+    beams.push(box(5.7,.36,.66,0x666e72,0,-.52,j));
+    for(const x of [-2.1,2.1]) beams.push(cyl(.32,.39,3.5,0x646860,x,-2.02,j,12),
+      cyl(.37,.39,.82,0x344844,x,-2.33,j,12));
+    fittings.push(clean(tyre(2.98,-.55,j)),cyl(.15,.2,.44,0x233437,2.32,.53,j,12),
+      cyl(.22,.2,.09,0xe6ad3b,2.32,.78,j,12));
+  }
+  for(let x=-26;x<-3;x+=5.5) for(const z of [-1.24,1.24])
+    beams.push(cyl(.24,.33,3.7,0x696d6b,x,-2,z,12));
+  for(const z of [-16,-8,8,16]) {
+    fittings.push(cyl(.09,.14,2.7,0x284144,-2.68,1.66,z,10),cyl(.075,.29,.16,0x243942,-2.68,3.09,z,12));
+    const p=jet.localToWorld(v3(-2.68,2.91,z));
+    bulbs.push(ball(.18,0xffe1ab,p.x,p.y,p.z,1));
+    pools.push({x:p.x+1.4,z:p.z,y:.39,r:4.2,hy:2.8,halo:.25});
+  }
+  for(let i=0;i<100;i++) timber.push(box(5.78,.12,.372,i%3?0xb48b61:0xc29a73,0,.25,-18.81+i*.38));
+  for(let i=0;i<66;i++) timber.push(box(.372,.12,3.58,i%3?0xb48b61:0xc29a73,-3.09-i*.38,.25,0));
+  for(const s of [-1,1]){
+    rail(fittings,[[-27.9,.31,s*1.72],[-2.8,.31,s*1.72],[-2.8,.31,s*18.9],[2.78,.31,s*18.9]]);
+    fittings.push(cyl(.12,.18,2.35,0x213b42,-2.65,1.48,s*18.55,12));
+    bulbs.push(ball(.18,0xffecbf,...jet.localToWorld(v3(-2.65,2.73,s*18.55)).toArray(),1));
+  }
+  // Scuffed edge boards and dark cleats mark the open mooring face.
+  fittings.push(box(.19,.075,37.9,0xb7964c,2.78,.35,0));
+  for (const z of [-14, -5, 5, 14]) {
+    fittings.push(box(.35,.045,.24,0x364244,2.24,.342,z));
+    for (const end of [-.105,.105]) fittings.push(cyl(.043,.052,.11,0x2e383b,2.24,.41,z+end,8));
+    fittings.push(box(.09,.075,.37,0x495253,2.24,.477,z));
+  }
+  for (const z of [-12, 0, 12]) {
+    beams.push(box(.065,.225,5.85,0x656460,0,.083,z));
+  }
+  jet.add(mesh(merge(beams),MAT.concrete()),mesh(merge(fittings),std({metalness:.4})),mesh(merge(timber),std()));
+  // Fender straps, steel bearing plates and cross-bracing below the deck.
+  const braces=[];
+  for(let z=-18;z<=18;z+=6){
+    for(const x of [-2.1,2.1]) braces.push(box(.86,.13,.86,0x434d4a,x,-.77,z));
+    for(const dz of [-.23,.23]) braces.push(box(.08,.71,.055,0x232d30,2.95,-.2,z+dz));
+    if(z<18) for(const dir of [-1,1]) braces.push(rod(v3(2.1,-2.14,z+3+dir*2.78),v3(2.1,-.75,z+3-dir*2.78),.075,.075,0x414d50,8));
+  }
+  jet.add(mesh(merge(braces)));
+  g.add(jet);
+  for(let i=1;i<bank.length;i++){
+    const a=bank[i-1],b=bank[i];
+    for (const [width,height,y,color] of [[.84,3.6,-1.56,0x847e70],[.93,.43,-2.34,0x48594e],[.94,.12,.09,0x686960]]) {
+      line(stone,a,b,width,y,height,color);
+    }
+    // Leave the base wall intact but keep the raised coping out of the entrance.
+    if (i === 1) {
+      line(stone,a,[-327.01,1010.45],1,.31,.19,0xe3dbca);
+      line(stone,[-327.105,1014.2],b,1,.31,.19,0xe3dbca);
+    } else line(stone,a,b,1,.31,.19,0xe3dbca);
+    const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4);
+    for(let j=0;j<n;j++){
+      const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n;
+      stone.push(cyl(.46,.49,3.5,0x928c81,x,-1.61,z,12),cyl(.51,.51,.18,0xcac3b3,x,.23,z,12));
+    }
+  }
+  // At the outer curve a narrow concrete fillet closes the space between kerb and paving.
+  slab(floors,[[-333,1058.4],[-345.1,1101.8],[-351.1,1120.1],[-357.4,1137.2],
+    [-361.1,1143],[-370.9,1149.7],[-386,1156.5],[-385.5,1164],[-366,1153],
+    [-357.5,1140],[-350.5,1120],[-344,1101.8]],.305,.39,0xb2ac9e);
+  for(let i=1;i<city.length;i++) line(stone,city[i-1],city[i],.32,.31,.16,0xaaa89f);
+  leaf([-329,1064],[-339,1100],4.3,2.1,0x7ba736,.31);
+  leaf([-327,1083],[-325,1111],2.3,3.9,0x92bb45,.31);
+  // The signal plinth sits in the centre of a fan of planted beds.
+  const hub=[-345.45,1120];
+  for(const [i,[x,z,w]] of [[-339,1103,2.1],[-331,1100,2.8],[-323,1117,3.8],
+    [-326,1132,3.2],[-336,1145,4.6],[-354,1149,4.3],[-350,1138,2.1],[-346,1130,1.5]].entries()){
+    const d=Math.hypot(x-hub[0],z-hub[1]);
+    if(d<12) continue;
+    leaf([hub[0]+(x-hub[0])*7.6/d,hub[1]+(z-hub[1])*7.6/d],[x,z],w,w*.72,i%2?0x83ae40:0x558335,.31);
+  }
+  // Framed promenade north of the landing, with a clear route to the zebra.
+  leaf([-325,931],[-326,960],4.1,2.65,0x82aa3d,.27);
+  for(const [x,z] of [[-315,933],[-317,946],[-321,960],[-324,973]]) lamp(x,z,.27);
+  for(let z=1025;z<1111;z+=1.15){
+    const x=atZ(city,z)+.79;
+    if(z>1040 && z<1057) continue;
+    hedge.push({x,y:.31,z,ry:z,s:.85});
+    if(Math.round(z)%3===0) flowers.push({x:x+.46,y:.31,z,ry:z,s:.68});
+  }
+  // Keep light on the mast base and on the river side of the lawn.
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3;
+    pools.push({x:hub[0]+4.5*Math.cos(a),z:hub[1]+4.5*Math.sin(a),y:.49,hy:1.8,r:4,halo:0});
+  }
+  for(const [x,z] of [[-335,1015],[-329,1036],[-329,1056],[-326,1077],[-323,1099],[-321,1125],[-332,1143],[-354,1154]]) lamp(x,z,.31);
+  // Narrow ornamental hedges trace the lawns beside the mast.
+  for (const [x,z,X,Z] of [[-334,1084,-337,1095],[-327,1091,-326,1106],[-338,1120,-326,1118],[-342,1129,-337,1140]]) {
+    const n=Math.ceil(Math.hypot(X-x,Z-z)/.48);
+    for(let j=0;j<=n;j++){
+      const u=j/n;
+      hedge.push({x:x+(X-x)*u,y:.445,z:z+(Z-z)*u,s:.35,ry:j});
+    }
+  }
+  const turf=merge(beds), pos=turf.attributes.position, uv=[];
+  for(let i=0;i<pos.count;i++) uv.push(pos.getX(i)/5,pos.getZ(i)/5);
+  turf.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  // Keep walkable slabs separate from fine trim so Play can raycast them.
+  for(const floor of floors) g.add(mesh(floor,PAVING,false));
+  g.add(mesh(merge(stone),MAT.stone()),mesh(merge(steel),std({metalness:.45,roughness:.42})),
+    mesh(merge(bulbs),warmGlow(),false),lightPools(pools,{power:.54,color:0xffda9d}),
+    mesh(turf,grassMat(),false),instances(shrub(182,[0x457932,0x74a537]),leafMaterial,hedge),
+    instances(flowerClump(183,0xf8ae39),leafMaterial,flowers,false));
+  return g;
+}
+
+// Palm walk and round shelter beside Pier 3.
 function riversidePark() {
   const g = new THREE.Group(), pave = [], seat = [], pole = [], lamp = [], roof = [];
   const { x0, x1, z0 } = BDP, z1 = PIER3.z - 17, cx = (x0 + x1) / 2, random = rng(91);
@@ -1130,7 +1369,7 @@ function riversidePark() {
   return g;
 }
 
-// Thủ Ngữ flagpole (French signal mast of 1865) where the Bến Nghé channel meets the river, OSM (-328, 952): a slim white mast
+// Thủ Ngữ flagpole at the mapped octagonal footprints (-345.45,1120). The signal mast has a slim white shaft
 // with three yard-arms and a flag. Saigoneer (Jan 2021): repaired, repainted and lit, set in a new 3,530 m2 park. No source describes
 // the base, so it is a guess in the city's granite park style: a paved round plaza with radial joints, a lawn ring with a flower border,
 // a two-step granite plinth with a bevelled drum, a dark iron ring rail on stone posts, granite benches and small uplights at the mast.
@@ -1159,7 +1398,48 @@ function flagpole() {
     for (const sx of [-1, 1]) iron.push(rod(v3(0, y - 3.2, 0), v3(sx * w / 2, y, 0), 0.025, 0.025, 0x3a3c3e, 4), rod(v3(sx * w / 2, y, 0), v3(0, y + 2.2, 0), 0.02, 0.02, 0x3a3c3e, 4));
   }
   iron.push(rod(v3(0, 2.4, 0.4), v3(0, 38.6, 0.15), 0.012, 0.012, 0x2e3032, 3)); // halyard
-  red.push(box(0.05, 1.4, 2.2, 0xd8352b, 0, 38.2, 1.2), box(0.06, 0.5, 0.5, 0xf2c230, 0, 38.2, 1.2));
+  // Cloth and star follow the same folds. The free edge lifts off the pole.
+  const cloth = (u,v) => v3(7.5*u,39.1-2.45*v+.23*u*Math.sin(7*u+.6*v),
+    .15+u*(.46*Math.sin(9*u+.35*v)+.17*Math.sin(17*u)));
+  const clothPts=[], starPts=[];
+  for(let i=0;i<36;i++) for(let j=0;j<8;j++){
+    const a=i/36,b=(i+1)/36,c=j/8,d=(j+1)/8;
+    clothPts.push(cloth(a,c),cloth(a,d),cloth(b,c),cloth(b,c),cloth(a,d),cloth(b,d));
+  }
+  const tip = i => {
+    const a=i*Math.PI/5-Math.PI/2, r=i%2?.31:.81;
+    return [.5+r*Math.cos(a)/3.675,.5+r*Math.sin(a)/2.45];
+  };
+  for(let i=0;i<10;i++){
+    const a=tip(i), b=tip(i+1);
+    const vertex=(u,v)=>cloth(.5+u*(a[0]-.5)+v*(b[0]-.5),.5+u*(a[1]-.5)+v*(b[1]-.5));
+    for(let j=0;j<10;j++) for(let k=0;k<10-j;k++){
+      const u=j/10,v=k/10;
+      starPts.push(vertex(u,v),vertex(u+.1,v),vertex(u,v+.1));
+      if(j+k<9) starPts.push(vertex(u+.1,v),vertex(u+.1,v+.1),vertex(u,v+.1));
+    }
+  }
+  for(const [pts,color] of [[clothPts,0xdb1823],[starPts,0xffdb21]]){
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    geo.computeVertexNormals();
+    g.add(mesh(geo,new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:.85,
+      polygonOffset:true,polygonOffsetFactor:pts===starPts?-3:0,polygonOffsetUnits:pts===starPts?-3:0})));
+  }
+  // Octagonal tiled cap and cornice on the existing signal plinth.
+  for(const [r,y] of [[9.4,3.25],[7.4,4.45]]){
+    wh.push(cyl(r,r,.16,0xeee1c3,0,y,0,8),cyl(1.2,r,1.53,0xb95934,0,y+.84,0,8));
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      wh.push(rod(v3(r*Math.sin(a),y+.09,r*Math.cos(a)),v3(1.2*Math.sin(a),y+1.62,1.2*Math.cos(a)),.105,.09,0xf0cc97,6));
+      if(r>9) wh.push(cyl(.39,.46,3.1,0xf3e2c4,7.3*Math.sin(a),1.65,7.3*Math.cos(a),8));
+    }
+  }
+  wh.push(cyl(1.55,1.55,.24,0xe9daba,0,6.1,0,12));
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2+.38;
+    iron.push(rod(v3(8*Math.sin(a),3.4,8*Math.cos(a)),v3(0,29,0),.04,.04,0x454849,5));
+  }
+  light.push(ball(.23,0xffebbf,0,39.6,0,1));
   // the ring rail round the lawn edge: squat granite posts with caps and two dark iron bars between them
   const n = 28, R = 7.5;
   for (let i = 0; i < n; i++) {
@@ -1191,7 +1471,9 @@ function flagpole() {
   for (let i = 0; i < 70; i++) { const a = i / 70 * Math.PI * 2 + random.range(-0.02, 0.02), r = 8.3 + random.range(-0.15, 0.15); if (Math.abs(Math.cos(a) + 1) < 0.05) continue; flowers[i % 2].push({ x: Math.cos(a) * r, y: 0.05, z: Math.sin(a) * r, s: random.range(0.8, 1.1), ry: random() * 6 }); }
   for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * Math.PI * 2; if (Math.abs(Math.cos(a) + 1) < 0.12) continue; bushes.push({ x: Math.cos(a) * 11, y: 0.05, z: Math.sin(a) * 11, s: random.range(0.9, 1.2), ry: random() * 6 }); }
   g.add(instances(flowerClump(953, 0xd8352b), leafMaterial, flowers[0]), instances(flowerClump(954, 0xf2c230), leafMaterial, flowers[1]), instances(shrub(955, [0x3f8a2e, 0x57a23a]), leafMaterial, bushes));
-  g.position.set(-311, 0, 952);
+  // Keep the whole plinth landward of the mapped quay.
+  g.scale.set(.49,1,.49);
+  g.position.set(-345.45,.31,1120);
   return g;
 }
 
@@ -1209,7 +1491,7 @@ export function bachDang(crowd) {
     b.updateMatrix();
     return b;
   });
-  group.add(...boats, pier3(), pier3(PIER2, true), flagpole(), cornerGarden(), northBlock(), majesticPark(), riversidePark());
+  group.add(...boats, pier3(), pier3(PIER2, true), southQuay(), flagpole(), cornerGarden(), northBlock(), majesticPark(), riversidePark());
   // night light for pier 3 and the flagpole: pools on the pontoon and plaza, a glow along the cruise boat's glass, a lit plinth
   group.add(lightPools([...[-12, 0, 12].map((z) => ({ x: PIER3.x + 16, y: DOCK + 0.055, z: PIER3.z + z, r: 7, halo: 0.5, hy: 3.2 })), { x: PIER3.x - 6, y: 0.09, z: PIER3.z, r: 9, halo: 0, hy: 4 }, { x: PIER3.x + 22.7, y: 1.4, z: PIER3.z + 4, r: 8, halo: 0.15, hy: 4.6 }, { x: -311, y: 0.6, z: 952, r: 9, halo: 0.5, hy: 5 }, ...[-12, 0, 12].map((z) => ({ x: PIER2.x + 16, y: DOCK + 0.055, z: PIER2.z + z, r: 6, halo: 0.45, hy: 3.2 })), { x: PIER2.x - 6, y: 0.21, z: PIER2.z, r: 7, halo: 0, hy: 4 }], { power: 0.42, color: 0xffe0a8 }));
   group.add(lightPools([...[-24, -8, 8, 24].map((z) => ({ x: BD.x + 9.6, y: 0.2, z: BD.z + z, r: 7, halo: 0.5, hy: 4.6 })), { x: BD.x - 14, y: 0.3, z: BD.z + 5, r: 13, halo: 0.5, hy: 4.2 }, { x: BD.x - 18, y: 0.3, z: BD.z + 21, r: 8, halo: 0.5, hy: 5 }], { power: 0.55, color: 0xffd9a0 }));

@@ -353,7 +353,7 @@ export function omNuong(TENTS, smoke, seats) {
   g.add(lightPools(TENTS.map((t) => ({ x: t.x, z: t.z, y: 0.08, r: t.r * 2.1, halo: 0 })), { power: 0.55, color: 0xffb866 }));
   g.add(lightPools(lamps.map((p) => ({ x: p.x, z: p.z, y: 0.08, r: 5, hy: 3.3, halo: 1 })), { power: 0.3, color: 0xffc061 }));
   g.add(crescent(om), kiosk(om.x + 20, om.z - 9), sundayGame());
-  g.add(instances(table, solid, tables), instances(bench, solid, benches), instances(grill, solid, grills, false),
+  g.add(instances(table, solid, tables), instances(Object.assign(bench, { isPlayBench: true }), solid, benches), instances(grill, solid, grills, false),
     instances(pot, solid, pots), instances(fan, solid, fans), instances(lamp, solid, lamps));
   g.add(new THREE.Mesh(merge(lamps.map((p) => new THREE.SphereGeometry(0.13, 10, 8).translate(p.x, 3.32, p.z))), new THREE.MeshStandardMaterial({ color: 0xfff1cf, emissive: 0xffc061, emissiveIntensity: 2.0 })));
   g.add(plant(youngTree(77), myrtles));

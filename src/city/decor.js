@@ -270,7 +270,7 @@ function furniture(g, out) {
     bar([0.66, 0.36, 0], [0.42, 1.02, 0]), bar([0.42, 1.02, -0.25], [0.42, 1.02, 0.25]), bar([-0.62, 0.36, 0], [-0.28, 0.82, 0]),
     box(0.26, 0.06, 0.14, 0x4a2c1a, -0.3, 0.9, 0), cyl(0.28, 0.2, 0.26, 0xc79a60, -0.78, 0.78, 0, 12), cyl(0.22, 0.17, 0.2, 0xc79a60, 0.8, 0.82, 0, 12),
   ]);
-  g.add(instances(potGeo, solid, out.pots, false), instances(post, solid, out.posts, false), instances(seat, solid, out.benches), instances(bike, solid, out.bikes));
+  g.add(instances(potGeo, solid, out.pots, false), instances(post, solid, out.posts, false), instances(Object.assign(seat, { isPlayBench: true }), solid, out.benches), instances(bike, solid, out.bikes));
 
   // lamps and lanterns
   g.add(instances(new THREE.IcosahedronGeometry(0.06, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd98a).multiplyScalar(1.5) }), out.bulbs, false));

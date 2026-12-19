@@ -35,7 +35,7 @@ export function riverWalk() {
   const quay = BANK.flatMap(([x, z]) => z === 802 ? [[x, z], [-289, 771]] : [[x, z]]);
   const LINE = [...quay, [-172, 31], [-170, 21], [-153, -36], [-123, -36], [-106, -87]];
   for (let i = 0; i < LINE.length - 1; i++) {
-    const north = i >= quay.length - 1;
+    const north = i >= quay.length - 1 || (LINE[i][1] <= 980 && LINE[i+1][1] >= 927); // mast plaza provides the full paving
     const [ax, az] = LINE[i], [bx, bz] = LINE[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
     const midZ = (az + bz) / 2;
     const pierZone = midZ > 660 && midZ < 927;

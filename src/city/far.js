@@ -179,6 +179,7 @@ export async function buildFar(map) {
       if (merRoadClear((seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2) || lotteRoadClear((seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2) || detailed([(seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2]) || ri in STREET_WAYS || outside(seg[0][0], seg[0][1])) continue; // the main streets are drawn in streets.js
       if (SOFT.has(r.kind) && nearBank(seg[0]) && nearBank(seg[1])) continue;   // pale footway strips running alongside the riverwalk's kerb (they tapered into wedges); the walk has its own pavement
       if (SOFT.has(r.kind) && (seg[0][0] + seg[1][0]) / 2 > -300 && (seg[0][0] + seg[1][0]) / 2 < -268 && (seg[0][1] + seg[1][1]) / 2 > 388 && (seg[0][1] + seg[1][1]) / 2 < 452) continue;   // loose map footways beside the walk: bachdang.js lays one straight brick pavement along the road edge instead
+      if (ri === 930 || ri === 931) continue; // southQuay builds the landing on piles
       if (ri === 954 || ri === 953 || ri === 897 || ri === 1104) continue;   // 897/1104: loose brick footway strips ending in the grass lot beside the red building   // the diagonal brick branches that zigzagged to the bank and into the lawn: only the straight footway along the road (937) stays
       if (SOFT.has(r.kind)) {   // the Marina forecourt, promenade and plazas have their own paving at the same height (0.2): a map footway lying there flickered against it, so footways stay out of that block
         const dx = (seg[0][0] + seg[1][0]) / 2 - MARINA.x, dz = (seg[0][1] + seg[1][1]) / 2 - MARINA.z, cs = Math.cos(MARINA.ry), sn = Math.sin(MARINA.ry);
@@ -343,7 +344,7 @@ function buildings(g, map, random, clear) {
       const dx = cx + 150, dz = cz + 225;
       if (Math.hypot(dx, dz) < 165 && dx * 0.971 + dz * 0.238 > -45) continue;
     }
-    if (inMetropole(cx, cz) || cx > 378 && cx < 385 && cz > 160 && cz < 170) undo = [detailed3d.length, tops.length, clutter.length];   // the second test: the Galleria's third building
+    if (Math.hypot(cx+345.45,cz-1120)<2 || inMetropole(cx, cz) || cx > 378 && cx < 385 && cz > 160 && cz < 170) undo = [detailed3d.length, tops.length, clutter.length];   // the second test: the Galleria's third building
     if (!undo) SOLID.push(ring);
     const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
     let height = random.range(7, 17);
@@ -452,8 +453,10 @@ function trees(g, map, random) {
     // Keep the crossing route and the quay waiting areas clear of trunks.
     if (z > 766 && z < 792 && x > -321 && x < -293 &&
         (Math.abs(z - 788.4) < 3 || Math.abs(x + 297 + (z - 771) * 0.91) < 4)) return;
-    if (z > 717 && z < 773 && x > -302 && x < -280) return;
+    if (z > 717 && z < 855 && x > -326 && x < -280) return;
+    if (z > 926 && z < 1011 && x > -340 && x < -310) return;
     if (z > 891 && z < 929 && x > -329 && x < -306) return;
+    if (z > 1009 && z < 1166 && x > -386 && x < -317) return; // keep the canal walk clear
     if (inMelinhLot(x, z, 3) || inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inMetropole(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z) || inRiverWalk(x, z) || inBachDang(x, z) || inMeLinh(x, z)) return; // those places plant their own
     const spot = { x, z, ry: random() * 6, s: random.range(a, b) }, kind = random() < 0.5 ? 0 : 1;
     if (!crowded(x, z)) spots[kind].push(spot);

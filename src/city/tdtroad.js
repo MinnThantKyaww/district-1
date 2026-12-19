@@ -20,6 +20,15 @@ const NVN_ACROSS = [NVN_U[1], -NVN_U[0]];                             // + is we
 // y: road surface; ways: approaches [{ d: direction of travel, from, to: across range of its lanes, lanes: lane centres,
 // sign: across offset of the sign post or null }]; pads: [{ o: across offset of the pad, y }]
 const CROSS = [
+  // Ferry entrance and the approach to Hàm Nghi. Offsets measured across both carriageways.
+  ...[[-333.9,787.2,.08,.22],[-352.5,1004.4,.09,.365]].map(([x,z,slope,paving]) => {
+    const a=Math.atan(slope), c=Math.cos(a), s=Math.sin(a);
+    return {c:[x,z],across:[c,s],depth:2,y:.306,
+      ways:[
+        {d:[-s,c],from:-13.5,to:-.3,lanes:[-11.2,-6.8,-2.3],signs:[-15.1]},
+        {d:[s,-c],from:.3,to:13.5,lanes:[2.3,6.8,11.2],signs:[15.3]},
+      ],pads:[{o:15.85,y:paving}]};
+  }),
   {
     c: [-306, 493], across: ML_ACROSS, depth: 2.3, y: 0.318,
     ways: [{ d: NORTH_ML, from: -8.2, to: 8.2, lanes: [-3.8, 4.0], signs: [-9.9, 9.9], signAt: -3.5 }],   // clear of the kerbside tree
