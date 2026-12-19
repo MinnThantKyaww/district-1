@@ -30,6 +30,8 @@ import { lar } from './lar.js';
 import { centralPark } from './centralpark.js';
 import { temple } from './temple.js';
 import { WATER_Y } from './water.js';
+import { YOU } from './you.js';
+import { carHorn } from './sound.js';
 
 const random = rng(99);
 const UP = v3(0, 1, 0);
@@ -105,8 +107,39 @@ function traffic(model, road, list, colors) {
   // Play reads where each vehicle is and how big it is, so you cannot ride through traffic (player.js)
   const box = new THREE.Box3();
   for (const { geo } of model) { if (!geo.boundingBox) geo.computeBoundingBox(); box.union(geo.boundingBox); }
-  group.userData.traffic = { matrices, box };
+  group.userData.traffic = { matrices, box, list };
   const at = v3(0, 0, 0), rotation = new THREE.Euler(), sample = {};
+  // braking for you (player.js writes YOU): a vehicle with you just ahead in its lane slows to a stop, and the ones
+  // behind it queue up; it honks if you stay. v.lag is how far it has fallen behind its timetable. Lists shared by two
+  // traffic() calls (a bike and the dog on it) read the same lag in the same frame, so they stay together.
+  const px = new Float32Array(list.length), py = new Float32Array(list.length), pz = new Float32Array(list.length);
+  const fx = new Float32Array(list.length), fz = new Float32Array(list.length);
+  const half = Math.max(0.6, (box.max.x - box.min.x) / 2), nose = Math.max(1, box.max.z);
+  let lastT;
+  function yieldTo(t, dt) {
+    for (let i = 0; i < list.length; i++) {
+      const v = list[i];
+      if (!v.speed || v.blockT === t) continue;
+      v.blockT = t;
+      let stop = false, honk = 0;
+      if (YOU.on) {
+        const dx = YOU.x - px[i], dz = YOU.z - pz[i], along = dx * fx[i] + dz * fz[i];
+        // ahead within its nose, 7 m, and the way it would go in this step
+        if (along > 0 && along < nose + 7 + v.speed * (v.k ?? 1) * dt && Math.abs(dx * fz[i] - dz * fx[i]) < half + 1.1 && Math.abs(YOU.y - py[i]) < 2.5) { stop = true; honk = Math.hypot(dx, dz); }
+      }
+      if (!stop) for (let j = 0; j < list.length; j++) {   // a slowed vehicle just ahead in the same lane: queue behind it
+        const w = list[j];
+        if (j === i || (w.k ?? 1) > 0.9 || w.dir !== v.dir || Math.abs(w.lane - v.lane) > 1.2) continue;
+        const dx = px[j] - px[i], dz = pz[j] - pz[i], along = dx * fx[i] + dz * fz[i];
+        if (along > 0 && along < nose * 2 + 4 + v.speed * (v.k ?? 1) * dt && Math.abs(dx * fz[i] - dz * fx[i]) < 1.5) { stop = true; break; }
+      }
+      v.k ??= 1;
+      v.k += ((stop ? 0 : 1) - v.k) * Math.min(1, dt * (stop ? 4 : 1.2));
+      v.lag = (v.lag ?? 0) + (1 - v.k) * v.speed * dt;
+      v.waited = honk ? (v.waited ?? 0) + dt : 0;
+      if (honk && v.waited > 1.2) { carHorn(honk); v.waited = -2; }
+    }
+  }
   return {
     group,
     list,
@@ -114,9 +147,14 @@ function traffic(model, road, list, colors) {
     update(t) {
       near.count = far.count = 0;
       let paintChanged = false;
+      // brake before moving, from where each one was last frame (so even a big step at a low frame rate cannot jump past you)
+      if (lastT !== undefined && t > lastT) yieldTo(t, t - lastT);   // the real step, however long, so a stopped one stays exactly put
+      lastT = t;
       for (let i = 0; i < list.length; i++) {
         const v = list[i];
-        const p = road.at(v.start + t * v.speed * v.dir, v.lane, sample);
+        if (v.lagT !== t) { v.lagT = t; v.lagUsed = v.lag ?? 0; }
+        const p = road.at(v.start + (t * v.speed - v.lagUsed) * v.dir, v.lane, sample);
+        px[i] = p.x; py[i] = p.y; pz[i] = p.z; fx[i] = p.dx * v.dir; fz[i] = p.dz * v.dir;
         quat.setFromEuler(rotation.set(-Math.atan(p.slope * v.dir), Math.atan2(p.dx * v.dir, p.dz * v.dir), 0, 'YXZ'));
         matrices[i].compose(at.set(p.x, p.y, p.z), quat, one);
         const target = at.distanceTo(eye) < NEAR ? near : far;

@@ -48,6 +48,8 @@ const inRiver = (x, z) => riverRing && inside(riverRing, x, z);
 // footprints of the mapped blocks that are really built, so the tourist in Play cannot walk through them (player.js)
 export const SOLID = [];
 // is (x, z) on the ground that is drawn, at least `m` metres in from its edge (Play keeps the tourist on it)
+// the playable ground's edges { x0, x1, z0, z1 } once built (the mini-map draws this much)
+export const mapBounds = () => ground;
 export const onMap = (x, z, m = 0) => !ground || (x > ground.x0 + m && x < ground.x1 - m && z > ground.z0 + m && z < ground.z1 - m);
 const towerBases = [], endShrubs = [];   // filled while building: filler tower podiums and the ends of dead-end roads, planted later
 function keepInside(m) {

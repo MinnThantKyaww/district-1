@@ -24,6 +24,7 @@ import { windTime } from './plants.js';
 import { stirPool } from './residence.js';
 import { buildPlayer } from './player.js';
 import { buildDelivery } from './delivery.js';
+import { buildMinimap } from './minimap.js';
 
 // 1 unit = 1 metre. x = east, z = south, y = up. Land is y = 0.
 
@@ -431,7 +432,8 @@ function playAs(bike) {
   showGame();
 }
 // food deliveries on the bike (delivery.js): its button and O start them, on the bike in the game
-const delivery = buildDelivery({ scene, camera, player, start: () => { if (!player.active || !player.riding) setView('bike'); } });
+const nav = buildMinimap({ map, bridge });   // the round map while playing, and the way by road for deliveries
+const delivery = buildDelivery({ scene, camera, player, nav, start: () => { if (!player.active || !player.riding) setView('bike'); } });
 function leavePlay() {
   releasePad();
   document.body.classList.remove("playing");
@@ -523,7 +525,7 @@ life.update(0); // puts the boats on the river before a view looks for one
 setView(VIEWS[asked] || asked === 'bike' ? asked : 'drone', true);
 
 // used by `npm run check` and for debugging: move the camera, pick a view or a light
-window.__w = { THREE, renderer, scene, camera, effects, controls, player, delivery, held, bridge, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
+window.__w = { THREE, renderer, scene, camera, effects, controls, player, delivery, nav, held, bridge, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
 const kmhEl = document.getElementById('kmh'), gaugeEl = document.getElementById('gaugeVal');
 let showingSpeed = false, lastKmh = -1;
 const clock = new THREE.Timer();

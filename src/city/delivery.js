@@ -1,7 +1,8 @@
-// Deliveries: a simple food-delivery game on the motorbike, on the Thủ Thiêm side (no route finding needed: every stop is
-// on this bank). Press "Deliver food" (or O while playing): an order comes in, a warm beam marks the food place, ride into
+// Deliveries: a simple food-delivery game on the motorbike. Most stops are on the Thủ Thiêm side; about one order in three
+// goes over the Ba Son bridge to District 1 (longer time, bigger tip). Press "Deliver food" (or O while playing): an order comes in, a warm beam marks the food place, ride into
 // its ring slower than 30 km/h and the box on the rack fills; a lime beam then marks where it goes. An arrow at the top
-// points the way with the distance and the time left. On time earns up to three stars and a tip; the next order follows.
+// points along the way by road (minimap.js finds it and draws it on the round map) with the distance and the time left.
+// The customer waits at the door: one of the other characters, standing. On time earns up to three stars and a tip; the next order follows.
 // The food places are ones built in the city (the market food truck, the grill under the white umbrella, the café deck,
 // the kiosk by the Riverstage); the drop-offs are its landmarks. No delivery app's name or colours are used.
 import * as THREE from 'three';
@@ -22,6 +23,12 @@ const DROPS = [
   { to: 'The pickleball courts', at: [235.6, 267.7] },
   { to: 'The lotus pond garden', at: [219, -2.9] },
   { to: 'The meadow with the deer', at: [335, -97] },
+  // over the bridge, in District 1
+  { to: 'Mê Linh Square', at: [-325, 522], d1: true },
+  { to: 'The Hilton Saigon', at: [-397, 543], d1: true },
+  { to: 'the ferry walk on Bạch Đằng', at: [-297, 745], d1: true },
+  { to: 'Pier 3 on the Saigon River', at: [-324, 922], d1: true },
+  { to: 'the Bạch Đằng landing', at: [-303, 1011], d1: true },
 ];
 const REACH = 4.2;     // metres from the middle of a ring that count as there (the ring is 4 m across the middle)
 const SLOW = 30;       // km/h: slow down this much in a ring to pick up or hand over
@@ -48,8 +55,12 @@ function beacon(color) {
   const disc = new THREE.Mesh(new THREE.CircleGeometry(3.4, 56), new THREE.MeshBasicMaterial({ ...glow, opacity: 0.16 }));
   disc.rotation.x = -Math.PI / 2;
   disc.position.y = 0.06;
-  for (const m of [beam, ring, disc]) { m.renderOrder = 3; m.frustumCulled = false; }
-  g.add(beam, ring, disc);
+  // a faint copy of the beam drawn over everything, so it still shows behind roofs and trees
+  const ghost = new THREE.Mesh(beam.geometry, new THREE.MeshBasicMaterial({ ...glow, blending: THREE.NormalBlending, map: tex, opacity: 0.22, depthTest: false }));
+  ghost.position.y = 22;
+  for (const m of [beam, ring, disc, ghost]) { m.renderOrder = 3; m.frustumCulled = false; }
+  ghost.renderOrder = 4;
+  g.add(beam, ring, disc, ghost);
   g.visible = false;
   g.userData = { ring, beam };
   return g;
@@ -58,7 +69,30 @@ function beacon(color) {
 const money = (n) => n.toLocaleString('vi-VN') + ' ₫';
 const clock = (s) => { const t = Math.max(0, Math.ceil(s)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 
-export function buildDelivery({ scene, camera, player, start }) {
+// the nearest point of a way (a list of [x, z]) to (x, z): how far off it you are, the metres still to go along it,
+// a point about 30 m further on to aim at, and the rest of the way from you
+function along(way, x, z) {
+  let off = Infinity, bi = 0, bt = 0;
+  for (let i = 0; i < way.length - 1; i++) {
+    const [ax, az] = way[i], [bx, bz] = way[i + 1], ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / l2));
+    const d = Math.hypot(x - ax - ex * t, z - az - ez * t);
+    if (d < off) { off = d; bi = i; bt = t; }
+  }
+  const [ax, az] = way[bi], [bx, bz] = way[bi + 1];
+  const nx = ax + (bx - ax) * bt, nz = az + (bz - az) * bt;
+  const rest = [[x, z], [nx, nz], ...way.slice(bi + 1)];
+  let left = 0, aim = null, need = 30;
+  for (let i = 1; i < rest.length - 1; i++) {
+    const [px, pz] = rest[i], [qx, qz] = rest[i + 1], l = Math.hypot(qx - px, qz - pz);
+    left += l;
+    if (!aim) { if (l >= need) aim = [px + (qx - px) * (need / l), pz + (qz - pz) * (need / l)]; else need -= l; }
+  }
+  return { off, left, aim: aim ?? way.at(-1), rest };
+}
+const wayLength = (w) => { let l = 0; for (let i = 1; i < (w?.length ?? 0); i++) l += Math.hypot(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1]); return l; };
+
+export function buildDelivery({ scene, camera, player, start, nav }) {
   const group = new THREE.Group();
   const pick = beacon(0xffa640), drop = beacon(0xd9f25a);
   group.add(pick, drop);
@@ -83,6 +117,8 @@ export function buildDelivery({ scene, camera, player, start }) {
   const arrow = $('.arrow'), kind = $('.what small'), food = $('.what b'), where = $('.what span'), dist = $('.dist'), time = $('.time'), tally = $('.tally');
 
   let on = false, stage = 'pickup', order = null, left = 0, limit = 1, wait = 0, earned = 0, done = 0, lastPick = -1, toastT = 0;
+  let way = null, wayT = 0, d1Count = 0;   // the way by road to the stop you are going to; seconds since it was found
+  const plan = (w, T) => { way = nav?.route(w.x, w.z, T.x, T.z) ?? null; wayT = 0; };
   const say = (html, seconds = 2.6) => { toast.innerHTML = html; toast.classList.add('show'); toastT = seconds; };
 
   const newOrder = () => {
@@ -91,15 +127,24 @@ export function buildDelivery({ scene, camera, player, start }) {
       let i = Math.floor(Math.random() * PICKUPS.length);
       if (i === lastPick) i = (i + 1) % PICKUPS.length;
       const p = PICKUPS[i];
-      const far = DROPS.filter((d) => { const k = Math.hypot(d.at[0] - p.at[0], d.at[1] - p.at[1]); return k > 120 && k < 560; });
+      // about one order in three (and never two in a row) goes over the bridge to District 1
+      const over = nav && d1Count === 0 && Math.random() < 0.34;
+      const far = DROPS.filter((d) => (over ? d.d1 : !d.d1 && (() => { const k = Math.hypot(d.at[0] - p.at[0], d.at[1] - p.at[1]); return k > 120 && k < 560; })()));
       const d = far[Math.floor(Math.random() * far.length)];
-      const P = d && player.spotNear(...p.at), D = d && player.spotNear(...d.at);
+      // each stop on the street in front of the place (where the bike can always get to it), or at the place itself
+      const stop = (at) => player.spotNear(...(nav?.kerb(...at) ?? at));
+      const P = d && stop(p.at), D = d && stop(d.at);
       if (!P || !D) continue;
+      // the length of both legs by road (or as the crow flies, with 35% for going round things, if there is no way)
+      const leg = (a, b) => wayLength(nav?.route(a.x, a.z, b.x, b.z)) || Math.hypot(b.x - a.x, b.z - a.z) * 1.35;
+      const there = leg(w, P), onward = leg(P, D);
       lastPick = i;
-      order = { p, d, P, D };
-      // time: the way there and on, at about 10 m/s with 35% added for going round things, plus 25 s
-      const way = Math.hypot(P.x - w.x, P.z - w.z) + Math.hypot(D.x - P.x, D.z - P.z);
-      limit = left = Math.round(25 + (way * 1.35) / 10);
+      d1Count = d.d1 ? 1 : 0;
+      order = { p, d, P, D, length: onward };
+      // time: both legs at about 9 m/s, plus 25 s
+      limit = left = Math.round(25 + (there + onward) / 9);
+      plan(w, P);
+      player.customer(null);
       stage = 'pickup';
       pick.position.set(P.x, P.y, P.z);
       pick.visible = true;
@@ -127,6 +172,8 @@ export function buildDelivery({ scene, camera, player, start }) {
     on = false;
     pick.visible = drop.visible = false;
     player.cargo = false;
+    player.customer(null);
+    way = null;
     document.body.classList.remove('delivering');
     button.textContent = 'Deliver food';
     if (done) say(`<small>Shift over</small><b>${done} ${done === 1 ? 'order' : 'orders'}</b><span>${money(earned)} earned</span>`, 3.2);
@@ -138,11 +185,26 @@ export function buildDelivery({ scene, camera, player, start }) {
   return {
     get on() { return on; },
     // for tests
-    state: () => ({ stage, wait, left, limit, done, earned, P: order?.P, D: order?.D }),
+    state: () => ({ stage, wait, left, limit, done, earned, P: order?.P, D: order?.D, to: order?.d.to, way: way?.length ?? 0, wayLength: Math.round(wayLength(way)) }),
     begin, end,
     update(dt, t) {
       document.body.classList.toggle('in-play', player.active);
       if (toastT > 0 && (toastT -= dt) <= 0) toast.classList.remove('show');
+      // the round map while you play, turned to the camera, with the way and the stop when delivering
+      let path = null;
+      if (player.active) {
+        const w = player.where();
+        camera.getWorldDirection(fwd);
+        const T = on && wait <= 0 && order ? (stage === 'pickup' ? order.P : order.D) : null;
+        if (T && way) {
+          const a = along(way, w.x, w.z);
+          wayT += dt;
+          // off the way by more than 25 m: find a new one (at most every 2 s)
+          if (a.off > 25 && wayT > 2) plan(w, T);
+          path = a;
+        }
+        nav?.draw(t, w.x, w.z, w.ry, Math.atan2(fwd.x, fwd.z), path?.rest ?? null, T ? [T.x, T.z] : null, stage === 'pickup' ? '#ffa640' : '#d9f25a');
+      }
       if (!on) return;
       if (!player.active) { end(); return; }
       for (const b of [pick, drop]) if (b.visible) {
@@ -163,30 +225,40 @@ export function buildDelivery({ scene, camera, player, start }) {
           pick.visible = false;
           drop.position.set(order.D.x, order.D.y, order.D.z);
           drop.visible = true;
+          plan(w, order.D);
+          // the customer steps out of the place to the kerb: 3 m from the ring toward the door, facing the ring
+          const [hx, hz] = order.d.at, hd = Math.hypot(hx - order.D.x, hz - order.D.z);
+          const prev = way?.length > 2 ? way.at(-3) : [order.P.x, order.P.z];
+          if (hd > 4) player.customer(player.spotNear(order.D.x + (hx - order.D.x) / hd * 3, order.D.z + (hz - order.D.z) / hd * 3) ?? order.D, order.D.x, order.D.z);
+          else player.customer(order.D, prev[0], prev[1]);
           chime('pickup');
           say(`<small>Picked up</small><b>${order.p.food}</b><span>now to ${order.d.to}</span>`);
         } else {
           const share = left / limit, stars = share >= 0.4 ? 3 : share >= 0.15 ? 2 : 1;
-          const base = 12000 + Math.round(Math.hypot(order.D.x - order.P.x, order.D.z - order.P.z) / 50) * 1000;
+          const base = 12000 + Math.round(order.length / 50) * 1000;
           const pay = left > 0 ? base + stars * 5000 : Math.round(base / 2000) * 1000;
           earned += pay;
           done++;
           player.cargo = false;
           drop.visible = false;
+          way = null;
           wait = PAUSE;
           chime(left > 0 ? 'done' : 'late');
           say(`<small>${left > 0 ? 'Delivered' : 'Delivered late'}</small><b class="stars">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></b><span>+${money(pay)}</span>`, PAUSE);
         }
       } else if (there) say('<small>Too fast</small><b>Slow down</b><span>under 30 km/h to stop here</span>', 0.6);
-      // the panel: what, where, how far, how long; the arrow turns to the target as seen from the camera
-      camera.getWorldDirection(fwd);
+      // the panel: what, where, how far, how long; the arrow turns, as seen from the camera, to a point about 30 m on
+      // along the way by road (straight to the stop once it is close, or if there is no way)
       const fl = Math.hypot(fwd.x, fwd.z) || 1, fx = fwd.x / fl, fz = fwd.z / fl;
-      const ang = Math.atan2(-dx * fz + dz * fx, dx * fx + dz * fz);
+      const close = !path || d < 40;
+      const ax = close ? dx : path.aim[0] - w.x, az = close ? dz : path.aim[1] - w.z;
+      const ang = Math.atan2(-ax * fz + az * fx, ax * fx + az * fz);
+      const togo = close ? d : path.left;
       arrow.style.transform = `rotate(${ang}rad)`;
       kind.textContent = stage === 'pickup' ? 'Pick up' : 'Deliver';
       food.textContent = order.p.food;
       where.textContent = stage === 'pickup' ? order.p.from : order.d.to;
-      dist.textContent = d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km';
+      dist.textContent = togo < 1000 ? Math.round(togo) + ' m' : (togo / 1000).toFixed(1) + ' km';
       time.textContent = left > 0 ? clock(left) : 'late';
       panel.classList.toggle('hurry', left < 10);
       tally.textContent = `${done} done · ${money(earned)}`;
