@@ -124,14 +124,14 @@ function traffic(model, road, list, colors) {
       let stop = false, honk = 0;
       if (YOU.on) {
         const dx = YOU.x - px[i], dz = YOU.z - pz[i], along = dx * fx[i] + dz * fz[i];
-        // ahead within its nose, 7 m, and the way it would go in this step
-        if (along > 0 && along < nose + 7 + v.speed * (v.k ?? 1) * dt && Math.abs(dx * fz[i] - dz * fx[i]) < half + 1.1 && Math.abs(YOU.y - py[i]) < 2.5) { stop = true; honk = Math.hypot(dx, dz); }
+        // ahead within its nose, 7 m, and the way it could go in this step at full speed (so even a long step cannot jump past)
+        if (along > 0 && along < nose + 7 + v.speed * dt && Math.abs(dx * fz[i] - dz * fx[i]) < half + 1.1 && Math.abs(YOU.y - py[i]) < 2.5) { stop = true; honk = Math.hypot(dx, dz); }
       }
       if (!stop) for (let j = 0; j < list.length; j++) {   // a slowed vehicle just ahead in the same lane: queue behind it
         const w = list[j];
         if (j === i || (w.k ?? 1) > 0.9 || w.dir !== v.dir || Math.abs(w.lane - v.lane) > 1.2) continue;
         const dx = px[j] - px[i], dz = pz[j] - pz[i], along = dx * fx[i] + dz * fz[i];
-        if (along > 0 && along < nose * 2 + 4 + v.speed * (v.k ?? 1) * dt && Math.abs(dx * fz[i] - dz * fx[i]) < 1.5) { stop = true; break; }
+        if (along > 0 && along < nose * 2 + 4 + v.speed * dt && Math.abs(dx * fz[i] - dz * fx[i]) < 1.5) { stop = true; break; }
       }
       v.k ??= 1;
       v.k += ((stop ? 0 : 1) - v.k) * Math.min(1, dt * (stop ? 4 : 1.2));

@@ -600,25 +600,112 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   const climb = { x: 0, z: 0, y: 0 };   // where the slope was last measured (see ride)
   // the customer waiting at a delivery stop (delivery.js): a copy of one of the other loaded characters, standing still,
   // facing the way you come from. One at a time; a still pose, so it costs no animation work.
-  let guest = null;
+  // ---- the customer at a delivery stop ----
+  // A copy of one of the other loaded characters. While you ride up it turns to you and waves (its right arm is posed in
+  // code: the files have only stand, walk and ride); at the hand-over it reaches out, takes the box off the rack, holds it
+  // in front and walks off toward the door, fading. Only one at a time; its own materials, disposed after.
+  let guest = null;   // { model, mixer, stand, walk, mats, arm, fore, hand, armQ, foreQ, box, wave, t, leave: null or { x, z, t } }
+  const dropGuest = () => { group.remove(guest.model, guest.box); guest.box.geometry.dispose(); for (const m of guest.mats) m.dispose(); guest = null; };
   const customer = (spot, fromX, fromZ) => {
-    if (guest) { group.remove(guest); guest = null; }
+    if (guest) { if (!spot && guest.leave) return; dropGuest(); }   // one walking off is left to finish
     if (!spot) return;
     let keys = ['hiker', 'cyborg', 'santa'].filter((k) => k !== cy.shown && cy.chars[k]);
     if (!keys.length) keys = Object.keys(cy.chars).filter((k) => cy.chars[k]);   // the others still loading: a double of yours
     const c = cy.chars[keys[Math.floor(Math.random() * keys.length)]];
     if (!c) return;
-    const m = cloneSkinned(c.model);
+    const m = cloneSkinned(c.model), mats = [];
     m.visible = true;
-    m.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
-    const mixer = new THREE.AnimationMixer(m), clip = c.acts.stand.getClip();
-    mixer.clipAction(clip).play();
+    m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.material = o.material.clone(); mats.push(o.material); } });
+    const mixer = new THREE.AnimationMixer(m);
+    const stand = mixer.clipAction(c.acts.stand.getClip()), walk = mixer.clipAction(c.acts.walk.getClip());
+    stand.play(); walk.play(); walk.setEffectiveWeight(0);
     mixer.update(0);
     m.position.set(spot.x, spot.y - c.floor, spot.z);
     m.rotation.y = Math.atan2(fromX - spot.x, fromZ - spot.z);
-    m.updateMatrixWorld(true);
     group.add(m);
-    guest = m;
+    const bone = (n) => { let f = null; m.traverse((o) => { if (!f && o.isBone && o.name.endsWith(n)) f = o; }); return f; };
+    const arm = bone('RightArm'), fore = bone('RightForeArm'), hand = bone('RightHand');
+    // the box it will carry: a small copy of the one on the rack, hidden until the hand-over
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0xe0782e, roughness: 0.62 });
+    mats.push(boxMat);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.24, 0.28), boxMat);
+    box.castShadow = true;
+    box.visible = false;
+    group.add(box);
+    guest = { model: m, mixer, stand, walk, mats, arm, fore, hand, armQ: arm?.quaternion.clone(), foreQ: fore?.quaternion.clone(), box, wave: 0, t: 0, leave: null };
+  };
+  // after the hand-over: take the box, walk to (x, z) and fade
+  const customerLeave = (x, z) => { if (guest) guest.leave = { x, z, t: 0 }; };
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  // turn a bone (in world space) so the line to its child points along dir; k: how far, 0 to 1
+  const bA = new THREE.Vector3(), bB = new THREE.Vector3(), bQ = new THREE.Quaternion(), bW = new THREE.Quaternion(), bP = new THREE.Quaternion(), bT = new THREE.Quaternion();
+  const aimBone = (bone, child, dir, k) => {
+    bone.updateWorldMatrix(true, true);
+    bone.getWorldPosition(bA); child.getWorldPosition(bB);
+    bQ.setFromUnitVectors(bB.sub(bA).normalize(), dir);
+    bone.getWorldQuaternion(bW); bone.parent.getWorldQuaternion(bP);
+    bT.copy(bP.invert()).multiply(bW.premultiply(bQ));
+    bone.quaternion.slerp(bT, k);
+  };
+  const armDir = new THREE.Vector3(), foreDir = new THREE.Vector3();
+  const LEAVE = 3.8, TAKE = 0.45, HOLD = 0.8;   // seconds: walking off ends; the box changes hands; the walk starts
+  const updateGuest = (dt) => {
+    if (!guest) return;
+    const G = guest, m = G.model, L = G.leave;
+    G.t += dt;
+    const ry = m.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry), rx = -fz, rz = fx;   // its forward and its right
+    const bx = me.x - m.position.x, bz = me.z - m.position.z, bd = Math.hypot(bx, bz) || 1;
+    if (!L) {
+      // waiting: turns to face you as you come up, and waves while you are within 25 m
+      if (bd < 30) m.rotation.y += wrap(Math.atan2(bx, bz) - ry) * Math.min(1, dt * 3);
+      G.wave = Math.max(0, Math.min(1, G.wave + (bd < 25 ? dt * 3 : -dt * 2)));
+    } else {
+      L.t += dt;
+      if (L.t >= TAKE && cargo.visible) cargo.visible = false;   // the box leaves the rack...
+      G.box.visible = L.t >= TAKE;                               // ...and is in its hands
+      const k = Math.max(0, Math.min(1, (L.t - HOLD) * 2.5));    // standing for the hand-over, then into the walk
+      G.stand.setEffectiveWeight(1 - k); G.walk.setEffectiveWeight(k);
+      const dx = L.x - m.position.x, dz = L.z - m.position.z, d = Math.hypot(dx, dz);
+      if (L.t < HOLD) { if (bd > 0.5) m.rotation.y += wrap(Math.atan2(bx, bz) - ry) * Math.min(1, dt * 6); }
+      else if (d > 0.05) {
+        m.rotation.y += wrap(Math.atan2(dx, dz) - ry) * Math.min(1, dt * 6);
+        const step = Math.min(d, 1.35 * k * dt);
+        m.position.x += (dx / d) * step; m.position.z += (dz / d) * step;
+      }
+      G.mixer.update(dt);
+      const fade = Math.max(0, Math.min(1, (LEAVE - L.t) / 0.8));
+      for (const mt of G.mats) { mt.transparent = fade < 1; mt.opacity = fade; }
+      if (L.t >= LEAVE) { dropGuest(); return; }
+    }
+    // the right arm, posed over the clip: a wave while waiting; reaching to the bike, then holding the box, after
+    if (!G.arm || !G.fore || !G.hand) return;
+    if (!L) {
+      G.arm.quaternion.copy(G.armQ); G.fore.quaternion.copy(G.foreQ);
+      if (G.wave <= 0) return;
+      armDir.set(rx * 0.55, 0.8, rz * 0.55).normalize();
+      aimBone(G.arm, G.fore, armDir, G.wave);
+      const s = Math.sin(G.t * 9) * 0.45;
+      foreDir.set(rx * (0.15 + s), 1, rz * (0.15 + s)).normalize();
+      aimBone(G.fore, G.hand, foreDir, G.wave);
+    } else {
+      const reach = L.t < TAKE ? Math.min(1, L.t / 0.3) : 1;
+      if (L.t < TAKE) {   // out toward the bike's rack
+        armDir.set(bx / bd * 0.85, -0.2, bz / bd * 0.85).normalize();
+        foreDir.set(bx / bd, 0.05, bz / bd).normalize();
+      } else {            // holding the box in front, close to the chest
+        armDir.set(fx * 0.3 + rx * 0.08, -0.95, fz * 0.3 + rz * 0.08).normalize();
+        foreDir.set(fx * 0.95 - rx * 0.35, 0.25, fz * 0.95 - rz * 0.35).normalize();
+      }
+      aimBone(G.arm, G.fore, armDir, reach);
+      aimBone(G.fore, G.hand, foreDir, reach);
+      if (G.box.visible) {
+        G.hand.updateWorldMatrix(true, false);
+        G.hand.getWorldPosition(G.box.position);
+        G.box.position.y -= 0.04;
+        G.box.position.x += fx * 0.06 - rx * 0.12; G.box.position.z += fz * 0.06 - rz * 0.12;   // in both hands, in front
+        G.box.rotation.y = m.rotation.y;
+      }
+    }
   };
 
   const headAt = (v) => v.set(me.x, me.y + (riding ? HEAD - 0.1 : HEAD), me.z);
@@ -633,7 +720,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     // the delivery box on the rack (delivery.js)
     set cargo(on) { cargo.visible = !!on; },
     customer: (spot, fromX, fromZ) => customer(playing ? spot : null, fromX, fromZ),
-    get guest() { return guest ? guest.position.toArray().map((n) => +n.toFixed(1)) : null; },   // for tests
+    customerLeave,
+    get guest() { return guest ? guest.model.position.toArray().map((n) => +n.toFixed(1)) : null; },
     get cargo() { return cargo.visible; },
     // degrees main.js adds to the lens while riding fast
     get fovKick() { return playing && riding ? kick : 0; },
@@ -675,7 +763,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     exit() {
       if (!playing) return;
       playing = false;
-      customer(null);
+      if (guest) dropGuest();
       riding = false;
       bike.visible = false;
       group.visible = false;
@@ -719,6 +807,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         else this.walk(dt / steps, t);
       }
       Object.assign(YOU, { on: true, x: me.x, y: me.floor, z: me.z });   // the traffic brakes for you (life.js)
+      updateGuest(dt);
       throttle += ((riding && held.has('KeyW') && bounceT <= 0 ? 1 : 0) - throttle) * Math.min(1, dt * 6);
       engineSound(riding, throttle, me.speed);
       hornSound(riding && held.has('KeyH'));

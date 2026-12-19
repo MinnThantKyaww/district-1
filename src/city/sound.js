@@ -116,12 +116,14 @@ export function knockSound(strength) {
   src.start(t); src.stop(t + 0.4);
 }
 let lastCarHorn = 0;
+let honks = 0;
 export function carHorn(distance) {
   if (!ctx || ctx.state !== 'running' || ctx.currentTime - lastCarHorn < 2.5) return;
   lastCarHorn = ctx.currentTime;
+  honks++;
   const t = ctx.currentTime, g = ctx.createGain(), band = ctx.createBiquadFilter();
   band.type = 'bandpass'; band.frequency.value = 900; band.Q.value = 0.7;
-  const loud = 0.12 * Math.max(0.2, 1 - distance / 25);
+  const loud = 0.22 * Math.max(0.25, 1 - distance / 25);   // a car horn is louder than the scooter's
   g.gain.setValueAtTime(0, t);
   for (const [a, b] of [[0, 0.22], [0.3, 0.62]]) { g.gain.setValueAtTime(loud, t + a); g.gain.setValueAtTime(0, t + b); }
   for (const f of [370, 440]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(band); o.start(t); o.stop(t + 0.7); }
@@ -143,4 +145,23 @@ export function chime(kind) {
   });
 }
 // for tests: is the sound running, and what the engine is doing
-export const soundState = () => ({ ctx: ctx?.state ?? 'none', muted, engine: !!engine, hz: engine ? +engine.osc.frequency.value.toFixed(1) : 0, gain: engine ? +engine.out.gain.value.toFixed(3) : 0, horn: !!horn });
+// for tests: how loud what is playing is now (RMS), and a recording of it (stop() gives a Blob)
+let tap = null;
+export function soundLevel() {
+  if (!ctx) return 0;
+  if (!tap) { tap = ctx.createAnalyser(); tap.fftSize = 2048; master.connect(tap); }
+  const a = new Float32Array(tap.fftSize);
+  tap.getFloatTimeDomainData(a);
+  let s = 0;
+  for (const v of a) s += v * v;
+  return Math.sqrt(s / a.length);
+}
+export function soundRecord() {
+  if (!ctx || !window.MediaRecorder) return null;
+  const dest = ctx.createMediaStreamDestination(), rec = new MediaRecorder(dest.stream), parts = [];
+  master.connect(dest);
+  rec.ondataavailable = (e) => parts.push(e.data);
+  rec.start();
+  return () => new Promise((done) => { rec.onstop = () => { master.disconnect(dest); done(new Blob(parts, { type: rec.mimeType })); }; rec.stop(); });
+}
+export const soundState = () => ({ ctx: ctx?.state ?? 'none', muted, engine: !!engine, hz: engine ? +engine.osc.frequency.value.toFixed(1) : 0, gain: engine ? +engine.out.gain.value.toFixed(3) : 0, horn: !!horn, honks });

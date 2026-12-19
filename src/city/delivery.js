@@ -13,6 +13,9 @@ const PICKUPS = [
   { food: 'Grilled skewers', from: 'the grill under the white umbrella', at: [158.3, 170] },
   { food: 'Cà phê sữa đá', from: 'the café on the riverside deck', at: [66, 331] },
   { food: 'Coffee and cakes', from: 'the kiosk by the Riverstage park', at: [170, 352] },
+  // in District 1, at the Bạch Đằng waterbus station (bachdang.js: the tea house with its lawn, and the teal café joined to the hall)
+  { food: 'Trà sữa', from: 'the tea house by the Bạch Đằng wharf', at: [-267, 569], d1: true },
+  { food: 'Cà phê muối', from: 'the teal café by the waterbus station', at: [-272, 553], d1: true },
 ];
 const DROPS = [
   { to: 'The Opera Residence', at: [312, 280] },
@@ -62,7 +65,7 @@ function beacon(color) {
   ghost.renderOrder = 4;
   g.add(beam, ring, disc, ghost);
   g.visible = false;
-  g.userData = { ring, beam };
+  g.userData = { ring, beam, ghost };
   return g;
 }
 
@@ -117,19 +120,24 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   const arrow = $('.arrow'), kind = $('.what small'), food = $('.what b'), where = $('.what span'), dist = $('.dist'), time = $('.time'), tally = $('.tally');
 
   let on = false, stage = 'pickup', order = null, left = 0, limit = 1, wait = 0, earned = 0, done = 0, lastPick = -1, toastT = 0;
-  let way = null, wayT = 0, d1Count = 0;   // the way by road to the stop you are going to; seconds since it was found
+  let way = null, wayT = 0, crossed = false;   // crossed: the last order went over the river   // the way by road to the stop you are going to; seconds since it was found
   const plan = (w, T) => { way = nav?.route(w.x, w.z, T.x, T.z) ?? null; wayT = 0; };
   const say = (html, seconds = 2.6) => { toast.innerHTML = html; toast.classList.add('show'); toastT = seconds; };
 
   const newOrder = () => {
     const w = player.where();
     for (let tries = 0; tries < 20; tries++) {
-      let i = Math.floor(Math.random() * PICKUPS.length);
-      if (i === lastPick) i = (i + 1) % PICKUPS.length;
+      // a food place on your bank of the river (the bank of the food place nearest you), so a new order does not start across the bridge
+      const all = PICKUPS.map((_, k) => k).filter((k) => k !== lastPick);
+      const dist = (k) => Math.hypot(PICKUPS[k].at[0] - w.x, PICKUPS[k].at[1] - w.z);
+      const bank = !PICKUPS[all.reduce((a, k) => (dist(k) < dist(a) ? k : a))].d1;
+      const close = all.filter((k) => !PICKUPS[k].d1 === bank);
+      const pool = close.length ? close : all;
+      const i = pool[Math.floor(Math.random() * pool.length)];
       const p = PICKUPS[i];
-      // about one order in three (and never two in a row) goes over the bridge to District 1
-      const over = nav && d1Count === 0 && Math.random() < 0.34;
-      const far = DROPS.filter((d) => (over ? d.d1 : !d.d1 && (() => { const k = Math.hypot(d.at[0] - p.at[0], d.at[1] - p.at[1]); return k > 120 && k < 560; })()));
+      // about one order in three (and never two in a row) goes over the bridge to the other bank
+      const over = nav && !crossed && Math.random() < 0.34;
+      const far = DROPS.filter((d) => (over ? !d.d1 !== !p.d1 : !d.d1 === !p.d1 && (() => { const k = Math.hypot(d.at[0] - p.at[0], d.at[1] - p.at[1]); return k > 120 && k < 560; })()));
       const d = far[Math.floor(Math.random() * far.length)];
       // each stop on the street in front of the place (where the bike can always get to it), or at the place itself
       const stop = (at) => player.spotNear(...(nav?.kerb(...at) ?? at));
@@ -139,7 +147,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       const leg = (a, b) => wayLength(nav?.route(a.x, a.z, b.x, b.z)) || Math.hypot(b.x - a.x, b.z - a.z) * 1.35;
       const there = leg(w, P), onward = leg(P, D);
       lastPick = i;
-      d1Count = d.d1 ? 1 : 0;
+      crossed = !d.d1 !== !p.d1;
       order = { p, d, P, D, length: onward };
       // time: both legs at about 9 m/s, plus 25 s
       limit = left = Math.round(25 + (there + onward) / 9);
@@ -207,10 +215,14 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       }
       if (!on) return;
       if (!player.active) { end(); return; }
+      const me = player.where();
       for (const b of [pick, drop]) if (b.visible) {
         const s = 1 + Math.sin(t * 3.2) * 0.05;
         b.userData.ring.scale.set(s, s, 1);
-        b.userData.beam.material.opacity = 0.6 + Math.sin(t * 2.1) * 0.12;
+        // the beam thins out as you ride up, so the customer and the shop behind it show
+        const near = THREE.MathUtils.smoothstep(Math.hypot(b.position.x - me.x, b.position.z - me.z), 6, 22);
+        b.userData.beam.material.opacity = (0.6 + Math.sin(t * 2.1) * 0.12) * (0.15 + 0.85 * near);
+        b.userData.ghost.material.opacity = 0.22 * near;
       }
       if (wait > 0) { if ((wait -= dt) <= 0 && !newOrder()) end(); panel.classList.add('idle'); return; }
       panel.classList.remove('idle');
@@ -230,7 +242,10 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
           const [hx, hz] = order.d.at, hd = Math.hypot(hx - order.D.x, hz - order.D.z);
           const prev = way?.length > 2 ? way.at(-3) : [order.P.x, order.P.z];
           if (hd > 4) player.customer(player.spotNear(order.D.x + (hx - order.D.x) / hd * 3, order.D.z + (hz - order.D.z) / hd * 3) ?? order.D, order.D.x, order.D.z);
-          else player.customer(order.D, prev[0], prev[1]);
+          else {   // no street in front: it waits 2.5 m past the ring's middle, on the far side from where you come
+            const ex = order.D.x - prev[0], ez = order.D.z - prev[1], el = Math.hypot(ex, ez) || 1;
+            player.customer(player.spotNear(order.D.x + (ex / el) * 2.5, order.D.z + (ez / el) * 2.5) ?? order.D, prev[0], prev[1]);
+          }
           chime('pickup');
           say(`<small>Picked up</small><b>${order.p.food}</b><span>now to ${order.d.to}</span>`);
         } else {
@@ -239,10 +254,19 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
           const pay = left > 0 ? base + stars * 5000 : Math.round(base / 2000) * 1000;
           earned += pay;
           done++;
-          player.cargo = false;
+          if (!player.guest) player.cargo = false;   // with a customer there, the box goes when it is handed over (player.js)
           drop.visible = false;
           way = null;
           wait = PAUSE;
+          // the customer takes the box, walks off toward the door (or away from the bike) and fades
+          const g = player.guest;
+          if (g) {
+            const [hx, hz] = order.d.at;
+            let ex = hx - g[0], ez = hz - g[2];
+            if (Math.hypot(ex, ez) < 2) { ex = g[0] - w.x; ez = g[2] - w.z; }
+            const el = Math.hypot(ex, ez) || 1;
+            player.customerLeave(g[0] + (ex / el) * 4, g[2] + (ez / el) * 4);
+          }
           chime(left > 0 ? 'done' : 'late');
           say(`<small>${left > 0 ? 'Delivered' : 'Delivered late'}</small><b class="stars">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></b><span>+${money(pay)}</span>`, PAUSE);
         }

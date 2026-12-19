@@ -10,6 +10,40 @@ const SHOW = 160;         // metres from you to the edge of the round map
 const SIZE = 196;         // its size on screen, in CSS pixels
 const SKIP = new Set(['steps', 'proposed']);
 const FOOT = new Set(['footway', 'path', 'pedestrian', 'cycleway', 'track', 'bridleway', 'corridor']);
+const MAJOR = new Set(['trunk', 'primary', 'secondary', 'tertiary', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link']);
+const AGAINST = 5;   // going the wrong way up a one-way carriageway counts five times its length (allowed, but only as a last resort)
+
+// One-way carriageways. The map data has no one-way tags, but a divided road comes as two lines whose points run in the
+// direction of travel: on 824 of the main-road pieces the line running the other way lies 5-35 m to the LEFT, as it must
+// with traffic on the right (Vietnam), and on only 10 to the right. So a main-road piece with such a twin on its left is
+// one-way in the order of its points. Returns a set of "road:piece" keys.
+function oneWays(roads) {
+  const segs = [], cells = new Map(), C = 40;
+  roads.forEach((r, ri) => {
+    if (!MAJOR.has(r.kind)) return;
+    for (let i = 0; i < r.pts.length - 1; i++) {
+      const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], l = Math.hypot(bx - ax, bz - az);
+      if (l < 0.5) continue;
+      const s = { ri, i, dx: (bx - ax) / l, dz: (bz - az) / l, mx: (ax + bx) / 2, mz: (az + bz) / 2, l };
+      segs.push(s);
+      const k = Math.floor(s.mx / C) + ',' + Math.floor(s.mz / C);
+      if (!cells.has(k)) cells.set(k, []);
+      cells.get(k).push(s);
+    }
+  });
+  const out = new Set();
+  for (const s of segs) {
+    const cx = Math.floor(s.mx / C), cz = Math.floor(s.mz / C);
+    find: for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of cells.get((cx + a) + ',' + (cz + b)) ?? []) {
+      if (o.ri === s.ri || s.dx * o.dx + s.dz * o.dz > -0.9) continue;
+      const ex = o.mx - s.mx, ez = o.mz - s.mz, left = ex * s.dz - ez * s.dx;   // (dz, -dx) points to the left of the way
+      if (Math.abs(ex * s.dx + ez * s.dz) > s.l / 2 + 10 || left < 5 || left > 35) continue;
+      out.add(s.ri + ':' + s.i);
+      break find;
+    }
+  }
+  return out;
+}
 
 export function buildMinimap({ map, bridge }) {
   // ---- the way by road ----
@@ -20,22 +54,25 @@ export function buildMinimap({ map, bridge }) {
     if (i === undefined) { i = xs.length; key.set(k, i); xs.push(x); zs.push(z); links.push([]); street.push(0); }
     return i;
   };
-  const join = (a, b) => {
+  // cost: footways count 1.8 times their length, so the way keeps to streets where it can; back: the cost from b to a
+  const join = (a, b, cost = 1, back = cost) => {
     if (a === b) return;
     const d = Math.hypot(xs[a] - xs[b], zs[a] - zs[b]);
-    links[a].push(b, d); links[b].push(a, d);
+    links[a].push(b, d * cost); links[b].push(a, d * back);
   };
-  for (const r of map.roads) {
-    if (SKIP.has(r.kind)) continue;
+  const oneWay = oneWays(map.roads);
+  map.roads.forEach((r, ri) => {
+    if (SKIP.has(r.kind)) return;
     let prev = -1;
-    for (const [x, z] of r.pts) {
-      if (!onMap(x, z, 4)) { prev = -1; continue; }
+    r.pts.forEach(([x, z], k) => {
+      if (!onMap(x, z, 4)) { prev = -1; return; }
       const i = node(x, z);
       if (!FOOT.has(r.kind)) street[i] = 1;
-      if (prev >= 0) join(prev, i);
+      const cost = FOOT.has(r.kind) ? 1.8 : 1;
+      if (prev >= 0) join(prev, i, cost, oneWay.has(ri + ':' + (k - 1)) ? cost * AGAINST : cost);
       prev = i;
-    }
-  }
+    });
+  });
   // a quick lookup of nodes by 25 m cells
   const CELL = 25, cells = new Map();
   const cellOf = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
@@ -150,6 +187,7 @@ export function buildMinimap({ map, bridge }) {
   let next = 0;
   return {
     route,
+    oneWays: oneWay.size,   // for tests
     // the nearest point on a street (a road for traffic) within reach of (x, z), as [x, z], or null:
     // delivery stops are put there, in front of the place, where the bike can always get to them
     kerb: (x, z, reach = 45) => { const i = nearest(x, z, reach, null, true); return i < 0 ? null : [xs[i], zs[i]]; },
@@ -171,7 +209,9 @@ export function buildMinimap({ map, bridge }) {
       if (way?.length > 1) {
         v.beginPath();
         way.forEach(([px, pz], i) => { const [a, c] = P(px, pz); i ? v.lineTo(a, c) : v.moveTo(a, c); });
-        v.strokeStyle = color; v.globalAlpha = 0.95; v.lineWidth = 5 / k; v.lineCap = v.lineJoin = 'round'; v.stroke(); v.globalAlpha = 1;
+        v.lineCap = v.lineJoin = 'round';
+        v.strokeStyle = '#0b1216'; v.globalAlpha = 0.7; v.lineWidth = 9 / k; v.stroke();   // a dark edge so the line reads on any ground
+        v.strokeStyle = color; v.globalAlpha = 1; v.lineWidth = 5 / k; v.stroke();
       }
       v.restore();
       // the stop: on the map, or a dot on the rim pointing to it
@@ -180,6 +220,9 @@ export function buildMinimap({ map, bridge }) {
         let sx = (dx * Math.cos(a) - dz * Math.sin(a)) / PX * k, sy = (dx * Math.sin(a) + dz * Math.cos(a)) / PX * k;
         const r = Math.hypot(sx, sy), lim = s / 2 - 9 * dpr;
         if (r > lim) { sx *= lim / r; sy *= lim / r; }
+        const pulse = (now * 1.2) % 1;   // a ring that swells out from the stop and fades
+        v.beginPath(); v.arc(s / 2 + sx, s / 2 + sy, (7 + pulse * 9) * dpr, 0, Math.PI * 2);
+        v.globalAlpha = 1 - pulse; v.lineWidth = 2 * dpr; v.strokeStyle = color; v.stroke(); v.globalAlpha = 1;
         v.beginPath(); v.arc(s / 2 + sx, s / 2 + sy, 6.5 * dpr, 0, Math.PI * 2);
         v.fillStyle = color; v.fill(); v.lineWidth = 2 * dpr; v.strokeStyle = '#101820'; v.stroke();
       }
