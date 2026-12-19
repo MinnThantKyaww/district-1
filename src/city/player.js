@@ -18,7 +18,7 @@ const RADIUS = 0.3;               // how close the tourist comes to a wall
 const RAIL = 0.85;                // the riverside railings stand about this far in from the water's edge (bank.js)
 // on the bike: the same man (Rocketbox Male_Adult_09, in the same file as on foot, which has the riding pose) in a helmet, as the law asks
 const RIDER = { model: 'm09', pose: 'ride', hat: 'helmet', helmet: 0x1f2f4a, backpack: true, accent: 0xd9542b, scale: 1 };
-const RIDE = 13, RACE = 22, BACK = 1.2;   // metres a second on the bike: cruising (~47 km/h), with Shift (~79 km/h), rolling back
+const RIDE = 13, RACE = 30, BACK = 1.2;   // metres a second on the bike: where W starts (~47 km/h), the top speed it builds to (~108 km/h), rolling back
 const BIKE_RADIUS = 0.6;
 const BIKE_REACH = 1.0;           // the front wheel is this far ahead of the rider, so the bike keeps that far off the water
 const DECK_STEP = 0.8;            // the bridge ends sit a little above the road: rolled onto, not a wall
@@ -140,7 +140,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
 
   // three copies of the tourist (walking, standing, riding): only the one that fits is drawn, the others are parked far below
   const body = new THREE.Matrix4(), parked = new THREE.Matrix4().makeScale(0, 0, 0).setPosition(0, -1e4, 0);
-  let riding = false, lean = 0;
+  let riding = false, lean = 0, boost = 0, bounceT = 0;   // boost: 0 to 1, builds the longer W is held; bounceT: seconds left of a rebound (see ride)
   const state = () => (riding ? 'ride' : me.speed > 0.15 ? 'walk' : 'stand');
   const crowd = new Crowd();
   const show = (kind) => () => ({ matrix: playing && state() === kind ? body : parked, phase: me.phase });
@@ -271,6 +271,42 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     return true;
   };
 
+  // Stuck for good (boxed in by plants, a wall, a building footprint, the water margin...): every direction is refused, so
+  // nothing can free you. After ~0.7 s of pressing a key and not moving, you are put on the nearest spot that is clear.
+  const SIDES = Array.from({ length: 8 }, (_, k) => [Math.sin(k * Math.PI / 4), Math.cos(k * Math.PI / 4)]);
+  const clearAt = (x, z) => {
+    const r = riding ? BIKE_RADIUS : RADIUS;
+    if (!onMap(x, z, EDGE) || offLimits(x, z, r)) return false;
+    body3(x, z, next);
+    for (const [cx, cz, cr] of next) for (const c of postsAt(cx, cz)) {
+      if (c.top < me.floor + STEP_UP || c.base > me.floor + 1.5) continue;
+      if (Math.hypot(cx - c.x, cz - c.z) < c.r + cr) return false;
+    }
+    const list = near(x, z);
+    if (list.length) for (const h of [STEP_UP + 0.05, 1.2]) for (const [sx, sz] of SIDES) {
+      ray.set(from.set(x, me.floor + h, z), way.set(sx, 0, sz));
+      ray.far = r + 0.4;   // some elbow room, more than the look-ahead in tryMove needs
+      if (ray.intersectObjects(list, false).length) return false;
+    }
+    return true;
+  };
+  const rescue = () => {
+    if (me.floor >= STEP_UP) return;   // on the bridge: leave it to the deck rules
+    if (clearAt(me.x, me.z)) return;   // there is room round you: it is just a wall ahead, not a trap
+    for (let ring = 1; ring <= 16; ring++) for (let k = 0; k < 16; k++) {
+      const a = k * Math.PI / 8, x = me.x + Math.sin(a) * ring * 0.5, z = me.z + Math.cos(a) * ring * 0.5;
+      if (!clearAt(x, z)) continue;
+      const list = near(x, z), fy = list.length ? floorAt(x, z, me.floor + STEP_UP + 0.05, list) : 0;
+      me.x = x; me.z = z; me.floor = fy; me.speed = 0; boost = 0;
+      return;
+    }
+  };
+  let stuck = 0;
+  const watchStuck = (dt, pushing, still) => {
+    stuck = pushing && still ? stuck + dt : 0;
+    if (stuck > 0.7) { stuck = 0; rescue(); }
+  };
+
   const ahead = new THREE.Vector3(), side = new THREE.Vector3(), dir = new THREE.Vector3(), head = new THREE.Vector3(), moved = new THREE.Vector3();
   const UP = new THREE.Vector3(0, 1, 0), tilt = new THREE.Matrix4();
   const headAt = (v) => v.set(me.x, me.y + (riding ? HEAD - 0.1 : HEAD), me.z);
@@ -362,6 +398,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       shove();
       const walked = Math.hypot(me.x - x0, me.z - z0);
       if (walked < 1e-4 && me.speed > 0.15) me.speed *= 0.5;   // pressing into a wall: stop the legs
+      watchStuck(dt, going, walked < 1e-4);
       me.phase += walked * (hurry ? 3.6 : 4.6);                 // the crowd's stride: one step pair per 1.37 m
       me.y += (me.floor - me.y) * Math.min(1, dt * 12);         // step up and down kerbs smoothly
       body.makeRotationY(me.ry).setPosition(me.x, me.y, me.z);
@@ -377,8 +414,13 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       const spin = held.has('ArrowLeft') - held.has('ArrowRight');
       if (spin) camera.position.sub(controls.target).applyAxisAngle(UP, spin * 1.8 * dt).add(controls.target);
       const fast = held.has('ShiftLeft') || held.has('ShiftRight');
-      const want = f > 0 ? (fast ? RACE : RIDE) : f < 0 ? (me.speed > 0.3 ? 0 : -BACK) : 0;
-      const rate = f < 0 && me.speed > 0.3 ? 6 : want === 0 ? 1.2 : 2.4;   // brakes bite harder than the engine pulls
+      const px = me.x, pz = me.z;
+      // the longer W is held, the faster it goes: from cruising up to the top speed in about 6 s (2.5 s with Shift);
+      // letting go bleeds it off slowly, braking kills it fast, a crash resets it
+      boost = f > 0 ? Math.min(1, boost + dt * (fast ? 0.4 : 0.16)) : Math.max(0, boost - dt * (f < 0 ? 2 : 0.5));
+      if (bounceT > 0) bounceT -= dt;   // just hit something: the throttle is ignored while the bike rolls back
+      const want = bounceT > 0 ? 0 : f > 0 ? RIDE + (RACE - RIDE) * boost : f < 0 ? (me.speed > 0.3 ? 0 : -BACK) : 0;
+      const rate = bounceT > 0 ? 3 : f < 0 && me.speed > 0.3 ? 6 : want === 0 ? 1.2 : 2.4;   // brakes bite harder than the engine pulls
       me.speed += (want - me.speed) * Math.min(1, dt * rate);
       // steering: tighter at walking pace, a little even when stopped so you can line up
       const grip = 0.5 + 1.5 * Math.min(1, Math.abs(me.speed) / 4);
@@ -386,11 +428,16 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       lean += (THREE.MathUtils.clamp(s * Math.abs(me.speed) * 0.035, -0.32, 0.32) - lean) * Math.min(1, dt * 5);
       if (Math.abs(me.speed) > 0.01) {
         const x0 = me.x, z0 = me.z, d = me.speed * dt, nx = me.x + Math.sin(me.ry) * d, nz = me.z + Math.cos(me.ry) * d;
-        if (!tryMove(nx, nz) && !tryMove(nx, me.z) && !tryMove(me.x, nz)) me.speed = 0;   // ran into something: stop dead
+        if (!tryMove(nx, nz) && !tryMove(nx, me.z) && !tryMove(me.x, nz)) {   // ran into something: a hard hit bounces the bike back, a gentle touch just stops it
+          const hit = me.speed;
+          if (hit > 4) { me.speed = -Math.min(7, hit * 0.35); bounceT = 0.45; } else me.speed = 0;
+          boost = 0;
+        }
         const rolled = Math.hypot(me.x - x0, me.z - z0) * Math.sign(d) / 0.305;
         for (const w of wheels) w.rotation.x += rolled;
       }
       shove();
+      watchStuck(dt, f !== 0, Math.hypot(me.x - px, me.z - pz) < 1e-3);
       me.y += (me.floor - me.y) * Math.min(1, dt * 12);
       body.makeRotationY(me.ry).multiply(tilt.makeRotationZ(lean)).setPosition(me.x, me.y, me.z);
       bike.matrix.copy(body);
