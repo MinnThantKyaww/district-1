@@ -324,8 +324,10 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     }
   };
   // a crash on the bike: a hard hit (over ~11 km/h) throws it back 2-4 m with the throttle dead for 0.8 s, a gentle touch just stops it
+  // (any hit, any speed, either direction): hard ones throw it back 2-4 m, soft ones still give a clear push back
   const crash = (hit) => {
-    if (hit > 3) { me.speed = -Math.min(9, hit * 0.55); bounceT = 0.8; } else me.speed = 0;
+    const mag = Math.abs(hit), dir = hit < 0 ? 1 : -1;
+    if (mag > 3) { me.speed = dir * Math.min(15, mag * 0.9); bounceT = 0.9; } else { me.speed = dir * 4; bounceT = 0.4; }
     boost = 0;
   };
   let stuck = 0;
@@ -459,7 +461,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         if (!tryMove(nx, nz)) {
           // ran into something: head on, or only a scrape along it (the slide gets less than 40% of the way): bounce back
           const hit = me.speed, slid = tryMove(nx, me.z) || tryMove(me.x, nz);
-          if (!slid || Math.hypot(me.x - x0, me.z - z0) < 0.4 * Math.abs(d)) crash(hit);
+          if (!slid || Math.hypot(me.x - x0, me.z - z0) < 0.6 * Math.abs(d)) crash(hit);
         }
         const rolled = Math.hypot(me.x - x0, me.z - z0) * Math.sign(d) / 0.305;
         for (const w of wheels) w.rotation.x += rolled;
