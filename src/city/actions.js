@@ -3,8 +3,7 @@ const paths = {
   sky:'M8 8L16 16M16 8L8 16M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
   walk:'M12 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 12L9 8L13 8L16 12L20 13M13 8L11 14L16 17L17 22M11 14L9 19L5 22',
   bike:'M1 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0M15 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0M5 16L9 9H16L12 16H5M12 16L8 6H6M19 16L15 5H18',
-  river:'M3 16H21L18 20H6ZM12 2V14H5ZM15 7V14H20ZM3 22H21',
-  play:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 8.5V15.5L15.5 12Z'
+  river:'M3 16H21L18 20H6ZM12 2V14H5ZM15 7V14H20ZM3 22H21'
 };
 for (const b of dock.children) {
   const mode=b.dataset.mode;
@@ -84,9 +83,9 @@ const help=document.createElement('div');
 help.id='city-help';
 help.popover='auto';
 help.innerHTML=`<strong>Explore Ba Son</strong>
-<p><b>Game</b> lets you walk and cycle. Turn it off to return to sightseeing. The numbered shortcuts select views in either mode.</p><p>Drag to look around. Scroll to zoom.</p>
-<p><b>Walk</b> · W A S D to move, Shift to walk faster. Drag or use ← → to turn.</p>
-<p><b>Bike</b> · Hold W to pedal, S to brake. Steer with A and D or use the ride buttons.</p>
+<p><b>Game</b> puts you on the ground as a tourist: walk or ride a motorbike anywhere on land, over the bridge too. Turn it off, or press Esc, to return to sightseeing. The numbered shortcuts select views in either mode.</p><p>Drag to look around. Scroll to zoom.</p>
+<p><b>Walk</b> · W A S D to move, Shift to hurry. Drag or use ← → to swing the camera. B gets on the motorbike.</p>
+<p><b>Bike</b> · W to go, S to brake, A and D to steer, Shift for speed. B gets off; the bike stays parked.</p>
 <p><b>Z</b> changes the light. The eye button hides or restores controls while keeping the scene caption.</p>`;
 document.body.append(help);
 const compass=document.createElement('div');
