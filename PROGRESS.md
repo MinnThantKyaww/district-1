@@ -3262,6 +3262,23 @@ Checked the 75 m circle round the Trần Hưng Đạo statue with scripted scans
 - Another session merged the road branch into main at the same time (the entry above). Both merges kept main's UI and brought in the same road work, so the two were joined with no code differences except one addition kept from this session: the soft wash when the time of day changes (`#fade` in `index.html`, `changeLight()` in `src/city/main.js`; Z and the Day / Evening / Night buttons use it, `?light=` and `__w.light` stay instant). `rider.js` stays removed.
 - Checked in the full city (headless Chromium, software GL, 1280 x 720): the device check note on the loading screen; the Thủ Thiêm junction from 32 m (worn asphalt, cracks, zebras, granite footways), the park road kerb at eye level by day and at night; the Night button starts the wash, lights the button and the wash clears; Play walks, B mounts the motorbike, Esc leaves; the Game switch, its Walk and Bike buttons; Z goes round the lights; 0 console errors. Not checked: the bridge deck up close (the shot missed it), frame rate on a real GPU.
 
+## 2026-12-19 Bottom HUD back in the earlier game-style look
+- Reference: the user's screenshot of the earlier HUD (commit 94a1582). Only the bottom was restored, as asked ("only bottom action UI style dont need top"). Main's top bar (Game switch, Day / Evening / Night, ?, eye) is unchanged.
+- `src/city/hud.css` (new, loaded after `actions.css`):
+  - slanted dock buttons (Drone / Walk / Bike / River / Play) with italic capitals and a lime active button;
+  - a wider place-key row above the dock;
+  - Back (glass) and Next view (lime), both slanted;
+  - hovering the active button keeps its dark label on lime (it had turned white, which was hard to read).
+- Round km/h dial (`#speedo` in `index.html`, updated in the `main.js` loop). It shows while riding the Codex bicycle (reads its speed) or the Play motorbike (new `player.kmh` in `player.js`). The Codex ride panel's own dial is hidden, so only one dial shows.
+- Behaviour change: Bike is in the dock and in `[` / `]` with Game off as well (the Game-only gate in `setView` was removed).
+- Checked headless, software GL, 1600×900:
+  - sunflower road at night: Walk active, lime;
+  - Codex bike at night: dial shows; it read 0 because the test holds W without key repeats, which ride.js ignores after 1.6 s;
+  - Play motorbike by day: dial read 20–23 km/h;
+  - Drone by day.
+  - 0 console errors.
+- Not brought back: the controller-style key hints (main's `actions.css` hides `#keys`) and the left altitude tape. Not checked: Evening light, Game on together with the new dock.
+
 ## 2026-12-19 Game mode uses the tourist and the motorbike
 - Asked for by the owner: the Game switch's Walk and Bike now use the Play tourist and motorbike (`src/city/player.js`) instead of the Codex walker (`walker.js`, an m09 person kept between the river and the road) and bicycle (`ride.js`, `ride.css`). Those three files are removed; nothing else used them.
 - `src/city/main.js`: with Game on, `setView('walk')` and `setView('bike')` call `playAs(bike)`: the tourist steps out where the camera is (or on the Thủ Thiêm riverside walk when the camera is high), Bike puts him on the motorbike, B swaps on the spot and lights the right dock button, Esc turns Game off and goes back to the view you came from. Any other view puts the tourist away; Game stays on.
@@ -3270,3 +3287,4 @@ Checked the 75 m circle round the Trần Hưng Đạo statue with scripted scans
 - Checked in the full city (headless Chromium, software GL, 1280 x 720, day): Game on lights Walk, shows the Bike button, starts the tourist, keys and story change, walked 2.8 m in 2 s; Bike mounts (rode 29 m in 4 s, Bike lit); B gets off and on again with the dock following; ] goes on to River and puts the tourist away; Walk brings him back; view 1 in Game puts him away and keeps Game on; Back works; Esc turns Game off and returns to the riverside view; with Game off, Walk is the normal eye-level view and Bike is hidden; 0 console errors. Not checked: evening and night in this round (Play itself was checked at night before), frame rate on a real GPU.
 - Still weak: `actions.css` keeps some `body.cycling` rules for the removed bicycle screen (unused, harmless).
 - W A S D (and E / Q, Shift, ← →) fly the camera again in Drone, Walk and River with Game off, as the owner asked on 2026-12-18; the Codex Game mode had limited them to Game on (`else if (gameOn()) walk(dt)` is now `else walk(dt)` in the frame loop of `src/city/main.js`). While the tourist is out, W A S D move him instead.
+- Joined with the bottom HUD restyle above (another session): Bike stays in the dock with Game off, as that change wanted, and is now always the tourist on the motorbike (the Codex bicycle is gone). With Game on, Walk is the tourist on foot; with Game off, Walk is the normal eye-level view. Esc with Game on turns Game off; with Game off it goes back to the view before. The km/h dial reads only the motorbike now.

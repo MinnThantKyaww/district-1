@@ -249,9 +249,8 @@ backButton.onclick = () => {
   restoring = false;
 };
 function setView(name, instant) {
-  if(name==='bike' && !gameOn()) name='walk';
-  // with Game on, Walk and Bike are the tourist on foot and on the motorbike (player.js)
-  const game = gameOn() && (name === 'walk' || name === 'bike');
+  // Bike is the tourist on the motorbike, Game on or off; with Game on, Walk is the same tourist on foot (player.js)
+  const game = name === 'bike' || (gameOn() && name === 'walk');
   if (readyForHistory && !restoring && current !== name) {
     historyViews.push(current);
     if (historyViews.length > 80) historyViews.shift();
@@ -404,7 +403,15 @@ function leavePlay() {
   player.exit();
   playKeys.classList.remove('on');
 }
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && player.active && gameOn()) document.getElementById('game-mode').click(); });
+// Esc: with Game on, turn Game off (back to sightseeing); with Game off (on the bike), back to the view before
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !player.active) return;
+  if (gameOn()) return document.getElementById('game-mode').click();
+  restoring = true;
+  setView(historyViews.pop() ?? 'drone');
+  restoring = false;
+  backButton.disabled = !historyViews.length;
+});
 addEventListener('keydown', (e) => {
   if (e.code !== 'KeyB' || !player.active || e.repeat || e.metaKey || e.ctrlKey) return;
   player.toggleBike();
@@ -440,7 +447,7 @@ for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => cha
 // [ and ] step back and forward through Sky, Walk and River (Ctrl is already the spin key, so no Ctrl combos)
 addEventListener('keydown', (e) => {
   if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey) return;
-  const order = Object.keys(MODES).filter(m=>gameOn() || m!=='bike'), i = order.indexOf(modeOf(current));
+  const order = Object.keys(MODES), i = order.indexOf(modeOf(current));
   setView(MODES[order[(i + (e.key === ']' ? 1 : -1) + order.length) % order.length]].go);
 });
 addEventListener('keydown', (e) => e.key === 'z' && !e.metaKey && !e.ctrlKey && changeLight(LIGHTS[(LIGHTS.indexOf(wantLight) + 1) % 3]));
@@ -452,6 +459,8 @@ setView(VIEWS[asked] || asked === 'bike' ? asked : 'drone', true);
 
 // used by `npm run check` and for debugging: move the camera, pick a view or a light
 window.__w = { THREE, renderer, scene, camera, effects, controls, player, held, bridge, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
+const kmhEl = document.getElementById('kmh'), gaugeEl = document.getElementById('gaugeVal');
+let showingSpeed = false, lastKmh = -1;
 const clock = new THREE.Timer();
 // draw calls decide the frame rate here (3.7k calls = 37 fps, 7.3k = 22 fps in the bird view), and in the far views about a fifth of all
 // meshes are under 3 pixels across. Every 15 frames those are taken off the camera layer; they come back as soon as the camera nears.
@@ -512,6 +521,10 @@ renderer.setAnimationLoop(() => {
   renderer.shadowMap.needsUpdate = frame++ % 2 === 0;
   effects.composer.render(dt);
   updateHeading(camera);
+  // the km/h dial (hud.css), while the tourist rides the motorbike
+  const kmh = player.active && player.riding ? player.kmh : null;
+  if ((kmh !== null) !== showingSpeed) { showingSpeed = kmh !== null; document.body.dataset.speedo = showingSpeed ? '1' : '0'; }
+  if (kmh !== null) { const k = Math.round(kmh); if (k !== lastKmh) { kmhEl.textContent = k; gaugeEl.style.strokeDasharray = `${Math.min(1, kmh / 40) * 188.5} 251.3`; lastKmh = k; } }
 });
 // warm-up: look at the main views once, hidden behind the loading screen, so the graphics card has already
 // prepared them (shaders, textures, shadows) and the first visit to each does not stutter

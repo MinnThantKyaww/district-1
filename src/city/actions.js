@@ -83,7 +83,7 @@ const help=document.createElement('div');
 help.id='city-help';
 help.popover='auto';
 help.innerHTML=`<strong>Explore Ba Son</strong>
-<p><b>Game</b> puts you on the ground as a tourist: walk or ride a motorbike anywhere on land, over the bridge too. Turn it off, or press Esc, to return to sightseeing. The numbered shortcuts select views in either mode.</p><p>Drag to look around. Scroll to zoom.</p>
+<p><b>Game</b> puts you on the ground as a tourist: Walk goes on foot, Bike rides a motorbike, anywhere on land and over the bridge. Bike works with Game off too. Turn Game off, or press Esc, to return to sightseeing. The numbered shortcuts select views in either mode.</p><p>Drag to look around. Scroll to zoom.</p>
 <p><b>Walk</b> · W A S D to move, Shift to hurry. Drag or use ← → to swing the camera. B gets on the motorbike.</p>
 <p><b>Bike</b> · W to go, S to brake, A and D to steer, Shift for speed. B gets off; the bike stays parked.</p>
 <p><b>Z</b> changes the light. The eye button hides or restores controls while keeping the scene caption.</p>`;
