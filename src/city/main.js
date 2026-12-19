@@ -11,7 +11,7 @@ import { buildBridge, tintBridge } from './bridge.js';
 import { roadLights } from './roadlight.js';
 import { tallPosts } from './tallposts.js';
 import { buildLife } from './life.js';
-import { removeTreesUnderSlabs } from './treefix.js';
+import { removeTreesUnderSlabs, clearUnderBridge } from './treefix.js';
 import { buildPostcard } from './postcard.js';
 import { eye, hold } from './people.js';
 import { buildDetails } from './details.js';
@@ -110,6 +110,7 @@ const far = await buildFar(map);
 scene.add(water.mesh, far, bank.group, bridge.group, life.group, postcard.group, details.group, garden.group, wild.group, carpet.group);
 scene.add(tallPosts(), roadLights(map));
 removeTreesUnderSlabs(scene);
+window.__underBridge = clearUnderBridge(scene, bridge); // trees and posts that would poke through the bridge deck
 
 // a spot measured inside the garden, turned into world metres
 const inGarden = (x, y, z) => [GARDEN.x + x * Math.cos(GARDEN.ry) + z * Math.sin(GARDEN.ry), y, GARDEN.z - x * Math.sin(GARDEN.ry) + z * Math.cos(GARDEN.ry)];

@@ -7,6 +7,7 @@ import { glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
 import { distToLine } from './kit.js';
 import { riverAt, EDGE, PIER, pierAt, ROAD, WALK, ZONE, GARDEN_PATCH, WILD, PARK_PATH, LOT, TENTS, CASTLE, SUNDAY, PADS, PLAY, underBridge, inStage, inLot, inDjoy, inCrescent } from './layout.js';
+import { nearDeck } from './bridge.js';   // the real deck outline: masts and posts stay 6 m clear of it
 
 const EXPO = [[225, 426], [216, 465], [293, 482], [301, 442]];
 const TEMPLE = [[80, 449], [184, 455], [178, 512], [76, 512]];
@@ -37,7 +38,7 @@ export function tallPosts() {
     for (let d = carry; d < len; d += 76) {
       const s = side; side = -side;
       const x = ax + dx * d - dz * 8.5 * s, z = az + dz * d + dx * 8.5 * s;
-      if (underBridge(x, z, 24) || inStage(x, z)) continue;
+      if (underBridge(x, z, 24) || nearDeck(x, z, 6) || inStage(x, z)) continue;
       post(x, z, dz * s, -dx * s, 12, 42);
     }
     carry = (carry + Math.ceil((len - carry) / 76) * 76) - len;
@@ -69,7 +70,7 @@ export function tallPosts() {
   }
   // the big open lot in front of the Opera (fair ground, courts, rides, stalls): 10 m floodlight posts on a 28 m grid,
   // kept off the tents, castle, courts, play area and the Sunday Game hall, their lamps leaning toward the middle
-  const clear = (x, z) => inLot(x, z, 4) && !inDjoy(x, z) && !inCrescent(x, z, 3) && !underBridge(x, z, 22)
+  const clear = (x, z) => inLot(x, z, 4) && !inDjoy(x, z) && !inCrescent(x, z, 3) && !underBridge(x, z, 22) && !nearDeck(x, z, 6)
     && !TENTS.some((t) => Math.hypot(x - t.x, z - t.z) < t.r + 4)
     && Math.hypot(x - CASTLE.x, z - CASTLE.z) > CASTLE.r + 4
     && Math.hypot(x - SUNDAY.x, z - SUNDAY.z) > 24
@@ -87,7 +88,7 @@ export function tallPosts() {
   parkHeads = [];
   for (let x = 125; x < 345; x += 60) for (let z = -62; z < 125; z += 60) {
     const px = x + (Math.round(z / 60) % 2 ? 30 : 0);
-    if (!inPoly(ZONE, px, z) || underBridge(px, z, 26) || distToLine(ROAD, px, z) < 12 || distToLine(WALK, px, z) < 4) continue;
+    if (!inPoly(ZONE, px, z) || underBridge(px, z, 26) || nearDeck(px, z, 6) || distToLine(ROAD, px, z) < 12 || distToLine(WALK, px, z) < 4) continue;
     if (Math.hypot(px - GARDEN_PATCH.x, z - GARDEN_PATCH.z) < GARDEN_PATCH.r + 5 || Math.hypot(px - WILD.x, z - WILD.z) < WILD.r + 4) continue;
     const l = Math.hypot(270 - px, 30 - z) || 1;
     post(px, z, (270 - px) / l, (30 - z) / l, 13, 46);
@@ -212,7 +213,7 @@ export function tallPosts() {
   const bankLine = (pts) => {
     for (let i = 0; i < pts.length - 1; i++) {
       const [ax, az] = pts[i], [bx, bz] = pts[i + 1], len = Math.hypot(bx - ax, bz - az);
-      if (len < 0.5 || underBridge((ax + bx) / 2, (az + bz) / 2, 20) || (az > 352.2 && az < 358.8 && ax > 40 && ax < 62)) continue;   // and none across the gangway opening
+      if (len < 0.5 || underBridge((ax + bx) / 2, (az + bz) / 2, 20) || nearDeck((ax + bx) / 2, (az + bz) / 2, 6) || (az > 352.2 && az < 358.8 && ax > 40 && ax < 62)) continue;   // and none across the gangway opening
       kerb.push(rod(v3(ax, 0.55, az), v3(bx, 0.55, bz), 0.045, 0.045, 0xffffff, 5));
     }
   };
