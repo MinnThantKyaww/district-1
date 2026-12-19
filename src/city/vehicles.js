@@ -79,16 +79,23 @@ export function truck() {
 }
 
 // the small step-through motorbike that fills Saigon's streets
-export function motorbike() {
-  const thin = (z) => {
-    const list = [
-      paint(new THREE.TorusGeometry(0.25, 0.055, 8, 22).rotateY(Math.PI / 2).translate(0, 0.305, z), 0x1a1a1c),
-      paint(new THREE.TorusGeometry(0.195, 0.014, 6, 22).rotateY(Math.PI / 2).translate(0, 0.305, z), CHROME),
-      cyl(0.055, 0.055, 0.12, 0x6a6e74, 0, 0.305, z, 12, 0, Math.PI / 2),
-    ];
-    for (let i = 0; i < 6; i++) list.push(box(0.018, 0.39, 0.022, CHROME, 0, 0.305, z, 0, (i / 6) * Math.PI));
-    return list;
-  };
+// a scooter wheel on its axle at (0, 0.305, z): tyre, chrome rim, hub and six spokes
+const thin = (z) => {
+  const list = [
+    paint(new THREE.TorusGeometry(0.25, 0.055, 8, 22).rotateY(Math.PI / 2).translate(0, 0.305, z), 0x1a1a1c),
+    paint(new THREE.TorusGeometry(0.195, 0.014, 6, 22).rotateY(Math.PI / 2).translate(0, 0.305, z), CHROME),
+    cyl(0.055, 0.055, 0.12, 0x6a6e74, 0, 0.305, z, 12, 0, Math.PI / 2),
+  ];
+  for (let i = 0; i < 6; i++) list.push(box(0.018, 0.39, 0.022, CHROME, 0, 0.305, z, 0, (i / 6) * Math.PI));
+  return list;
+};
+// one wheel centred on its axle, for a scooter whose wheels turn (Play); it sits at y 0.305, z 0.65 (front) and -0.6 (back)
+export const MOTORBIKE_WHEELS = [0.65, -0.6];
+export function motorbikeWheel() {
+  return { geo: merge(thin(0)).translate(0, -0.305, 0), mat: TRIMMAT };
+}
+// wheels: false leaves the two wheels out, so they can be drawn on their own and turned
+export function motorbike({ wheels = true } = {}) {
   const fender = (z, a0, a1) => paint(new THREE.TorusGeometry(0.34, 0.055, 6, 14, a1 - a0).rotateZ(a0).rotateY(-Math.PI / 2).scale(1.7, 1, 1).translate(0, 0.305, z), W);
   const painted = [
     fender(0.65, 0.5, 2.5), fender(-0.6, 1.1, 2.6),
@@ -98,7 +105,7 @@ export function motorbike() {
     hull([[0.36, 0.95, 1.05, 0.07], [0.46, 0.91, 1.085, 0.128, 2.6], [0.56, 0.925, 1.06, 0.105, 2.4], [0.61, 0.96, 1.02, 0.045, 2]], W, 18, 3),
   ];
   const trim = [
-    ...thin(0.65), ...thin(-0.6),
+    ...(wheels ? MOTORBIKE_WHEELS.flatMap(thin) : []),
     ...[-0.075, 0.075].map((x) => rod(v3(x, 0.31, 0.65), v3(x, 0.98, 0.47), 0.026, 0.026, CHROME)),
     hull([[-0.02, 0.79, 0.845, 0.05, 2.4], [-0.14, 0.785, 0.875, 0.118, 3], [-0.42, 0.79, 0.866, 0.122, 3], [-0.64, 0.8, 0.876, 0.11, 3], [-0.72, 0.82, 0.86, 0.045, 2]], DARK, 16, 3),
     box(0.3, 0.05, 0.34, TRIM, 0, 0.36, 0.14),

@@ -54,6 +54,19 @@ const BACKPACK = () => merge([
   soft(0.25, 0.34, 0.14, 0.06, W, 0, 1.22, -0.18), soft(0.18, 0.13, 0.05, 0.02, 0xbbbbbb, 0, 1.15, -0.255),
   box(0.035, 0.34, 0.012, 0x777777, -0.11, 1.3, 0.115), box(0.035, 0.34, 0.012, 0x777777, 0.11, 1.3, 0.115),
 ]);
+// a tourist's camera hanging against the chest on a strap round the neck (the instance colour is the silver of the top plate)
+const CAMERA = () => merge([
+  box(0.13, 0.078, 0.052, 0x2c2c2e, 0, 1.17, 0.156),
+  box(0.132, 0.012, 0.054, W, 0, 1.214, 0.156),
+  box(0.036, 0.022, 0.03, 0x2c2c2e, -0.034, 1.228, 0.152),
+  cyl(0.029, 0.031, 0.05, 0x1c1c1e, 0.018, 1.168, 0.205, 16, Math.PI / 2),
+  cyl(0.021, 0.021, 0.004, 0x4f6c88, 0.018, 1.168, 0.231, 16, Math.PI / 2),
+  ...[-1, 1].flatMap((sd) => [
+    rod(v3(sd * 0.062, 1.205, 0.15), v3(sd * 0.078, 1.43, 0.07), 0.006, 0.006, 0x262626, 5),
+    rod(v3(sd * 0.078, 1.43, 0.07), v3(sd * 0.07, 1.5, -0.02), 0.006, 0.006, 0x262626, 5),
+    rod(v3(sd * 0.07, 1.5, -0.02), v3(0, 1.51, -0.065), 0.006, 0.006, 0x262626, 5),
+  ]),
+]);
 const FOOD_BOX = () => merge([soft(0.4, 0.4, 0.34, 0.04, W, 0, 1.24, -0.28), box(0.41, 0.07, 0.35, 0xf4f2ec, 0, 1.33, -0.28)]);
 
 // the cloth face mask nearly every Saigon rider wears, with its ear loops
@@ -151,6 +164,7 @@ function worn(l) {
   if (l.shoulderBag && !l.backpack) list.push([make('shoulderbag', SHOULDER_BAG), l.shoulderBag, 'torso']);
   if (l.backpack) list.push([make('backpack', BACKPACK), l.accent, 'torso']);
   if (l.foodBox) list.push([make('foodbox', FOOD_BOX), l.foodBox, 'torso']);
+  if (l.camera) list.push([make('camera', CAMERA), 0xc4c7cb, 'torso']);
   return list;
 }
 // the code-made hats sit a little higher and further forward on these heads
@@ -285,6 +299,7 @@ export class Crowd {
 
   instanced(geometry, material, capacity) {
     const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+    mesh.userData.moving = true;   // people walk about: Play does not treat them as posts
     mesh.count = 0;
     mesh.castShadow = true;
     mesh.receiveShadow = true;

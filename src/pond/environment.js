@@ -187,7 +187,10 @@ export function leaves(clumps, perClump, size) {
     `uniform sampler2D uMap; varying vec2 vUv; varying vec3 vW; varying float vL;
     void main(){
       vec4 t = texture2D(uMap, vUv);
-      if (t.a < 0.5) discard;
+      // Mipmaps average the transparent gaps into each leaf as it shrinks.
+      float footprint = max(length(dFdx(vUv)), length(dFdy(vUv)));
+      float cutoff = mix(0.5, 0.055, smoothstep(0.08, 0.65, footprint));
+      if (t.a < cutoff) discard;
       float l = clamp(vL + (noise(vW * 1.1 + vec3(uTime * 0.15, 0.0, 0.0)) - 0.5) * 1.1, 0.0, 1.0);
       vec3 c = mix(vec3(0.003, 0.045, 0.014), vec3(0.045, 0.26, 0.012), smoothstep(0.05, 0.55, l));
       c = mix(c, vec3(0.45, 0.78, 0.015), smoothstep(0.55, 0.95, l));

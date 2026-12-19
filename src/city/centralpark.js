@@ -135,7 +135,7 @@ function stoneDetail(base, name, metres, lift = 1) {
   m.customProgramCacheKey = () => 'stoneDetail:' + name + (prior ? prior.toString().length : 0);
   return m;
 }
-const PAVING = [0xf4f1e9, 0xebe6da, 0xf8f5ee, 0xe6e1d4, 0xf0ece2, 0xfaf8f2];   // the plaza tiles: clean white stone
+const PAVING = [0xd6d2c6, 0xcdc9bb, 0xdad6cb, 0xcac6bb, 0xd1cec3, 0xded9ce];   // the plaza tiles: pale limestone
 const STONES = [0xd8c9a6, 0xc9b690, 0xb7a98c, 0xcfc0a0, 0xa89c86, 0xe0d3b2];
 
 function fountain(g) {
@@ -149,7 +149,7 @@ function fountain(g) {
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * 6.2832 + 0.004, len = 6.2832 / n - 0.008;   // thin joints (they were 0.39 m wide on the outer ring, and read as black stripes on white tiles)
       const c = PAVING[(i * 7 + ri * 3 + (i % 3)) % PAVING.length];
-      tone.set(c).multiplyScalar(0.92 + random() * 0.14);
+      tone.set(c).multiplyScalar(0.97 + random() * 0.06);
       pave.push(ringSolid(r0 + 0.01, r1 - 0.01, 0, TOP + random.range(-0.008, 0.008), tone.getHex(), x, z, 2, a0, len));
     }
   });
@@ -182,11 +182,11 @@ function fountain(g) {
   for (let i = 0; i < 12; i++) { const a = ((i + 0.5) / 12) * 6.2832; bronze.push(cyl(0.05, 0.08, 0.1, 0xb08a4a, x + Math.cos(a) * 3.1, W + 0.04, z + Math.sin(a) * 3.1, 8)); }
   const stoneBase = MAT.stone({ side: THREE.DoubleSide });
   const stoneMat = stoneDetail(stoneBase, 'rock_tile_floor', 1.6), cobbleMat = stoneDetail(stoneBase, 'cobblestone_pavement', 1.4);
-  // clean white tiles: the shared weathered stone material darkens everything to mid grey (grime, mottling), so the plaza tiles use a plain vertex-coloured material;
+  // flat tile tops keep the curved side normals from shading the paving: the shared weathered stone material darkens everything to mid grey (grime, mottling), so the plaza tiles use a plain vertex-coloured material;
   // the dark grout between them comes from the bed under the tiles. Same depth offset as the other stone, so it stays over the lawn.
-  const paveMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.82, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3.2, polygonOffsetUnits: -3.2 });
+  const paveMat = new THREE.MeshStandardMaterial({ flatShading: true, color: 0xffffff, vertexColors: true, roughness: 0.94, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3.2, polygonOffsetUnits: -3.2 });
   g.add(mesh(merge(stone), stoneMat, true), mesh(merge(pave), paveMat, true), mesh(merge(bronze), MAT.paintedMetal({ side: THREE.DoubleSide }), false));
-  // (the paving is white by its own tile colours, see PAVING below; a white overlay drew over the planters' soil and flowers from far, so there is none)
+  // (the paving uses the limestone colours in PAVING above; a white overlay drew over the planters' soil and flowers from far, so there is none)
 
   // carved detail on the centrepiece: gadroons under the lower bowl, a leaf collar round the stem
   for (let i = 0; i < 28; i++) {
@@ -315,6 +315,15 @@ function fountain(g) {
   jetGeos.push(new THREE.CylinderGeometry(0.04, 0.08, 1.5, 10, 1, true).translate(x, W + 4.3 + 0.75, z));
   for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.2832; arc(x, W + 5.95, z, x + Math.cos(a) * 1.2, W + 4.14, z + Math.sin(a) * 1.2, 0.45, 0.02); }
   const jets = new THREE.Mesh(mergeGeometries(jetGeos.map((q) => q.index ? q.toNonIndexed() : q)), waterLine(jetTex));
+  // Keep the streams readable in aerial views without changing the close-up nozzles.
+  jets.material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      float viewDepth = -(modelViewMatrix * vec4(position, 1.0)).z;
+      float span = viewDepth / projectionMatrix[1][1];
+      transformed += normal * (0.105 * smoothstep(18.0, 155.0, span));
+    `);
+  };
   // overflow sheets: a thin curtain falling from each bowl rim
   const sheetProfile = (pts) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 64).translate(x, 0, z);
   const sheets = new THREE.Mesh(mergeGeometries([
@@ -522,24 +531,33 @@ export function centralPark(crowd) {
   // lawn to the road, the river walk and the pavement
   // one mown lawn and one river walk from the station lawn to the end of the SKY LED board, in the same ground material as the lawn south of it
   // (they used to stop dead at z 612, a straight seam between a flat bright green and the mottled lawn)
-  g.add(strip(at(shoreAt, 0.5), at(road, -5.5), 414, 736, 0.07, 0x6fa83a, null, (m) => lotGround(m, 'lite')));
+  g.add(strip(at(shoreAt, 0.5), at(road, -5.5), 414, 736, 0.07, 0x6fa83a, null, (m) => lotGround(m, 'lawn')));
   g.add(strip(at(shoreAt, 3.4), at(shoreAt, 7), 414, 736, 0.1, 0xd9cfba));
   g.add(strip(at(road, -9), at(road, -5.5), 414, 612, 0.11, 0xcfc4ae));
-  // the soil under the flowers
-  // the ground under the sunflowers is painted as a mass of leaves and yellow heads, so the field still reads from the drone and the far views
-  // (the 3D flowers are under a metre wide and vanish beyond about 60 m; up close they stand over this and the ground just looks like a thick bed)
-  const bloomBed = canvasTexture(512, 512, (c, w, h) => {
-    c.fillStyle = '#4b6b20'; c.fillRect(0, 0, w, h);
-    let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 520; i++) { const x = rnd() * w, y = rnd() * h, a = 10 + rnd() * 16; c.fillStyle = ['#3d5e1a', '#5a7f26', '#6b8f2c'][i % 3]; c.beginPath(); c.ellipse(x, y, a, a * 0.55, rnd() * 3.1, 0, 7); c.fill(); }
-    for (let i = 0; i < 230; i++) {
-      const x = rnd() * w, y = rnd() * h, a = 9 + rnd() * 6;
-      c.fillStyle = i % 5 ? '#f4b919' : '#ffd23a';
-      for (let k = 0; k < 10; k++) { c.beginPath(); c.ellipse(x + Math.cos(k * 0.63) * a * 0.8, y + Math.sin(k * 0.63) * a * 0.8, a * 0.55, a * 0.25, k * 0.63, 0, 7); c.fill(); }
-      c.fillStyle = '#5a3a12'; c.beginPath(); c.arc(x, y, a * 0.5, 0, 7); c.fill();
+  // The flower heads supply all the gold. Mottled ground stays visible through the stems.
+  g.add(strip(at(water, 8.4), at(road, -10), 416, 530, 0.095, 0x597732, null, (m) => lotGround(m, 'field')));
+  // A separate seed keeps every original flower, tree and path in place.
+  const meadow = rng(90217);
+  const blades = grassTuft(84);
+  const turf = grassMaterial.clone();
+  turf.uniforms = grassMaterial.uniforms;
+  turf.vertexShader = turf.vertexShader.replace('0.3 * vY * vY', '0.3 * instanceMatrix[1].y * vY * vY');
+  for (let start = 417; start < 604; start += 17) {
+    const spots = [];
+    for (let i = 0; i < 1560; i++) {
+      const z = start + meadow() * 17;
+      const lo = Math.max(water(z) + 8.6, shoreAt(z) + 7.5), hi = road(z) - 9.6;
+      if (hi <= lo) continue;
+      const x = lo + meadow() * (hi - lo);
+      if (Math.hypot(x - FOUNTAIN.x, z - FOUNTAIN.z) < 16.2 || onRiverWalk(x, z, 0.45)) continue;
+      const fieldRow = z < 529;
+      if (fieldRow && (z - 417) % 24 < 2.5) continue;
+      const lush = drift(x * 2.1, z * 2.1);
+      const height = (fieldRow ? 0.28 : 0.12) + lush * meadow.range(0.12, 0.45);
+      spots.push({ x, y: fieldRow ? 0.09 : 0.065, z, ry: meadow() * 6.28, s: height });
     }
-  });
-  g.add(strip(at(water, 8.4), at(road, -10), 416, 530, 0.12, 0xffffff, bloomBed));
+    if (spots.length) g.add(instances(blades, turf, spots, false));
+  }
   const kits = VARS.flatMap((n, i) => [buildSunflower(n, 100 + i), buildSunflower(n, 200 + i)]);
   field(g, kits, 417, 529, at(water, 9), at(road, -10.6));
   // glow over the field: a warm golden haze above the blooms, and pollen and fireflies drifting through it
@@ -768,11 +786,10 @@ export function centralPark(crowd) {
   // drone and from the walk). Done after all the draws so the rest of the planting keeps its places.
   for (let i = shade.length - 1; i >= 0; i--) if (Math.hypot(shade[i].x - FOUNTAIN.x, shade[i].z - FOUNTAIN.z) < 26) shade.splice(i, 1);
   // flower drifts and shrub clumps out on the wide lawn in front of SKY LED: one colour per drift, so the middle has beds to look at and is not bare mown grass
-  const driftBeds = [];
   for (let z = 534, i = 0; z <= 608; z += random.range(6, 9), i++) {
     const cx = water(z) + 11 + (road(z) - 16 - water(z) - 11) * (i % 2 ? random.range(0.62, 0.85) : random.range(0.15, 0.4));
     if (Math.hypot(cx - FOUNTAIN.x, z - FOUNTAIN.z) < 17) continue;
-    const col = i % 3, n = 26 + Math.floor(random() * 14); driftBeds.push({ x: cx, z, col });
+    const col = i % 3, n = 26 + Math.floor(random() * 14);
     for (let k = 0; k < n; k++) { const a = random() * 6.3, r = Math.sqrt(random()) * 3.6; blooms[col].push({ x: cx + Math.cos(a) * r * 1.5, y: 0.05, z: z + Math.sin(a) * r, s: random.range(1.2, 1.8), ry: random() * 6.3 }); }
     for (let k = 0; k < 4; k++) { const a = random() * 6.3; bushes.push({ x: cx + Math.cos(a) * (3.0 + random()), z: z + Math.sin(a) * (2.4 + random()), s: random.range(0.9, 1.5), ry: random() * 6.3 }); }
   }
@@ -783,7 +800,7 @@ export function centralPark(crowd) {
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2 + 0.3, rr = 22.5 + fr() * 2.5, cx = FOUNTAIN.x + Math.cos(a) * rr, z = FOUNTAIN.z + Math.sin(a) * rr;
       if (cx < water(z) + 9 || cx > road(z) - 15) continue;
-      const col = i % 3, n = 22 + Math.floor(fr() * 10); driftBeds.push({ x: cx, z, col, s: 7 });
+      const col = i % 3, n = 22 + Math.floor(fr() * 10);
       for (let k = 0; k < n; k++) { const t = fr() * 6.3, r = Math.sqrt(fr()) * 3.0; blooms[col].push({ x: cx + Math.cos(t) * r * 1.4, y: 0.05, z: z + Math.sin(t) * r, s: fr.range(1.2, 1.7), ry: fr() * 6.3 }); }
       for (let k = 0; k < 3; k++) { const t = fr() * 6.3; bushes.push({ x: cx + Math.cos(t) * (2.5 + fr()), z: z + Math.sin(t) * (2 + fr()), s: fr.range(0.9, 1.3), ry: fr() * 6.3 }); }
     }
@@ -794,7 +811,7 @@ export function centralPark(crowd) {
     const dr = rng(5521);
     for (let z = 598, i = 0; z <= 728; z += dr.range(7, 10), i++) {
       const cx = bankS(z) + (i % 2 ? 9 + dr.range(11, 16) : 13.5 + dr.range(0, 4));
-      const col = (i + 1) % 3, n = 24 + Math.floor(dr() * 12); driftBeds.push({ x: cx, z, col });
+      const col = (i + 1) % 3, n = 24 + Math.floor(dr() * 12);
       for (let k = 0; k < n; k++) { const a = dr() * 6.3, r = Math.sqrt(dr()) * 3.4; blooms[col].push({ x: cx + Math.cos(a) * r * 1.5, y: 0.05, z: z + Math.sin(a) * r, s: dr.range(1.2, 1.8), ry: dr() * 6.3 }); }
       for (let k = 0; k < 3; k++) { const a = dr() * 6.3; bushes.push({ x: cx + Math.cos(a) * (2.8 + dr()), z: z + Math.sin(a) * (2.2 + dr()), s: dr.range(0.9, 1.4), ry: dr() * 6.3 }); }
     }
@@ -809,7 +826,6 @@ export function centralPark(crowd) {
     let i = 0;
     for (let z = 608; z <= 724; z += wr.range(8, 11), i++) {
       const side = i % 2 ? 1 : -1, cx = mid(z) + side * (3.6 + wr.range(0, 0.8)), col = (i + 2) % 3, n = 20 + Math.floor(wr() * 10);
-      driftBeds.push({ x: cx, z, col, s: 8 });
       for (let k = 0; k < n; k++) { const a = wr() * 6.3, r = Math.sqrt(wr()) * 2.9; blooms[col].push({ x: cx + Math.cos(a) * r * 1.4, y: 0.05, z: z + Math.sin(a) * r, s: wr.range(1.2, 1.7), ry: wr() * 6.3 }); }
       for (let k = 0; k < 3; k++) { const a = wr() * 6.3; bushes.push({ x: cx + Math.cos(a) * (2.4 + wr()), z: z + Math.sin(a) * (1.9 + wr()), s: wr.range(0.9, 1.3), ry: wr() * 6.3 }); }
       if (i % 3 === 1) { shade.push({ x: mid(z) - side * 5.2, z: z + 2, s: wr.range(0.45, 0.6), ry: z }); }   // a small tree opposite the bed
@@ -825,26 +841,8 @@ export function centralPark(crowd) {
     g.add(mesh(merge(post), MAT.paintedMetal({ side: THREE.DoubleSide }), true), mesh(merge(cap), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0c8, roughness: 0.3, emissive: 0xffb347, emissiveIntensity: 0.5 }), 0xffc060, 2.2), false));
     g.add(lightPools(pools, { power: 0.45, color: 0xffb860 }));
   }
-  // painted beds under every drift, and soft colour patches over the mown lawn: the 3D clumps are small and thin out beyond about 60 m, so
-  // from the drone the lawn was one flat green; these flat paintings keep the beds and the lawn's variety readable from any distance
+  // Subtle lawn shading beneath the 3D planting.
   {
-    const bedTex = (pal) => canvasTexture(256, 256, (c, w, h) => {
-      let r = 7 + pal.length; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-      c.clearRect(0, 0, w, h);
-      const blob = (n, f) => { for (let i = 0; i < n; i++) { const a = rnd() * 6.3, d = Math.sqrt(rnd()) * 0.46 * w; f(w / 2 + Math.cos(a) * d * 1.0, h / 2 + Math.sin(a) * d * 0.72, 1 - d / (0.5 * w)); } };
-      blob(260, (x, y, k) => { c.fillStyle = ['#2f5a1c', '#3f7424', '#4d8a2c'][Math.floor(rnd() * 3)]; c.globalAlpha = 0.55 + 0.45 * Math.min(1, k * 3); c.beginPath(); c.ellipse(x, y, 9 + rnd() * 9, 5 + rnd() * 5, rnd() * 3, 0, 7); c.fill(); });
-      c.globalAlpha = 1;
-      blob(420, (x, y, k) => { c.fillStyle = pal[Math.floor(rnd() * pal.length)]; c.globalAlpha = Math.min(1, k * 4); c.beginPath(); c.arc(x, y, 3 + rnd() * 3.5, 0, 7); c.fill(); });
-      c.globalAlpha = 1;
-    }, { repeat: false });
-    const pals = [['#ff9ac8', '#ff6fae', '#ffc2de'], ['#ffd23a', '#ffb814', '#fff0a0'], ['#f4fbff', '#ffffff', '#dfeeff']];
-    // the flower colours are indexed 0 pink, 1 yellow, 2 white, as in the 3D blooms
-    pals.forEach((pal, k) => {
-      const list = driftBeds.filter((d) => d.col === k).map((d) => ({ x: d.x, y: 0.1, z: d.z, ry: 0, s: d.s || 10 }));
-      if (!list.length) return;
-      const m = new THREE.MeshStandardMaterial({ map: bedTex(pal), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-      const im = instances(new THREE.PlaneGeometry(1.45, 1).rotateX(-Math.PI / 2), m, list, false); im.receiveShadow = true; g.add(im);
-    });
     const patchTex = canvasTexture(128, 128, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#6c6c6c'); gr.addColorStop(1, '#000000'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }, { repeat: false });
     const pr = rng(7741), sets = [[], [], []];
     for (let n = 0; n < 90; n++) { const z = 532 + pr() * 80, x = water(z) + 5 + pr() * (road(z) - 12 - water(z) - 5); if (Math.hypot(x - FOUNTAIN.x, z - FOUNTAIN.z) < 11) continue; const room = x - Math.max(water(z - 8), water(z), water(z + 8)) - 2.5, size = Math.min(6 + pr() * pr() * 16, room);   // a patch reaches s from its centre whatever its turn: keep it on the lawn, never over the wall and water

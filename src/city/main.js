@@ -1,9 +1,12 @@
+import { makeWalker } from './walker.js';
+import { updateHeading } from './actions.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { setupSky, setupEffects } from './look.js';
 import { buildWater } from './water.js';
 import { buildFar } from './far.js';
 import { decor } from './decor.js';
+import { makeRide } from './ride.js';
 import { ROAD } from './layout.js';
 import { buildBank } from './bank.js';
 import { buildBridge, tintBridge } from './bridge.js';
@@ -21,7 +24,7 @@ import { updateFarCopies } from './kit.js';
 import { buildWildlife } from './wildlife.js';
 import { windTime } from './plants.js';
 import { stirPool } from './residence.js';
-import { makeRider, GROUND_WIDE } from './rider.js';
+import { buildPlayer } from './player.js';
 
 // 1 unit = 1 metre. x = east, z = south, y = up. Land is y = 0.
 
@@ -35,7 +38,8 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 1, 7000);
 // in the garden you may crouch among the flowers; elsewhere stay above the ground
-const floorAt = () => (rider.on ? 0.25 : Math.hypot(camera.position.x - GARDEN.x, camera.position.z - GARDEN.z) < 26 || current === 'wharfgate' || current === 'wharfwalk' || current === 'grab' || current === 'dog' || current === 'aerobics' || current === 'funpark' ? 0.9 : current === 'taxi' || current === 'pier' ? -0.8 : current === 'cafe' || current === 'park' || current === 'temple' || current === 'highlands' || current === 'katinat' || current === 'lar' || current === 'meadow' ? 0.9 : 3);
+let player = null; // Play: the tourist you walk round yourself (player.js), made once the keys are set up below
+const floorAt = () => (player?.active ? 0.35 : Math.hypot(camera.position.x - GARDEN.x, camera.position.z - GARDEN.z) < 26 || current === 'wharfgate' || current === 'wharfwalk' || current === 'grab' || current === 'dog' || current === 'aerobics' || current === 'funpark' ? 0.9 : current === 'taxi' || current === 'pier' ? -0.8 : current === 'cafe' || current === 'park' || current === 'temple' || current === 'highlands' || current === 'katinat' || current === 'lar' || current === 'meadow' ? 0.9 : 3);
 camera.layers.enable(1); // the pond grass
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -109,17 +113,6 @@ scene.add(water.mesh, far, bank.group, bridge.group, life.group, postcard.group,
 scene.add(tallPosts(), roadLights(map));
 removeTreesUnderSlabs(scene);
 
-// walk or ride at eye height (see rider.js). It takes over the camera only when you press W A S D, the arrows or drag;
-// until then every view looks exactly as it always did
-let groundKind = null;      // 'walk' or 'bike' while the current view is one you can step into, else null
-let wantEngage = false;     // set when you press Walk or Bike: take the ground as soon as the camera has arrived
-let touring = null;         // the tour's timer
-const rider = makeRider({
-  camera, controls, scene, canvas: renderer.domElement, bounds: far.userData.bounds,
-  wants: () => (touring === null && !flight ? groundKind : null),
-  engaged: () => { flight = null; wantEngage = false; },
-});
-
 // a spot measured inside the garden, turned into world metres
 const inGarden = (x, y, z) => [GARDEN.x + x * Math.cos(GARDEN.ry) + z * Math.sin(GARDEN.ry), y, GARDEN.z - x * Math.sin(GARDEN.ry) + z * Math.cos(GARDEN.ry)];
 
@@ -177,6 +170,7 @@ const VIEWS = {
 };
 // the words shown for each view: [title, two short lines]
 const STORIES = {
+  bike: ['The shape\nof the bend', ''],
   galleria: ['The Galleria\nResidence', 'Three twelve-storey towers over a glass base,\nsteps of green and a pool above the court.'],
   taxi: ['By river\ninstead', 'The yellow boat slips past the towers\nwhile the roads sit full.'],
   djoy: ['Game on\nat D-Joy', 'Eleven blue courts under the floodlights,\nright beside the bridge.'],
@@ -202,6 +196,7 @@ const STORIES = {
   drone: ['A bridge over\nthe morning', 'Ba Son leans out across the Saigon River.\nBelow it, the city is already awake.'],
   postcard: ['A postcard\nfrom Saigon', 'Grass, flowers and one bending tree,\nwith the white cables behind them.'],
   bird: ['As the birds\nsee it', 'One river, two banks,\nand a single tower between them.'],
+  play: ['Your turn\nto explore', 'Walk the riverside as a tourist.\nW A S D to walk, B to ride a motorbike.'],
   street: ['Along the\nriverside', 'Barbecue tents, young trees\nand motorbikes heading home.'],
   bridge: ['Under the\nwhite cables', 'Six lanes climb toward the tower.\nOpened to the city in 2022.'],
   river: ['Slow water,\ntall city', 'Barges and water buses\ndrift past the piers.'],
@@ -222,55 +217,16 @@ function tell(name) {
 }
 
 let flight = null, wide = 62, current = 'drone';
-let mode = 'drone';   // what the dock shows: drone | walk | bike | river
-// Four ways to see the place. Drone and river keep the old orbit camera. Walk and bike put you on the ground (rider.js):
-// a view at eye height (0.5 to 6 m up) is a place you can step into, a higher one is a place you fly over.
-const RIVER = ['river', 'quay', 'taxi', 'wharf', 'ferryfront', 'pierthree', 'harbourroad'];
-const ON_FOOT = new Set(['walk', 'street', 'close', 'detail', 'garden', 'tulips', 'pavilion', 'park', 'temple', 'lawn', 'cafe', 'highlands', 'katinat', 'lar', 'pier', 'grab', 'dog', 'aerobics', 'djoy', 'funpark', 'meadow', 'bridge', 'bus', 'rampview', 'redroad', 'wharfgate', 'wharfwalk', 'kimngan', 'everyhalf', 'd1walk', 'd1bank', 'd1north', 'd1wall']);
-const kindOf = (v) => (RIVER.includes(v) ? 'river' : ON_FOOT.has(v) && VIEWS[v][0][1] >= 0.5 && VIEWS[v][0][1] < 6 ? 'ground' : 'drone');
-const onGround = () => mode === 'walk' || mode === 'bike';
-const shows = (v) => kindOf(v) === (onGround() ? 'ground' : mode);   // which places the bar lists
-const ORDER = ['drone', 'walk', 'bike', 'river'];
-// controller-style prompts: [keys, what they do]
-const HINTS = {
-  drone: [[['W', 'A', 'S', 'D'], 'Fly'], [['E', 'Q'], 'Up / down'], [['Shift'], 'Faster'], [['Drag'], 'Look'], [['Z'], 'Light'], [['[', ']'], 'Mode']],
-  walk: [[['W', 'A', 'S', 'D'], 'Walk'], [['Shift'], 'Run'], [['Drag'], 'Look'], [['←', '→'], 'Turn'], [['↓'], 'Turn round'], [['[', ']'], 'Mode']],
-  bike: [[['W'], 'Pedal'], [['S'], 'Brake'], [['A', 'D'], 'Steer'], [['Shift'], 'Sprint'], [['Drag'], 'Look round'], [['[', ']'], 'Mode']],
-  river: [[['Drag'], 'Look'], [['Scroll'], 'Zoom'], [['Z'], 'Light'], [['[', ']'], 'Mode']],
+// three ways to see the place: from the air (the whole scene), on foot (the detail), from a boat (the skyline)
+const ride = makeRide(scene, camera, controls);
+const MODES = {
+  sky: { go: 'drone', views: ['drone', 'postcard', 'bird', 'top', 'opera', 'galleria', 'skyled', 'stage', 'expo'] },
+  walk: { go: 'walk', views: ['walk', 'street', 'close', 'detail', 'garden', 'tulips', 'pavilion', 'park', 'temple', 'lawn', 'cafe', 'highlands', 'katinat', 'lar', 'pier', 'grab', 'dog', 'aerobics', 'djoy', 'funpark', 'meadow', 'bridge', 'bus', 'pavilion', 'rampview', 'redroad', 'wharfgate', 'wharfwalk', 'kimngan', 'everyhalf', 'd1walk', 'd1bank', 'd1north', 'd1wall'] },
+  bike: { go: 'bike', views: ['bike'] },
+  river: { go: 'river', views: ['river', 'quay', 'taxi', 'wharf', 'ferryfront', 'pierthree', 'harbourroad'] },
 };
-const keysEl = document.getElementById('keys');
-let hintTimer = 0, shownMode = null;
-function showHint(ms = 11000) {
-  keysEl.replaceChildren(...HINTS[mode].map(([keys, what]) => {
-    const row = document.createElement('span');
-    row.className = 'pr';
-    for (const k of keys) { const c = document.createElement('kbd'); c.textContent = k; row.append(c); }
-    row.append(what);
-    return row;
-  }));
-  keysEl.classList.remove('gone');
-  clearTimeout(hintTimer);
-  hintTimer = setTimeout(() => keysEl.classList.add('gone'), ms);
-}
-function markMode() {
-  for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === mode);
-  for (const b of document.querySelectorAll('#bar [data-view]')) b.hidden = !shows(b.dataset.view);
-  document.body.dataset.mode = mode;
-  if (shownMode !== mode) { shownMode = mode; showHint(); }
-}
-function setMode(m) {
-  stopTour();
-  mode = m;
-  if (onGround() && groundKind) {   // already on the ground: swap between walking and riding on the spot
-    groundKind = m;
-    rider.leave();
-    wantEngage = true;
-    markMode();
-    return;
-  }
-  setView(m === 'river' ? 'river' : m === 'drone' ? 'drone' : 'walk');
-  wantEngage = onGround();
-}
+const modeOf = (view) => Object.keys(MODES).find((m) => MODES[m].views.includes(view));
+function markMode() { const m = current === 'play' ? 'play' : modeOf(current); for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === m); }
 
 // this view travels along with the boat
 const boat = life.taxiBoat, wasAt = new THREE.Vector3(), moved = new THREE.Vector3();
@@ -284,24 +240,64 @@ function follow() {
   flight?.pos.add(moved);
   flight?.look.add(moved);
 }
+const walker = makeWalker(scene,camera,controls,renderer.domElement);
+const gameOn = () => document.body.classList.contains('game-on');
+let sightseeing = 'drone';
+const backButton = document.getElementById('view-back');
+const historyViews = [];
+let restoring = false, readyForHistory = false;
+backButton.onclick = () => {
+  if (!historyViews.length) return;
+  restoring = true;
+  setView(historyViews.pop());
+  restoring = false;
+};
 function setView(name, instant) {
-  const kind = kindOf(name);
-  mode = kind === 'ground' ? (mode === 'bike' ? 'bike' : 'walk') : kind;
-  groundKind = kind === 'ground' ? mode : null;
-  wantEngage = false;
-  rider.leave();
-  controls.enabled = !groundKind || touring !== null;   // on the ground the rider takes the mouse, not the orbit
-  const aim = groundKind ? GROUND_WIDE : VIEWS[name][2];
+  if (player?.active) leavePlay();
+  if(name==='bike' && !gameOn()) name='walk';
+  if (readyForHistory && !restoring && current !== name) {
+    historyViews.push(current);
+    if (historyViews.length > 80) historyViews.shift();
+  }
+  backButton.disabled = !historyViews.length;
+  if(walker.active) controls.enabled=true;
+  ride.set(name === 'bike');
+  walker.set(gameOn() && name==='walk');
+  if(walker.active){
+    current='walk';
+    flight=null;
+    held.clear();
+    wide=82;
+    lens();
+    walker.update(0,held);
+    story.querySelector('h1').textContent='Riverside walk';
+    story.querySelector('p').textContent='';
+    document.querySelector('#bar button.on')?.classList.remove('on');
+    markMode();
+    return;
+  }
+  if (name === 'bike') {
+    current = name;
+    tell(name);
+    flight = null;
+    held.clear();
+    wide = 96;
+    lens();
+    ride.update(0);
+    document.querySelector('#bar button.on')?.classList.remove('on');
+    markMode();
+    return;
+  }
   const place = name === 'taxi' ? aboard : (v) => new THREE.Vector3(...v);
   const pos = place(VIEWS[name][0]), look = place(VIEWS[name][1]);
   wasAt.copy(boat.position);
   if (instant) {
     camera.position.copy(pos);
     controls.target.copy(look);
-    wide = aim;
+    wide = VIEWS[name][2];
     lens();
   } else {
-    flight = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), fromWide: wide, pos, look, wide: aim };
+    flight = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), fromWide: wide, pos, look, wide: VIEWS[name][2] };
   }
   current = name;
   tell(name);
@@ -335,43 +331,41 @@ addEventListener('resize', resize);
 resize();
 
 const names = Object.keys(VIEWS);
-for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => setMode(b.dataset.mode);
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { if (b.dataset.mode === 'play') startPlay(); else setView(MODES[b.dataset.mode].go); };
 markMode();   // light the right button at load, before any click
-for (const b of document.querySelectorAll('button[data-view]')) b.onclick = () => { stopTour(); setView(b.dataset.view); };
+for (const b of document.querySelectorAll('button[data-view]')) b.onclick = () => { setView(b.dataset.view); };
 const words = document.getElementById('words');
-words.onclick = () => document.body.classList.toggle('quiet');
-const nextView = (dir = 1) => {
-  const list = touring ? names : names.filter((n) => shows(n) && document.querySelector(`#bar [data-view="${n}"]`));
-  if (list.length) setView(list[(list.indexOf(current) + dir + list.length) % list.length]);
+words.onclick = () => {
+  const clear = document.body.classList.toggle('quiet');
+  words.title = clear ? 'Exit Clear Mode' : 'Enter Clear Mode';
+  words.setAttribute('aria-label', words.title);
 };
+const nextView = () => setView(names[(names.indexOf(current) + 1) % names.length]);
 
-// the tour walks through every view on its own
-const tour = document.getElementById('tour');
-function stopTour() {
-  if (touring === null) return;
-  clearInterval(touring);
-  touring = null;
-  controls.enabled = !groundKind;
-  tour.firstElementChild.textContent = 'Take the tour';
-}
-tour.onclick = () => {
-  if (touring) return stopTour();
-  touring = setInterval(() => nextView(), 7000);
-  nextView();
-  tour.firstElementChild.textContent = 'Stop the tour';
-};
-document.getElementById('next').onclick = () => { stopTour(); nextView(); };
-document.getElementById('prev').onclick = () => { stopTour(); nextView(-1); };
+document.getElementById('next').onclick = () => { nextView(); };
 addEventListener('keydown', (e) => {
   const name = { t: 'tulips', p: 'pavilion', g: 'grab', b: 'bus', j: 'dog', k: 'aerobics', r: 'taxi', f: 'djoy', n: 'funpark', h: 'pier', c: 'cafe', v: 'stage', l: 'highlands', o: 'katinat', m: 'lar', u: 'park', i: 'temple', x: 'expo', y: 'skyled' }[e.key] ?? names[e.key === '0' ? 9 : e.key - 1];
   if (!name || e.metaKey || e.ctrlKey) return;
-  stopTour();
+  if (player?.active && /^[a-z]$/.test(e.key)) return;   // in Play the letters are game keys (B: the bike); numbers and buttons still change view
   setView(name);
 });
-controls.addEventListener('start', () => { flight = null; stopTour(); });
+setTimeout(() => document.getElementById('keys').classList.add('gone'), 14000);
+controls.addEventListener('start', () => { flight = null; });
 
 // W A S D move, E / Q up and down, Shift goes faster
 const held = new Set();
+document.getElementById('game-mode').addEventListener('click',()=>{
+  held.clear();
+  if(gameOn()){
+    sightseeing=current;
+    setView('walk',true);
+  }else{
+    historyViews.length=0;
+    restoring=true;
+    setView(sightseeing,true);
+    restoring=false;
+  }
+});
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight'];
 addEventListener('keydown', (e) => !e.metaKey && !e.ctrlKey && MOVE_KEYS.includes(e.code) && held.add(e.code));
 addEventListener('keyup', (e) => (e.key === 'Meta' ? held.clear() : held.delete(e.code)));
@@ -380,12 +374,11 @@ const ahead = new THREE.Vector3(), step = new THREE.Vector3();
 // look round on the spot: left / right arrows turn you, the down arrow turns you right round to look behind
 const turn = (angle) => {
   flight = null;
-  stopTour();
   const v = controls.target.clone().sub(camera.position);
   v.applyAxisAngle(new THREE.Vector3(0, 1, 0), angle);
   controls.target.copy(camera.position).add(v);
 };
-addEventListener('keydown', (e) => { if (e.code === 'ArrowDown' && !e.metaKey && !e.ctrlKey && !e.repeat) { e.preventDefault(); if (rider.on) rider.turnAround(); else turn(Math.PI); } });
+addEventListener('keydown', (e) => { if (!walker.active && !player?.active && e.code === 'ArrowDown' && !e.metaKey && !e.ctrlKey && !e.repeat) { e.preventDefault(); turn(Math.PI); } });
 function walk(dt) {
   const spin = held.has('ArrowLeft') - held.has('ArrowRight');
   if (spin) turn(spin * 1.8 * dt);
@@ -393,7 +386,6 @@ function walk(dt) {
   const f = axis('KeyW', 'KeyS'), s = axis('KeyD', 'KeyA'), u = axis('KeyE', 'KeyQ');
   if (!f && !s && !u) return;
   flight = null;
-  stopTour();
   camera.getWorldDirection(ahead).setY(0).normalize();
   step.set(ahead.x * f - ahead.z * s, 0, ahead.z * f + ahead.x * s).setY(u).normalize();
   // faster when high up, slow and careful near the ground
@@ -409,51 +401,64 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   water.stir(pointer, camera);
   stirPool(pointer, camera);
 });
+// Play: walk the riverside as a tourist. The Play button starts it; any view, or Esc, ends it
+player = buildPlayer({ scene, camera, controls, map, held, bridge, ignore: [carpet.group, wild.group, zoo.group] });
+scene.add(player.group);
+function startPlay() {
+  if (player.active) return;
+  flight = null;
+  walker.set(false);   // the Game mode walker and bicycle make way for the tourist
+  ride.set(false);
+  controls.enabled = true;
+  player.enter();
+  current = 'play';
+  wide = 62;
+  lens();
+  tell('play');
+  markMode();
+  for (const b of document.querySelectorAll('[data-view]')) if (b !== document.body) b.classList.remove('on');
+  document.getElementById('keys').classList.add('gone');
+  document.getElementById('playkeys').textContent = WALK_KEYS;
+  document.getElementById('playkeys').classList.add('on');
+}
+function leavePlay() {
+  player.exit();
+  current = 'walk';
+  markMode();
+  document.getElementById('playkeys').classList.remove('on');
+}
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && player.active) leavePlay(); });
+const WALK_KEYS = 'W A S D walk · Shift hurry · B ride the motorbike · drag to look round · ← → swing the camera · Esc stop';
+const RIDE_KEYS = 'W go · S brake · A D steer · Shift faster · B get off · drag to look round · Esc stop';
+addEventListener('keydown', (e) => {
+  if (e.code !== 'KeyB' || !player.active || e.repeat || e.metaKey || e.ctrlKey) return;
+  document.getElementById('playkeys').textContent = player.toggleBike() ? RIDE_KEYS : WALK_KEYS;
+});
 // the time of day: three buttons at the top, or Z to go round them
 const LIGHTS = ['day', 'sunset', 'night'];
-let light = 'day', wantLight = 'day', fading = false;
-const fade = document.getElementById('fade');
-const FADE = { day: '#fff3d6', sunset: '#ff9a5a', night: '#070c26' };
-function markLight(name) {
-  document.body.dataset.light = name;
-  document.getElementById('tod').style.setProperty('--i', LIGHTS.indexOf(name));
-  for (const b of document.querySelectorAll('[data-light]')) b.classList.toggle('on', b.dataset.light === name);
-}
-function setLight(name) {   // instant: used at load and by the checks
-  light = wantLight = name;
+let light = 'day';
+function setLight(name) {
+  light = name;
   sky.setMood(name);
   effects.setMood(name);
-  markLight(name);
+  for (const b of document.querySelectorAll('[data-light]')) b.classList.toggle('on', b.dataset.light === name);
 }
-// from the buttons and Z: the screen washes into the new light, the switch happens under the wash (the sky and reflections rebuild there)
-function changeLight(name) {
-  markLight(name);
-  wantLight = name;
-  if (fading || name === light) return;
-  fading = true;
-  fade.style.setProperty('--c', FADE[name]);
-  fade.classList.add('in');
-  setTimeout(() => {
-    setLight(wantLight);
-    fade.classList.remove('in');
-    setTimeout(() => { fading = false; if (wantLight !== light) changeLight(wantLight); }, 850);
-  }, 340);
-}
-for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => changeLight(b.dataset.light);
-// [ and ] step back and forward through Drone, Walk, Bike and River (Ctrl is already the spin key, so no Ctrl combos)
+for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => setLight(b.dataset.light);
+// [ and ] step back and forward through Sky, Walk and River (Ctrl is already the spin key, so no Ctrl combos)
 addEventListener('keydown', (e) => {
   if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey) return;
-  setMode(ORDER[(ORDER.indexOf(mode) + (e.key === ']' ? 1 : -1) + ORDER.length) % ORDER.length]);
+  const order = Object.keys(MODES).filter(m=>gameOn() || m!=='bike'), i = order.indexOf(modeOf(current));
+  setView(MODES[order[(i + (e.key === ']' ? 1 : -1) + order.length) % order.length]].go);
 });
-addEventListener('keydown', (e) => e.key === 'z' && !e.metaKey && !e.ctrlKey && changeLight(LIGHTS[(LIGHTS.indexOf(wantLight) + 1) % 3]));
+addEventListener('keydown', (e) => e.key === 'z' && !e.metaKey && !e.ctrlKey && setLight(LIGHTS[(LIGHTS.indexOf(light) + 1) % 3]));
 const wanted = new URLSearchParams(location.search).get('light');
 setLight(LIGHTS.includes(wanted) ? wanted : 'day');
 const asked = new URLSearchParams(location.search).get('view');
 life.update(0); // puts the boats on the river before a view looks for one
-setView(VIEWS[asked] ? asked : 'drone', true);
+setView(VIEWS[asked] || asked === 'bike' ? asked : 'drone', true);
 
 // used by `npm run check` and for debugging: move the camera, pick a view or a light
-window.__w = { THREE, renderer, scene, camera, effects, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, mode: setMode, rider, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
+window.__w = { THREE, renderer, scene, camera, controls, player, held, bridge, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
 const clock = new THREE.Timer();
 // draw calls decide the frame rate here (3.7k calls = 37 fps, 7.3k = 22 fps in the bird view), and in the far views about a fifth of all
 // meshes are under 3 pixels across. Every 15 frames those are taken off the camera layer; they come back as soon as the camera nears.
@@ -477,64 +482,19 @@ function shrinkSmall(cam) {
     else if (_hidden.has(m)) { m.layers.enable(0); _hidden.delete(m); }
   });
 }
-// compass tape: one tick every 15 degrees, a letter every 45, slid sideways by the heading
-const tape = document.querySelector('#compass .tape'), kmhEl = document.getElementById('kmh'), gaugeEl = document.getElementById('gaugeVal'), PX = 2.4;
-for (let a = -180; a <= 540; a += 15) {
-  const n = ((a % 360) + 360) % 360, i = document.createElement('i');
-  i.style.left = (a + 180) * PX + 'px';
-  if (n % 45 === 0) {
-    i.className = 'm';
-    const b = document.createElement('b');
-    b.textContent = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' }[n];
-    if (n === 0) b.className = 'n';
-    b.style.left = (a + 180) * PX + 'px';
-    tape.append(b);
-  }
-  tape.append(i);
-}
-// altitude ladder (drone view): a tick every 10 m, a number every 50 m, slid by the camera height
-const altTape = document.querySelector('#alt .tape'), altEl = document.getElementById('altnum'), PY = 1.6, ALT_TOP = 700;
-for (let a = 0; a <= ALT_TOP; a += 10) {
-  const i = document.createElement('i');
-  i.style.top = (ALT_TOP - a) * PY + 'px';
-  if (a % 50 === 0) {
-    i.className = 'm';
-    const b = document.createElement('b');
-    b.textContent = a;
-    b.style.top = (ALT_TOP - a) * PY + 'px';
-    altTape.append(b);
-  }
-  altTape.append(i);
-}
-const hdir = new THREE.Vector3();
-let lastHeading = -1, lastKmh = -1, wasRiding = false, lastAlt = -1;
-function hud() {
-  camera.getWorldDirection(hdir);
-  const h = (THREE.MathUtils.radToDeg(Math.atan2(hdir.x, -hdir.z)) + 360) % 360;
-  if (Math.abs(h - lastHeading) > 0.15) { tape.style.transform = `translateX(${134 - (h + 180) * PX}px)`; lastHeading = h; }
-  const alt = Math.round(camera.position.y);
-  if (alt !== lastAlt) { altTape.style.transform = `translateY(${100 - (ALT_TOP - alt) * PY}px)`; altEl.textContent = alt; lastAlt = alt; }
-  const riding = rider.on && rider.kind === 'bike';
-  if (riding !== wasRiding) { document.body.dataset.ride = riding ? '1' : '0'; wasRiding = riding; }
-  if (riding) { const k = Math.round(rider.kmh); if (k !== lastKmh) { kmhEl.textContent = k; gaugeEl.style.strokeDasharray = `${Math.min(1, rider.kmh / 32) * 188.5} 251.3`; lastKmh = k; } }
-}
-const MOVE = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight'];
 let frame = 0;
 renderer.setAnimationLoop(() => {
   clock.update();
   const t = clock.getElapsed(), dt = Math.min(clock.getDelta(), 0.1);
-  fly(dt);
-  const moving = MOVE.some((c) => held.has(c));
-  if (groundKind && touring === null && !rider.on && !flight && (moving || wantEngage)) {
-    flight = null;
-    wantEngage = false;
-    rider.enter(groundKind);
-  }
-  if (rider.on) rider.update(dt, held);
-  else walk(dt);
-  controls.update();
-  rider.roll();
-  camera.position.y = Math.max(camera.position.y, floorAt()); // never go under water
+  if (walker.active) walker.update(dt,held);
+  else if (current === 'bike') ride.update(dt);
+  else {
+    fly(dt);
+    if (player.active) player.update(dt, t);
+    else if(gameOn()) walk(dt);
+    controls.update();
+    camera.position.y = Math.max(camera.position.y, floorAt());
+  } // never go under water
   const near = camera.position.y < 3 ? 0.15 : 1;
   if (camera.near !== near) {
     camera.near = near;
@@ -560,9 +520,9 @@ renderer.setAnimationLoop(() => {
   const golden = 1 - THREE.MathUtils.smoothstep(Math.hypot(camera.position.x - GARDEN.x, camera.position.z - GARDEN.z), 30, 70);
   sky.update(t, camera, controls.target, camera.position.y < 40 ? golden : 0);
   if (frame % 15 === 0) shrinkSmall(camera);
-  if (frame % 3 === 0) hud();
   renderer.shadowMap.needsUpdate = frame++ % 2 === 0;
   effects.composer.render(dt);
+  updateHeading(camera);
 });
 // warm-up: look at the main views once, hidden behind the loading screen, so the graphics card has already
 // prepared them (shaders, textures, shadows) and the first visit to each does not stutter
@@ -581,10 +541,10 @@ renderer.setAnimationLoop(() => {
   await frames(2);
   hold.on = false;
 }
+readyForHistory = true;
 // show the loading screen for at least a few seconds, so the bar visibly fills instead of flashing past
 await new Promise((r) => setTimeout(r, Math.max(0, 5000 - performance.now())));
 await stage(1, 'Ready');
 await new Promise((r) => setTimeout(r, 600));
 const overlay = document.getElementById('loading');
 if (overlay) { overlay.style.opacity = '0'; setTimeout(() => overlay.remove(), 700); }
-showHint(14000); // the first key prompts would otherwise fade behind the loading screen

@@ -43,20 +43,20 @@ const rgb = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColor
 // from -x is the west, over District 1
 export const MOODS = {
   day: {
-    from: [-0.45, 0.78, 0.42], sun: 0xffecbe, power: 2.85, dome: 0xd4ecff, ground: 0x93b44e, fill: 1.15, env: 0.38,
-    haze: rgb(0.46, 0.64, 0.84), tint: rgb(1, 1, 1), night: 0, bloom: [0.2, 0.45, 0.92],
+    from: [-0.45, 0.78, 0.42], sun: 0xffefd1, power: 2.72, dome: 0xd1e7ff, ground: 0xa5a184, fill: 1.21, env: 0.38,
+    haze: rgb(0.46, 0.64, 0.84), tint: rgb(1, 1, 1), night: 0, bloom: [0.17, 0.42, 0.96],
     low: rgb(0.62, 0.78, 0.94), mid: rgb(0.10, 0.34, 0.80), top: rgb(0.012, 0.13, 0.56),
     shade: rgb(0.34, 0.52, 0.80), cloud: rgb(0.92, 0.91, 0.88), glow: rgb(0.45, 0.36, 0.20),
   },
   sunset: {
-    from: [-0.86, 0.27, 0.36], sky: [-0.86, 0.12, 0.36], sun: 0xff9448, power: 3.3, dome: 0xd2b4e6, ground: 0x8a6448, fill: 0.95, env: 0.5,
-    haze: rgb(0.62, 0.27, 0.27), tint: rgb(1.05, 0.7, 0.55), night: 0.3, bloom: [0.42, 0.6, 0.82],
+    from: [-0.86, 0.27, 0.36], sky: [-0.86, 0.12, 0.36], sun: 0xffa35e, power: 3.12, dome: 0xcabde9, ground: 0x9a705d, fill: 1.08, env: 0.5,
+    haze: rgb(0.62, 0.27, 0.27), tint: rgb(1.05, 0.7, 0.55), night: 0.3, bloom: [0.34, 0.56, 0.89],
     low: rgb(1.0, 0.40, 0.12), mid: rgb(0.46, 0.17, 0.34), top: rgb(0.035, 0.06, 0.28),
-    shade: rgb(0.24, 0.09, 0.25), cloud: rgb(1.0, 0.52, 0.30), glow: rgb(1.3, 0.55, 0.16),
+    shade: rgb(0.24, 0.09, 0.25), cloud: rgb(1.0, 0.52, 0.30), glow: rgb(1.17, 0.50, 0.155),
   },
   night: {
-    from: [-0.3, 0.7, 0.55], sun: 0xa8c4ff, power: 1.35, dome: 0x6579b9, ground: 0x544a3e, fill: 1.65, env: 0.95,
-    haze: rgb(0.026, 0.044, 0.115), tint: rgb(0.3, 0.38, 0.58), night: 1, bloom: [0.55, 0.55, 0.76],
+    from: [-0.3, 0.7, 0.55], sun: 0xb4ceff, power: 1.18, dome: 0x7187bf, ground: 0x65554a, fill: 1.62, env: 0.88,
+    haze: rgb(0.026, 0.044, 0.115), tint: rgb(0.3, 0.38, 0.58), night: 1, bloom: [0.43, 0.51, 0.86],
     low: rgb(0.055, 0.075, 0.19), mid: rgb(0.011, 0.022, 0.08), top: rgb(0.0025, 0.006, 0.03),
     shade: rgb(0.008, 0.013, 0.04), cloud: rgb(0.05, 0.065, 0.13), glow: rgb(0.10, 0.13, 0.22),
   },
@@ -162,12 +162,16 @@ export function setupSky(renderer, scene) {
         // a shallow depth range keeps shadows touching feet and wheels
         const depth = size * 2 + 150;
         Object.assign(cam, { left: -size, right: size, top: size, bottom: -size, near: 900 - depth, far: 900 + depth });
-        sun.shadow.normalBias = Math.max(0.025, size * 0.0009);
-        sun.shadow.bias = -0.04 / (depth * 2);
+        const pixelWidth = 2 * size / sun.shadow.mapSize.x;
+        sun.shadow.normalBias = 0.018 + 1.12 * pixelWidth;
+        sun.shadow.bias = -(0.014 + 0.12 * pixelWidth) / (depth * 2);
         cam.updateProjectionMatrix();
       }
       // move the shadow box only in whole shadow-map pixels, so shadow edges do not shimmer as the camera moves
       const texel = (cam.right * 2) / sun.shadow.mapSize.x;
+      // A softer penumbra at dusk, with a tighter filter as each texel spans more ground.
+      const penumbra = mood === MOODS.sunset ? 4.3 : mood === MOODS.night ? 4.7 : 3.3;
+      sun.shadow.radius = THREE.MathUtils.lerp(penumbra, 1.65, THREE.MathUtils.smoothstep(texel, 0.02, 0.24));
       lightTurn.lookAt(SUN_DIR, ORIGIN, UP);
       snapped.copy(target).applyMatrix4(lightBack.copy(lightTurn).transpose());
       snapped.x = Math.round(snapped.x / texel) * texel;
@@ -186,7 +190,15 @@ export function setupEffects(renderer, scene, camera) {
   composer.addPass(lensPass(camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), ...MOODS.day.bloom);
   composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  // Roll off bright highlights after bloom in linear light, leaving midtones unchanged.
+  const output = new OutputPass();
+  output.material.fragmentShader = output.material.fragmentShader.replace(
+    'gl_FragColor = texture2D( tDiffuse, vUv );',
+    `gl_FragColor = texture2D( tDiffuse, vUv );
+     vec3 excess = max(gl_FragColor.rgb - 0.76, vec3(0.0));
+     gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.76)) + excess / (1.0 + excess / 0.24);`,
+  );
+  composer.addPass(output);
   return {
     composer,
     setMood(name) {

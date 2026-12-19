@@ -1,0 +1,174 @@
+#mode.glass{position:fixed;top:auto;bottom:18px;left:18px;transform:none;display:flex;gap:4px;background:#121f29eb;padding:6px 9px;border-radius:18px;box-shadow:0 5px 20px #1116;z-index:4}
+#mode.glass button{display:grid;justify-items:center;align-content:center;gap:3px;width:74px;height:58px;padding:0;color:#e4e0d2;font:700 12px system-ui;text-transform:uppercase;letter-spacing:.07em;border-radius:8px}
+#mode.glass button svg{width:24px;height:24px;}
+#mode.glass button.on{background:#eafa54;color:#10192d;box-shadow:0 0 16px #efff584f}
+#mode.glass button:focus-visible{outline:2px solid white}
+#bar.glass{left:18px;bottom:98px;max-width:min(420px,calc(100vw - 48px))}
+#keys.glass{bottom:147px;max-width:46vw}
+#next.glass,#view-back{position:fixed;bottom:23px;right:24px;background:#eafa54;color:#10192d;border-radius:6px;font:700 14px system-ui;padding:10px 22px;box-shadow:0 3px 14px #15203755}
+#view-back{right:166px;background:#12202bea;color:white;padding-inline:17px}
+#view-back:disabled{opacity:.65;cursor:default}
+body.quiet #view-back{display:none}
+#next.glass:hover,#view-back:enabled:hover{filter:brightness(1.13)}
+body.cycling #ride .bearing{top:70px}
+body.cycling #ride .dial{bottom:151px}
+body.cycling #ride .tools{right:18px;bottom:154px}
+body.cycling #ride .drive{left:auto;right:18px;bottom:95px}
+body.cycling #ride .guide{bottom:28px}
+body.cycling #bar.glass,body.cycling #next.glass{display:flex!important}
+@media(max-width:1060px){body.cycling #ride .guide{display:none}}
+@media(max-width:830px){body.cycling #bar.glass{max-width:calc(100vw - 289px)}}
+@media(max-width:640px){
+  #mode.glass{left:9px;bottom:10px;gap:2px;padding:4px 6px}
+  #mode.glass button{width:clamp(42px,11vw,63px);height:50px;font-size:9px}
+  #mode.glass button svg{width:21px;height:21px}
+  #bar.glass{bottom:76px;left:10px}
+  #next.glass,#view-back{font-size:11px;bottom:18px;right:9px;padding:10px 8px}
+  #view-back{right:97px}
+  body.cycling #ride .tools{right:8px;bottom:134px}
+  body.cycling #ride .drive{right:8px;bottom:75px}
+  body.cycling #ride .dial{left:8px;bottom:134px;width:74px;height:74px}
+}
+@media(max-width:490px){body.cycling #bar.glass{display:none!important}#view-back{font-size:0;right:92px}}
+@media(max-height:510px){body.cycling #bar.glass{display:none!important}body.cycling #ride .dial{bottom:91px}body.cycling #ride .tools{bottom:130px}body.cycling #ride .drive{bottom:78px}}
+
+#peoplepill{bottom:auto!important;top:105px}
+
+@media(max-width:640px){#mode.glass button{width:clamp(40px,10vw,63px)}}
+@media(max-width:360px){#view-back{right:80px}#next.glass{font-size:10px;padding-inline:4px}#mode.glass button{width:39px}}
+
+/* Ba Son top controls */
+
+
+
+#light,#heading{position:fixed;left:50%;transform:translateX(-50%);display:flex;top:14px}
+#light{padding:4px;gap:0}
+#light button{width:107px;height:35px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0}
+#heading{top:70px;width:268px;height:30px;overflow:hidden;pointer-events:none;background:#13233cdb}
+#heading div{position:absolute;left:50%;height:100%;will-change:transform}
+#heading span{position:absolute;transform:translateX(-50%);font:10px Georgia,serif;letter-spacing:1px;top:2px}
+#heading span:after{content:'';position:absolute;left:50%;top:13px;height:10px;width:1px;background:#ffffffb0;box-shadow:36px 4px #ffffff77,72px 4px #ffffff77}
+#heading .north{color:#ff7857}
+#heading:after{content:'';position:absolute;left:50%;bottom:1px;transform:translateX(-50%);border:4px solid transparent;border-bottom-color:#fc553b}
+#corner-tools{position:fixed;top:14px;right:16px;display:flex;gap:8px}
+#corner-tools button{width:40px;height:40px;border-radius:50%!important;padding:0;font:15px Georgia,serif}
+#corner-tools button:hover{background:#14203b}
+#city-help{margin:0;position:fixed;inset:64px 16px auto auto;width:min(280px,75vw);padding:18px;color:white;background:#101e33f5;border:1px solid #ffffff36;border-radius:16px;font:13px/1.5 system-ui}
+#city-help p:last-child{margin-bottom:0}
+#keys,#ride .bearing{display:none}
+#credit{top:auto;bottom:3px;font-size:9px}
+
+
+body.quiet :is(#light,#game-mode,#heading,#bar,#ride,#view-back,#next,#mode){display:none!important}
+#story p:not(:empty){display:block;text-shadow:0 1px 4px #000,0 1px 12px #000b;color:white}
+#story p:empty,body.quiet #corner-tools button:not(#words),body.quiet #words .eye-closed,body:not(.quiet) #words .eye-open{display:none}
+#corner-tools #words{display:grid;place-items:center}
+body.quiet #story{display:block!important;opacity:1}
+@media(max-width:960px){
+
+
+
+  #light button{width:88px}
+  #corner-tools{right:10px}
+}
+@media(max-width:750px){
+  #light{top:65px}
+  #heading{top:117px;width:222px}
+
+  body #peoplepill{top:auto!important;bottom:151px}
+}
+@media(max-width:410px){
+
+
+
+}
+@media(max-height:475px){#heading{display:none!important}}
+@media(min-width:640px) and (max-width:750px){
+  #light{top:14px}
+  #light button{width:78px;font-size:12px;gap:4px}
+  #heading{top:70px;width:204px}
+
+
+
+}
+
+body.cycling.quiet #bar.glass,body.cycling.quiet #next.glass{display:none!important}
+
+/* Keep the lettering on an untransformed surface. */
+#game-mode{position:fixed;left:16px;top:14px;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 12px;font:600 14px system-ui;background:#132237ed}
+#game-mode b{border-radius:20px;padding:5px 10px;min-width:26px;text-transform:uppercase;font:750 12px system-ui;letter-spacing:.04em;background:#ffffff22}
+#game-mode[aria-checked=true] b{background:#eafa54;color:#12202b}
+/* Angle only the surface so the rounded corners and lettering stay clean. */
+#mode.glass button{position:relative}
+#next.glass,#view-back{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;box-sizing:border-box;border:0;backdrop-filter:none}
+#next.glass{width:132px;padding:0}
+#mode.glass button.on,#next.glass,#view-back{isolation:isolate;background:none;box-shadow:none;border-radius:11px}
+#mode.glass button.on::before,#next.glass::before,#view-back::before{
+  content:'';position:absolute;inset:0 3px;z-index:-1;border-radius:10px;transform:skewX(-9deg);
+}
+#view-back::before{background:#12202bea;box-shadow:inset 0 1px 1px #ffffff42,0 3px 12px #15203755}
+@media(max-width:640px){#next.glass,#view-back{height:36px;gap:3px}#next.glass{width:82px}#next.glass svg{width:12px}}
+@media(max-width:490px){#view-back{width:36px;right:94px}#view-back::after{content:'←';font-size:15px}}
+@media(max-width:360px){#next.glass{width:72px}#view-back{right:83px}}
+#mode.glass button:focus-visible,#next.glass:focus-visible,#view-back:focus-visible{outline:2px solid #32cfff;outline-offset:-5px}
+#light{transform:none;left:calc(50% - 166px)}
+#light button{font:600 14px system-ui}
+body:not(.game-on) #heading{display:none!important}
+body.cycling:not(.game-on) #ride .dial{bottom:101px}
+@media(max-width:960px){#light{left:calc(50% - 137px)}}
+@media(min-width:640px) and (max-width:750px){#light{left:calc(50% - 122px)}}
+@media(max-width:640px){#game-mode{left:10px}#light button{font-size:13px}body.cycling:not(.game-on) #ride .dial{bottom:82px}}body:not(.game-on) #mode button[data-mode="bike"]{display:none}
+
+/* Keep the original lower-right caption above the navigation and ride controls. */
+#story{max-width:52vw}
+body.cycling:not(.quiet) #story{bottom:214px}
+@media(max-width:960px){
+  body:not(.quiet) #story{bottom:150px}
+  body.cycling.game-on:not(.quiet) #story{bottom:212px}
+  #story{max-width:calc(100vw - 40px)}
+}
+@media(max-width:640px),(max-height:480px){
+  #story h1{font-size:clamp(21px,4.8vw,30px)}
+  #story p:not(:empty){margin-top:6px;line-height:1.4}
+}
+#game-mode[aria-checked=true] svg{color:#eafa54}
+@media(min-width:640px) and (max-width:690px){#game-mode{left:6px;gap:5px;font-size:13px}}
+
+/* Translucent lime surfaces, with fully opaque labels and icons. */
+#mode.glass button.on::before, #next.glass::before, body #ride button[data-ride=go] {
+  background-color: rgb(234 250 84 / 91%);
+  background-image:
+    linear-gradient(112deg, transparent 32%, #ffffff20 43%, #ffffff70 48%, transparent 53%),
+    linear-gradient(180deg, #ffffff4d, transparent 43%, #71890012 70%, #ffffff40),
+    radial-gradient(circle, #5567002b .65px, transparent .95px);
+  background-size: auto, auto, 3px 3px;
+  box-shadow: inset 0 1px 2px #ffffffa6, inset 0 -2px 4px #71860030, 0 2px 12px #edff5426;
+}
+
+/* Keep the flat selection concentric with the travel dock. */
+#mode.glass{padding:5px;gap:4px;border-radius:18px}
+#mode.glass button,#mode.glass button.on{border-radius:12px}
+#mode.glass button.on::before{transform:none;inset:0;border-radius:inherit;box-shadow:none}
+#mode.glass button:not(.on):hover{background:#ffffff20}
+#mode.glass button svg path{stroke-width:2.2}
+
+/* Morph only the navigation surfaces. Text and hit areas stay fixed. */
+#next.glass,#view-back{font-weight:800;height:43px}
+#next.glass::before{box-shadow:inset 0 2px #ffffbc,inset 0 -2px #d2df32,0 4px 0 #98a623,0 7px 12px #131d3155}
+#view-back::before{box-shadow:inset 0 1px #ffffff50,0 4px 0 #0a1320,0 7px 12px #131d3155}
+@media(prefers-reduced-motion:no-preference){
+  #next.glass::before,#view-back::before{
+    transition:transform .19s cubic-bezier(.2,.85,.3,1.25),border-radius .19s ease,box-shadow .16s ease;
+  }
+  :is(#next.glass,#view-back):enabled:is(:hover,:focus-visible)::before{
+    border-radius:22px;transform:translateY(-1px) skewX(-4deg) scaleX(1.035);
+  }
+  :is(#next.glass,#view-back):enabled:active::before{
+    border-radius:14px;transform:translateY(2px) scale(.97,.92);
+    box-shadow:inset 0 2px 4px #0002,0 1px 0 #14203466;transition-duration:.07s;
+  }
+}
+@media(max-width:640px){
+  #mode.glass{gap:2px}
+  #next.glass,#view-back{height:36px}
+}
