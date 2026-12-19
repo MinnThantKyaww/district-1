@@ -23,6 +23,7 @@ import { buildWildlife } from './wildlife.js';
 import { windTime } from './plants.js';
 import { stirPool } from './residence.js';
 import { buildPlayer } from './player.js';
+import { buildDelivery } from './delivery.js';
 
 // 1 unit = 1 metre. x = east, z = south, y = up. Land is y = 0.
 
@@ -405,7 +406,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 player = buildPlayer({ scene, camera, controls, map, held, bridge, ignore: [carpet.group, wild.group, zoo.group] });
 scene.add(player.group);
 const WALK_KEYS = 'W A S D walk · Shift hurry · B ride the motorbike · drag to look round · ← → swing the camera · Esc leave the game';
-const RIDE_KEYS = 'W go · S brake · A D steer · Shift faster · B get off · drag to look round · Esc leave the game';
+const RIDE_KEYS = 'W go · S brake · A D steer · Shift faster · B get off · O deliver food · drag to look round · Esc leave the game';
 const playKeys = document.getElementById('playkeys');
 function showGame() {   // light Walk or Bike and show the keys for it
   current = player.riding ? 'bike' : 'walk';
@@ -428,6 +429,8 @@ function playAs(bike) {
   if (player.riding !== bike) player.toggleBike();
   showGame();
 }
+// food deliveries on the bike (delivery.js): its button and O start them, on the bike in the game
+const delivery = buildDelivery({ scene, camera, player, start: () => { if (!player.active || !player.riding) setView('bike'); } });
 function leavePlay() {
   releasePad();
   document.body.classList.remove("playing");
@@ -519,7 +522,7 @@ life.update(0); // puts the boats on the river before a view looks for one
 setView(VIEWS[asked] || asked === 'bike' ? asked : 'drone', true);
 
 // used by `npm run check` and for debugging: move the camera, pick a view or a light
-window.__w = { THREE, renderer, scene, camera, effects, controls, player, held, bridge, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
+window.__w = { THREE, renderer, scene, camera, effects, controls, player, delivery, held, bridge, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
 const kmhEl = document.getElementById('kmh'), gaugeEl = document.getElementById('gaugeVal');
 let showingSpeed = false, lastKmh = -1;
 const clock = new THREE.Timer();
@@ -551,7 +554,8 @@ renderer.setAnimationLoop(() => {
   const t = clock.getElapsed(), dt = Math.min(clock.getDelta(), 0.1);
   fly(dt);
   if (player.active) player.update(dt, t);
-  else walk(dt);   // W A S D fly the camera in Drone, Walk and River, with Game on or off (the owner's ask, 2026-12-18)
+  else walk(dt);
+  delivery.update(dt, t);   // W A S D fly the camera in Drone, Walk and River, with Game on or off (the owner's ask, 2026-12-18)
   if ((player.fovKick ?? 0) !== lensKick) { lensKick = player.fovKick ?? 0; lens(); }
   controls.update();
   camera.position.y = Math.max(camera.position.y, floorAt()); // never go under water

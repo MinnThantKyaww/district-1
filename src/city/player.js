@@ -297,6 +297,19 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     dogSeat.add(mesh);
   }
   bike.add(dogSeat);
+  // a delivery box on the rear rack (delivery.js shows it while an order is on board): an insulated square box, plain, no app's name
+  const cargo = new THREE.Group();
+  {
+    const shell = new THREE.MeshStandardMaterial({ color: 0xe0782e, roughness: 0.62 });
+    const trim = new THREE.MeshStandardMaterial({ color: 0x2b2f33, roughness: 0.8 });
+    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; cargo.add(m); };
+    add(new THREE.BoxGeometry(0.44, 0.36, 0.42), shell, 0, 1.24, -1.12);           // the box
+    add(new THREE.BoxGeometry(0.46, 0.035, 0.44), shell, 0, 1.435, -1.12);         // its lid, a little proud
+    add(new THREE.BoxGeometry(0.452, 0.04, 0.432), trim, 0, 1.08, -1.12);          // the dark base band where it sits on the rack
+    add(new THREE.BoxGeometry(0.2, 0.025, 0.03), trim, 0, 1.39, -1.344);           // the lid's catch
+  }
+  cargo.visible = false;
+  bike.add(cargo);
   // the realistic golden retriever (CC0, Grab3D; scripts/blender/dog_realistic.py -> public/models/dog.glb) replaces the code-built dog when it
   // has loaded: seated, nose toward +z like the old one, so the same turn-round and sway apply. If the file is missing the old dog stays.
   new GLTFLoader().load('/models/dog.glb', (file) => {
@@ -546,6 +559,16 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     if (stuck > 0.7) { stuck = 0; rescue(); }
   };
 
+  // the nearest open ground to (x, z), out to 45 m: on the map, dry, off the blocks and clear of posts (for where you start,
+  // and for the delivery rings, delivery.js). Only once playing (enter() gathers what is built).
+  const free = (px, pz) => onMap(px, pz, EDGE) && !offLimits(px, pz, BIKE_RADIUS) && !postsAt(px, pz).some((c) => c.top > STEP_UP && c.base < 1.5 && Math.hypot(px - c.x, pz - c.z) < c.r + 1.2);
+  const spotNear = (sx, sz) => {
+    for (let ring = 0; ring <= 30; ring++) for (let k = 0; k < (ring ? 16 : 1); k++) {
+      const a = k * Math.PI / 8, px = sx + Math.sin(a) * ring * 1.5, pz = sz + Math.cos(a) * ring * 1.5;
+      if (free(px, pz)) return { x: px, z: pz, y: floorAt(px, pz, 2, near(px, pz)) };
+    }
+    return null;
+  };
   const ahead = new THREE.Vector3(), side = new THREE.Vector3(), dir = new THREE.Vector3(), head = new THREE.Vector3(), moved = new THREE.Vector3();
   const UP = new THREE.Vector3(0, 1, 0), tilt = new THREE.Matrix4(), nod = new THREE.Matrix4(), shook = new THREE.Vector3();
   const climb = { x: 0, z: 0, y: 0 };   // where the slope was last measured (see ride)
@@ -556,6 +579,10 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     get active() { return playing; },
     get riding() { return riding; },
     get kmh() { return Math.abs(me.speed) * 3.6; },
+    spotNear: (x, z) => (playing ? spotNear(x, z) : null),
+    // the delivery box on the rack (delivery.js)
+    set cargo(on) { cargo.visible = !!on; },
+    get cargo() { return cargo.visible; },
     // degrees main.js adds to the lens while riding fast
     get fovKick() { return playing && riding ? kick : 0; },
     where: () => ({ x: me.x, y: me.y, z: me.z, ry: me.ry }),
@@ -577,13 +604,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         const spots = [];
         if (look.y < -0.05) { const k = Math.min(400, cp.y / -look.y); spots.push([cp.x + look.x * k, cp.z + look.z * k]); }
         spots.push([cp.x, cp.z]);
-        const free = (px, pz) => onMap(px, pz, EDGE) && !offLimits(px, pz, BIKE_RADIUS) && !postsAt(px, pz).some((c) => c.top > STEP_UP && c.base < 1.5 && Math.hypot(px - c.x, pz - c.z) < c.r + 1.2);
-        find: for (const [sx, sz] of spots) {
-          for (let ring = 0; ring <= 30; ring++) for (let k = 0; k < (ring ? 16 : 1); k++) {
-            const a = k * Math.PI / 8, px = sx + Math.sin(a) * ring * 1.5, pz = sz + Math.cos(a) * ring * 1.5;
-            if (free(px, pz)) { x = px; z = pz; ry = Math.atan2(ahead.x, ahead.z); break find; }
-          }
-        }
+        for (const [sx, sz] of spots) { const p = spotNear(sx, sz); if (p) { x = p.x; z = p.z; ry = Math.atan2(ahead.x, ahead.z); break; } }
       }
       Object.assign(me, { x, z, ry, speed: 0, phase: 0 });
       riding = false;
