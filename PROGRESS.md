@@ -3416,3 +3416,39 @@ Checked the 75 m circle round the Trần Hưng Đạo statue with scripted scans
 - `src/city/delivery.css`: the "New order / Picked up / Delivered" note moved to the left, under the key hints, so it never covers the beam, the customer or the road ahead.
 - Checked in the full city at **Evening**: 482 one-way streets; Hilton → ferry walk 304 m, back 474 m; Mê Linh ↔ Pier 3 433 / 432 m; food truck ↔ Opera 507 m both ways. A delivery to Mê Linh Square: the customer stands in the faded beam, clearly waving (`tmp/run/f15-1-evening-wave.png`), the note sits at the left; delivered; 0 errors.
 - Still weak: the horn has been measured and recorded, not heard by a person here; traffic cars do not follow one-way streets (they keep their own lanes).
+
+- Follow-up, same day: Evening light checked (deck at 3, 50 and 95%, both ends, middle, ramp): clean, 0 console errors. The last two leftovers (a 0.9 m bush on the Thủ Thiêm landing, a crown grazing the deck edge at a box corner) are now removed too: the pass takes things from 0.5 m and tests full box corners. 194 removed in all; the measured check lists only the spiral staircase. Not re-photographed after this last change.
+
+## 2026-12-19 Graphics setting: Auto / Full / Light
+- Why: on some computers the frame rate drops. Done the way big games do it: presets, auto-detect on start, dynamic resolution, and a player override that is remembered. The mock-up was approved by the user first.
+- `src/city/quality.js` (new): a Graphics row at the top of the ? panel (Auto / Full / Light, the frame rate, one line on what Auto chose) and a short notice when Auto turns Light on. The choice is saved in localStorage (`district1-graphics`).
+  - **Full** is the city as before: composer pixel ratio min(dpr, 2), sun shadow map 4096 refreshed every 2nd frame, river mirror 1024, grass blades round the camera, small far things hidden under about 3.5 px.
+  - **Light**: resolution 80% on a 1× screen (1× on a 2× one), shadow map 2048 refreshed every 4th frame, river mirror 512, no grass blades round the camera, small things hidden under about 5.5 px. Every place, vehicle and person stays.
+  - **Auto**: the first guess comes from the loading-screen device check (`window.__device` in `index.html`). Software GL starts in Light at 65%; under 4 GB of memory or under 4 cores starts in Light. In the city it reads the frame rate every 2 s on the real clock (not the game's capped step), and never while the loading screen is up. Under 24 fps it lowers the resolution 0.15 at a time (dynamic resolution); only when that is not enough it turns Light on. After 6 s over 50 fps it steps back up, and leaves Light over 58 fps.
+- Wiring: `main.js` (setupQuality after the city is built; shadow refresh and the small-thing limit read from it; resize goes through it); `look.js` `effects.resize(w, h, pixelRatio)`; styles in `hud.css`.
+- Bugs found and fixed in testing: the frame-rate reading never filled on a slow machine (capped step); the notice expired while the loading screen was still up; Light did not lower the resolution on a 1× screen.
+- Checked: headless, software GL, 1600×900, Evening.
+  - Auto picked Light at 65% with the notice after loading.
+  - Full: 4096 / 1024 / 100%. Light: 2048 / 512 / 80%. Back to Auto. Each saved.
+  - The panel matches the mock-up. 0 console errors.
+- Not checked: the frame-rate gain. Software GL runs at about 1 fps in every mode, so it has to be measured on a real computer. Crowd and traffic density are not part of Light yet.
+- Hardening, same day:
+  - A browser that blocks storage no longer stops the game; the choice just isn't remembered there.
+  - In Light the hidden grass is no longer updated every frame.
+- Final test (two loads, the second after a reload):
+  - Full equals the original settings: renderer and composer at the old pixel ratio, shadow map 4096 every 2nd frame, mirror 1024, small-thing limit 0.0025.
+  - Full is remembered after reload.
+  - Light and Auto switch correctly.
+  - 0 console errors. The Full picture looks as before.
+
+### 2026-12-19 Performance check: Full vs Light (headless, software GL, 1600x900, Day)
+Measured per frame after the graphics setting was merged with main (traffic stops, mini-map).
+| View | Mode | Pixels | Draw calls | Triangles | Frame time (software GL) |
+| --- | --- | --- | --- | --- | --- |
+| drone | Full | 1600x900 | 3126 | 26.6 M | 5547 ms |
+| drone | Light | 1280x720 | 3101 | 24.6 M | 3768 ms (-32%) |
+| opera | Full | 1600x900 | 1992 | 18.7 M | 4192 ms |
+| opera | Light | 1280x720 | 1891 | 17.2 M | 3366 ms (-20%) |
+- Light draws 36% fewer pixels and has lighter shadows; the screenshots look almost the same as Full. 0 console errors.
+- Still weak: the triangle count (17-27 million a frame, shadows and the river mirror included) hardly drops in Light. On a weak graphics chip that is the next wall. Next step: `npm run profile -- --view=drone` and cut the top costs in Light (far copies, fewer shadow casters, shorter mirror range).
+- Software GL frame times are only relative; real fps must be read on a real computer (? panel).

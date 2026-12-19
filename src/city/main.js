@@ -1,4 +1,5 @@
 import { updateHeading } from './actions.js';
+import { setupQuality } from './quality.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { setupSky, setupEffects } from './look.js';
@@ -323,11 +324,12 @@ function lens() {
   camera.fov = THREE.MathUtils.clamp(v, 38, 80) + (player?.fovKick ?? 0);   // the bike widens the lens a little at speed
   camera.updateProjectionMatrix();
 }
+let quality = null;   // Graphics: Auto / Full / Light (quality.js), set up once the city is built
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   lens();
-  effects.resize(innerWidth, innerHeight);
+  if (quality) quality.resize(); else effects.resize(innerWidth, innerHeight);
 }
 addEventListener('resize', resize);
 resize();
@@ -534,7 +536,7 @@ const clock = new THREE.Timer();
 const _sp = new THREE.Sphere();
 const _hidden = new Set();
 function shrinkSmall(cam) {
-  const LIMIT = 0.0025; // world radius / distance: about 3.5 pixels across on a 800 px view at 60 degrees
+  const LIMIT = quality ? quality.smallLimit : 0.0025; // world radius / distance: about 3.5 pixels across on a 800 px view at 60 degrees (5.5 in Light)
   scene.updateMatrixWorld();
   scene.traverse((m) => {
     if (!m.isMesh || m.isSkinnedMesh || m.isReflector || m.userData.noShrink) return;
@@ -552,6 +554,8 @@ function shrinkSmall(cam) {
   });
 }
 let frame = 0;
+quality = setupQuality({ renderer, effects, scene, water, carpet });
+window.__quality = quality;
 renderer.setAnimationLoop(() => {
   clock.update();
   const t = clock.getElapsed(), dt = Math.min(clock.getDelta(), 0.1);
@@ -577,7 +581,7 @@ renderer.setAnimationLoop(() => {
   details.update(t);
   garden.update(t, camera);
   wild.update(camera);
-  carpet.update(camera);
+  if (carpet.group.visible) carpet.update(camera);   // hidden in Light (quality.js)
   updateFarCopies(camera.position);
   zoo.update(t, camera);
   far.userData.update(camera);
@@ -585,8 +589,9 @@ renderer.setAnimationLoop(() => {
   // the light turns golden as you come into the garden
   const golden = 1 - THREE.MathUtils.smoothstep(Math.hypot(camera.position.x - GARDEN.x, camera.position.z - GARDEN.z), 30, 70);
   sky.update(t, camera, controls.target, camera.position.y < 40 ? golden : 0);
+  quality.update();
   if (frame % 15 === 0) shrinkSmall(camera);
-  renderer.shadowMap.needsUpdate = frame++ % 2 === 0;
+  renderer.shadowMap.needsUpdate = frame++ % quality.shadowEvery === 0;   // every 2nd frame, every 4th in Light
   effects.composer.render(dt);
   updateHeading(camera);
   // the km/h dial (hud.css), while the tourist rides the motorbike

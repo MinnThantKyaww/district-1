@@ -63,14 +63,14 @@ export function clearUnderBridge(root, bridge) {
       if (!sx || !sy) continue;
       const rx = Math.max(Math.abs(g.min.x), Math.abs(g.max.x)) * sx * 0.6, rz = Math.max(Math.abs(g.min.z), Math.abs(g.max.z)) * sz * 0.6;
       if (rx > 15 || rz > 15) continue;
-      // the outline on the ground: the four corners of its own (rotated) box, pulled in 15% so a crown that only brushes the edge stays
+      // the outline on the ground: the four corners of its own (rotated) box (a crown that only grazed the deck edge at a corner stayed when they were pulled in)
       const corners = [];
       for (const gx of [g.min.x, g.max.x]) for (const gz of [g.min.z, g.max.z]) {
         const wx = e[0] * gx + e[8] * gz + e[12], wz = e[2] * gx + e[10] * gz + e[14];
         corners.push([wx, wz]);
       }
       const cx = corners.reduce((a, c) => a + c[0], 0) / 4, cz = corners.reduce((a, c) => a + c[1], 0) / 4;
-      const probe = [[cx, cz], ...corners.map(([x, z]) => [cx + (x - cx) * 0.85, cz + (z - cz) * 0.85]), ...corners.map(([x, z], k) => { const [x2, z2] = corners[[1, 3, 0, 2][k]]; return [(x + x2) / 2, (z + z2) / 2]; })];   // edge middles in full: a round crown reaches them
+      const probe = [[cx, cz], ...corners, ...corners.map(([x, z], k) => { const [x2, z2] = corners[[1, 3, 0, 2][k]]; return [(x + x2) / 2, (z + z2) / 2]; })];   // edge middles in full: a round crown reaches them
       items.push({ o, i, x: e[12], z: e[14], foot: e[13] + g.min.y * sy, top: e[13] + g.max.y * sy, rx, rz, probe });
     }
   });
@@ -78,7 +78,7 @@ export function clearUnderBridge(root, bridge) {
   const gone = [], hitMeshes = new Set();
   const off = (it) => { it.o.setMatrixAt(it.i, zero); hitMeshes.add(it.o); it.off = true; };
   for (const it of items) {
-    if (it.top - it.foot < 1) continue;
+    if (it.top - it.foot < 0.5) continue;   // bushes from 0.5 m (a 0.9 m bush stood on the Thủ Thiêm landing)
     for (const [px, pz] of it.probe) {
       const at = deckAt(px, pz); if (!at) continue;
       const y = at.y;

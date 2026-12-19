@@ -44,3 +44,19 @@ body.quiet #speedo{opacity:0}
 body.game-on #character{display:block}
 #character:hover{background:#1c2e3c}
 body.quiet #character{display:none!important}
+/* Graphics: Auto / Full / Light at the top of the ? panel (quality.js), and the notice when Auto turns Light on */
+#gfx{margin:0 0 14px;padding:0 0 14px;border-bottom:1px solid #ffffff26}
+#gfx .row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#gfx .row b{font-size:13px;letter-spacing:.02em}
+#gfx .now{font-size:11px;opacity:.75}
+#gfx .seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff1f}
+#gfx .seg button{flex:1;padding:7px 0;border:0;border-radius:999px;background:none;color:#fdf6ecd0;font:600 12px system-ui;cursor:pointer;transition:background .2s,color .2s}
+#gfx .seg button:not(.on):hover{background:#ffffff1c;color:#fff}
+#gfx .seg button.on{background:var(--lime);color:var(--ink)}
+#gfx .seg button:focus-visible{outline:2px solid #32cfff;outline-offset:1px}
+#gfx small{display:block;margin-top:8px;font-size:11px;line-height:1.45;opacity:.75}
+#gfx-toast{position:fixed;left:50%;top:66px;transform:translate(-50%,-8px);display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:999px;background:#101e33e8;border:1px solid #ffffff30;color:#fff;font:13px system-ui;z-index:50;box-shadow:0 8px 30px #00000040;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s}
+#gfx-toast.on{opacity:1;transform:translate(-50%,0)}
+#gfx-toast i{width:9px;height:9px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px #e6f45c40}
+#gfx-toast u{text-decoration:none;opacity:.7}
+body.quiet #gfx-toast{display:none}
