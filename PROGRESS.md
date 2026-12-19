@@ -3369,3 +3369,4 @@ Checked the 75 m circle round the Trần Hưng Đạo statue with scripted scans
   - Screenshots by day from the deck at 3, 12, 22, 32, 42, 52, 62, 72, 82 and 95% of its length, both ends from the side, the middle, the ramp from above and from the ground, the District 1 end at night. 0 console errors.
   - The lamp next to the District 1 ramp and a 14 m mast at the Thủ Thiêm end only look close because of the camera angle. Each is a street lamp beside the deck (the mast is 14 m clear of it).
 - Not checked: evening; frame rate on a real GPU.
+- Follow-up, same day: Evening light checked (deck at 3, 50 and 95%, both ends, middle, ramp): clean, 0 console errors. The last two leftovers (a 0.9 m bush on the Thủ Thiêm landing, a crown grazing the deck edge at a box corner) are now removed too: the pass takes things from 0.5 m and tests full box corners. 194 removed in all; the measured check lists only the spiral staircase. Not re-photographed after this last change.
