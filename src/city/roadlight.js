@@ -37,11 +37,23 @@ export function roadLights(map) {
     const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz || 1, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l));
     return Math.hypot(x - ax - dx * t, z - az - dz * t) < m;
   });
+  // under a bridge: a ground-level pole there is 10 m tall, so its arm and lamp head poke up through the deck and hang in the air
+  // over the lanes with no pole to hold them. The deck is about 26 m wide for the main bridge, 12 m for a side ramp.
+  const decks = (map.bridge ?? []).map((b) => [b.pts, b.link ? 8 : 16]);
+  const underDeck = (x, z) => decks.some(([pts, hw]) => {
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
+      if (Math.min(ax, bx) > x + hw || Math.max(ax, bx) < x - hw || Math.min(az, bz) > z + hw || Math.max(az, bz) < z - hw) continue;
+      const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz || 1, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l));
+      if (Math.hypot(x - ax - dx * t, z - az - dz * t) < hw) return true;
+    }
+    return false;
+  });
   const post = (ax, az, bx, bz, t, hwOwn, n) => {
     const L = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / L, dz = (bz - az) / L, side = n % 2 ? 1 : -1;
     const cx = -dz * side, cz = dx * side;   // the kerb side we stand on, as a direction from the centre line
     const off = hwOwn + 1.5, px = ax + (bx - ax) * t + cx * off, pz = az + (bz - az) * t + cz * off;
-    if (onAsphalt(px, pz, 0.6)) return;
+    if (onAsphalt(px, pz, 0.6) || underDeck(px, pz)) return;
     poles.push({ x: px, y: 0.1, z: pz, ry: Math.atan2(cz, -cx) });
   };
   for (const r of map.roads) {
@@ -50,7 +62,7 @@ export function roadLights(map) {
     let carry = GAP / 2, n = 0;
     for (let i = 1; i < r.pts.length; i++) {
       const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], L = Math.hypot(bx - ax, bz - az);
-      for (let d = carry; d < L; d += GAP) { const t = d / L; spots.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, y: 0.335, r: w * 1.3, halo: 0.9, hy: 10.7 }); post(ax, az, bx, bz, t, hwOwn, n++); carry = d + GAP - L; }
+      for (let d = carry; d < L; d += GAP) { const t = d / L, sx = ax + (bx - ax) * t, sz = az + (bz - az) * t; if (!underDeck(sx, sz)) spots.push({ x: sx, z: sz, y: 0.335, r: w * 1.3, halo: 0.9, hy: 10.7 }); post(ax, az, bx, bz, t, hwOwn, n++); carry = d + GAP - L; }
       if (L < carry) carry -= L;
     }
   }

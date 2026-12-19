@@ -168,8 +168,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   // (scripts/blender/cyborg_character.py -> public/models/cyborg.glb, clips stand / walk / ride). The choice is remembered.
   // A third choice is the user's own portfolio Avatar (scripts/blender/avatar_character.py -> public/models/avatar_player.glb, the same three clips).
   // Both skinned characters use the code below (named "cyborg" for the first one): one is loaded at a time, in `cy`.
-  const SKINNED = { cyborg: ['Cyborg', '/models/cyborg.glb'], avatar: ['Avatar', '/models/avatar_player.glb'] };
-  const ORDER = ['tourist', 'cyborg', 'avatar'];
+  const SKINNED = { cyborg: ['Cyborg', '/models/cyborg.glb'], avatar: ['Avatar', '/models/avatar_player.glb'], santa: ['Santa', '/models/santa.glb'] };
+  const ORDER = ['tourist', 'cyborg', 'avatar', 'santa'];
   let character = 'tourist';
   try { const c = localStorage.getItem('district1.character'); if (c in SKINNED) character = c; } catch { /* storage may be blocked */ }
   const cy = { root: new THREE.Group(), mixer: null, acts: null, model: null, floor: 0, ready: false, loading: false, key: '' };

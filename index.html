@@ -151,23 +151,32 @@
     @keyframes bob{50%{transform:translateY(-6px)}}
     /* the bowl is built from separate layers; each moving layer is its own element, so the browser animates it on the graphics layer
        and the heavy work of building the city on the main thread cannot make it stutter */
-    #loading .noodle{position:relative;width:clamp(150px,12vw,220px);aspect-ratio:200/150;margin:0 auto clamp(18px,3vh,34px)}
+    #loading .noodle{position:relative;width:clamp(190px,16vw,290px);aspect-ratio:200/150;margin:0 auto clamp(18px,3vh,34px)}
     #loading .layer{position:absolute;inset:0;width:100%;height:100%;overflow:visible;backface-visibility:hidden}
-    #loading .strands{will-change:transform;animation:sway 3.2s cubic-bezier(.45,0,.55,1) infinite}
+    #loading .strands{will-change:transform;animation:sway 1.5s cubic-bezier(.45,0,.55,1) infinite}
     #loading .strands path{fill:none;stroke:#f8ecd6;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:7 5}
-    #loading .sw2{animation-duration:4s;animation-delay:-2.6s}
-    #loading .sw3{animation-duration:2.8s;animation-delay:-4.1s}
-    #loading .sw4{animation-duration:4.6s;animation-delay:-1.3s}
+    #loading .sw2{animation-duration:1.9s;animation-delay:-1.2s}
+    #loading .sw3{animation-duration:1.3s;animation-delay:-1.9s}
+    #loading .sw4{animation-duration:2.2s;animation-delay:-.6s}
     @keyframes sway{0%,100%{transform:translate3d(-1.6%,0,0)}50%{transform:translate3d(1.6%,-.5%,0)}}
-    #loading .steam{opacity:0;will-change:transform,opacity;animation:steam 4.5s cubic-bezier(.3,.1,.4,1) infinite}
+    #loading .steam{opacity:0;will-change:transform,opacity;animation:steam 2.2s cubic-bezier(.3,.1,.4,1) infinite}
     #loading .steam path{fill:none;stroke:#f8ecd6;stroke-width:2.2;stroke-linecap:round}
-    #loading .st2{animation-delay:-1.5s}
-    #loading .st3{animation-delay:-3s}
+    #loading .st2{animation-delay:-.75s}
+    #loading .st3{animation-delay:-1.5s}
     @keyframes steam{0%{opacity:0;transform:translate3d(0,5%,0)}30%{opacity:.6}70%{opacity:.25}100%{opacity:0;transform:translate3d(.5%,-7%,0)}}
-    #loading .sticks{transform-origin:50% 27%;will-change:transform;animation:lift 4s cubic-bezier(.45,0,.55,1) infinite}
+    #loading .sticks{transform-origin:50% 27%;will-change:transform;animation:lift 1.8s cubic-bezier(.45,0,.55,1) infinite}
     @keyframes lift{0%,100%{transform:translate3d(0,1%,0) rotate(-.8deg)}50%{transform:translate3d(0,-2%,0) rotate(1.2deg)}}
     #loading .pull{fill:none;stroke:#f8ecd6;stroke-width:2.4;stroke-linecap:round}
-    @media (prefers-reduced-motion:reduce){#loading .steam,#loading .sticks,#loading .strands{animation:none}}
+    /* reduced motion (on many Windows PCs where "animation effects" are off) used to switch the bowl off completely, so it looked frozen.
+       It is a tiny decoration, so it keeps moving, only slower and with half the travel */
+    @media (prefers-reduced-motion:reduce){
+      #loading .strands{animation-name:swayCalm;animation-duration:2.4s}
+      #loading .sw2{animation-duration:2.9s}#loading .sw3{animation-duration:2s}#loading .sw4{animation-duration:3.2s}
+      #loading .steam{animation-duration:3.4s}
+      #loading .sticks{animation-name:liftCalm;animation-duration:2.6s}
+    }
+    @keyframes swayCalm{0%,100%{transform:translate3d(-.8%,0,0)}50%{transform:translate3d(.8%,-.25%,0)}}
+    @keyframes liftCalm{0%,100%{transform:translate3d(0,.5%,0) rotate(-.4deg)}50%{transform:translate3d(0,-1%,0) rotate(.6deg)}}
     #loading h1{margin:0;font-size:clamp(30px,3.6vw,58px);font-weight:500;line-height:1.1;letter-spacing:.14em;text-transform:uppercase;text-indent:.14em}
     #loadmsg{margin-top:clamp(16px,2.6vh,28px);font:400 clamp(13px,1.15vw,17px)/1.65 system-ui,sans-serif;opacity:.88;letter-spacing:.04em;min-height:1.65em}   /* the same sub font as the story text */
     #loading .track{height:8px;border-radius:3px;background:rgba(248,236,214,.28);overflow:hidden;margin:clamp(26px,4.6vh,48px) auto 0;width:min(380px,66%)}

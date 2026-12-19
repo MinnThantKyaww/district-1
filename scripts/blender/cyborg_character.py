@@ -87,7 +87,7 @@ new_action('stand'); key_all(1)                      # keep what the walk clip s
 
 # ---- ride: seated on the Vespa
 new_action('ride'); rest_pose()
-HIPS = G(0.0, 0.97, -0.30)
+HIPS = G(0.0, bone_world('Hips').translation.z - 0.037, -0.30)   # the cyborg's hips sit at 1.007 m standing and 0.97 m on the seat; other characters (Santa) are lowered by the same 3.7 cm
 GRIP = (0.31, 1.17, 0.54)
 ANKLE = (0.17, 0.445, 0.0)
 M = bone_world('Hips'); M.translation = HIPS; set_world('Hips', M)
