@@ -69,9 +69,10 @@ export function d1Streets(map) {
         if ((s.id === 836 && side < 0) || (s.id === 491 && side > 0) ||
             (s.id === 980 && side > 0 && z > 444)) continue;
         const ex = x + nx * side * (half + 0.18), ez = z + nz * side * (half + 0.18);
-        if (!onAsphalt(ex, ez, 0.15)) kerb.push(box(0.36, 0.14, len + 0.04, 0xc9c5ba, ex, 0.32, ez, ry));
+        const statueCrossing = s.id === 230 && onCrossing(ex, ez);
+        if (!statueCrossing && !onAsphalt(ex, ez, 0.15)) kerb.push(box(0.36, 0.14, len + 0.04, 0xc9c5ba, ex, 0.32, ez, ry));
         const lx = x + nx * side * (half - 0.55), lz = z + nz * side * (half - 0.55);
-        if (!onAsphalt(lx, lz, 0.8)) paint.push(flat(0.14, len + 0.04, lx, lz, ry));
+        if (!statueCrossing && !onAsphalt(lx, lz, 0.8)) paint.push(flat(0.14, len + 0.04, lx, lz, ry));
       }
       if (s.w >= 11 && t % 6 === 0 && !crossed(x, z, s, 3) && !onCrossing(x, z)) paint.push(flat(0.16, len * 1.4, x, z, ry));
     }
@@ -116,13 +117,14 @@ export function d1Streets(map) {
       const outer = side < 0 ? left : right;
       const next = side < 0 ? edgeX(westWay, z + 3) - 9 : edgeX(eastWay, z + 3) + 9;
       const x = (outer + next) / 2;
-      if (!crossing) {
-        stripe(outer - side * 0.44, z, next - side * 0.44, z + 3);
+      if (!crossing) stripe(outer - side * 0.44, z, next - side * 0.44, z + 3);
+      const parkEntry = side > 0 && z === 651;
+      if (!crossing && !parkEntry) {
         kerb.push(box(0.3, 0.2, Math.hypot(next - outer, 3) + 0.01,
           0xbab6ad, x + side * 0.15, 0.3, z + 1.5, Math.atan2(next - outer, 3)));
       }
-      // A flush gutter ties the painted edge to the granite kerb by Pier 3.
-      if (side > 0 && z >= 855 && !crossing) {
+      // A flush gutter ties the painted edge to the granite kerb.
+      if (side > 0 && z >= 594 && !crossing && !parkEntry) {
         gutter.push(box(.28,.021,Math.hypot(next-outer,3)+.005,0x777976,
           x-.05,.299,z+1.5,Math.atan2(next-outer,3)));
       }

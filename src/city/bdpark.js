@@ -32,14 +32,14 @@ export function bdParkPeople(crowd, lookFor) {
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 const clean = (p) => { const f = p.index ? p.toNonIndexed() : p; f.deleteAttribute('uv'); return f; };
 
-// a flat ribbon along a curve, with uv in metres
+// A paved ribbon along a curve, with UVs in metres. Control points can add grade.
 function ribbon(pts, width, y) {
   const curve = new THREE.CatmullRomCurve3(pts), n = Math.ceil(curve.getLength() / 1.2), pos = [], uv = [], idx = [], mid = [];
   let run = 0, prev = null;
   for (let i = 0; i <= n; i++) {
     const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n), nx = -t.z, nz = t.x;
     run += prev ? p.distanceTo(prev) : 0; prev = p;
-    pos.push(p.x + nx * width / 2, y, p.z + nz * width / 2, p.x - nx * width / 2, y, p.z - nz * width / 2);
+    pos.push(p.x + nx * width / 2, y+p.y, p.z + nz * width / 2, p.x - nx * width / 2, y+p.y, p.z - nz * width / 2);
     uv.push(0, run / 2.4, width / 2.4, run / 2.4);
     mid.push({ x: p.x, z: p.z, nx, nz, run });
     if (i < n) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
@@ -78,8 +78,32 @@ export function bdPark() {
   const plaza = ribbon([at(0, ENTRY), at(0.5, ENTRY), at(1, ENTRY)], 13, 0.252);
   for (const l of [...lines, plaza]) { const m = new THREE.Mesh(l.g, pathMat); m.receiveShadow = true; g.add(m); }
   { const apron = new THREE.Mesh(ribbon([new THREE.Vector3(roadX(STOP - 5.5) + 2.6, 0, STOP - 5.5), new THREE.Vector3(roadX(STOP) + 2.6, 0, STOP), new THREE.Vector3(roadX(STOP + 5.5) + 2.6, 0, STOP + 5.5)], 5.0, 0.256).g, pathMat); apron.receiveShadow = true; g.add(apron); }
+  // Continue the entry paving through the verge to the quay footway.
+  // Connect the other end of the park path to the Pier 2 forecourt.
+  const entryLink = ribbon([
+    v3(waterX(ENTRY)-.15,.253,ENTRY),
+    v3(-279.3,.304,ENTRY+.08),
+    v3(-276.45,.346,ENTRY+.34),
+  ], 4.4, 0);
+  const southEnd = at(.45,Z1-1);
+  const ferryLink = ribbon([
+    v3(southEnd.x,.248,southEnd.z-.18),
+    v3(-303.24,.23,718.65),
+    v3(-304.02,.175,721.2),
+  ], 3.0, 0);
+  const northEnd = at(.55,Z0+1);
+  const stationLink = ribbon([
+    v3(-294.45,.238,579.58),
+    v3(northEnd.x,.25,Z0+.95),
+  ], 2.82, 0);
+  for (const link of [entryLink, ferryLink, stationLink]) {
+    const ramp = new THREE.Mesh(link.g,pathMat);
+    ramp.receiveShadow = true;
+    g.add(ramp);
+  }
   const atStop = (x, z, pad = 0) => Math.abs(z - STOP) < 5.5 + pad && x < roadX(z) + 5.2 + pad;
-  const onPath = (x, z, pad) => atStop(x, z, pad) || (Math.abs(z - ENTRY) < 6.5 + pad) || lines.some((l) => l.mid.some((p) => Math.hypot(p.x - x, p.z - z) < 1.5 + pad));
+  const clearPaths = [...lines, ferryLink, stationLink];
+  const onPath = (x, z, pad) => atStop(x, z, pad) || (Math.abs(z - ENTRY) < 6.5 + pad) || clearPaths.some((l) => l.mid.some((p) => Math.hypot(p.x - x, p.z - z) < 1.5 + pad));
 
   const dark = [], green = [], stone = [], steel = [], glow = [], clipped = [], trees = [], tufts = [], reds = [], golds = [];
   // black bollard lights along both sides of the paths

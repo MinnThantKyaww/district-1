@@ -45,7 +45,19 @@ export function riverWalk() {
     const fenceOnly = (ax === -247 && az === 458 && bx === -278 && bz === 441), keep = !fenceOnly && !north;   // the walk stops at the bike-park promenade: no turning path round the lawn's north corner
     const nx = uz, nz = -ux, ang = Math.atan2(dx, dz);                       // nx < 0: points inland (west)
     const at = (t, o) => [ax + ux * t + nx * o, az + uz * t + nz * o];
-    const strip = (list, w, h, y, color, o, ext = 0.3) => { if (fenceOnly || (north && list !== plinth)) return; const [x, z] = at(len / 2, o); list.push(box(w, h, len + ext, color, x, y, z, ang)); };
+    const connectsPark = az === 690 && bz === 647;
+    const opening = z => connectsPark && z > 649.55 && z < 654.65;
+    const strip = (list, width, height, y, color, offset, extension = .3) => {
+      if (fenceOnly || (north && list !== plinth)) return;
+      // The park entry ramp crosses the inland verge and its kerb.
+      const spans = connectsPark && (list === kerb || (list === grass && offset > 6))
+        ? [[0,(654.6-az-nz*offset)/uz],[(649.6-az-nz*offset)/uz,len]]
+        : [[0,len]];
+      for (const [start,end] of spans) {
+        const [x,z] = at((start+end)/2,offset);
+        list.push(box(width,height,end-start+extension,color,x,y,z,ang));
+      }
+    };
     // Street View: road | shrubs and trees on grass | grey slab footpath with a tactile strip | a wide grass verge | grey-blue steel fence on a low plinth | water
     strip(grass, 2.6, 0.4, 0.12, 0x78a846, 1.8);           // the wide grass verge between the fence and the footpath
     strip(path, 3.2, 0.44, 0.12, 0xa7a9a6, 4.7);           // grey granite slab footpath
@@ -78,13 +90,13 @@ export function riverWalk() {
       R.push(box(0.1, 0.1, end - start, 0x7d8f95, x, 1.4, z, ang),
         box(0.07, 0.07, end - start, 0x7d8f95, x, 0.58, z, ang));
     }
-    if (keep) for (let t = 3; t < len - 1; t += 9) { const [x, z] = at(t + (run % 3), 7.4); trees.push({ x, y: 0.32, z, ry: run + t, s: 0.85 + ((Math.round(run + t) % 4) * 0.05) }); }
+    if (keep) for (let t = 3; t < len - 1; t += 9) { const [x, z] = at(t + (run % 3), 7.4); if (opening(z)) continue; trees.push({ x, y: 0.32, z, ry: run + t, s: 0.85 + ((Math.round(run + t) % 4) * 0.05) }); }
     if (keep) for (let t = 14; t < len - 6; t += 38) {   // slatted timber bench on the path edge, facing the water, with dark steel ends
       const [x, z] = at(t, 3.4);
       path.push(box(0.5, 0.08, 1.9, 0x9a7048, x, 0.82, z, ang), box(0.1, 0.5, 1.9, 0x9a7048, x - nx * 0.22, 1.1, z - nz * 0.22, ang));
       for (const o of [-0.8, 0.8]) kerb.push(box(0.5, 0.6, 0.1, 0x3a3f44, x + ux * o, 0.62, z + uz * o, ang));
     }
-    if (keep) for (let t = 6; t < len - 1; t += 7) { const [x, z] = at(t, 6.9); tufts.push({ x, y: 0.32, z, ry: run + t, s: 0.85 }); }
+    if (keep) for (let t = 6; t < len - 1; t += 7) { const [x, z] = at(t, 6.9); if (opening(z)) continue; tufts.push({ x, y: 0.32, z, ry: run + t, s: 0.85 }); }
     if (keep) for (let t = 20; t < len - 6; t += 70) { const [x, z] = at(t, 7.6); pole.push(box(0.18, 9, 0.18, 0x8d939a, x, 4.8, z, ang), box(2.2, 0.3, 0.5, 0xdfe5e8, x, 9.4, z, ang)); }
     if (keep) for (let t = 8; t < len - 2; t += 28) { const [x, z] = at(t, 6.0);                                                                    // dark green double-globe lamp posts
       lamp.push(cyl(0.1, 0.14, 4.2, 0x2e4a3a, x, 2.4, z, 8), cyl(0.2, 0.2, 0.3, 0x2e4a3a, x, 0.45, z, 8), box(0.9, 0.08, 0.08, 0x2e4a3a, x, 4.35, z, ang + Math.PI / 2));

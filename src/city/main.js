@@ -149,6 +149,10 @@ const VIEWS = {
   kimngan: [[-321, 1.8, 475], [-334, 3, 435], 60],
   rampview: [[-225, 7.2, 145], [-265, 2, 289], 54],
   redroad: [[-276, 7, 334], [-309, 0, 485], 58],
+  melinhfront: [[-227, 77, 521], [-318, 0.4, 525], 62],
+  melinhcrossing: [[-290.65, 2.7, 526.2], [-325, 4.25, 522], 60],
+  parkfront: [[-215, 78, 687], [-294, 0.3, 681], 62],
+  parkpaving: [[-276.2, 3.1, 651], [-305, 0.4, 654.5], 62],
   pierfront: [[-244, 67, 924], [-324, 0.3, 922], 60],
   harbourfront: [[-243, 70, 1017], [-323, 0.4, 1012], 59],
   ferryfront: [[-252, 6, 786], [-297, 1, 745], 55],
@@ -178,6 +182,10 @@ const VIEWS = {
 };
 // the words shown for each view: [title, two short lines]
 const STORIES = {
+  melinhfront: ['Mê Linh Square', 'The waterfront approach to the Trần Hưng Đạo statue.'],
+  melinhcrossing: ['Tôn Đức Thắng', 'The crossing to Mê Linh Square.'],
+  parkfront: ['Bến Bạch Đằng', 'The waterfront walk and ferry approach.'],
+  parkpaving: ['Bến Bạch Đằng Park', 'The paved link between the road and promenade.'],
   pierfront: ['Pier 3', 'The promenade north of the harbour landing.'],
   harbourfront: ['Bạch Đằng landing', 'From the platform to Tôn Đức Thắng.'],
   thungu: ['Thủ Ngữ', 'Where Bến Nghé meets the Saigon River.'],
@@ -240,7 +248,7 @@ const MODES = {
   sky: { go: 'drone', views: ['drone', 'postcard', 'bird', 'top', 'opera', 'galleria', 'skyled', 'stage', 'expo'] },
   walk: { go: 'walk', views: ['walk', 'street', 'close', 'detail', 'garden', 'tulips', 'pavilion', 'park', 'temple', 'lawn', 'cafe', 'highlands', 'katinat', 'lar', 'pier', 'grab', 'dog', 'aerobics', 'djoy', 'funpark', 'meadow', 'bridge', 'bus', 'pavilion', 'rampview', 'redroad', 'wharfgate', 'wharfwalk', 'kimngan', 'everyhalf', 'd1walk', 'd1bank', 'd1north', 'd1wall'] },
   bike: { go: 'bike', views: ['bike'] },
-  river: { go: 'river', views: ['river', 'quay', 'taxi', 'wharf', 'ferryfront', 'pierthree', 'harbourroad', 'harbourfront', 'pierfront', 'southquay', 'quaywalk', 'landing', 'thungu', 'hamnghi', 'harbourstreet', 'ferrywalk', 'quayfront'] },
+  river: { go: 'river', views: ['river', 'quay', 'taxi', 'wharf', 'ferryfront', 'pierthree', 'harbourroad', 'harbourfront', 'pierfront', 'parkfront', 'parkpaving', 'melinhfront', 'melinhcrossing', 'southquay', 'quaywalk', 'landing', 'thungu', 'hamnghi', 'harbourstreet', 'ferrywalk', 'quayfront'] },
 };
 const modeOf = (view) => Object.keys(MODES).find((m) => MODES[m].views.includes(view));
 function markMode() { const m = modeOf(current); for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === m); }

@@ -577,7 +577,11 @@ function gate(g) {
     g.add(mesh(merge(lw.map(clean)), grassMat()), mesh(merge(lb.map(clean))), mesh(merge(ld.map(clean))));
   }
   const A0 = B[0];
-  for (const [bx, bz, ry] of [[A0[0] - 3.8, A0[1] + 2, Math.PI / 2], [A0[0] - 3.8, A0[1] + 4.4, Math.PI / 2], [A0[0] + 3.8, A0[1] + 2, Math.PI / 2], [A0[0] + 3.8, A0[1] + 4.4, Math.PI / 2]]) {
+  // Keep the barriers flanking the crossing, with a clear opening at the paving.
+  for (const [bx,bz,ry] of [
+    [A0[0]-3.8,A0[1]+.18,Math.PI/2], [A0[0]-3.8,A0[1]+7.63,Math.PI/2],
+    [A0[0]+3.8,A0[1]+.18,Math.PI/2], [A0[0]+3.8,A0[1]+7.63,Math.PI/2],
+  ]) {
     barrier.push(box(2.2, 0.07, 0.07, 0xaeb4b9, bx, 1.05, bz, ry), box(2.2, 0.07, 0.07, 0xaeb4b9, bx, 0.25, bz, ry));
     for (let k = 0; k <= 8; k++) barrier.push(box(0.04, 0.85, 0.04, 0xaeb4b9, bx + Math.cos(ry) * (-1.1 + k * 0.275), 0.65, bz - Math.sin(ry) * (-1.1 + k * 0.275)));
   }
@@ -783,13 +787,39 @@ function cornerGarden() {
   const pv = new THREE.Mesh(new THREE.PlaneGeometry(Z1 - Z0 - 2, 2.8).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 32, (c, w, h) => { c.fillStyle = '#8e9093'; c.fillRect(0, 0, w, h); for (let x = 0; x < 8; x++) { c.fillStyle = x % 2 ? '#9a9c9f' : '#85878a'; c.fillRect(x * 16, 0, 15, h); } c.fillStyle = '#d4d4d0'; for (let x = 0; x < 4; x++) c.fillRect(8 + x * 32, 13, 14, 5); }) }));
   pv.material.map.repeat.set(1, 14); pv.position.set(-285.2, 0.175, (Z0 + Z1) / 2); g.add(pv);
   g.add(mesh(merge([box(X1 - X0 - 1, 0.1, Z1 - Z0 + 1, 0x69b238, (X0 + X1) / 2 - 0.5, 0.11, (Z0 + Z1) / 2)].map(clean))));
+  // Land the existing zebras on the park footpath. These ramps follow the
+  // waterfront-side skew of the Tôn Đức Thắng crossings.
+  for (const [roadX, crossingZ] of [[-306,493],[-308.3,525]]) {
+    const profile = [
+      [8.87,2.31,.304], [9.02,2.31,.29], [9.85,2.31,.29],
+      [11.3,1.7,.205], [Math.max(16,-285.8-roadX),1.65,.183],
+    ];
+    const rows = profile.map(([offset,half,height]) => {
+      const middle = crossingZ + offset * Math.tan(.07);
+      return [roadX+offset,-middle-half,-middle+half,height];
+    });
+    g.add(mesh(gradedQuayPaving(rows,0xd4cebe).rotateY(Math.PI/2),PAVING,false));
+  }
+  // Continue the longitudinal footpath across the change of pavement by the gate.
+  g.add(mesh(gradedQuayPaving([
+    [524.6,-286.52,-283.86,.181], [530,-287.48,-284.8,.178],
+    [538,-289.08,-286.28,.168], [546,-289.72,-286.91,.169],
+    [554,-290.15,-287.4,.178], [563,-291.6,-288.7,.185],
+    [574,-293.8,-290.9,.225], [580,-295.8,-292.9,.236],
+  ],0xcac5b9),PAVING,false));
   // the yellow-flowering fence itself is built by gate() from z 498 to the gap; north of it the car park has a low clipped hedge
   for (let z = Z0 + 4; z < 494; z += 9) shrubs.push({ x: -281.6, y: 0.05, z, ry: z, s: 0.9 });
   for (const [x, z] of [[-297.5, 482], [-297.5, 466], [-297.5, 454], [-297.5, 496]]) trees.push({ x, y: 0, z, ry: x, s: 0.62 });
   // grey utility pillar with its cabinet and louvres on top
   stone.push(box(1.6, 3.6, 1.6, 0x7d8388, -282.3, 1.8, 500), box(2.0, 0.35, 2.0, 0x6b7176, -282.3, 3.75, 500), box(1.5, 1.2, 1.4, 0xc9c6bd, -282.3, 4.5, 500), box(2.1, 0.9, 1.9, 0x7d8388, -282.3, 5.55, 500), box(0.5, 0.5, 0.3, 0x9ea3a6, -283.2, 2.8, 500));
   // black bollard lights along the path and the double-globe lamps
-  for (let z = Z0 + 2; z < Z1 - 1; z += 6) dark.push(cyl(0.11, 0.11, 0.95, 0x20242a, -283.2, 0.55, z, 8), cyl(0.11, 0.11, 0.95, 0x20242a, -287.3, 0.55, z + 3, 8));
+  for (let z = Z0 + 2; z < Z1 - 1; z += 6) {
+    dark.push(cyl(.11,.11,.95,0x20242a,-283.2,.55,z,8));
+    // The ends of the existing bollard row stay clear of the two ramps.
+    if (Math.abs(z+3-493.7)>2.4 && Math.abs(z+3-525.7)>2.4) {
+      dark.push(cyl(.11,.11,.95,0x20242a,-287.3,.55,z+3,8));
+    }
+  }
   for (const lz of [462, 480, 512]) globeLamp(lamp, glow, -288.2, lz);
   g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.85 })), mesh(merge(dark.map(clean))), mesh(merge(lamp.map(clean))));
   g.add(new THREE.Mesh(merge(glow.map(clean)), warmGlow()));
@@ -1219,10 +1249,10 @@ function southQuay() {
     [-332.7,1147.2],[-339.6,1152.1],[-353.3,1157.1],[-385.5,1166.3]];
   // Grade from the Pier 3 apron to the harbour landing so both seams are flush.
   const pierWalk = [
-    [926.92,-327.8,-313.5,.062], [931,-330.28,-314.1,.27],
+    [927,-327.8,-313.5,.06], [931,-330.28,-314.1,.27],
     [946,-331.82,-316.5,.273], [957.5,-332.8,-319.8,.283],
     [975,-334.32,-325.4,.292], [987,-335.35,-330,.3],
-    [1004,-337.08,-333.8,.307], [1010.06,-337.95,-335.3,.31],
+    [1004,-337.08,-333.8,.307], [1010,-337.95,-335.3,.31],
   ];
   floors.push(gradedQuayPaving(pierWalk, 0xd4cebf));
   // A thin running border follows the same grade at walkway height.

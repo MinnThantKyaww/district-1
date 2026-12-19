@@ -32,12 +32,12 @@ const CROSS = [
   {
     c: [-306, 493], across: ML_ACROSS, depth: 2.3, y: 0.318,
     ways: [{ d: NORTH_ML, from: -8.2, to: 8.2, lanes: [-3.8, 4.0], signs: [-9.9, 9.9], signAt: -3.5 }],   // clear of the kerbside tree
-    pads: [{ o: 9.35, y: 0.16 }],
+    pads: [{ o: -9.35, y: 0.24 }, { o: 9.35, y: 0.29 }],
   },
   {
     c: [-308.3, 525], across: ML_ACROSS, depth: 2.3, y: 0.318,
     ways: [{ d: NORTH_ML, from: -8.2, to: 8.2, lanes: [-3.8, 4.0], signs: [-9.9, 9.9], signAt: -3.5 }],   // clear of the kerbside tree
-    pads: [{ o: -9.35, y: 0.24 }, { o: 9.35, y: 0.16 }],
+    pads: [{ o: -9.35, y: 0.24 }, { o: 9.35, y: 0.29 }],
   },
   {
     c: [-190.3, -21], across: NVN_ACROSS, depth: 1.6, y: 0.302,
