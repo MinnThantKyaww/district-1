@@ -3248,7 +3248,16 @@ Checked the 75 m circle round the Trần Hưng Đạo statue with scripted scans
 - Checked in the full city (day, evening, night): lamp post: the bike stops with its front wheel 0.5 m from a 3.6 m post, wheels had turned 21.8 rad; a 12.4 m bus: on foot you stop 0.3 m from its side, on the bike 1.0 m (front wheel); standing inside it you are pushed out; river: 2.1 m from the water; bridge: crosses end to end with the traffic moved away (in the test the traffic stands still while the bike moves, so it queues behind it, as it should); evening and night pictures look right. 0 console errors.
 - Not checked: phones. Still weak: people walking about are not solid; a fast car can pass through you between two frames at a very low frame rate; benches block only round their middle.
 
-## 2026-12-19 Merged the road polish branch (claude/inspiring-johnson-4kt0xs) into main
-- Brought in everything from the branch except its second game screen: worn asphalt, granite kerbs, gutters, drains, manholes, worn paint and leaves (`roadwear.js`), Tôn Đức Thắng crossings (`tdtroad.js`), bridge deck surface, markings and lamp pools (`bridge.js`), night street light (`roadlight.js`, `glow.js`, `lens.js`), raised footways and tree pits (`streets.js`, `shapes.js`, `nexus.js`), worn zebra paint at the Hilton circle (`circletowers.js`), the device check on the loading screen, and the soft wash when the time of day changes (`#fade`, `changeLight` in `main.js`).
-- Not wired: the branch's own dock, compass, altitude ladder, speedometer and first-person walk/bike (`rider.js` is kept in the repo but nothing imports it). Main already had the same kind of screen from the Codex Game mode (icon dock, compass, help, clear mode, Back) plus Play, so two copies would have fought over the same buttons and keys.
-- Kept main's `index.html` and `main.js`; PROGRESS.md keeps both sides' notes.
+## 2026-12-19 Merged main (Codex Game mode, Play mode) into the road-polish branch
+- `main` had moved on while the road polish was in progress: Codex's Game mode with riverside walking and cycling, park and water polish, the action buttons, and Play mode (tourist walk, motorbike anywhere).
+- Main's UI was kept: `src/city/main.js` and `index.html` are main's versions. This branch's older walk/bike HUD was dropped, and `src/city/rider.js` was removed (nothing uses it now). Its log entries above are kept as history.
+- Carried over on top of main:
+  - all the road work (`roadwear.js`, `streets.js`, `bridge.js`, `tdtroad.js`, `glow.js`, `roadlight.js`, `nexus.js`, `circletowers.js`, `shapes.js`, `far.js`)
+  - the NaN fix for the blank river view (`lens.js`)
+  - the device-check note on the loading screen (`index.html`)
+  - the desktop-only notes (`CLAUDE.md`, `docs/ART_DIRECTION.md`) and the action-buttons brief (`docs/`)
+- `far.js` merged without conflict (main's additions plus the road surface, worn paint and Tôn Đức Thắng crossings).
+
+## 2026-12-19 Second merge of the same branch, from another session, plus the day/night wash
+- Another session merged the road branch into main at the same time (the entry above). Both merges kept main's UI and brought in the same road work, so the two were joined with no code differences except one addition kept from this session: the soft wash when the time of day changes (`#fade` in `index.html`, `changeLight()` in `src/city/main.js`; Z and the Day / Evening / Night buttons use it, `?light=` and `__w.light` stay instant). `rider.js` stays removed.
+- Checked in the full city (headless Chromium, software GL, 1280 x 720): the device check note on the loading screen; the Thủ Thiêm junction from 32 m (worn asphalt, cracks, zebras, granite footways), the park road kerb at eye level by day and at night; the Night button starts the wash, lights the button and the wash clears; Play walks, B mounts the motorbike, Esc leaves; the Game switch, its Walk and Bike buttons; Z goes round the lights; 0 console errors. Not checked: the bridge deck up close (the shot missed it), frame rate on a real GPU.
