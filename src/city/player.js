@@ -279,6 +279,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     group,
     get active() { return playing; },
     get riding() { return riding; },
+    get kmh() { return Math.abs(me.speed) * 3.6; },
     where: () => ({ x: me.x, y: me.y, z: me.z, ry: me.ry }),
     // for tests: the posts and the traffic near you
     near: (x = me.x, z = me.z) => ({ posts: postsAt(x, z), traffic: traffic.map((t) => t.matrices.map((m) => [m.elements[12], m.elements[13], m.elements[14]]).filter(([vx, , vz]) => Math.hypot(vx - x, vz - z) < 30)).flat() }),

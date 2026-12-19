@@ -3258,3 +3258,20 @@ Checked the 75 m circle round the Trần Hưng Đạo statue with scripted scans
   - the desktop-only notes (`CLAUDE.md`, `docs/ART_DIRECTION.md`) and the action-buttons brief (`docs/`)
 - `far.js` merged without conflict (main's additions plus the road surface, worn paint and Tôn Đức Thắng crossings).
 
+
+## 2026-12-19 Bottom HUD back in the earlier game-style look
+- Reference: the user's screenshot of the earlier HUD (commit 94a1582). Only the bottom was restored, as asked ("only bottom action UI style dont need top"). Main's top bar (Game switch, Day / Evening / Night, ?, eye) is unchanged.
+- `src/city/hud.css` (new, loaded after `actions.css`):
+  - slanted dock buttons (Drone / Walk / Bike / River / Play) with italic capitals and a lime active button;
+  - a wider place-key row above the dock;
+  - Back (glass) and Next view (lime), both slanted;
+  - hovering the active button keeps its dark label on lime (it had turned white, which was hard to read).
+- Round km/h dial (`#speedo` in `index.html`, updated in the `main.js` loop). It shows while riding the Codex bicycle (reads its speed) or the Play motorbike (new `player.kmh` in `player.js`). The Codex ride panel's own dial is hidden, so only one dial shows.
+- Behaviour change: Bike is in the dock and in `[` / `]` with Game off as well (the Game-only gate in `setView` was removed).
+- Checked headless, software GL, 1600×900:
+  - sunflower road at night: Walk active, lime;
+  - Codex bike at night: dial shows; it read 0 because the test holds W without key repeats, which ride.js ignores after 1.6 s;
+  - Play motorbike by day: dial read 20–23 km/h;
+  - Drone by day.
+  - 0 console errors.
+- Not brought back: the controller-style key hints (main's `actions.css` hides `#keys`) and the left altitude tape. Not checked: Evening light, Game on together with the new dock.
