@@ -65,7 +65,7 @@ function beacon(color) {
   ghost.renderOrder = 4;
   g.add(beam, ring, disc, ghost);
   g.visible = false;
-  g.userData = { ring, beam };
+  g.userData = { ring, beam, ghost };
   return g;
 }
 
@@ -215,10 +215,14 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       }
       if (!on) return;
       if (!player.active) { end(); return; }
+      const me = player.where();
       for (const b of [pick, drop]) if (b.visible) {
         const s = 1 + Math.sin(t * 3.2) * 0.05;
         b.userData.ring.scale.set(s, s, 1);
-        b.userData.beam.material.opacity = 0.6 + Math.sin(t * 2.1) * 0.12;
+        // the beam thins out as you ride up, so the customer and the shop behind it show
+        const near = THREE.MathUtils.smoothstep(Math.hypot(b.position.x - me.x, b.position.z - me.z), 6, 22);
+        b.userData.beam.material.opacity = (0.6 + Math.sin(t * 2.1) * 0.12) * (0.15 + 0.85 * near);
+        b.userData.ghost.material.opacity = 0.22 * near;
       }
       if (wait > 0) { if ((wait -= dt) <= 0 && !newOrder()) end(); panel.classList.add('idle'); return; }
       panel.classList.remove('idle');
@@ -238,7 +242,10 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
           const [hx, hz] = order.d.at, hd = Math.hypot(hx - order.D.x, hz - order.D.z);
           const prev = way?.length > 2 ? way.at(-3) : [order.P.x, order.P.z];
           if (hd > 4) player.customer(player.spotNear(order.D.x + (hx - order.D.x) / hd * 3, order.D.z + (hz - order.D.z) / hd * 3) ?? order.D, order.D.x, order.D.z);
-          else player.customer(order.D, prev[0], prev[1]);
+          else {   // no street in front: it waits 2.5 m past the ring's middle, on the far side from where you come
+            const ex = order.D.x - prev[0], ez = order.D.z - prev[1], el = Math.hypot(ex, ez) || 1;
+            player.customer(player.spotNear(order.D.x + (ex / el) * 2.5, order.D.z + (ez / el) * 2.5) ?? order.D, prev[0], prev[1]);
+          }
           chime('pickup');
           say(`<small>Picked up</small><b>${order.p.food}</b><span>now to ${order.d.to}</span>`);
         } else {
@@ -247,11 +254,11 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
           const pay = left > 0 ? base + stars * 5000 : Math.round(base / 2000) * 1000;
           earned += pay;
           done++;
-          player.cargo = false;
+          if (!player.guest) player.cargo = false;   // with a customer there, the box goes when it is handed over (player.js)
           drop.visible = false;
           way = null;
           wait = PAUSE;
-          // the customer takes the food in: walks off toward the door (or away from the bike) and fades
+          // the customer takes the box, walks off toward the door (or away from the bike) and fades
           const g = player.guest;
           if (g) {
             const [hx, hz] = order.d.at;
