@@ -198,7 +198,7 @@ function riverPark(out) {
     for (let k = 0; k < 5; k++) out.parts.push(cyl(0.05, 0.05, 0.05, [0xe0553a, 0xf2b53a, 0x9ec64a, 0xe0553a, 0xf2b53a][k], pxx + Math.cos(k * 1.26) * 0.09, 0.31, pzz + Math.sin(k * 1.26) * 0.09, 8));
     for (let k = 0; k < 2; k++) { const [qx, qz] = at(-0.3 + k * 0.28, -0.55); out.parts.push(cyl(0.04, 0.032, 0.08, 0xf4f1ea, qx, 0.31, qz, 10)); }
     out.parts.push(cyl(0.22, 0.22, 0.1, new THREE.Color(c).offsetHSL(0, 0, 0.12).getHex(), cx, 0.32, cz, 16), cyl(0.2, 0.2, 0.02, dark, cx, 0.375, cz, 16));
-    for (const g2 of out.parts.splice(first)) { g2.translate(0, -0.168, 0); out.rugs.push(g2); }   // the cloth's underside now rests on the grass (0.08); its own mesh below beats the lawn's depth offset
+    for (const g2 of out.parts.splice(first)) { g2.translate(0, -0.164, 0); out.rugs.push(g2); }   // the cloth's underside now rests on the grass (0.08); its own mesh below beats the lawn's depth offset
   }
   for (const z of [432, 466, 505, 575]) { const x = roadAt(z) - 9; blossom(out, z % 3, x, z, 0.55); }
   flowerBike(out, riverAt(488) + 8, 0.2, 488, 1.9);
@@ -397,7 +397,7 @@ function hyacinth(g, map) {
   };
 }
 
-export function decor(map, road) {
+export function decor(map, road, outsidePicnics = () => true) {
   const group = new THREE.Group(), out = bag();
   out.fallen = [];
   plaza(out);
@@ -407,6 +407,8 @@ export function decor(map, road) {
   riverPark(out);
   roadside(out, road);
   meadows(out, map);
+  out.flowers = out.flowers.map(list => list.filter(outsidePicnics));
+  out.leaves = out.leaves.filter(outsidePicnics);
   furniture(group, out);
   garden(group, out);
   group.add(mesh(merge(out.parts)), mesh(merge(out.cables), solid, false));

@@ -51,6 +51,19 @@ export const inOpera = (x, z) => inside(OPERA, x, z);
 // Thủ Thiêm waterbus station on the bank south of the courts (pier.js).
 // Local -x points at the river, z runs along the bank.
 export const PIER = { x: 77.1, z: 351.4, ry: -0.327 };
+// Shared deck dimensions in station coordinates. Negative x runs toward the river.
+export const WATERBUS = { ground: 0.34, dock: -1.65, bank: -22.6, inner: -50, length: 52, shift: 12, foot: -33 };
+export function pierFloor(x, z, radius = 0.3) {
+  const dx = x - PIER.x, dz = z - PIER.z;
+  if (Math.abs(dx) > 75 || Math.abs(dz) > 60) return null;
+  const c = Math.cos(PIER.ry), s = Math.sin(PIER.ry);
+  const u = dx * c - dz * s, v = Math.abs(dx * s + dz * c - WATERBUS.shift);
+  const { ground, dock, bank, inner, length, foot } = WATERBUS;
+  if (u >= inner - 6.8 + radius && u <= inner - radius && v <= length / 2 - 0.2 - radius) return dock;
+  const top = bank - 0.2;
+  if (u < inner - radius || u > top + 2 || v > 1.75 - radius) return null;
+  return dock + (ground - dock) * Math.max(0, Math.min(1, (u - foot) / (top - foot)));
+}
 export const pierAt = (x, z) => [PIER.x + x * Math.cos(PIER.ry) + z * Math.sin(PIER.ry), PIER.z - x * Math.sin(PIER.ry) + z * Math.cos(PIER.ry)];
 const PIER_EDGE = [[-30, -37], [15, -37], [15, 37], [-30, 37]].map(([x, z]) => pierAt(x, z));
 export const inPier = (x, z) => inside(PIER_EDGE, x, z);

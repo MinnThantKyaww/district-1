@@ -532,7 +532,23 @@ export function centralPark(crowd) {
   // one mown lawn and one river walk from the station lawn to the end of the SKY LED board, in the same ground material as the lawn south of it
   // (they used to stop dead at z 612, a straight seam between a flat bright green and the mottled lawn)
   g.add(strip(at(shoreAt, 0.5), at(road, -5.5), 414, 736, 0.07, 0x6fa83a, null, (m) => lotGround(m, 'lawn')));
-  g.add(strip(at(shoreAt, 3.4), at(shoreAt, 7), 414, 736, 0.1, 0xd9cfba));
+  // Sandstone walking surface. Use world UVs for continuous joints around bends.
+  const paving = canvasTexture(1024, 1024, (ctx) => {
+    const rnd = rng(4173);
+    ctx.fillStyle = '#aaa69e';
+    ctx.fillRect(0, 0, 1024, 1024);
+    for (let j = 0; j < 16; j++) for (let i = 0; i < 8; i++) {
+      const tone = Math.floor(rnd.range(220, 240));
+      const x = i * 128 + (j % 2) * 64, y = j * 64;
+      ctx.fillStyle = 'rgb(' + tone + ',' + (tone - 3) + ',' + (tone - 8) + ')';
+      for (const u of [x, x - 1024]) ctx.fillRect(u, y, 127, 63);
+    }
+    for (let i = 0; i < 55000; i++) {
+      ctx.fillStyle = i % 2 ? '#fff3' : '#473d311c';
+      ctx.fillRect(rnd() * 1024, rnd() * 1024, 1.5, 1.5);
+    }
+  });
+  g.add(strip(at(shoreAt, 3.4), at(shoreAt, 7), 414, 736, 0.1, 0xfff9ef, paving));
   g.add(strip(at(road, -9), at(road, -5.5), 414, 612, 0.11, 0xcfc4ae));
   // The flower heads supply all the gold. Mottled ground stays visible through the stems.
   g.add(strip(at(water, 8.4), at(road, -10), 416, 530, 0.095, 0x597732, null, (m) => lotGround(m, 'field')));
@@ -712,12 +728,18 @@ export function centralPark(crowd) {
     g.add(instances(shrub(91, [0x2f6f2a, 0x3f8a32, 0x4f9a3c]), leafMaterial, shrubs, false));
     [0xf7f3e8, 0xf2c12b, 0xf06a5a].forEach((c, k) => { if (blooms[k].length) g.add(instances(flowerClump(92 + k, c), leafMaterial, blooms[k], false)); });
   }
+  const solarHeads = [];
   // solar lamps
   for (let z = 424; z <= 588; z += 21) {
     if (Math.abs(z - FOUNTAIN.z) < 16) continue;   // not in the fountain plaza's flower beds
     const x = water(z) + 7.6;
-    parts.push(cyl(0.07, 0.1, 5, 0xd9dde0, x, 2.5, z, 8), box(1.2, 0.07, 0.7, 0x1f3a66, x, 5.15, z), soft(0.45, 0.16, 0.25, 0.06, 0xfff3cf, x + 0.2, 4.7, z));
+    parts.push(cyl(0.07, 0.1, 5, 0xd9dde0, x, 2.5, z, 8), cyl(0.085, 0.085, 0.22, 0x647482, x, 5.025, z, 10),
+      box(0.86, 0.06, 0.32, 0x657784, x, 5.095, z),
+      box(1.24, 0.07, 0.74, 0x83939e, x, 5.15, z),
+      box(1.18, 0.012, 0.68, 0x1f3a66, x, 5.19, z), soft(0.45, 0.16, 0.25, 0.06, 0x76818d, x + 0.2, 4.7, z));
+    solarHeads.push(box(0.31, 0.025, 0.18, 0xfff3cf, x + 0.23, 4.616, z));
   }
+  g.add(mesh(merge(solarHeads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff4d5 }), 0xffd790, 2.2), false));
   // the kite lawn across the road, with beds of flowers beside it
   // mown in broad stripes and patched, so it is not one flat green (by eye); the lawn now also covers the bare ground beside it
   const mow = canvasTexture(256, 256, (c) => {
@@ -816,12 +838,16 @@ export function centralPark(crowd) {
       for (let k = 0; k < 3; k++) { const a = dr() * 6.3; bushes.push({ x: cx + Math.cos(a) * (2.8 + dr()), z: z + Math.sin(a) * (2.2 + dr()), s: dr.range(0.9, 1.4), ry: dr() * 6.3 }); }
     }
   }
+  // Follow the surveyed road south of the last bend instead of extrapolating it.
+  const skyRoad = z => z < 625 ? road(z) : z < 652 ? 43.7 - (z - 625) * 3 / 27
+    : z < 684 ? 40.7 - (z - 652) * 1.4 / 32 : 39.3 - (z - 684) * 0.4 / 31;
+  const gardenWalk = z => skyRoad(z) - 15 + 2.8 * Math.sin((z - 604) * 0.072);
   // a winding garden walk down the road side of the south lawn (z 604 to 726): the open meadow between the groves and the road was bare mown grass. A pale
   // stone path (2.4 m) that sways about 3 m either way, with a ribbon of flower drifts on alternating sides (one colour each, with clipped shrubs) and a bench
   // every third bend. It keeps 11 m off the road edge, so it never touches the asphalt or the kerb path.
   {
-    const wr = rng(4417), mid = (z) => road(z) - 11.5 + 2.8 * Math.sin((z - 604) * 0.072);
-    g.add(strip((z) => mid(z) - 1.2, (z) => mid(z) + 1.2, 604, 726, 0.1, 0xe3d9c3));
+    const wr = rng(4417), mid = gardenWalk;
+    g.add(strip((z) => mid(z) - 1.2, (z) => mid(z) + 1.2, 604, 726, 0.1, 0xfff6e6, paving));
     g.add(strip((z) => mid(z) - 1.4, (z) => mid(z) - 1.2, 604, 726, 0.095, 0xb7ab92), strip((z) => mid(z) + 1.2, (z) => mid(z) + 1.4, 604, 726, 0.095, 0xb7ab92));   // a darker edge line
     let i = 0;
     for (let z = 608; z <= 724; z += wr.range(8, 11), i++) {
@@ -856,7 +882,12 @@ export function centralPark(crowd) {
     });
   }
   // nothing is planted on the river walk (after all the draws, so the rest keeps its places)
-  for (const list of [shade, bushes, tufts, ...Object.values(blooms)]) for (let i = list.length - 1; i >= 0; i--) if (onRiverWalk(list[i].x, list[i].z, 0.3)) list.splice(i, 1);
+  for (const list of [shade, bushes, tufts, ...Object.values(blooms)]) for (let i = list.length - 1; i >= 0; i--) {
+    const { x, z } = list[i];
+    const south = z >= 598 && z <= 736;
+    if (onRiverWalk(x, z, 0.65) || (south && (x > skyRoad(z) - 10.2 ||
+        (z >= 603 && z <= 727 && Math.abs(x - gardenWalk(z)) < 2.15)))) list.splice(i, 1);
+  }
   g.add(plant(shadeTree(67, [0x4a9a20, 0x62ad24]), shade), plant(shadeTree(71, [0x58a522, 0x7cb52c]), young));
   g.add(instances(shrub(9), leafMaterial, bushes));
   [0xff9ac8, 0xffd23a, 0xf4fbff].forEach((c, i) => g.add(instances(flowerClump(i + 12, c), leafMaterial, blooms[i], false)));

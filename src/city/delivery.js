@@ -168,6 +168,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   const begin = () => {
     if (on) return;
     start();   // main.js: on the bike, in the game
+    if (!player.riding) return; // A pedestrian on the floating dock must return to shore first.
     on = true;
     earned = done = 0;
     wait = 0;

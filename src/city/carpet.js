@@ -75,7 +75,7 @@ function riversideLawn(map) {
   };
 }
 
-export function buildCarpet(map) {
+export function buildCarpet(map, openGround = () => true) {
   const d1 = riversideLawn(map);
   const kinds = [grassTuft(611), grassTuft(612), grassTuft(613)];
   const most = Math.ceil(Math.PI * SPAN * SPAN / kinds.length * 1.25);
@@ -96,7 +96,7 @@ export function buildCarpet(map) {
     let v = lawn.get(key);
     if (v === undefined) {
       const x = (i + 0.5) * CELL, z = (j + 0.5) * CELL;
-      v = inside(ZONE, x, z) ? isOpen(x, z, -0.6) : d1(x, z);
+      v = (inside(ZONE, x, z) ? isOpen(x, z, -0.6) : d1(x, z)) && openGround({ x, z });
       lawn.set(key, v);
     }
     return v;

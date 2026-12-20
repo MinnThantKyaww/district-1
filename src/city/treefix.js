@@ -88,6 +88,13 @@ export function clearUnderBridge(root, bridge) {
   }
   // 2: a tree's crown and leaves are often their own instanced mesh, starting above the deck, so take away what stood on a removed trunk
   for (const it of items) if (!it.off && it.top - it.foot > 0.3 && gone.some((g) => Math.hypot(g.x - it.x, g.z - it.z) < 2 && it.foot < g.top + 1 && it.top > g.foot)) off(it);
+  // At the D2 landing the lamp lenses are separate, thin instances.
+  // Match only a removed pole in the same batch at the same anchor.
+  for (const it of items) {
+    if (it.off || it.x < 260 || it.z < 140 || it.z > 240 || it.top - it.foot > 0.1) continue;
+    if (gone.some(p => p.o.parent === it.o.parent && p.i === it.i &&
+      p.x === it.x && p.z === it.z && p.top - p.foot > 4 && Math.abs(p.top - it.top) < 0.4)) off(it);
+  }
   for (const o of hitMeshes) o.instanceMatrix.needsUpdate = true;
   const removed = items.filter((it) => it.off).length;
   return removed;

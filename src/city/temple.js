@@ -207,9 +207,14 @@ function sideHouse(out, x, z, w, d) {
 
 function court(out) {
   // granite paving, hedges, clipped columns of fig, an incense urn and flags
-  out.parts.push(box(34, 0.1, 34, 0x8f8a82, -35, GROUND - 0.1, 0), box(66, 0.08, 50, 0xa39d92, 12, GROUND - 0.12, 1));
+  out.parts.push(box(34, 0.32, 34, 0x8f8a82, -35, GROUND - 0.21, 0), box(66, 0.08, 50, 0xa39d92, 12, GROUND - 0.12, 1));
   for (let x = -52; x <= -18; x += 2.8) out.parts.push(box(0.06, 0.02, 34, 0x77736c, x, GROUND - 0.045, 0));
   for (let z = -17; z <= 17; z += 2.8) out.parts.push(box(34, 0.02, 0.06, 0x77736c, -35, GROUND - 0.044, z));
+  // Two broad granite treads between the approach lawn and courtyard.
+  for (let i = 0; i < 2; i++) {
+    const rise = (i + 1) * 0.096;
+    out.parts.push(box(0.52, rise + 0.04, 6.4, 0xbdb5a7, -52.77 + 0.51 * i, rise / 2 - 0.02, 0));
+  }
   const hedge = (x0, z0, x1, z1) => {
     const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.85);
     for (let i = 0; i <= n; i++) out.leaves.push({ x: x0 + ((x1 - x0) * i) / n, y: GROUND - 0.1, z: z0 + ((z1 - z0) * i) / n, s: 1.05, ry: i });
@@ -243,7 +248,15 @@ function court(out) {
     });
   }
   out.parts.push(cyl(0.09, 0.12, 10, 0xd9dde0, -36, GROUND + 5, -13, 10), box(0.06, 1.8, 2.7, 0xda251d, -36, GROUND + 9, -11.6), ball(0.14, GOLD, -36, GROUND + 10.1, -13));
-  out.gold.push(paint(new THREE.CircleGeometry(0.5, 5, Math.PI / 2).rotateY(-Math.PI / 2).translate(-36.05, GROUND + 9, -11.6), 0xffd500));
+  const star = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.206 : 0.54;
+    if (!i) star.moveTo(0, r);
+    else star.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  star.closePath();
+  for (const side of [-1, 1]) out.gold.push(paint(new THREE.ShapeGeometry(star)
+    .rotateY(side * Math.PI / 2).translate(-36 + side * 0.035, GROUND + 9, -11.6), 0xffd500));
 }
 
 // pads and pink blooms on the two ponds south of the temple
@@ -297,7 +310,9 @@ export function temple(crowd) {
   for (const z of [-8, 8]) bonsai(out, -18.6, z, 0.85);
   hall(out);
   for (const [x, z, w, d] of [[-10.8, -17.8, 11, 7.4], [16.9, -17.4, 13, 7], [-11, 20, 12, 7.4], [17.7, 20.8, 13, 7.4], [38, 3, 11, 7]]) sideHouse(out, x, z, w, d);
-  court(out);
+  // Keep the courtyard separate so the gameplay floor check can use its paving.
+  const paving = [];
+  court({ ...out, parts: paving });
 
   const flat = (list) => merge(list.map((g) => {
     const f = g.index ? g.toNonIndexed() : g;
@@ -306,7 +321,7 @@ export function temple(crowd) {
   }));
   const weathered = surfaced(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }), 'old');
   const dressed = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.46 });
-  group.add(mesh(flat(out.parts), weathered), mesh(flat(out.smooth), dressed), mesh(flat(out.gold), gilt));
+  group.add(mesh(flat(paving), weathered), mesh(flat(out.parts), weathered), mesh(flat(out.smooth), dressed), mesh(flat(out.gold), gilt));
   group.add(new THREE.Mesh(flat(out.lamps), boostAtNight(new THREE.MeshStandardMaterial({ color: 0xff6a3a, emissive: 0xff3a10, emissiveIntensity: 0.6 }), 0.6, 2.2)));
   // night light, all local to the temple: red halos at the hall lanterns, floodlit boards and facades, a warm glow over the court
   const lanterns = [];
@@ -330,7 +345,7 @@ export function temple(crowd) {
   let seed = 10300;
   for (const [x, z, face] of [[-37, 3, 1.4], [-36.4, 4.2, 1.7], [-34, -7, 1.2], [-22, 3.4, 1.9], [-21, -2.6, 1.3], [-18.5, 1.6, 1.57], [-42, -4, 0.8], [-29, 8, 2.4]]) {
     const [wx, wz] = at(x, z);
-    const matrix = new THREE.Matrix4().makeRotationY(AT.ry + face).setPosition(wx, GROUND, wz);
+    const matrix = new THREE.Matrix4().makeRotationY(AT.ry + face).setPosition(wx, GROUND - 0.05, wz);
     crowd.add(lookFor(seed++, { pose: seed % 3 ? 'stand' : 'phone', backpack: false }), () => ({ matrix, phase: seed }));
   }
   return world;

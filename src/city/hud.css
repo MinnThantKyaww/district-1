@@ -60,3 +60,6 @@ body.quiet #character{display:none!important}
 #gfx-toast i{width:9px;height:9px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px #e6f45c40}
 #gfx-toast u{text-decoration:none;opacity:.7}
 body.quiet #gfx-toast{display:none}
+
+/* Keep the sightseeing caption clear of active gameplay. */
+body.in-play #story { display: none; }

@@ -87,7 +87,7 @@ await breathe();
 await stage(0.5, 'Planting the riverside…');
 const life = buildLife(bridge, bank.seats);
 await breathe();
-const extras = decor(map, ROAD); // lamps, flowers and blossom where they suit
+const extras = decor(map, ROAD, bank.outsidePicnics); // lamps, flowers and blossom where they suit
 scene.add(extras.group);
 await breathe();
 const postcard = buildPostcard();
@@ -97,8 +97,8 @@ await breathe();
 await stage(0.7, 'Building the shops and plaza…');
 const garden = buildGarden();
 await breathe();
-const wild = buildNature();
-const carpet = buildCarpet(map); // real grass blades on the park and riverside lawns round the camera
+const wild = buildNature(bank.openGround);
+const carpet = buildCarpet(map, bank.openGround); // real grass blades on the park and riverside lawns round the camera
 await breathe();
 const zoo = buildWildlife(map); // egrets, swans, deer and a flower meadow
 await breathe();
@@ -414,7 +414,7 @@ const RIDE_KEYS = 'W go · S brake · A D steer · Shift faster · H horn · B g
 const playKeys = document.getElementById('playkeys');
 function showGame() {   // light Walk or Bike and show the keys for it
   current = player.riding ? 'bike' : 'walk';
-  playKeys.textContent = player.riding ? RIDE_KEYS : WALK_KEYS;
+  playKeys.textContent = player.riding ? RIDE_KEYS : player.onPier ? 'Walk back up the ramp to ride or start a delivery.' : WALK_KEYS;
   markMode();
 }
 function playAs(bike) {
@@ -560,7 +560,11 @@ renderer.setAnimationLoop(() => {
   clock.update();
   const t = clock.getElapsed(), dt = Math.min(clock.getDelta(), 0.1);
   fly(dt);
-  if (player.active) player.update(dt, t);
+  if (player.active) {
+    const onPier = player.onPier;
+    player.update(dt, t);
+    if (onPier !== player.onPier) showGame();
+  }
   else walk(dt);   // W A S D fly the camera in Drone, Walk and River, with Game on or off (the owner's ask, 2026-12-18)
   delivery.update(dt, t);   // food deliveries (delivery.js)
   if ((player.fovKick ?? 0) !== lensKick) { lensKick = player.fovKick ?? 0; lens(); }

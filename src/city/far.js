@@ -1,3 +1,4 @@
+import { nearDeck } from './bridge.js';
 // Everything around the detailed area: simpler land, buildings, trees, skyline.
 import { roadSurface, wornPaint } from './roadwear.js';
 import { tdtCrossings } from './tdtroad.js';
@@ -231,6 +232,9 @@ export async function buildFar(map) {
         if (ex < 150 || ez < -20 || ez > 800 || (count.get(key(r.pts[i])) ?? 0) > 1 || junction(ex, ez) || outside(ex, ez) || inRiver(ex, ez)) continue;
         const L = Math.hypot(ex - px, ez - pz) || 1, dx = (ex - px) / L, dz = (ez - pz) / L, rad = (ROAD_WIDTH[r.kind] ?? 5) / 2 + 2.6;
         const cx = ex + dx * rad * 0.55, cz = ez + dz * rad * 0.55;
+        // The D2 approach continues onto the bridge. A map segment ending here
+        // must not spawn a turning circle, bollards or shrubs on the carriageway.
+        if (ex > 260 && ez > 140 && ez < 240 && nearDeck(cx, cz, rad + 1)) continue;
         const disc = new THREE.CircleGeometry(rad, 28).rotateX(-Math.PI / 2).translate(cx, 0.305, cz);
         disc.deleteAttribute('uv'); bulbs.push(disc);
         for (const sgn of [-1, 1]) { const bx = cx + dx * (rad + 0.6) - dz * sgn * 1.6, bz = cz + dz * (rad + 0.6) + dx * sgn * 1.6; const b = box(0.3, 0.9, 0.3, 0xd8d3c4, bx, 0.75, bz); b.deleteAttribute('uv'); posts.push(b.index ? b.toNonIndexed() : b); }

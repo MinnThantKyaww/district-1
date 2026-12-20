@@ -14,6 +14,7 @@ import { dog } from './dog.js';
 import { MOOD } from './paint.js';
 import { engineSound, hornSound, knockSound } from './sound.js';
 import { YOU } from './you.js';
+import { pierFloor, WATERBUS } from './layout.js';
 
 const START = [119, 154];         // on the Thủ Thiêm riverside walk, a few steps ahead of the Walk view
 const START_LOOK = [146, 100];    // facing along the walk toward the bridge
@@ -364,12 +365,14 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   // from the quay edge), a pond just to its rim; the bike keeps its front wheel on land too
   const water = (x, z, reach = RADIUS) => (within(river, x, z) && !within(islands, x, z)) || within(ponds, x, z)
     || nearEdge(river, x, z, RAIL + reach) || nearEdge(ponds, x, z, reach);
-  const offLimits = (x, z, r = RADIUS) => water(x, z, r === BIKE_RADIUS ? BIKE_REACH : RADIUS) || [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([dx, dz]) => within(blocks, x + dx, z + dz));
+  const offLimits = (x, z, r = RADIUS) => (r === BIKE_RADIUS || pierFloor(x, z, r) === null) && (water(x, z, r === BIKE_RADIUS ? BIKE_REACH : RADIUS) || [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([dx, dz]) => within(blocks, x + dx, z + dz)));
 
   const ray = new THREE.Raycaster(), from = new THREE.Vector3(), way = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
   const around = (x, z, nx, nz) => [...new Set([...near(x, z), ...near(nx, nz)])];
   // the highest surface under (x, z) that is no higher than `top`
   const floorAt = (x, z, top, list) => {
+    const pier = pierFloor(x, z);
+    if (pier !== null) return pier;
     ray.set(from.set(x, top, z), DOWN);
     ray.far = top + 1;
     const hit = ray.intersectObjects(list, false)[0];
@@ -512,6 +515,9 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       else if (y > me.floor && y < me.floor + LOW) low = true;
     }
     if (wall || (deck === null && low)) return false;
+    const pier = pierFloor(nx, nz);
+    if (riding && pier !== null && pier < WATERBUS.ground - 0.01) return false;
+    if (me.floor < 0 && pier === null) return false;
     if (deck === null && offLimits(nx, nz, r)) return false;   // the deck runs over the river and the blocks below it
     const list = around(me.x, me.z, nx, nz);
     const len = Math.hypot(nx - me.x, nz - me.z);
@@ -523,7 +529,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         if (ray.intersectObjects(list, false).length) return false;
       }
     }
-    const fy = deck !== null ? deck : list.length ? floorAt(nx, nz, me.floor + STEP_UP + 0.05, list) : 0;
+    const fy = deck ?? pier ?? (list.length ? floorAt(nx, nz, me.floor + STEP_UP + 0.05, list) : 0);
     if (deck === null && fy > me.floor + STEP_UP) return false;
     if (fy < me.floor - DROP) return false;   // off the side of the bridge
     me.x = nx; me.z = nz; me.floor = fy;
@@ -550,6 +556,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     return true;
   };
   const rescue = () => {
+    if (pierFloor(me.x, me.z) !== null) return; // Holding forward at the dock edge must not trigger a rescue.
     if (me.floor >= STEP_UP) {   // on the bridge: no ground search; try a few spots behind and beside, whichever the deck rules allow
       const sx = Math.sin(me.ry), sz = Math.cos(me.ry), rx = Math.cos(me.ry), rz = -Math.sin(me.ry);
       for (const [f, s] of [[-1.5, 0], [0, 1.2], [0, -1.2], [-3, 0], [-1.5, 1.5], [-1.5, -1.5], [0, 2.4], [0, -2.4], [-4, 0]]) {
@@ -714,6 +721,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     group,
     get active() { return playing; },
     get riding() { return riding; },
+    get onPier() { return playing && pierFloor(me.x, me.z) !== null; },
     get kmh() { return Math.abs(me.speed) * 3.6; },
     get down() { return fallT > 0; },   // lying on its side after a hard crash
     spotNear: (x, z) => (playing ? spotNear(x, z) : null),
@@ -775,7 +783,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     },
     // B: get on (the bike comes to you, wherever it was left) or get off (it stays parked, you step off to the left)
     toggleBike() {
-      if (!playing) return riding;
+      if (!playing || (!riding && this.onPier)) return riding;
       camera.position.sub(shook); shook.set(0, 0, 0); shake = kick = 0;
       fallT = 0; front.rotation.y = 0; pool.visible = false;
       if (riding) {
