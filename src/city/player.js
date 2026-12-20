@@ -307,8 +307,9 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   const feet = () => me.floor + lift;
   const hop = () => {
     if (airborne() || fallT > 0 || bounceT > 0.4) return;
-    // on the bike: about 1 m standing still, up to about 1.7 m at full speed (was 0.75-1.3 m); on foot as before
-    vy = riding ? 6.1 + Math.min(2.0, Math.abs(me.speed) / 14 * 2.0) : 5.4;
+    // height = vy² / (2 · GRAV). On the bike: about 1.6 m standing still, up to about 2.7 m at full speed (was 1-1.7 m);
+    // on foot about 1.1 m (was 0.77 m)
+    vy = riding ? 7.8 + Math.min(2.3, Math.abs(me.speed) / 14 * 2.3) : 6.5;
     lift = 1e-3;
     if (riding) cheer(VOICE[character] ?? 1);   // "woo-hoo!"
   };
