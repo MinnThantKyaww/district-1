@@ -3726,3 +3726,8 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Right as they are: café tables, benches, planters, hedge rings round a fountain garden that parking aisles are drawn through, pier and jetty footways that start in the water.
 - Open (buildings, left out on the owner's word): six spots where a building stands on a mapped service road, an alley or a footway loop.
 - No real brand names added. Not checked: evening light, moving traffic, desktop fps.
+
+## 2026-12-20: Drone / Walk / Bike / River dock shown with Game off too
+- Asked: where are the four modes (walk, drone…)? The owner chose to always show them.
+- `src/city/hud.css`: removed the 2026-12-19 rules that hid the dock and dropped the place keys when Game is off.
+- Checked (cloud, headless Chromium, Day): Drone and Walk with Game off show the dock bottom left under the place keys, with no overlap; 0 console errors.
