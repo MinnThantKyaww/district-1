@@ -180,12 +180,38 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   cy.root.matrixAutoUpdate = false;
   cy.root.visible = false;
   const pending = {};   // key -> the promise of a character still downloading, so it is never fetched twice
+  // Some character files walk forward inside the clip ("root motion"): Minn's walk carries his hips 1.6 m forward per
+  // step cycle, so he slid ahead of where he was and snapped back each cycle, and his standing pose sat 0.4 m ahead, so
+  // he lurched when he started or stopped. Take the drift out of the walk's hip track (the bob and the sway stay),
+  // line the standing pose up with the walk, and give back the stride (metres per cycle) so the steps can match the
+  // ground. Files that already walk in place only lose the tiny seam at the loop. The ride pose is left as it is.
+  const CROWD_STRIDE = Math.PI * 2 / 4.6;   // metres per step cycle the walking speed is set for (see walk: me.phase)
+  const inPlace = (model, clips) => {
+    const walk = clips.find((c) => c.name === 'walk'), stand = clips.find((c) => c.name === 'stand');
+    const track = walk?.tracks.find((t) => /hips\.position$/i.test(t.name));
+    if (!track) return null;
+    const v = track.values, times = track.times, n = times.length, T = times[n - 1] - times[0] || 1;
+    const drift = [0, 1, 2].map((k) => v[(n - 1) * 3 + k] - v[k]);
+    for (let i = 0; i < n; i++) { const f = (times[i] - times[0]) / T; for (let k = 0; k < 3; k++) v[i * 3 + k] -= drift[k] * f; }
+    // how far that drift is in metres (the hips' parent may be scaled, as Mixamo armatures are, by 0.01 or so)
+    const bone = model.getObjectByName(track.name.split('.')[0]);
+    model.updateMatrixWorld(true);
+    const scale = bone?.parent ? bone.parent.getWorldScale(new THREE.Vector3()).x : 1;
+    const axis = drift.reduce((a, d, k) => (Math.abs(d) > Math.abs(drift[a]) ? k : a), 0);
+    const metres = Math.abs(drift[axis]) * scale;
+    if (metres < 0.4) return null;   // it already walked in place
+    // the standing pose on the walk's middle along the way it travels
+    const st = stand?.tracks.find((t) => t.name === track.name);
+    if (st) { let mean = 0; for (let i = 0; i < n; i++) mean += v[i * 3 + axis] / n; for (let i = 0; i < st.times.length; i++) st.values[i * 3 + axis] = mean; }
+    return metres;
+  };
   const loadChar = (key) => {
     if (!(key in SKINNED)) return Promise.resolve(null);
     if (cy.chars[key]) return Promise.resolve(cy.chars[key]);
     return (pending[key] ??= new Promise((done) => new GLTFLoader().load(SKINNED[key][1], (file) => {
       const model = file.scene;
       model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
+      const stride = inPlace(model, file.animations);
       const mixer = new THREE.AnimationMixer(model), acts = {};
       for (const clip of file.animations) { const a = mixer.clipAction(clip); a.play(); a.enabled = false; acts[clip.name] = a; }
       acts.stand ??= acts.walk; acts.walk ??= acts.stand; acts.ride ??= acts.stand;   // a file missing a clip still stands
@@ -195,7 +221,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       acts.stand.enabled = false;
       model.visible = false;
       cy.root.add(model);
-      cy.chars[key] = { model, mixer, acts, floor, move: 0, ride: 0 };
+      cy.chars[key] = { model, mixer, acts, floor, move: 0, ride: 0, pace: stride ? CROWD_STRIDE / stride : 1 };
       delete pending[key];
       if (key === character) wear(key);
       done(cy.chars[key]);
@@ -234,7 +260,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     for (const name of ['walk', 'stand', 'ride']) used.set(c.acts[name], (used.get(c.acts[name]) ?? 0) + weight[name]);
     for (const [a, w] of used) { a.enabled = w > 0.002; a.setEffectiveWeight(w); }
     for (const a of Object.values(c.acts)) if (!used.has(a)) a.enabled = false;
-    c.acts.walk.time = ((me.phase / (Math.PI * 2)) % 1 + 1) % 1 * c.acts.walk.getClip().duration;
+    c.acts.walk.time = ((me.phase * c.pace / (Math.PI * 2)) % 1 + 1) % 1 * c.acts.walk.getClip().duration;   // pace: his own stride
     if (c.acts.stand !== c.acts.walk) c.acts.stand.time = 0;
     if (c.acts.ride !== c.acts.walk) c.acts.ride.time = 0;
     c.model.position.y = -c.floor * (1 - c.ride);

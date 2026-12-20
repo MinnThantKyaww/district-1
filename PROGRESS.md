@@ -3549,3 +3549,16 @@ with an arrow when it is off screen or behind (Halo's nav points, WoW's navigati
   "★★★ +35.000 ₫" and the phone's rating screen; 0 errors. Fixed after: the marker could slide up behind the top panel
   (it now keeps below it, clear of the phone and the dock; rechecked in the preview).
 - Still weak: the sounds were measured and recorded here, not heard by a person; not checked at Evening or Night.
+
+## 2026-12-20: Minn's walk fixed (root motion)
+- The problem: `public/models/avatar_player.glb`'s walk clip carries the hips 1.59 m forward per step cycle (root motion;
+  the other three characters walk in place, 0.01 m). In the game Minn slid up to 1.6 m ahead of where he was and snapped
+  back 1.5 m in one frame about twice a second, and his standing pose sat 0.43 m ahead, so he lurched 1 m when he stopped.
+- `src/city/player.js` (`inPlace`, run when a character loads): takes the drift out of the walk's hip track (the bob and
+  the sway stay), puts the standing pose on the walk's middle, and paces his steps to his own stride (1.59 m per cycle)
+  so his feet match the ground. Files that already walk in place are left as they are. No Blender needed; the file is
+  unchanged. The customer at the door, who uses the same clips, walks off properly too.
+- Checked in the quick preview, hips measured against the player's position every frame: before, a 1.56 m range with a
+  1.5 m jump each cycle and 1.06 m when stopping; after, a 0.04 m range, no jumps, 0.01 m when stopping. Side-view frames
+  before and after compared. The Tourist, Cyborg and Santa measured unchanged; 0 errors.
+- Still weak: Minn's standing pose is a mid-step frame from his file (feet apart); not checked in the full city.
