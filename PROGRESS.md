@@ -3505,3 +3505,22 @@ that regretted not building a phone app). Sources are listed in the chat reply.
   on the way), and the raised phone overlapped the round map (the map fades while the phone is up).
 - Still weak: not checked at Evening or Night; the phone ring uses the existing chimes (no new sound); the rating screen
   was seen in the preview only; the dog on the rack hides the food box from behind.
+
+## D2 side main area — active polish pass
+
+### Purple picnic by the lawn (user bike screenshot)
+- picnic.js: at (134.5,309) put the rounded mat base at lawn y=0, top 0.03. Shared picnic mats now 4.2 x 3.6 with wider seats and grouped drinks. people.js: straighten the hanging lower leg on shirted ground poses. hud.css: hide sightseeing caption in active play.
+- Checked purple picnic via direct scene renders at low, eye and overhead angles, day/sunset/night and three surface samples. No console errors. Placement 10/10, spacing 8/10, poses 7/10 (hands still stiff). Browser composites blank in final headless run, so postprocessing and HUD unverified. Other lawns not inspected.
+
+### Picnic poses and white flashes during movement
+- Based on the bike screenshot and follow-up. people.js adjusts arms, palms, knees and heels on both ground pose detail levels. bank.js, picnic.js, decor.js adjust mat ground contact, spacing and planting. tallposts.js brings the streetlight plane down at the purple lawn.
+- lens.js limits pre-bloom HDR to 8. Reproduced white frames with bloom on, eliminated with bloom off and then with bounded input and bloom enabled. Final normal renderer test over 80 moving frames near two lawns showed zero white frames, WebGL errors or console errors. Vite build passed.
+- Measured 28 mat centers and sampled screenshots across the three styles, including day, sunset and night at purple. Contact 9/10, poses 8/10, vegetation 7/10. Some flowers still overlap a white mat near (217,68). Ground poses still share a backward lean. No full city drive test.
+
+### Main area and white mat follow-up
+- Shared bank.outsidePicnics across nature, decor and the close grass carpet via main.js. Aligned adjacent mats, varied seated torso lean with matching accessory transforms in people.js. Checked overhead and night at (217,68) at 1280x720. Clear mat, nearby shrubs can obscure side view, mild night glow remains. Build passed. Separate 60-frame D1 waterfront camera sweep showed no white frames or WebGL errors. Not a full driving audit.
+- Main polish zone per docs/PERFORMANCE.md is about 600 m from the deck. Suggested inspection starts on District 1 approach, crosses Ba Son and finishes at SKY LED via the park.
+
+### D2 side main area — first outdoor fixes
+- far.js excludes false dead ends at the D2 landing. treefix.js clears thin lamp lenses attached to removed poles. bank.js, nature.js, carpet.js and main.js keep loose ground cover off the roadside paving. tallposts.js lowers the light pools overlapping the picnic park.
+- Vite compilation passed. 1280 x 720 captures and ray tests confirmed clear lanes, removal of the floating lens and ground-level light on the white mat. No browser console errors during checks. Buildings and D1 deferred. Still to inspect in detail: D-Joy grounds, Waterbus access, temple and sunflower paths, SKY LED waterfront and end-to-end gameplay collisions.

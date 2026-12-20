@@ -96,7 +96,7 @@ function courts(group) {
   const side = (len, x, z, ry) => {
     const g = new THREE.Group();
     g.position.set(x, 0, z); g.rotation.y = ry; yard.add(g);
-    const n = len === w ? 12 : 15, step = len / n;
+    const n = len < w ? 5 : len === w ? 12 : 15, step = len / n;
     for (let k = 0; k < n; k++) {
       const mat = panelMats[(k + (len === w ? 0 : 2)) % 4], cx = -len / 2 + step * (k + 0.5);
       const p = new THREE.Mesh(new THREE.BoxGeometry(step - 0.1, 0.96, 0.05), [frame, frame, frame, frame, mat, mat]);
@@ -113,9 +113,15 @@ function courts(group) {
     screen.position.set(0, 2.35, 0);
     g.add(screen);
   };
-  for (const [len, x, z, ry] of [[w, 0, d / 2, 0], [w, 0, -d / 2, Math.PI], [d, w / 2, 0, Math.PI / 2], [d, -w / 2, 0, -Math.PI / 2]]) side(len, x, z, ry);
+  // Leave two bays open under the N12 entrance sign, including the kerb and net.
+  const wing = 5 * w / 12;
+  for (const s of [-1, 1]) {
+    side(wing, s * (w - wing) / 2, d / 2, 0);
+    side(d, s * w / 2, 0, s * Math.PI / 2);
+  }
+  side(w, 0, -d / 2, Math.PI);
   const steel = [], white = [], lamps = [];
-  for (let x = -w / 2; x <= w / 2 + 0.01; x += w / 12) for (const z of [-d / 2, d / 2]) steel.push(cyl(0.06, 0.06, 3.6, 0x8c949c, x, 1.8, z, 10), cyl(0.12, 0.14, 0.3, 0xb9b6ac, x, 0.3, z, 10), ball(0.075, 0x6c747c, x, 3.62, z, 1));
+  for (let x = -w / 2; x <= w / 2 + 0.01; x += w / 12) for (const z of [-d / 2, d / 2]) if (z < 0 || Math.abs(x) > 0.01) steel.push(cyl(0.06, 0.06, 3.6, 0x8c949c, x, 1.8, z, 10), cyl(0.12, 0.14, 0.3, 0xb9b6ac, x, 0.3, z, 10), ball(0.075, 0x6c747c, x, 3.62, z, 1));
   for (let z = -d / 2; z <= d / 2 + 0.01; z += d / 15) for (const x of [-w / 2, w / 2]) steel.push(cyl(0.06, 0.06, 3.6, 0x8c949c, x, 1.8, z, 10), cyl(0.12, 0.14, 0.3, 0xb9b6ac, x, 0.3, z, 10), ball(0.075, 0x6c747c, x, 3.62, z, 1));
 
   const net = netting('rgba(30,34,40,0.9)', 8);
@@ -139,7 +145,7 @@ function courts(group) {
   for (const x of [-w / 2 + 0.6, -10, 0.5, 10, w / 2 - 0.6]) {
     for (const z of [-d / 2 + 0.6, -8.5, 8.5, d / 2 - 0.6]) {
       if (Math.abs(x) < w / 2 - 1 && Math.abs(z) > d / 2 - 1) continue;
-      flood.push({ x, z, y: 0.1, r: 15, hy: 8.1, halo: 1.6 });
+      flood.push({ x, z, y: 0.152, r: 15, hy: 8.1, halo: 1.6 });
       steel.push(cyl(0.07, 0.12, 8.2, 0xb6bec6, x, 4.1, z, 10), box(1.0, 0.09, 0.09, 0xb6bec6, x, 8.15, z));
       for (const s of [-0.35, 0.35]) {
         steel.push(soft(0.42, 0.18, 0.3, 0.05, 0x3a4048, x + s, 8.3, z));
@@ -156,8 +162,8 @@ function courts(group) {
   const sign = canvasTexture(768, 160, (c) => {
     c.fillStyle = '#14306b';
     c.fillRect(0, 0, 768, 160);
-    text(c, 'D-JOY', 190, 84, 96, '#ff4f8f');
-    text(c, 'PICKLEBALL', 530, 84, 70, '#ffffff');
+    text(c, 'D-JOY', 162, 82, 80, '#ff4f8f');
+    text(c, 'PICKLEBALL', 522, 82, 60, '#ffffff');
   }, { repeat: false });
   const gate = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.9), new THREE.MeshStandardMaterial({ map: sign, emissive: 0xffffff, emissiveMap: sign, emissiveIntensity: 0.35 }));
   boostAtNight(gate.material, 0.35, 0.6);
@@ -166,7 +172,9 @@ function courts(group) {
   gate.material.side = THREE.FrontSide;
   back.position.z -= 0.04;
   back.rotation.y = Math.PI;
-  yard.add(back, gate, mesh(merge([-4.7, 4.7].map((x) => cyl(0.14, 0.14, 5.5, 0x8c949c, x, 2.75, d / 2, 12)))));
+  const mount = [-4.7, 4.7].map(x => cyl(0.14, 0.14, 5.5, 0x8c949c, x, 2.75, d / 2, 12));
+  for (const y of [3.56, 5.44]) mount.push(box(9.4, 0.09, 0.12, 0x586974, 0, y, d / 2));
+  yard.add(back, gate, mesh(merge(mount)));
 }
 
 // ---- players and the ball ----

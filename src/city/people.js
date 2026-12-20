@@ -227,7 +227,7 @@ export class Crowd {
 
   // place(t) returns { matrix, phase }
   add(look, place) {
-    const feet = FEET.has(look.pose ?? 'stand') ? new THREE.Matrix4() : null;
+    const feet = (FEET.has(look.pose ?? 'stand') || look.pose === 'ground') ? new THREE.Matrix4() : null;
 
     this.people.push({ look, place, worn: worn(look), feet });
   }
@@ -330,6 +330,56 @@ export class Crowd {
         geo.applyMatrix4(node.matrix);
         node.position.set(0, 0, 0); node.scale.set(1, 1, 1); node.quaternion.identity(); node.updateMatrix();
       }
+      // Reshape only the baked ground pose, once per detail level.
+      const lean = new THREE.Matrix4();
+      if (pose === 'ground') {
+        const seated = node.geometry = geo.clone();
+        const vertices = seated.attributes.position;
+        const ease = THREE.MathUtils.smoothstep;
+        const variation = model.charCodeAt(model.length - 1) % 3;
+        for (let i = 0; i < vertices.count; i++) {
+          const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i);
+          const side = Math.sign(x);
+          if (z < -0.16 && y < 0.56) {
+            // Relax elbows outward and turn fingertips along the lawn.
+            const arm = ease(-z, 0.16, 0.27) * (1 - ease(y, 0.16, 0.56));
+            const palm = 1 - ease(y, 0.045, 0.17);
+            const spread = 0.046 + 0.014 * variation + side * 0.013;
+            vertices.setX(i, x + side * arm * (spread + palm * 0.075));
+            vertices.setZ(i, z + arm * (0.11 - 0.035 * palm + side * 0.025));
+            vertices.setY(i, Math.max(0, y - arm * Math.min(0.096, y * 0.81)));
+          } else if (z > 0.16) {
+            let h = y, forward = z;
+            if (x < 0) {
+              const angle = 1.08 * ease(z - y, 0.14, 0.46);
+              const c = Math.cos(angle), s = Math.sin(angle);
+              h = 0.08 + (y - 0.08) * c + (z - 0.36) * s;
+              forward = 0.36 + (z - 0.36) * c - (y - 0.08) * s;
+            }
+            // Raise the original extended foot by its baked-in 5 cm sole offset.
+            if (x >= 0) h += 0.05 * ease(z, 0.42, 0.74);
+            // Vary knee flexion without lifting the heel.
+            const bend = (side === 1 ? variation : 2 - variation) * 0.055;
+            const knee = ease(forward, 0.16, 0.46) * (1 - ease(forward, 0.46, 0.82));
+            vertices.setY(i, Math.max(0, h + bend * knee));
+            vertices.setZ(i, forward - bend * 0.28 * ease(forward, 0.16, 0.82));
+          }
+        }
+        // Straighten some torsos about the hips. Blend to fixed hands and legs.
+        const pitch = 0.035 + variation * 0.075;
+        lean.makeTranslation(0, 0.15, 0).multiply(new THREE.Matrix4().makeRotationX(pitch))
+          .multiply(new THREE.Matrix4().makeTranslation(0, -0.15, 0));
+        const point = new THREE.Vector3(), target = new THREE.Vector3();
+        for (let i = 0; i < vertices.count; i++) {
+          point.fromBufferAttribute(vertices, i);
+          target.copy(point).applyMatrix4(lean);
+          point.lerp(target, ease(point.y, 0.14, 0.52));
+          vertices.setXYZ(i, point.x, point.y, point.z);
+        }
+        seated.deleteAttribute('normal');
+        seated.computeVertexNormals();
+        seated.computeBoundingSphere();
+      }
       const material = node.material;
       material.transparent = false;
       material.depthWrite = true;
@@ -343,8 +393,8 @@ export class Crowd {
       if (detail !== 'hi') body3d.castShadow = false;   // far people keep their soft blob shadow only: ~420 meshes no longer redraw into the shadow map
       this.shapes.set(`${model}/${pose}/${detail}`, {
         mesh: body3d,
-        head: new THREE.Matrix4().fromArray(node.userData.head),
-        torso: new THREE.Matrix4().fromArray(node.userData.torso),
+        head: new THREE.Matrix4().fromArray(node.userData.head).premultiply(lean),
+        torso: new THREE.Matrix4().fromArray(node.userData.torso).premultiply(lean),
       });
     }
     // Model and pose are fixed when the crowd is built. Resolve both detail

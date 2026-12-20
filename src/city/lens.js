@@ -42,7 +42,8 @@ const shader = {
       vec3 base = texture2D(tDiffuse, vUv).rgb;
       if (!(dot(color, vec3(1.0)) >= 0.0)) color = base;
       if (!(dot(color, vec3(1.0)) >= 0.0)) color = vec3(0.0);   // the scene itself gave a NaN here: drop it before bloom
-      gl_FragColor = vec4(color, 1.0);
+      // Bound HDR outliers before the half-float bloom passes.
+      gl_FragColor = vec4(clamp(color, 0.0, 8.0), 1.0);
     }`,
 };
 

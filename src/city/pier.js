@@ -8,7 +8,7 @@ import { soft, orb } from './shape3d.js';
 import { shrub, shadeTree, plant, mangrove, leafMaterial } from './plants.js';
 import { riverTaxi, TAXI_SEATS, CAPTAIN, CABIN_FLOOR } from './waterbus.js';
 import { lookFor } from './people.js';
-import { PIER, pierAt } from './layout.js';
+import { PIER, pierAt, WATERBUS } from './layout.js';
 import { corner } from './corner.js';
 import { phucLong } from './phuclong.js';
 import { starbucks } from './starbucks.js';
@@ -16,9 +16,10 @@ import { pierNightLights } from './pierlight.js';
 import { picnicGroups } from './picnic.js';
 import { canopy, kiosk, fittings, balusters, gangwayExtras } from './stationroof.js';
 
-const WATER = -2.5, GROUND = 0.34, DOCK = -1.65, BANK = -22.6;
-const INNER = -50, LONG = 52; // the floating dock: its near side and its length
-const SHIFT = 12; // the gangway and dock sit this far south of the hall's middle (satellite view: about 15 m from the hall's south end)
+const WATER = -2.5;
+const { ground: GROUND, dock: DOCK, bank: BANK, inner: INNER, length: LONG, shift: SHIFT } = WATERBUS;
+
+
 const WHITE = 0xf4f3ee, STEEL = 0x8d959c, WOOD = 0xb98452, DARK = 0x2a2e34;
 
 // a rail with posts along a list of local [x, y, z] points
@@ -247,7 +248,7 @@ function station(g) {
 function dock(g) {
   const parts = [];
   // gangway sloping down from the bank, then a long floating walkway
-  const top = BANK - 0.2, foot = -33, run = top - foot, drop = GROUND - DOCK;
+  const top = BANK - 0.2, foot = WATERBUS.foot, run = top - foot, drop = GROUND - DOCK;
   const ramp = box(Math.hypot(run, drop), 0.18, 3.6, STEEL, 0, 0, 0);
   ramp.rotateZ(Math.atan2(drop, run)).translate((top + foot) / 2, (GROUND + DOCK) / 2 - 0.09, 0);
   parts.push(ramp, box(foot - INNER, 0.16, 3.6, STEEL, (foot + INNER) / 2, DOCK - 0.08, 0));

@@ -54,7 +54,7 @@ export function place(group, variant, items, cast = true) {
 
 // real plants and stones scattered through the park, in tiles that are only
 // drawn when the camera is close
-export function buildNature() {
+export function buildNature(openGround = () => true) {
   const group = new THREE.Group();
   group.userData.noMirror = true;
   const random = rng(311);
@@ -114,10 +114,16 @@ export function buildNature() {
       const x = cx + random.range(-2.2, 2.2), z = cz + random.range(-2.2, 2.2);
       if (isOpen(x, z, 0.5)) (random() < 0.5 ? tufts : clumps).push({ x, y: 0.06, z, s: random.range(0.5, 0.9), ry: random() * 6.3 });
     }
+    // Cull after generation to keep the rest of the seeded planting stable.
+    for (const list of [...beds, tufts, clumps]) {
+      for (let i = list.length - 1; i >= 0; i--) if (!openGround(list[i])) list.splice(i, 1);
+    }
     beds.forEach((items, k) => items.length && group.add(instances(flowerClump(400 + k, HUES[k]), leafMaterial, items, false)));
     if (tufts.length) group.add(instances(grassTuft(421), grassMaterial, tufts, false));
     if (clumps.length) group.add(instances(shrub(423, [0x5f9a2c, 0x86b03a, 0xb4b94c]), leafMaterial, clumps, false));
-    for (const [key, items] of spots) {
+    for (const [key, candidates] of spots) {
+      const items = candidates.filter(openGround);
+      if (!items.length) continue;
       const [at, kind, v] = key.split('|');
       if (!tiles.has(at)) {
         const [i, j] = at.split(',').map(Number);

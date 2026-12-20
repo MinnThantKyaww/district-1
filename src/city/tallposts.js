@@ -28,7 +28,12 @@ export function tallPosts() {
     dark.push(box(0.46 * r, 0.14 * r, 1.15 * r, HS, x + nx * arm + nx * 0.28 * r, hy, z + nz * arm + nz * 0.28 * r, ry), box(0.34 * r, 0.09 * r, 0.75 * r, CAP, x + nx * arm + nx * 0.25 * r, hy + 0.1 * r, z + nz * arm + nz * 0.25 * r, ry), cyl(0.23 * r, 0.23 * r, 0.14 * r, HS, x + nx * arm + nx * 0.84 * r, hy, z + nz * arm + nz * 0.84 * r, 10));
     heads.push(box(0.36 * r, 0.025 * r, 0.9 * r, 0xffffff, x + nx * arm + nx * 0.3 * r, hy - 0.08 * r, z + nz * arm + nz * 0.3 * r, ry));
     if (parkHeads) parkHeads.push([x + nx * arm, h - 0.2, z + nz * arm]);
-    spots.push({ x: x + nx * h * 0.55, y: 0.35, z: z + nz * h * 0.55, r: reach, hy: h - 0.2, halo: 0.17 * h, dx: -nx * arm, dz: -nz * arm });
+    // Street-level light planes otherwise cut through seated people on the lower lawn.
+    const px = x + nx * h * 0.55, pz = z + nz * h * 0.55;
+    const onLawn = Math.hypot(px - 134.5, pz - 309) < reach * 0.5 + 3;
+    const picnicPark = px >= 185 - reach / 2 && px <= 290 + reach / 2
+      && pz >= -20 - reach / 2 && pz <= 70 + reach / 2;
+    spots.push({ x: px, y: onLawn ? 0.008 : picnicPark ? 0.088 : 0.35, z: pz, r: reach, hy: h - 0.2, halo: 0.17 * h, dx: -nx * arm, dz: -nz * arm });
   };
   // main road: both sides in turn, every 38 m
   let carry = 0, side = 1;

@@ -17,7 +17,8 @@ import { youngTree, shadeTree, mangrove, shrub, grassTuft, flowerClump, plant, l
 export function buildBank() {
   const g = new THREE.Group();
   const random = rng(42);
-  g.add(ground(random), shore(random), streetDetails(random), greenery(random));
+  const planting = [], mats = [];
+  g.add(ground(random), shore(random), streetDetails(random), greenery(random, planting));
   g.add(bridgeBelt(random));
   const smoke = [];
   const fair = funfair(random);
@@ -26,10 +27,23 @@ export function buildBank() {
   g.add(kidsPads());
   g.add(sandApron(), sandWork());
   g.add(roadTail());
-  g.add(restaurant(random, smoke, seats), ruins(random), market(random, smoke, seats), fair.group, park.group, picnics(random, seats));
+  g.add(restaurant(random, smoke, seats), ruins(random), market(random, smoke, seats), fair.group, park.group, picnics(random, seats, mats));
+  // Filter after layout so clearing a blanket never changes the seeded city.
+  const clearings = [...mats, { x: 122, z: 209, ry: -0.2, wide: true }];
+  const outsidePicnics = ({ x, z }) => !clearings.some(m => {
+    const dx = x - m.x, dz = z - m.z;
+    if (Math.abs(dx) > 4 || Math.abs(dz) > 4) return false;
+    const c = Math.cos(m.ry), s = Math.sin(m.ry);
+    return Math.abs(dx * c - dz * s) < (m.wide ? 3.05 : 2.75)
+      && Math.abs(dx * s + dz * c) < (m.wide ? 3.05 : 2.75);
+  });
+  // Keep loose ground cover outside both 2.6 m paved verges. Trees and
+  // their formal planting pits are laid out separately.
+  const openGround = p => outsidePicnics(p) && distToLine(ROAD, p.x, p.z) > 8.55;
+  for (const addPlants of planting) addPlants(openGround);
   const puffs = smokePuffs(smoke);
   g.add(puffs.mesh);
-  return { group: g, seats, update: (t) => { puffs.update(t); fair.update(t); park.update(t); } };
+  return { group: g, seats, openGround, outsidePicnics, update: (t) => { puffs.update(t); fair.update(t); park.update(t); } };
 }
 
 // the two grey court slabs on the sand (satellite): a concrete slab with a kerb, blue-grey courts with white
@@ -558,7 +572,7 @@ function streetDetails(random) {
 }
 
 // ---- trees and plants ----
-function greenery(random) {
+function greenery(random, planting) {
   const g = new THREE.Group();
   const spot = (x, z, a = 0.85, b = 1.2) => ({ x, z, ry: random() * 6.3, s: random.range(a, b) });
 
@@ -658,16 +672,16 @@ function greenery(random) {
     if (random() < 0.05) bushes.push(spot(x + 1, z, 0.6, 1.3));
     if (random() < 0.045) flowers[Math.floor(random() * 3)].push(spot(x, z + 1));
   }
-  const grass = instances(grassTuft(2), grassMaterial, tufts, false);
-  grass.userData.noMirror = true;
-  g.add(grass);
-  g.add(instances(shrub(4), leafMaterial, bushes));
-  [0xffc21f, 0x9a6cf0, 0xf4fbff].forEach((c, i) => {
-    const bed = instances(flowerClump(i + 6, c), leafMaterial, flowers[i], false);
-    bed.userData.noMirror = true;
-    g.add(bed);
+  planting.push(keep => {
+    const grass = instances(grassTuft(2), grassMaterial, tufts.filter(keep), false);
+    grass.userData.noMirror = true;
+    g.add(grass, instances(shrub(4), leafMaterial, bushes.filter(keep)));
+    [0xffc21f, 0x9a6cf0, 0xf4fbff].forEach((c, i) => {
+      const bed = instances(flowerClump(i + 6, c), leafMaterial, flowers[i].filter(keep), false);
+      bed.userData.noMirror = true;
+      g.add(bed);
+    });
   });
-
   // mangrove thicket on the wild bank north of the bridge
   const wild = [[], []];
   for (const p of walkLine([[262, -125], [216, -52], [188, -4], [168, 34]], 2.6)) {
@@ -959,18 +973,22 @@ function funfair(random) {
 }
 
 // ---- picnic mats and people sitting in the park ----
-function picnics(random, seats) {
-  const mats = [];
+function picnics(random, seats, mats) {
   for (let i = 0; i < 400 && mats.length < 18; i++) {
     const x = random.range(185, 290), z = random.range(-20, 70);
     if (!isOpen(x, z, 2)) continue;
-    mats.push({ x, y: 0.12, z, ry: random() * 6, color: random.pick([0xd8453a, 0x2f86c9, 0xf2b630, 0xf2efe6]) });
+    mats.push({ x, y: 0.105, z, ry: random() * 6, color: random.pick([0xd8453a, 0x2f86c9, 0xf2b630, 0xf2efe6]) });
     for (let k = 0; k < 3; k++) {
-      const a = (k / 3) * 6.28 + random();
-      seats.push({ x: x + Math.cos(a), y: 0.14, z: z + Math.sin(a), ry: Math.atan2(-Math.cos(a), -Math.sin(a)), pose: 'ground' });
+      const a = (k / 3) * Math.PI * 2 + (random() - 0.5) * 0.32;
+      seats.push({ x: x + 1.08 * Math.cos(a), y: 0.13, z: z + 1.08 * Math.sin(a), ry: Math.atan2(-Math.cos(a), -Math.sin(a)), pose: 'ground' });
     }
   }
-  return instances(new THREE.BoxGeometry(3, 0.05, 2.4), new THREE.MeshStandardMaterial({ roughness: 0.9 }), mats, false);
+  // Align adjacent squares when their rotated corners could overlap.
+  for (let i = 0; i < mats.length; i++) for (const other of mats.slice(0, i)) {
+    const dx = mats[i].x - other.x, dz = mats[i].z - other.z;
+    if (Math.hypot(dx, dz) < Math.SQRT2 * 3.1) mats[i].ry = other.ry = Math.atan2(dx, dz);
+  }
+  return instances(new THREE.BoxGeometry(3.1, 0.05, 3.1), new THREE.MeshStandardMaterial({ roughness: 0.9 }), mats, false);
 }
 
 // ---- smoke rising from the grills ----
