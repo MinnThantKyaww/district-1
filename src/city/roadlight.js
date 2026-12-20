@@ -83,5 +83,9 @@ export function roadLights(map) {
     group.add(instances(headGeometry(), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }), 0xf4f8ff, 1.8), poles, false));
   }
   group.add(lightPools(spots, { power: 0.32, color: 0xfff1de, falloff: 1.9, sheen: 0.55 }));
+  // 2026-12-20: the road pools sit on the lanes, so the pavement and verge under each pole stayed dark (the expo walk read
+  // unlit). A real cobra-head spills a softer pool back over the footpath: one small pool just in front of each pole.
+  const foot = poles.map((p) => ({ x: p.x - Math.cos(p.ry) * 1.2, y: 0.36, z: p.z + Math.sin(p.ry) * 1.2, r: 8, hy: 10.5, halo: 0 }));
+  if (foot.length) group.add(lightPools(foot, { power: 0.3, color: 0xfff1de, falloff: 1.8 }));
   return group;
 }

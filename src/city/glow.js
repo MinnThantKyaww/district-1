@@ -11,36 +11,72 @@ export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, 
   if (!spots.length) return group;
   const col = new THREE.Color(color);
   const uniforms = { uNight: MOOD.uNight, uColor: { value: col }, uPower: { value: power }, uFall: { value: falloff }, uSheen: { value: sheen } };
-  const flat = new THREE.InstancedMesh(
-    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    new THREE.ShaderMaterial({
-      uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
-      vertexShader: `varying vec2 vUv; varying vec3 vW, vC; varying float vR;
-        void main(){
-          vUv = uv - 0.5;
-          vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
-          vW = w.xyz; vC = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-          vR = length(vec3(instanceMatrix[0][0], instanceMatrix[0][1], instanceMatrix[0][2])) * 0.5;
-          gl_Position = projectionMatrix * viewMatrix * w;
-        }`,
-      fragmentShader: `uniform float uNight, uPower, uFall, uSheen; uniform vec3 uColor; varying vec2 vUv; varying vec3 vW, vC; varying float vR;
-        void main(){
-          float d = length(vUv) * 2.0; float a = pow(max(1.0 - d, 0.0), uFall);
-          vec3 c = uColor * a * uPower;
-          if (uSheen > 0.0) {
-            // the glint runs from the lamp's foot toward the camera, narrow near the lamp and widening as it comes closer
-            vec2 toCam = cameraPosition.xz - vC.xz; float camD = max(length(toCam), 0.001); vec2 dir = toCam / camD;
-            vec2 p = vW.xz - vC.xz; float along = dot(p, dir), across = abs(dot(p, vec2(-dir.y, dir.x)));
-            float len = min(vR, camD * 0.85);
-            float w = 0.28 + max(along, 0.0) * 0.045;
-            float streak = exp(-pow(across / w, 2.0)) * smoothstep(-0.6, 0.8, along) * (1.0 - smoothstep(len * 0.35, len, along));
-            // seen from above, a road gives no glint; it shows when looking low along it
-            float graze = 1.0 - smoothstep(0.25, 0.75, (cameraPosition.y - vW.y) / camD);
-            c += uColor * streak * graze * uSheen;
-          }
-          gl_FragColor = vec4(c * uNight, 1.0);
-        }`,
-    }), spots.length);
+  // The pool is light falling on the ground, not paint on it (polish 2026-12-20). Two layers share one shape:
+  // - "lift" multiplies the ground by (1 + light): grass turns a lit green, pavers keep their joints, a bench seat shows its
+  //   grain. Everything is lit in its own colour, the way a lamp shows the real surface at night.
+  // - "spill" adds a little of the lamp's colour, so even near-black ground (wet asphalt, dark soil) shows the pool, and the
+  //   road glint (sheen) lives here too.
+  // The shape follows a real lamp over flat ground: brightest straight under it, a long soft tail (illuminance ~ cos³),
+  // faded to nothing at the edge so no rim shows. aK is the lamp's height over the pool's radius (from hy when given).
+  const vertexShader = `attribute float aK; varying vec2 vUv; varying vec3 vW, vC; varying float vR, vK;
+    void main(){
+      vUv = uv - 0.5; vK = aK;
+      vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+      vW = w.xyz; vC = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+      vR = length(vec3(instanceMatrix[0][0], instanceMatrix[0][1], instanceMatrix[0][2])) * 0.5;
+      gl_Position = projectionMatrix * viewMatrix * w;
+    }`;
+  const shape = `uniform float uNight, uPower, uFall, uSheen; uniform vec3 uColor; varying vec2 vUv; varying vec3 vW, vC; varying float vR, vK;
+    float poolShape(){
+      float d = length(vUv) * 2.0;
+      float k = vK * (2.2 / uFall);                                // a steeper falloff setting: a tighter hot spot
+      float q = d / k, e = 1.0 / pow(1.0 + q * q, 1.5);           // cos³ law of a lamp at height k over the ground
+      float edge = 1.0 - smoothstep(0.55, 1.0, d);                 // and gone by the edge of the disc
+      return e * edge;
+    }
+    vec3 poolColor(float a){ return mix(uColor, vec3(1.0, 0.97, 0.9), 0.3 * a * a); }   // the hot centre a little whiter`;
+  const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const ks = new Float32Array(spots.length);
+  spots.forEach((p, i) => {
+    const r = p.r ?? radius, h = p.hy !== undefined ? p.hy - (p.y ?? 0.12) : r * 0.45;
+    ks[i] = THREE.MathUtils.clamp(h / r, 0.22, 0.9);
+  });
+  plane.setAttribute('aK', new THREE.InstancedBufferAttribute(ks, 1));
+  const lift = new THREE.InstancedMesh(plane, new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor,
+    vertexShader,
+    fragmentShader: shape + `
+      void main(){
+        float a = poolShape();
+        // wide wash pools (flood masts, plazas) overlap and multiply on top of each other, so they lift less; and the brightest
+        // part is eased off, so pale paving under many lamps stays stone-coloured instead of burning white
+        float g = a * uPower * 7.0 * clamp(14.0 / vR, 0.3, 1.0);
+        g = g / (1.0 + 0.35 * g);
+        gl_FragColor = vec4(poolColor(a) * g * uNight, 1.0);   // ground × (1 + this)
+      }`,
+  }), spots.length);
+  const flat = new THREE.InstancedMesh(plane, new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
+    vertexShader,
+    fragmentShader: shape + `
+      void main(){
+        float a = poolShape();
+        vec3 c = poolColor(a) * a * uPower * 0.22;
+        if (uSheen > 0.0) {
+          // the glint runs from the lamp's foot toward the camera, narrow near the lamp and widening as it comes closer
+          vec2 toCam = cameraPosition.xz - vC.xz; float camD = max(length(toCam), 0.001); vec2 dir = toCam / camD;
+          vec2 p = vW.xz - vC.xz; float along = dot(p, dir), across = abs(dot(p, vec2(-dir.y, dir.x)));
+          float len = min(vR, camD * 0.85);
+          float w = 0.28 + max(along, 0.0) * 0.045;
+          float streak = exp(-pow(across / w, 2.0)) * smoothstep(-0.6, 0.8, along) * (1.0 - smoothstep(len * 0.35, len, along));
+          // seen from above, a road gives no glint; it shows when looking low along it
+          float graze = 1.0 - smoothstep(0.25, 0.75, (cameraPosition.y - vW.y) / camD);
+          c += uColor * streak * graze * uSheen;
+        }
+        gl_FragColor = vec4(c * uNight, 1.0);
+      }`,
+  }), spots.length);
   const ball = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1, 1),
     new THREE.ShaderMaterial({
@@ -53,13 +89,14 @@ export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, 
   const m = new THREE.Matrix4(), s = new THREE.Vector3();
   spots.forEach((p, i) => {
     s.set(p.r ?? radius, 1, p.r ?? radius);
-    flat.setMatrixAt(i, m.compose(new THREE.Vector3(p.x, p.y ?? 0.12, p.z), new THREE.Quaternion(), s));
+    m.compose(new THREE.Vector3(p.x, p.y ?? 0.12, p.z), new THREE.Quaternion(), s);
+    lift.setMatrixAt(i, m); flat.setMatrixAt(i, m);
     const h = p.halo ?? halo;
     ball.setMatrixAt(i, m.compose(new THREE.Vector3(p.x - (p.dx ?? 0), (p.hy ?? haloHeight) , p.z - (p.dz ?? 0)), new THREE.Quaternion(), s.set(h, h, h)));
   });
-  flat.frustumCulled = ball.frustumCulled = false;
-  flat.renderOrder = ball.renderOrder = 5;
-  group.add(flat, ball);
+  lift.frustumCulled = flat.frustumCulled = ball.frustumCulled = false;
+  lift.renderOrder = flat.renderOrder = ball.renderOrder = 5;
+  group.add(lift, flat, ball);
   return group;
 }
 

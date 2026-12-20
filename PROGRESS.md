@@ -3745,3 +3745,24 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - `src/city/player.js` `posts()`: sunflower instances (`sunflowerMaterial`) are never obstacles. Shrubs and flower clumps on the shared `leafMaterial` are obstacles only from 1.4 m tall up, so tall clipped hedges still block.
 - Checked in the game (cloud, headless Chromium): 1,966 sunflower instances sampled, none left as an obstacle; 0 errors. The shrub rule uses the same path but was not counted separately (the test could not tell the leaf material apart). Not ridden through by eye.
 - Also checked (same day, cloud, Day): Minn and the Tourist ride the new Vespa properly (seated, hands to the grips, dog behind), 0 errors. The old "lane-following stalled" note was about a test autopilot, not a game bug: riding among live traffic is untested, not broken.
+
+## 2026-12-20 · D2 lamp-post light on the ground (night pass)
+- **Reference:** text searches only on how street-lamp, bollard and floodlight pools fall on asphalt, paving and grass. Image hosts are blocked from this cloud session, so no photos were opened. The pool shapes are partly guesses from general street-light optics.
+- **Changed:**
+  - `glow.js`: `lightPools()` now draws three instanced layers.
+    - A "lift" layer brightens the ground under it (multiplied, ground × (1+g), compressed, scaled down for big radii), so grass reads lit green instead of milky.
+    - A thin warm additive layer, which keeps the old road sheen.
+    - The halos.
+    - A per-pool `aK` (from lamp height) sets how tight each pool is.
+  - `tallposts.js`:
+    - Floodlight mast pools are thrown toward the plaza centre they aim at.
+    - Bollard pools go from power 0.32 to 0.75.
+    - Each cobra-head lamp gets a tight core pool under its head (r up to 9 m, power 0.22). Before this, its 26 m pool spread too thin to see.
+    - Twin poles share one core so it doesn't blow out.
+  - `roadlight.js`: a small pool (r 8) at the foot of every street-lamp pole, so footpaths and verges are no longer dark.
+  - `stage.js`: the big plaza wash goes from power 0.3 to 0.2, so the lamps' own pools give the square rhythm.
+- **Checked:** night shots of street, stage, djoy, walk, lawn, park, expo, cafe and temple, plus a high overview. Also ran `npm run check -- --views=street,expo --lights=night`, with no console errors.
+- **Still weak:**
+  - The expo walk is still fairly dim at the far lamps.
+  - Day and sunset were not re-shot. The pools only show at night, but the halo and sheen layers were not re-checked there.
+  - D1 lamps are next.

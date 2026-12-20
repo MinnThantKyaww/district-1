@@ -309,7 +309,7 @@ function grounds(g) {
   g.add(new THREE.Mesh(merge(tallHeads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 0.4 }), 0xfff2d8, 3.2)));
   g.add(lightPools(tallSpots, { power: 0.5, color: 0xfff0d8 }));
   // at night the plaza is floodlit almost white, as in the real photos: a broad cool pool over the oval, a warm one at every lamp
-  g.add(lightPools([{ x: C[0], y: 0.42, z: C[1], r: 78, halo: 0 }, ...[-0.55, 0.55].map((k) => { const [x, z] = ell(0.6 + k * 2.2, 0.55); return { x, y: 0.42, z, r: 38, halo: 0 }; })], { power: 0.3, color: 0xdfeaff, falloff: 1.6 }));
+  g.add(lightPools([{ x: C[0], y: 0.42, z: C[1], r: 78, halo: 0 }, ...[-0.55, 0.55].map((k) => { const [x, z] = ell(0.6 + k * 2.2, 0.55); return { x, y: 0.42, z, r: 38, halo: 0 }; })], { power: 0.2, color: 0xdfeaff, falloff: 1.6 }));   // 0.3 → 0.2 (2026-12-20): the tall lamps' own pools give the square a rhythm instead of one even wash
   g.add(lightPools(Array.from({ length: 12 }, (_, i) => ell(1.55 + i * 0.27, 0.9)).filter(([x, z]) => inStage(x, z)).map(([x, z]) => ({ x, y: 0.42, z, r: 14, hy: 4.3, halo: 0.9 })), { power: 0.28, color: 0xffd9a0 }));
 
   // planting beds in rows beside the road: granite-edged raised beds, each a layered planting of clipped shrubs,
