@@ -3411,6 +3411,12 @@ Checked the 75 m circle round the Trần Hưng Đạo statue with scripted scans
 - Checked in the full city at **Evening**: 887 one-way pieces found; the way by road now differs by direction (Mê Linh → Pier 3 459 m, back 432 m; Hilton → ferry walk 304 m, back 350 m), and stays the same where no one-way applies (food truck ↔ Opera 507 m both ways). A District 1 order (coffee and cakes to the ferry walk) was picked up and delivered, the customer stood by the drop-off; 0 errors.
 - Still weak: in the city picture the customer was hidden behind the beam and the "Picked up" note (hence the beam fade, checked only in the preview); the one-way guess can miss single-line one-way streets; the horn has been measured and recorded, not heard by a person.
 
+## 2026-12-19: Real one-way streets; the customer in clear view
+- One-way streets now come from OpenStreetMap's own tags, not a guess: `scripts/make-map.py` marks a road `one: 1` when it is `oneway=yes` or a roundabout, unless it is open to motorbikes both ways (`oneway:motorcycle=no`). The flag was added to the 482 matching roads of `public/data/bason.json` with nothing else in the file changed (checked: identical apart from the flags; the full re-export was not used because its river ring differs from the saved one). `src/city/minimap.js` drops the twin-line guess and reads `r.one`; going the wrong way still costs five times its length (last resort only).
+- `src/city/delivery.css`: the "New order / Picked up / Delivered" note moved to the left, under the key hints, so it never covers the beam, the customer or the road ahead.
+- Checked in the full city at **Evening**: 482 one-way streets; Hilton → ferry walk 304 m, back 474 m; Mê Linh ↔ Pier 3 433 / 432 m; food truck ↔ Opera 507 m both ways. A delivery to Mê Linh Square: the customer stands in the faded beam, clearly waving (`tmp/run/f15-1-evening-wave.png`), the note sits at the left; delivered; 0 errors.
+- Still weak: the horn has been measured and recorded, not heard by a person here; traffic cars do not follow one-way streets (they keep their own lanes).
+
 - Follow-up, same day: Evening light checked (deck at 3, 50 and 95%, both ends, middle, ramp): clean, 0 console errors. The last two leftovers (a 0.9 m bush on the Thủ Thiêm landing, a crown grazing the deck edge at a box corner) are now removed too: the pass takes things from 0.5 m and tests full box corners. 194 removed in all; the measured check lists only the spiral staircase. Not re-photographed after this last change.
 
 ## 2026-12-19 Graphics setting: Auto / Full / Light

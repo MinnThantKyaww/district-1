@@ -66,7 +66,10 @@ for w in W.values():
     if t.get('bridge') and t.get('highway') != 'construction' and ('Ba Son' in t.get('name', '') or t.get('name', '').startswith('Nhánh N')):
         data['bridge'].append({'id': w['id'], 'name': t['name'], 'pts': p, 'link': 'link' in t['highway']})
     elif 'highway' in t and not t.get('bridge') and not t.get('tunnel') and not closed or ('highway' in t and not t.get('bridge') and not t.get('tunnel') and t.get('area') != 'yes'):
-        data['roads'].append({'kind': t['highway'], 'pts': p})
+        r = {'kind': t['highway'], 'pts': p}
+        # one way for a motorbike, in the order of the points (roundabouts are one way too)
+        if (t.get('oneway') in ('yes', '1', 'true') or t.get('junction') in ('roundabout', 'circular')) and t.get('oneway:motorcycle') != 'no': r['one'] = 1
+        data['roads'].append(r)
     elif closed and t.get('natural') == 'water': data['water'].append(p[:-1])
     elif closed and (t.get('leisure') == 'park' or t.get('landuse') == 'grass'): data['green'].append(p[:-1])
     elif closed and 'building' in t: data['buildings'].append(p[:-1])
