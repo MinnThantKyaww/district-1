@@ -3550,12 +3550,31 @@ with an arrow when it is off screen or behind (Halo's nav points, WoW's navigati
   (it now keeps below it, clear of the phone and the dock; rechecked in the preview).
 - Still weak: the sounds were measured and recorded here, not heard by a person; not checked at Evening or Night.
 
+## 2026-12-20: Minn's walk fixed (root motion)
+- The problem: `public/models/avatar_player.glb`'s walk clip carries the hips 1.59 m forward per step cycle (root motion;
+  the other three characters walk in place, 0.01 m). In the game Minn slid up to 1.6 m ahead of where he was and snapped
+  back 1.5 m in one frame about twice a second, and his standing pose sat 0.43 m ahead, so he lurched 1 m when he stopped.
+- `src/city/player.js` (`inPlace`, run when a character loads): takes the drift out of the walk's hip track (the bob and
+  the sway stay), puts the standing pose on the walk's middle, and paces his steps to his own stride (1.59 m per cycle)
+  so his feet match the ground. Files that already walk in place are left as they are. No Blender needed; the file is
+  unchanged. The customer at the door, who uses the same clips, walks off properly too.
+- Checked in the quick preview, hips measured against the player's position every frame: before, a 1.56 m range with a
+  1.5 m jump each cycle and 1.06 m when stopping; after, a 0.04 m range, no jumps, 0.01 m when stopping. Side-view frames
+  before and after compared. The Tourist, Cyborg and Santa measured unchanged; 0 errors.
+- Still weak: Minn's standing pose is a mid-step frame from his file (feet apart); not checked in the full city.
+
 ### 2026-12-20 Delivery: the dog sits sideways on a shift
 - Owner's request: in delivery mode the dog behind the rider should sit side-on.
 - `src/city/player.js`: new `player.delivering` switch. Out riding the dog still faces back down the road; on a delivery shift it turns a quarter round (eased, about half a second) and sits sideways looking out to the rider's right (the kerb side), clear of the box on the rack. The dog group now uses rotation order XZY so its lean and pitch stay in the bike's frame whichever way it faces (riding lean unchanged).
 - `src/city/delivery.js`: begin() sets `player.delivering = true`, end() sets it false.
 - Checked (headless, Day, riverside bike start): riding = dog faces back as before; delivering with the box on = dog side-on, between rider and box, no overlap; Stop delivering turns it back. 0 console errors. Screenshots in tmp/dog/.
 - Not checked: Evening and Night, the dog's sway while riding fast (headless runs too slowly), and no reference photos looked at for this pose change.
+
+## 2026-12-20: Standing pose: feet together (all four riders)
+- Problem: every character file's `stand` clip is one frame cut from mid-stride (measured: feet 0.65-0.73 m apart front to back), so Minn, the Tourist, Cyborg and Santa all stood still in a frozen step.
+- Fix (`src/city/player.js`, new `calmStand`, run at load after `inPlace`): the standing pose is rebuilt from each file's own walk. Each leg comes from its own mid-stance moment (that foot is the lower one and right under the hips: flat, leg straight), the hips and upper body from halfway between the two (arms hang at the sides), each thigh keeps its angle to the ground, then each leg is turned out at the hip so its foot is right under the hip joint, the foot kept flat. The files are not changed. The character cards use the same pose.
+- Checked in a lab page (`tmp/stand-lab2.html`, not part of the app), day light: feet front-to-back gap 0.65-0.73 m to 0.00 m; side gap now the hip width (Tourist 0.21, Minn 0.19, Cyborg 0.23, Santa 0.21 m; Minn's was 0.13 before, and only 0.075 m before the turn-out step); the standing pose's lowest point is within 1 cm of the walk's (so walking does not float or sink). Minn's walk re-measured in the preview: unchanged (range 0.04 m, no jumps, stopping 0.01 m). 0 errors. Not checked in the full city.
+- Still weak: the Tourist, Cyborg and Santa have one ankle 1.5-2 cm higher than the other when standing (heel just lifting at mid-stance); in the pictures both feet still meet the ground.
 
 ### 2026-12-20 Owner's call: the Avatar needs no helmet
 - The missing helmet on the Avatar (the owner's own character) is not a weak spot: no helmet is wanted. Do not add one or list it as open again.

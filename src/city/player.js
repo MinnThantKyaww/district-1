@@ -119,6 +119,89 @@ function meshGrid(scene, ignore) {
   return { meshes: cell(grid), posts: cell(postGrid), count: [...postGrid.values()].reduce((n, l) => n + l.length, 0) };
 }
 
+// Every character file's standing pose is one frame cut from the middle of a stride: the feet 0.65-0.73 m apart, one
+// far in front of the other, so standing still looked like a frozen step. Rebuild it from the walk itself: each leg
+// is taken from its own mid-stance moment (that foot flat on the ground, the leg straight under the hip), the hips
+// and the upper body from halfway between the two, so the arms hang and the feet stand side by side under the body.
+// Each thigh keeps the angle it had to the ground, so both feet stay flat and at the walk's ground height.
+export const calmStand = (model, clips) => {
+  const walk = clips.find((c) => c.name === 'walk'), stand = clips.find((c) => c.name === 'stand');
+  if (!walk || !stand || walk === stand) return false;
+  const bones = [];
+  model.traverse((o) => { if (o.isBone) bones.push(o); });
+  const by = (re) => bones.find((b) => re.test(b.name));
+  const hips = by(/hips$/i), foot = { L: by(/left_?foot$/i), R: by(/right_?foot$/i) };
+  const thigh = { L: by(/left_?up_?leg$/i), R: by(/right_?up_?leg$/i) };
+  if (!hips || !foot.L || !foot.R || thigh.L?.parent !== hips || thigh.R?.parent !== hips) return false;
+  const leg = { L: new Set(), R: new Set() };
+  for (const k of ['L', 'R']) thigh[k].traverse((o) => { if (o.isBone) leg[k].add(o); });
+  const rest = bones.map((b) => [b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
+  const mixer = new THREE.AnimationMixer(model), act = mixer.clipAction(walk);
+  act.play();
+  const at = (t) => { act.time = t; mixer.update(0); model.updateMatrixWorld(true); };
+  const grab = () => bones.map((b) => [b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
+  // sample the walk: where each foot and the hips are
+  const N = 96, samples = [];
+  for (let i = 0; i < N; i++) {
+    const t = i / N * walk.duration;
+    at(t);
+    samples.push({ t, L: foot.L.getWorldPosition(new THREE.Vector3()), R: foot.R.getWorldPosition(new THREE.Vector3()), H: hips.getWorldPosition(new THREE.Vector3()) });
+  }
+  const spread = (k) => Math.max(...samples.map((s) => s.L[k])) - Math.min(...samples.map((s) => s.L[k]));
+  const fwd = spread('x') > spread('z') ? 'x' : 'z';   // the way the feet swing
+  // a foot's mid-stance: it is the lower foot and right under the hips
+  const mid = (k, o) => {
+    let best = null, gap = Infinity;
+    for (const s of samples) if (s[k].y < s[o].y && Math.abs(s[k][fwd] - s.H[fwd]) < gap) { gap = Math.abs(s[k][fwd] - s.H[fwd]); best = s; }
+    return best;
+  };
+  const mL = mid('L', 'R'), mR = mid('R', 'L');
+  if (!mL || !mR) { mixer.stopAllAction(); mixer.uncacheRoot(model); return false; }
+  at(mL.t); const A = grab();
+  at(mR.t); const B = grab();
+  mixer.stopAllAction(); mixer.uncacheRoot(model);
+  bones.forEach((b, i) => { b.position.copy(rest[i][0]); b.quaternion.copy(rest[i][1]); b.scale.copy(rest[i][2]); });
+  const h = bones.indexOf(hips), hipsQ = A[h][1].clone().slerp(B[h][1], 0.5), back = hipsQ.clone().invert();
+  const pose = bones.map((b, i) => {
+    const side = leg.L.has(b) ? A : leg.R.has(b) ? B : null;
+    if (!side) return [A[i][0].clone().lerp(B[i][0], 0.5), A[i][1].clone().slerp(B[i][1], 0.5), A[i][2].clone().lerp(B[i][2], 0.5)];
+    const q = side[i][1].clone();
+    if (b === thigh.L || b === thigh.R) q.premultiply(back.clone().multiply(side[h][1]));   // same thigh angle under the new hips
+    return [side[i][0].clone(), q, side[i][2].clone()];
+  });
+  // seen from the front the legs come together a little (the hips sway over each foot as it steps): turn each leg out
+  // at the hip until its foot is right under the hip joint, the foot kept flat
+  bones.forEach((b, i) => { b.position.copy(pose[i][0]); b.quaternion.copy(pose[i][1]); b.scale.copy(pose[i][2]); });
+  model.updateMatrixWorld(true);
+  const across = fwd === 'z' ? 'x' : 'z', info = { before: 0, hips: 0 };
+  const P = (o) => o.getWorldPosition(new THREE.Vector3()), Q = (o) => o.getWorldQuaternion(new THREE.Quaternion());
+  info.before = Math.abs(P(foot.L)[across] - P(foot.R)[across]);
+  info.hips = Math.abs(P(thigh.L)[across] - P(thigh.R)[across]);
+  for (const k of ['L', 'R']) {
+    const hip = P(thigh[k]), from = P(foot[k]).sub(hip), to = from.clone();
+    to[across] = 0;
+    if (from.y > -0.2) continue;
+    const flat = Q(foot[k]);
+    const turn = new THREE.Quaternion().setFromUnitVectors(from.normalize(), to.normalize());
+    thigh[k].quaternion.copy(Q(hips).invert().multiply(turn.multiply(Q(thigh[k]))));
+    model.updateMatrixWorld(true);
+    foot[k].quaternion.copy(Q(foot[k].parent).invert().multiply(flat));
+    model.updateMatrixWorld(true);
+  }
+  info.after = Math.abs(P(foot.L)[across] - P(foot.R)[across]);
+  bones.forEach((b, i) => { pose[i][1].copy(b.quaternion); b.position.copy(rest[i][0]); b.quaternion.copy(rest[i][1]); b.scale.copy(rest[i][2]); });
+  model.updateMatrixWorld(true);
+  const slot = { position: 0, quaternion: 1, scale: 2 };
+  for (const tr of stand.tracks) {
+    const { nodeName, propertyName } = THREE.PropertyBinding.parseTrackName(tr.name);
+    const i = bones.findIndex((b) => b.name === nodeName);
+    if (i < 0 || !(propertyName in slot)) continue;
+    const v = pose[i][slot[propertyName]].toArray(), n = v.length;
+    for (let k = 0; k < tr.values.length; k++) tr.values[k] = v[k % n];
+  }
+  return info;
+};
+
 export function buildPlayer({ scene, camera, controls, map, held, bridge = null, ignore = [] }) {
   const river = boxed(map.river), islands = boxed(map.islands), ponds = boxed(map.water);
   // the bridge decks as centre lines (bridge.js): road height and how far either side of the line you can go.
@@ -180,12 +263,39 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   cy.root.matrixAutoUpdate = false;
   cy.root.visible = false;
   const pending = {};   // key -> the promise of a character still downloading, so it is never fetched twice
+  // Some character files walk forward inside the clip ("root motion"): Minn's walk carries his hips 1.6 m forward per
+  // step cycle, so he slid ahead of where he was and snapped back each cycle, and his standing pose sat 0.4 m ahead, so
+  // he lurched when he started or stopped. Take the drift out of the walk's hip track (the bob and the sway stay),
+  // line the standing pose up with the walk, and give back the stride (metres per cycle) so the steps can match the
+  // ground. Files that already walk in place only lose the tiny seam at the loop. The ride pose is left as it is.
+  const CROWD_STRIDE = Math.PI * 2 / 4.6;   // metres per step cycle the walking speed is set for (see walk: me.phase)
+  const inPlace = (model, clips) => {
+    const walk = clips.find((c) => c.name === 'walk'), stand = clips.find((c) => c.name === 'stand');
+    const track = walk?.tracks.find((t) => /hips\.position$/i.test(t.name));
+    if (!track) return null;
+    const v = track.values, times = track.times, n = times.length, T = times[n - 1] - times[0] || 1;
+    const drift = [0, 1, 2].map((k) => v[(n - 1) * 3 + k] - v[k]);
+    for (let i = 0; i < n; i++) { const f = (times[i] - times[0]) / T; for (let k = 0; k < 3; k++) v[i * 3 + k] -= drift[k] * f; }
+    // how far that drift is in metres (the hips' parent may be scaled, as Mixamo armatures are, by 0.01 or so)
+    const bone = model.getObjectByName(track.name.split('.')[0]);
+    model.updateMatrixWorld(true);
+    const scale = bone?.parent ? bone.parent.getWorldScale(new THREE.Vector3()).x : 1;
+    const axis = drift.reduce((a, d, k) => (Math.abs(d) > Math.abs(drift[a]) ? k : a), 0);
+    const metres = Math.abs(drift[axis]) * scale;
+    if (metres < 0.4) return null;   // it already walked in place
+    // the standing pose on the walk's middle along the way it travels
+    const st = stand?.tracks.find((t) => t.name === track.name);
+    if (st) { let mean = 0; for (let i = 0; i < n; i++) mean += v[i * 3 + axis] / n; for (let i = 0; i < st.times.length; i++) st.values[i * 3 + axis] = mean; }
+    return metres;
+  };
   const loadChar = (key) => {
     if (!(key in SKINNED)) return Promise.resolve(null);
     if (cy.chars[key]) return Promise.resolve(cy.chars[key]);
     return (pending[key] ??= new Promise((done) => new GLTFLoader().load(SKINNED[key][1], (file) => {
       const model = file.scene;
       model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
+      const stride = inPlace(model, file.animations);
+      calmStand(model, file.animations);   // feet together, in place of the files' mid-stride standing pose
       const mixer = new THREE.AnimationMixer(model), acts = {};
       for (const clip of file.animations) { const a = mixer.clipAction(clip); a.play(); a.enabled = false; acts[clip.name] = a; }
       acts.stand ??= acts.walk; acts.walk ??= acts.stand; acts.ride ??= acts.stand;   // a file missing a clip still stands
@@ -195,7 +305,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       acts.stand.enabled = false;
       model.visible = false;
       cy.root.add(model);
-      cy.chars[key] = { model, mixer, acts, floor, move: 0, ride: 0 };
+      cy.chars[key] = { model, mixer, acts, floor, move: 0, ride: 0, pace: stride ? CROWD_STRIDE / stride : 1 };
       delete pending[key];
       if (key === character) wear(key);
       done(cy.chars[key]);
@@ -234,7 +344,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     for (const name of ['walk', 'stand', 'ride']) used.set(c.acts[name], (used.get(c.acts[name]) ?? 0) + weight[name]);
     for (const [a, w] of used) { a.enabled = w > 0.002; a.setEffectiveWeight(w); }
     for (const a of Object.values(c.acts)) if (!used.has(a)) a.enabled = false;
-    c.acts.walk.time = ((me.phase / (Math.PI * 2)) % 1 + 1) % 1 * c.acts.walk.getClip().duration;
+    c.acts.walk.time = ((me.phase * c.pace / (Math.PI * 2)) % 1 + 1) % 1 * c.acts.walk.getClip().duration;   // pace: his own stride
     if (c.acts.stand !== c.acts.walk) c.acts.stand.time = 0;
     if (c.acts.ride !== c.acts.walk) c.acts.ride.time = 0;
     c.model.position.y = -c.floor * (1 - c.ride);
