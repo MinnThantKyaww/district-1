@@ -3474,3 +3474,34 @@ Measured per frame after the graphics setting was merged with main (traffic stop
 - Cause of the "heavy" look on the owner's PC: the portable Chrome (`KZ_Config.exe` launcher) runs with `--disable-gpu`, so the game saw no graphics card, Auto picked Light, and WebGL ran on software (WARP). Fixed per browser, not in code. Desktop shortcut "Chrome (GPU on) - District 1" opens a separate profile with the card on.
 - Size: public is 85 MB (models 65.5, textures 16.9, font 1.8). Open options, not done: JPEG re-encode (about 8 MB), subset of NotoSerifDisplay.ttf, vespa.glb and dog.glb load at start even with Game off.
 - Not used: blen3d "Vespa" (CC0, 151k triangles, download needs its add-on and a captcha) and Blendkit "Customized Vespa" (512k polygons, needs an account). Both far too heavy for traffic.
+
+## 2026-12-20: Game mode tidied, character select cards, delivery as a phone app
+Research (game UI): character select screens should show who each one is at a glance, keep cards readable but not
+huge, and make the confirm obvious (Smash Bros. Ultimate critique, Unity and Toptal game UI guides); delivery games run
+orders through an in-game phone or job board: a push notification, the order's route, pay and timer, then accept
+(GTA's phone, GrubDash Driver, Death Stranding's order list, Crazy Taxi's fare timer, the CityWide Delivery post-mortem
+that regretted not building a phone app). Sources are listed in the chat reply.
+- Game mode hides the tour: the view list, the caption, Back and Next view (`hud.css`), and the view keys do nothing
+  there (`main.js`), so the letters and numbers are game keys.
+- `src/city/charselect.js` + `charselect.css` (new): the old "Character: X" button is replaced by a chip (portrait, name, C)
+  that opens a row of four cards, each with a portrait drawn once from the character's own 3D model (standing pose, three
+  lights, 3/4 view, off screen into a render target), its name, a tag and one line. 1–4 or ← → pick (it goes on at once,
+  so you see it in the city), Enter or Esc close. The keys are caught first while the cards are open (← → do not swing the
+  camera, Esc does not leave the game). `player.js` gives the select screen `characters` (list, current, choose, load).
+- `src/city/delivery.js` + `delivery.css`: the Deliver button is gone. The delivery app (a made-up "Hẻm Express", hẻm being
+  Saigon's alleys) sits on a phone at the bottom right, tucked with its header showing, and slides up when it needs you.
+  Offline: Go online. Online: a radar while an order is on its way; an order rings in with a 15 s timer: food, pick-up and
+  drop-off with distances, the pay "up to", the time, sometimes a tag (Rush: less time, ×1.5 pay; Big tipper: +10.000 ₫;
+  Fragile: soup, the bonus goes if you crash). Accept (Enter) or Skip (Backspace). On the way: a three-step tracker, the
+  stop with live distance and time, the customer's name and note. After the hand-over: stars, pay, the customer's thanks,
+  and a streak (on-time deliveries in a row add 2.000 ₫ each to the tip). A bar fills toward the day's goal (150.000 ₫).
+  Going offline shows the shift's sum. O opens or tucks the phone. The top panel keeps the arrow, distance and time.
+- Checked in the quick preview: offline, order in (a Rush order), accept, pick-up, hand-over (3 stars, +35.000 ₫), all
+  four phone screens look right; 0 errors.
+- Checked in the full city (Day): Game on hides the view list, caption, Back and Next (all measured hidden), the chip and
+  the tucked phone show; C opened the cards and all four portraits drew; 3 then Enter put on the Cyborg (chip updated,
+  still playing, still in Game); an order rang in on the phone (Bánh mì to the planning exhibition centre), Enter took it,
+  pick-up and hand-over done (+35.000 ₫); 0 errors. Fixed after: the empty top panel showed while an order rang (now only
+  on the way), and the raised phone overlapped the round map (the map fades while the phone is up).
+- Still weak: not checked at Evening or Night; the phone ring uses the existing chimes (no new sound); the rating screen
+  was seen in the preview only; the dog on the rack hides the food box from behind.

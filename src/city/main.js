@@ -25,6 +25,7 @@ import { windTime } from './plants.js';
 import { stirPool } from './residence.js';
 import { buildPlayer } from './player.js';
 import { buildDelivery } from './delivery.js';
+import { buildCharSelect } from './charselect.js';
 import { buildMinimap } from './minimap.js';
 
 // 1 unit = 1 metre. x = east, z = south, y = up. Land is y = 0.
@@ -350,6 +351,7 @@ document.getElementById('next').onclick = () => { nextView(); };
 addEventListener('keydown', (e) => {
   const name = { t: 'tulips', p: 'pavilion', g: 'grab', b: 'bus', j: 'dog', k: 'aerobics', r: 'taxi', f: 'djoy', n: 'funpark', h: 'pier', c: 'cafe', v: 'stage', l: 'highlands', o: 'katinat', m: 'lar', u: 'park', i: 'temple', x: 'expo', y: 'skyled' }[e.key] ?? names[e.key === '0' ? 9 : e.key - 1];
   if (!name || e.metaKey || e.ctrlKey) return;
+  if (gameOn()) return;   // Game mode has no view list: its keys are game keys
   if (player?.active && /^[a-z]$/.test(e.key)) return;   // in the game the letters are game keys (B: the bike); numbers and buttons still change view
   setView(name);
 });
@@ -435,6 +437,7 @@ function playAs(bike) {
 }
 // food deliveries on the bike (delivery.js): its button and O start them, on the bike in the game
 const nav = buildMinimap({ map, bridge });   // the round map while playing, and the way by road for deliveries
+buildCharSelect({ renderer, player });   // the character chip and cards in Game mode (charselect.js)
 const delivery = buildDelivery({ scene, camera, player, nav, start: () => { if (!player.active || !player.riding) setView('bike'); } });
 function leavePlay() {
   releasePad();

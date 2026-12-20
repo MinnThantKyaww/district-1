@@ -239,22 +239,15 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     c.model.position.y = -c.floor * (1 - c.ride);
     c.mixer.update(0);
   };
-  const picker = document.createElement('button');
-  picker.id = 'character';
-  picker.type = 'button';
-  picker.tabIndex = -1;
-  picker.className = 'glass';
-  const pickerLabel = () => { picker.textContent = 'Character: ' + (SKINNED[character] ? SKINNED[character][0] : 'Tourist'); };
-  picker.onclick = () => {
-    character = ORDER[(ORDER.indexOf(character) + 1) % ORDER.length];
+  // choosing a character (charselect.js draws the cards): one already loaded goes on at once; the first time, the one you
+  // had stays on until the new one is ready
+  const choose = (key) => {
+    if (!(key in SKINNED) || key === character) return;
+    character = key;
     try { localStorage.setItem('district1.character', character); } catch { /* ignore */ }
-    if (cy.chars[character]) wear(character);   // already here: at once
-    else loadChar(character);                 // the first time: the one you had stays on until this one is ready
-    pickerLabel();
-    picker.blur();
+    if (cy.chars[character]) wear(character);
+    else loadChar(character);
   };
-  pickerLabel();
-  document.body.appendChild(picker);
   loadChar(character);
   // the scooter: one red bike, drawn as plain meshes. It waits where you get off, and comes to you when you press B again
   const bike = new THREE.Group();
@@ -713,6 +706,13 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   return {
     group,
     get active() { return playing; },
+    // the characters for the select screen (charselect.js)
+    characters: {
+      list: ORDER.map((key) => ({ key, name: SKINNED[key][0] })),
+      get current() { return character; },
+      choose,
+      load: loadChar,   // -> a promise of { model, acts, floor } (null if it failed)
+    },
     get riding() { return riding; },
     get kmh() { return Math.abs(me.speed) * 3.6; },
     get down() { return fallT > 0; },   // lying on its side after a hard crash

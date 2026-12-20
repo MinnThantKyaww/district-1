@@ -1,0 +1,43 @@
+/* Character select (charselect.js): the chip at the top right and the row of cards */
+#charchip{position:fixed;top:72px;right:14px;z-index:4;display:none;align-items:center;gap:10px;padding:5px 12px 5px 5px;border:0;border-radius:16px;color:var(--cream,#f4efe4);cursor:pointer;font:inherit;text-align:left}
+body.game-on #charchip{display:flex}
+body.quiet #charchip{display:none!important}
+#charchip:hover{filter:brightness(1.12)}
+#charchip .face{width:38px;height:38px;border-radius:12px;overflow:hidden;flex:none;background:radial-gradient(120% 90% at 50% 100%,var(--tint) 0%,#18213a 85%);box-shadow:inset 0 0 0 1.5px #ffffff30}
+#charchip .face img{width:100%;height:auto;margin-top:-1px;opacity:0;transition:opacity .3s}
+#charchip .face img.ready{opacity:1}
+#charchip .who{display:flex;flex-direction:column;line-height:1.1}
+#charchip .who small{font:700 9.5px system-ui;letter-spacing:.16em;text-transform:uppercase;opacity:.65}
+#charchip .who b{font:500 17px/1.15 var(--serif,Georgia)}
+#charchip kbd,#charsheet kbd{font:700 10.5px system-ui;padding:2px 6px;border-radius:5px;background:#ffffff1f;box-shadow:inset 0 -1px 0 #0005;color:inherit}
+
+#charsheet{position:fixed;left:50%;bottom:96px;z-index:8;transform:translate(-50%,24px);opacity:0;pointer-events:none;transition:opacity .25s,transform .3s cubic-bezier(.2,.8,.2,1);
+  display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--cream,#f4efe4)}
+#charsheet.open{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#charveil{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(90% 70% at 50% 80%,#070b18d0,#070b1860 60%,#070b1830)}
+body.picking #charveil{opacity:1}
+#charsheet header{text-align:center;text-shadow:0 2px 16px #000c}
+#charsheet header small{font:700 10.5px system-ui;letter-spacing:.24em;text-transform:uppercase;color:var(--lime,#e6f45c)}
+#charsheet h2{margin:2px 0 0;font:500 clamp(28px,3vw,40px)/1.1 'Bodoni Moda',var(--serif,Georgia);text-transform:uppercase;letter-spacing:.02em}
+#charsheet .cards{display:flex;gap:14px}
+#charsheet .card{position:relative;width:176px;padding:0 0 14px;border:0;border-radius:18px;cursor:pointer;color:inherit;font:inherit;text-align:left;overflow:hidden;
+  background:linear-gradient(180deg,#1d2a3fe6,#111a2bf2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 14px 40px #0007,inset 0 0 0 1px #ffffff1c;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+#charsheet .card.focus{transform:translateY(-8px);box-shadow:0 22px 50px #000a,inset 0 0 0 1.5px #ffffff55}
+#charsheet .card.on{box-shadow:0 22px 50px #000a,0 0 0 2.5px var(--lime,#e6f45c),0 0 30px #e6f45c55}
+#charsheet .pic{position:relative;display:block;height:206px;background:radial-gradient(90% 75% at 50% 92%,var(--tint) 0%,color-mix(in srgb,var(--tint) 35%,#18213a) 45%,#141d30 100%)}
+#charsheet .pic::after{content:"";position:absolute;inset:auto 0 0;height:46px;background:linear-gradient(#0000,#111a2b)}
+#charsheet .pic img{position:absolute;left:50%;bottom:0;height:100%;transform:translateX(-50%);opacity:0;transition:opacity .4s,transform .3s}
+#charsheet .pic img.ready{opacity:1}
+#charsheet .card.focus .pic img{transform:translateX(-50%) scale(1.04)}
+#charsheet .pic .wait{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;border:2.5px solid #ffffff33;border-top-color:#fff;animation:charspin 0.9s linear infinite}
+#charsheet .pic img.ready + .wait{display:none}
+@keyframes charspin{to{transform:rotate(360deg)}}
+#charsheet .num{position:absolute;top:10px;left:10px;z-index:2;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font:700 11px system-ui;background:#0007;box-shadow:inset 0 0 0 1px #fff3}
+#charsheet .txt{display:flex;flex-direction:column;gap:3px;padding:2px 14px 0}
+#charsheet .txt b{font:500 22px/1.1 var(--serif,Georgia)}
+#charsheet .txt small{font:700 10px system-ui;letter-spacing:.16em;text-transform:uppercase;color:var(--tint)}
+#charsheet .txt em{font-style:normal;font-size:12px;line-height:1.4;opacity:.78;min-height:34px}
+#charsheet .sel{position:absolute;top:10px;right:10px;z-index:2;padding:3px 8px;border-radius:7px;font:800 9.5px system-ui;letter-spacing:.14em;text-transform:uppercase;background:var(--lime,#e6f45c);color:#18213a;opacity:0;transform:scale(.8);transition:.2s}
+#charsheet .card.on .sel{opacity:1;transform:none}
+#charsheet footer{font-size:12px;opacity:.85;text-shadow:0 1px 6px #000c;display:flex;gap:6px;align-items:center}

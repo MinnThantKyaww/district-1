@@ -39,11 +39,8 @@ body[data-speedo="1"] #speedo{display:grid}
 body #ride .dial{display:none}
 body.quiet #speedo{opacity:0}
 
-/* the character changer (player.js): a small button under the top-right icons, only in Game mode */
-#character{position:fixed;top:78px;right:14px;z-index:4;display:none;padding:9px 14px;border:0;border-radius:12px;color:#e4e0d2;font:700 12px system-ui;letter-spacing:.07em;text-transform:uppercase;cursor:pointer}
-body.game-on #character{display:block}
-#character:hover{background:#1c2e3c}
-body.quiet #character{display:none!important}
+/* Game mode is a game, not the tour: no view list, no Back / Next view, no caption (the character chip is charselect.css) */
+body.game-on :is(#bar,#story,#next,#view-back){display:none!important}
 /* Graphics: Auto / Full / Light at the top of the ? panel (quality.js), and the notice when Auto turns Light on */
 #gfx{margin:0 0 14px;padding:0 0 14px;border-bottom:1px solid #ffffff26}
 #gfx .row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
