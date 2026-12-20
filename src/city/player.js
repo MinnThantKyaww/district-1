@@ -22,6 +22,7 @@ const START = [119, 154];         // on the Thủ Thiêm riverside walk, a few s
 const START_LOOK = [146, 100];    // facing along the walk toward the bridge
 const WALK = 3.0, HURRY = 6.0;   // metres a second on foot (was 1.45 and 3.4)
 const HEAD = 1.55;                // the camera looks at the tourist's head
+const ROUND = [0.35, -0.35, 0.7, -0.7, 1.05, -1.05];   // radians: the turns tried to step round something in the way on foot
 const STEP_UP = 0.5;              // kerbs and low steps are climbed; anything taller is a wall (was 0.45: the Thủ Thiêm footways are 0.46 m up, so the lawn beside them read as a wall and standing on them read as being on the bridge)
 const RADIUS = 0.3;               // how close the tourist comes to a wall
 const RAIL = 0.85;                // the riverside railings stand about this far in from the water's edge (bank.js)
@@ -1126,7 +1127,10 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       const x0 = me.x, z0 = me.z;
       if (me.speed > 0.01) {
         const d = me.speed * dt, nx = me.x + Math.sin(me.ry) * d, nz = me.z + Math.cos(me.ry) * d;
-        if (!tryMove(nx, nz) && !tryMove(nx, me.z)) tryMove(me.x, nz);   // slide along a wall
+        // blocked: first try stepping round it (a lamp post, a sign, a tree in the footway) by turning the step 20 to 60
+        // degrees either way, nearest to straight first; a wall met head on still stops you; then slide along a wall
+        if (!tryMove(nx, nz) && !ROUND.some((a) => tryMove(me.x + Math.sin(me.ry + a) * d * Math.cos(a), me.z + Math.cos(me.ry + a) * d * Math.cos(a)))
+          && !tryMove(nx, me.z)) tryMove(me.x, nz);
       }
       shove();
       const walked = Math.hypot(me.x - x0, me.z - z0);

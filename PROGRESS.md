@@ -3686,6 +3686,11 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Checked: a spectrogram of the take (rising "woo", breathy "h" gap, higher "HOO" with vibrato, breathy tail); no NaN for all four riders; highs 23-30 dB under the lows (a dark, shouted "oo"); in the game a real Space jump started the 1.15 s clip in a running audio context, no console errors.
 - Not checked: nobody has listened to it here (no speakers). A synthesised voice can still sound slightly artificial; a recorded "woo-hoo" would be the next step (needs a sound file: ask before downloading).
 
+## 2026-12-20: District 1 outdoor route pass (bike and walk tests)
+- Owner: District 2 done, go to District 1; chose "outdoor route" first. Full checklist: `docs/CHECKLIST_D1_OUTDOORS.md`.
+- Tested in the full city with the real Play code and a test autopilot (traffic and people hidden): Tôn Đức Thắng both carriageways by bike (1131 m + 1173 m: no stop, bump, fall or rescue), the riverside footway, inner footway, statue loop, Mê Linh path, statue link and park loop on foot (2.4 km). Ground every 1 m along all routes: no holes, no sunk ground, steps only at kerbs and the statue plaza.
+- Fixes: `player.js` walker steps round thin posts (8 stops to 1 on the riverside walk; the stops were lamp posts, signs and footway trees on the mapped line, all in sensible places, checked in pictures); `bachdang.js` kerb-side hedge at Bến Bạch Đằng park now in edged turf beds (day, sunset, night pictures). 0 console errors.
+- Still weak / next: building fronts (Hilton, Tôn Đức Thắng row), side streets, desktop fps.
 ## 2026-12-20: Jumps higher again (user: "make the jump more higher")
 - Changed `src/city/player.js` `hop()`: bike take-off speed 7.8 m/s plus up to 2.3 m/s with speed (was 6.1 + 2.0); on foot 6.5 m/s (was 5.4). Gravity (19 m/s²) unchanged, so the jump also lasts longer.
 - Heights from the same step-by-step arc the game uses (at 60 fps): bike standing still 1.54 m, 0.82 s in the air (was 0.93 m); bike at full speed 2.60 m, 1.05 s (was 1.66 m); on foot 1.06 m, 0.68 s (was 0.72 m). At a low frame rate (0.1 s steps) the jumps come out about 0.3 m lower.
