@@ -3755,3 +3755,23 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Checked: full city, day: the 7 affected walk routes match the earlier result (1 known tree stop), 0 errors. Not checked: the long-side rule on a real District 1 prop (the only ones are on the bridge ramp, where props do not collide), District 2 routes, sunset and night (no visual change).
 - Still weak: props on raised decks (bridge ramp, platforms) never collide.
 
+## 2026-12-20 · D2 lamp-post light on the ground (night pass)
+- **Reference:** text searches only on how street-lamp, bollard and floodlight pools fall on asphalt, paving and grass. Image hosts are blocked from this cloud session, so no photos were opened. The pool shapes are partly guesses from general street-light optics.
+- **Changed:**
+  - `glow.js`: `lightPools()` now draws three instanced layers.
+    - A "lift" layer brightens the ground under it (multiplied, ground × (1+g), compressed, scaled down for big radii), so grass reads lit green instead of milky.
+    - A thin warm additive layer, which keeps the old road sheen.
+    - The halos.
+    - A per-pool `aK` (from lamp height) sets how tight each pool is.
+  - `tallposts.js`:
+    - Floodlight mast pools are thrown toward the plaza centre they aim at.
+    - Bollard pools go from power 0.32 to 0.75.
+    - Each cobra-head lamp gets a tight core pool under its head (r up to 9 m, power 0.22). Before this, its 26 m pool spread too thin to see.
+    - Twin poles share one core so it doesn't blow out.
+  - `roadlight.js`: a small pool (r 8) at the foot of every street-lamp pole, so footpaths and verges are no longer dark.
+  - `stage.js`: the big plaza wash goes from power 0.3 to 0.2, so the lamps' own pools give the square rhythm.
+- **Checked:** night shots of street, stage, djoy, walk, lawn, park, expo, cafe and temple, plus a high overview. Also ran `npm run check -- --views=street,expo --lights=night`, with no console errors.
+- **Still weak:**
+  - The expo walk is still fairly dim at the far lamps.
+  - Day and sunset were not re-shot. The pools only show at night, but the halo and sheen layers were not re-checked there.
+  - D1 lamps are next.

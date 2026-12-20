@@ -14,7 +14,7 @@ const TEMPLE = [[80, 449], [184, 455], [178, 512], [76, 512]];
 
 export function tallPosts(stationRoad, asphaltWidth) {
   const group = new THREE.Group();
-  const dark = [], heads = [], spots = [];
+  const dark = [], heads = [], spots = [], cores = [];
   // a post at (x, z) whose arm leans toward the unit vector (nx, nz), h metres tall
   let parkHeads = null;
   const post = (x, z, nx, nz, h = 9, reach = 26, baseY = 0) => {
@@ -39,6 +39,12 @@ export function tallPosts(stationRoad, asphaltWidth) {
     const picnicPark = px >= 185 - reach / 2 && px <= 290 + reach / 2
       && pz >= -20 - reach / 2 && pz <= 70 + reach / 2;
     spots.push({ x: px, y: onLawn ? 0.008 : picnicPark ? 0.088 : 0.35, z: pz, r: reach, hy: h + baseY - 0.2, halo: 0.17 * h, dx: -nx * arm, dz: -nz * arm });
+    // 2026-12-20: a 26 m pool alone spreads so thin it vanished at night (the expo walk read unlit); a tight core right under
+    // the head gives each lamp the bright spot a real cobra-head throws, with the wide pool as its soft skirt
+    const hx = x + nx * arm * 1.25, hz = z + nz * arm * 1.25;
+    const coreLawn = Math.hypot(hx - 134.5, hz - 309) < 9, corePicnic = hx >= 176 && hx <= 299 && hz >= -29 && hz <= 79;
+    // twin poles stand side by side in places; their cores would land on one spot and multiply into a white blob
+    if (cores.every((c) => Math.hypot(c.x - hx, c.z - hz) > 6)) cores.push({ x: hx, y: coreLawn ? 0.008 : corePicnic ? 0.088 : 0.35, z: hz, r: Math.min(9, 0.9 * h), hy: h + baseY - 0.2, halo: 0 });
   };
   // main road: both sides in turn, every 38 m
   let carry = 0, side = 1;
@@ -155,7 +161,7 @@ export function tallPosts(stationRoad, asphaltWidth) {
   if (bol.length) {
     group.add(mesh(merge(bolPost)));
     group.add(new THREE.Mesh(merge(bol), bulbMat(0xffc27a, 2.4)));
-    group.add(lightPools(bolSpots, { power: 0.32, color: 0xffb860 }));
+    group.add(lightPools(bolSpots, { power: 0.75, color: 0xffb860 }));   // 0.32 → 0.75 (2026-12-20): with the pools lighting the grass itself, a bollard needed more to show its little pool
   }
   // the glass dome (garden.js: centre 222,-4, radius 24, rim 4.4 m): a glowing violet ring on its rim, a pink ring of floor
   // uplights washing the glass, and a bright finial on top
@@ -221,7 +227,11 @@ export function tallPosts(stationRoad, asphaltWidth) {
       dark.push(put(rod(v3(0, 18.1, 0.1), v3(0, 18.9, z0), 0.04, 0.04, GALV, 5), ang, x, 0, z));            // brace to the pole
       for (let c = 0; c < cols; c++) for (const row of [0, 1]) lamp((c - (cols - 1) / 2) * w, 19.55 - 0.1 - row * 0.62, z0 + 0.25, ang, x, z);
     }
-    bankPools.push({ x, y: 0.4, z, r: 56, hy: 18.4, halo: 3.4 });
+    // the floodlights aim at the middle of the plaza, so the pool lands out in front of the mast, not round its foot
+    // (polish 2026-12-20); the halo stays on the lamp bank
+    const toMid = Math.hypot(158 - x, 190 - z), throwD = Math.min(toMid, 26) * 0.7;
+    const fx = (158 - x) / (toMid || 1) * throwD, fz = (190 - z) / (toMid || 1) * throwD;
+    bankPools.push({ x: x + fx, y: 0.4, z: z + fz, r: 56, hy: 18.4, halo: 3.4, dx: fx, dz: fz });
   }
   if (bank.length) {
     group.add(new THREE.Mesh(merge(bank), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.4 }), 0xfff6e6, 4.2)));
@@ -255,5 +265,6 @@ export function tallPosts(stationRoad, asphaltWidth) {
   group.add(mesh(merge(dark)));
   group.add(new THREE.Mesh(merge(heads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 0.4 }), 0xfff2d8, 3.2)));
   group.add(lightPools(spots, { power: 0.45, color: 0xfff0d8, falloff: 1.6 }));
+  if (cores.length) group.add(lightPools(cores, { power: 0.22, color: 0xfff0d8, falloff: 2.0 }));
   return group;
 }
