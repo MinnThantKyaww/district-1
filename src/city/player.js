@@ -719,6 +719,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       const m = t.matrix;
       const e = m.elements, dx = nx - e[12], dz = nz - e[14];
       if (dx * dx + dz * dz > 100 || Math.abs(e[13] - me.floor) > 1.5) continue;
+      if (feet() > e[13] + t.box.max.y) continue;   // jumped clear over its roof (a car is about 1.5 m, a bus over 3 m)
       for (let k = 0; k < next.length; k++) {
         const [x, z, r] = next[k], [px, pz] = was[k], d = inside3(t, e, x, z, r);
         if (d > 0 && d > inside3(t, e, px, pz, r)) return true;
@@ -734,6 +735,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       const m = t.matrix;
       const e = m.elements, dx = me.x - e[12], dz = me.z - e[14];
       if (dx * dx + dz * dz > 100 || Math.abs(e[13] - me.floor) > 1.5) continue;
+      if (feet() > e[13] + t.box.max.y) continue;   // passing over it in a jump
       if (!body3(me.x, me.z, was).some(([x, z, radius]) => inside3(t, e, x, z, radius) > 0)) continue;
       const b = t.box;
       let left = Infinity, right = -Infinity, rear = Infinity, front = -Infinity;

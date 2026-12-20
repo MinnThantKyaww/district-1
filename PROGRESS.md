@@ -3705,3 +3705,16 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
   - Santa and Cyborg on the new Vespa in Day; Cyborg riding and steering at Sunset (the front wheel turns with the bars). Night parked view.
 - Not checked: Minn and Tourist on the bike (their shots caught the loading screen); the jump in motion; the look of the higher jump.
 - Weak/open: the Delivered screen leaves an empty band under the thank-you, and its status line repeats the pay (+51.000 ₫). Not changed, because the owner asked for nothing extra on the phone.
+
+## 2026-12-20: Jump over cars; a plain way to start playing; Full / Light switch outside the ? panel
+- Asked: "jump is good if we can pass a normal car"; "the phone order, people don't know how to start playing, make it more distinct"; "add guidance with good game practice"; "separate Light and Full, only two modes, switch outside".
+- `src/city/player.js`: traffic no longer blocks or shoves you while your wheels are above its roof (`feet() > roof`). Measured vehicle heights in the game: scooters 1.31-1.36 m, sedan 1.51, taxi 1.75, SUV 1.82, buses 2.71-3.95. From the jump arc: you clear a car side-on from about 35 km/h, end to end from about 50 km/h. Parked cars were already passable from above (they are scenery, checked by the ray at knee and chest height above your feet).
+- `src/city/delivery.js` + `delivery.css`:
+  - Offline, the phone's always-visible strip now has a lime, gently pulsing **Start delivery (O)** button.
+  - O now starts the shift at once when offline (before, it only raised the phone, and a second click on Go online was needed). Online, O still shows or hides the phone.
+  - A first-ride guide, like the key prompts in driving games: one prompt at a time at the bottom middle, each gone as soon as you do it: W A D to ride (moves on after a short ride or 8 real seconds) → O to start → looking for an order → Enter to take it → ride to the orange marker and slow down → ride to the green marker. It ends after the first delivery, and is then never shown again (localStorage `district1.coached`). "Skip guide" ends it at once. The order marker keeps clear of it.
+  - The app name stays on one line.
+- `src/city/quality.js` + `hud.css`: the graphics setting is now a two-way **Full · Light** switch in the top-right corner beside ? and the eye. Auto is removed, and nothing switches by itself. Before the player picks, the first visit guesses (Light on a computer without a graphics card or with little memory, and says so once). `docs/PERFORMANCE.md` updated to match.
+- Checked in the game (cloud, headless Chromium, software WebGL, Day): every guide step in order with a real order (O started it, Enter took it, pickup and drop, then the guide hid itself and saved); the switch sits in the corner and saves the choice; `npm run check` drone/night: 0 console errors. Before the change, this machine picked Light by itself (no graphics card).
+- Not checked: actually jumping over a moving car in the game (worked out from the arc and the measured roof heights only); the switch at narrow window widths; Full clicked on a real graphics card.
+- Woo-hoo recording: not added. Freesound and OpenGameArt are blocked from the cloud machine, and Freesound needs a sign-in to download. No CC0 "woo-hoo" was found on sources reachable from here.
