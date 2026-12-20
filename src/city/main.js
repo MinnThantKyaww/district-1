@@ -177,7 +177,7 @@ const VIEWS = {
   wharfgate: [[-243.4, 1.95, 259.5], [-232, 1.1, 262.6], 62],
   wharf: [[-154, 64, 267], [-219, 0, 253], 55],
   everyhalf: [[-251, 1.75, 181], [-262, 3.55, 178.3], 53],
-  d1walk: [[-290, 1.7, 770], [-280, 1.2, 715], 62], // eye height on the District 1 promenade
+  d1walk: [[-306, 1.7, 770], [-296, 1.3, 720], 62], // eye height on the District 1 promenade, beside the speed ferry terminal (the old spot, x -290 z 770, ended up under its roof)
   d1bank: [[-262, 1.7, 690], [-286, 1.0, 640], 62],  // eye height on the District 1 lawns by the promenade
   d1north: [[-300, 1.8, 960], [-318, 1.0, 910], 62],  // eye height near the flagpole and Pier 3
   d1wall: [[-268, 2.5, 716], [-280, -1.2, 703], 55],     // close on the District 1 river wall, a ladder, rings and a drain

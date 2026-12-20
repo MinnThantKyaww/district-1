@@ -3792,3 +3792,10 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Sunset re-shot (walk, eye-height road, street, stage): the pools and glints do not show at sunset, as intended. No change needed.
 - D-Joy paving green discs (seen round the lamps at night, also there by day and with the lamp light off): `bank.js` painted 900 "weeds near the edges" ovals (0.4 to 1.4 m) into the ground picture. The ground shader (`grainGround`) reads any green as lawn, so each oval became a flat round lawn disc on the stone. Removed; the random draws are kept so everything placed after them stays where it was. The 3D grass tufts in the joints stay.
 - Checked: full city, night and day, D-Joy eye-height camera before and after: the discs are gone, the paving is clean; 0 console errors. Not checked: the rest of the D-Joy lot from the drone view.
+
+## 2026-12-20: District 1 area check (night, flicker, look scores), outdoor only
+- Skill: `1-area-qa`, then small fixes (`1-scene-tidy`, `1-hifi-polish`). No building changes (the owner's call).
+- Night pictures of 14 District 1 views; flicker scan of the D1 area (upward faces only: 53 pairs) with mesh names; day pictures of each candidate from 30 m and 300 m.
+- Fixed: `src/city/main.js` `d1walk` view stood inside the speed ferry terminal (dark ceiling): moved to (-306, 1.7, 770) beside it. `src/city/bachdang.js`: the station-gate lawn was exactly level with the forecourt paving (flicker over about 28 m²), now 3 cm proud; the three wharf tents got a valance skirt, grey hem and finial (a guess, no photo reachable; text search only: https://en.wikipedia.org/wiki/B%E1%BA%A1ch_%C4%90%E1%BA%B1ng_Quay).
+- Checked: full city, day and night, 0 console errors. Scores and the full list in `docs/CHECKLIST_D1_OUTDOORS.md`.
+- Still weak: station wharf deck and wharf gate promenade score 5 (plain, like the real places); Marina and south-promenade inlays 5 to 10 mm apart could shimmer from far drone heights (none seen).

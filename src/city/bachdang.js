@@ -109,6 +109,12 @@ function wharf(g) {
   for (const [x, z] of [[-15.5, -21], [-15.5, -11.5], [-8.5, -16]]) {
     for (const [dx, dz] of [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]]) parts.push(cyl(0.05, 0.05, 2.7, 0xcfd3d6, x + dx, 1.4, z + dz, 6));
     tentTop.push(cyl(0.02, 3.5, 1.6, 0xf6f5f0, x, 3.5, z, 4, 0, 0, Math.PI / 4), cyl(3.4, 3.4, 0.05, 0xe3e1da, x, 2.74, z, 4, 0, 0, Math.PI / 4));
+    // a valance skirt under the eaves with a grey hem, like a real pagoda event tent (a guess: no photo of these tents was reachable)
+    for (const s of [-1, 1]) {
+      tentTop.push(box(4.95, 0.34, 0.03, 0xf3f2ec, x, 2.53, z + s * 2.46), box(0.03, 0.34, 4.95, 0xf3f2ec, x + s * 2.46, 2.53, z));
+      parts.push(box(4.97, 0.05, 0.04, 0x9aa3ab, x, 2.37, z + s * 2.47), box(0.04, 0.05, 4.97, 0x9aa3ab, x + s * 2.47, 2.37, z));
+    }
+    parts.push(cyl(0.03, 0.03, 0.5, 0xcfd3d6, x, 4.5, z, 6), ball(0.07, 0xcfd3d6, x, 4.78, z));   // the finial
   }
   for (let z = -25; z <= -2; z += 3.4) {
     parts.push(cyl(0.04, 0.04, 2.3, 0xcfd3d6, -2.4, 1.2, z, 6), cyl(0.55, 0.55, 0.06, 0xf4f4f0, -2.4, 0.76, z, 14));
@@ -560,7 +566,7 @@ function gate(g) {
   }
   // the open lawn between the hedge block and the forecourt (Street View panorama): a wide lawn with a gentle dashed path, black bollards, benches
   // and a white gazebo over the plaza, the pontoon open to view behind
-  { const lw = [box(15, 0.12, 12.6, 0x69b238, GX - 8.5, 0.1, 4.3)], lb = [], ld = [];
+  { const lw = [box(15, 0.12, 12.6, 0x69b238, GX - 8.5, 0.13, 4.3)], lb = [], ld = [];   // the lawn top 3 cm proud of the forecourt (0.16): at the same height the two flickered where they overlap
     const LP = [[GX - 18, 11], [GX - 14, 6], [GX - 9, 1.5], [GX - 3, -1]];
     const lz = (t) => { const u = 1 - t, f = (k) => u * u * u * LP[0][k] + 3 * u * u * t * LP[1][k] + 3 * u * t * t * LP[2][k] + t * t * t * LP[3][k], d = (k) => 3 * u * u * (LP[1][k] - LP[0][k]) + 6 * u * t * (LP[2][k] - LP[1][k]) + 3 * t * t * (LP[3][k] - LP[2][k]); return { x: f(0), z: f(1), ry: Math.atan2(d(0), d(1)) }; };
     for (let i = 0, N = 10; i < N; i++) { const a = lz(i / N), b = lz((i + 1) / N), m = lz((i + 0.5) / N), len = Math.hypot(b.x - a.x, b.z - a.z) + 0.15; lb.push(box(2.8, 0.05, len, i % 2 ? 0x95979a : 0x88898c, m.x, 0.2, m.z, m.ry)); if (i % 2 === 0) ld.push(box(0.5, 0.012, 0.22, 0xdfe2e3, m.x - 0.4, 0.23, m.z, m.ry), box(0.5, 0.012, 0.22, 0xdfe2e3, m.x + 0.5, 0.23, m.z + 0.3, m.ry)); }

@@ -98,3 +98,37 @@ Evening (sunset) light, 10 views: d1walk, d1bank, d1north, melinhcrossing, wharf
 - Re-test (full city, day): the 7 walk routes this touches (riverside, inner footway, park loop, 784, 1251, 1269, 2022) are back to the earlier result: only the known tree trunk on the riverside footway line stops the walker. 0 console errors. A first try that also made lamps block along their arms stopped the riverside walk 15 times; that is why tall props keep a single circle.
 - Not shown: the long-side rule on a real District 1 prop. The only low long props found (red barriers at (-227, 140) and (-220, 142)) stand on the raised bridge ramp, where props do not collide (posts are only made for things standing at ground level, y -0.6 to 0.6). District 2 routes were not re-run after this change.
 
+
+## Area check: night look, flicker scan, look scores (2026-12-20, fourth pass, `1-area-qa`)
+Outdoor only; buildings out of scope (the owner's call). Full city, headless Chromium without a GPU, 0 console errors in every run.
+
+### Flicker scan (upward faces of different meshes within 12 mm at the same 1 m cell, same polygon offset, x -560..-120, z -300..1060)
+- First run counted downward faces too: 302 pairs, nearly all the bottoms of buildings and kerbs sitting on the ground (hidden). Upward faces only: 53 pairs.
+- [x] FIXED, `src/city/bachdang.js`: the open lawn by the station gate (top 0.16) lay exactly level with the forecourt paving (top 0.16) over about 28 m², so the two fought. The lawn now stands 3 cm proud (top 0.19), clear of the paving and of the 0.172 path stones.
+- [~] The Marina's layered paving (inlays 5 to 10 mm apart at 0.15 to 0.17) and the inset lawn beds on the south promenade (6 mm above the walk): no shimmer in pictures from eye height, from 30 m and from about 300 m away. With the camera's near plane at 1 m, layers this close can shimmer from far drone heights; left, noted.
+- [x] Not faults: bottoms of solid kerbs on the statue forecourt (hidden under the kerb), near and far copies of boats and buildings (one shows at a time), the big ground under the paving.
+
+### Fixed in this pass
+- [x] The `d1walk` view ("eye height on the District 1 promenade") stood inside the speed ferry terminal built after it, so it showed a dark ceiling. Moved to (-306, 1.7, 770) beside the terminal, looking north along the promenade (`src/city/main.js`). Looked at in day and night.
+- [x] Station wharf tents (`src/city/bachdang.js`, `wharf`): the three white pagoda tents were bare pyramids. They now have a valance skirt under the eaves with a grey hem and a finial on top, like real event tents (a guess: no photo of these tents could be opened). Looked at in day and night.
+
+### Look scores (judged from screenshots, not measured)
+| Place (view) | Lights seen | Score | Note |
+|---|---|---|---|
+| Tôn Đức Thắng at eye height (tdtLow) and from above (tdtHigh) | night | 6 | road light reads as soft bands, lamps and trees in rhythm |
+| D1 promenade by the speed ferry terminal (d1walk, new spot) | day, night | 6 | lawn islands, planters, lamps, terminal sign |
+| D1 lawns by the promenade (d1bank) | night | 6 | |
+| Quay and river at the north end (d1north) | night | 6 | |
+| Mê Linh crossing (melinhcrossing) | night | 6 | a bus stood in the frame (traffic) |
+| Wharf gate promenade (wharfgate) | night | 5 | wide plain paving; real, but bare |
+| Ferry walk (ferrywalk) | night | 7 | |
+| Along the quay to Khánh Hội (harbourstreet) | night | 6 | |
+| Timber walkway at the landing (quayfront) | night | 6 | |
+| Kim Ngân street (kimngan) | night | 6 | |
+| Mê Linh Square from above (melinhfront) | night | 6 | dim at night |
+| Bạch Đằng station wharf (stationLow) | day, night | 5 | better tents now; the deck is a wide bare grey plaza, as on Street View |
+
+Rebuild list (under 6), worst first: station wharf deck (5), wharf gate promenade (5). Both are plain because the real places are plain; a beauty pass would add planting and light, not a rebuild.
+
+### Not looked at in this pass
+Sunset (done in the third pass), moving traffic, desktop frame rate, the far drone views at full resolution for shimmer.
