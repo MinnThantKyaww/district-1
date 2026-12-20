@@ -5,7 +5,8 @@ import { lighterGeometry, v3, rng, box, cyl, ball, rod, merge, mesh, solid, inst
 import { Crowd, lookFor, childLook, eye } from './people.js';
 import { uploadActive } from './instanceUpdates.js';
 import { soft } from './shape3d.js';
-import { sedan, suv, taxi, bus, truck, motorbike, foodTruck } from './vehicles.js';
+import { sedan, suv, taxi, bus, truck, foodTruck } from './vehicles.js';
+import { vespa } from './vespa.js';   // the traffic, parked and dog bikes are Vespas now, same shape as the one you ride (6.5k triangles, tinted per bike)
 import { doubleDecker, DECK_SEATS, DECK_FLOOR, GUIDE_SPOT } from './tourbus.js';
 import { WALK, ROAD, TENTS, MARKET, inCrescent, SUNDAY, ZONE, EDGE, DJOY, djoyAt, PIER, pierAt } from './layout.js';
 import { shrub, leafMaterial, shadeTree, plant } from './plants.js';
@@ -664,7 +665,7 @@ export function buildLife(bridge, seats) {
   const group = new THREE.Group();
   const bikeColors = [0xd8352b, 0x2462a8, 0x2b2b30, 0xf1efe8, 0x2f8f6a, 0xe8a229, 0x8b2f55];
   const carColors = [0xf4f2ee, 0x2a2d33, 0xb9c0c8, 0xb03028, 0x2d5b8a, 0x77808a];
-  const bike = motorbike();
+  const bike = vespa();
 
   const deck = path(bridge.centre.map((c) => ({ x: c.x, y: c.y + 0.02, z: c.z })));
   const routes = [
