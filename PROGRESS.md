@@ -3475,6 +3475,37 @@ Measured per frame after the graphics setting was merged with main (traffic stop
 - Size: public is 85 MB (models 65.5, textures 16.9, font 1.8). Open options, not done: JPEG re-encode (about 8 MB), subset of NotoSerifDisplay.ttf, vespa.glb and dog.glb load at start even with Game off.
 - Not used: blen3d "Vespa" (CC0, 151k triangles, download needs its add-on and a captcha) and Blendkit "Customized Vespa" (512k polygons, needs an account). Both far too heavy for traffic.
 
+## 2026-12-20: Game mode tidied, character select cards, delivery as a phone app
+Research (game UI): character select screens should show who each one is at a glance, keep cards readable but not
+huge, and make the confirm obvious (Smash Bros. Ultimate critique, Unity and Toptal game UI guides); delivery games run
+orders through an in-game phone or job board: a push notification, the order's route, pay and timer, then accept
+(GTA's phone, GrubDash Driver, Death Stranding's order list, Crazy Taxi's fare timer, the CityWide Delivery post-mortem
+that regretted not building a phone app). Sources are listed in the chat reply.
+- Game mode hides the tour: the view list, the caption, Back and Next view (`hud.css`), and the view keys do nothing
+  there (`main.js`), so the letters and numbers are game keys.
+- `src/city/charselect.js` + `charselect.css` (new): the old "Character: X" button is replaced by a chip (portrait, name, C)
+  that opens a row of four cards, each with a portrait drawn once from the character's own 3D model (standing pose, three
+  lights, 3/4 view, off screen into a render target), its name, a tag and one line. 1–4 or ← → pick (it goes on at once,
+  so you see it in the city), Enter or Esc close. The keys are caught first while the cards are open (← → do not swing the
+  camera, Esc does not leave the game). `player.js` gives the select screen `characters` (list, current, choose, load).
+- `src/city/delivery.js` + `delivery.css`: the Deliver button is gone. The delivery app (a made-up "Hẻm Express", hẻm being
+  Saigon's alleys) sits on a phone at the bottom right, tucked with its header showing, and slides up when it needs you.
+  Offline: Go online. Online: a radar while an order is on its way; an order rings in with a 15 s timer: food, pick-up and
+  drop-off with distances, the pay "up to", the time, sometimes a tag (Rush: less time, ×1.5 pay; Big tipper: +10.000 ₫;
+  Fragile: soup, the bonus goes if you crash). Accept (Enter) or Skip (Backspace). On the way: a three-step tracker, the
+  stop with live distance and time, the customer's name and note. After the hand-over: stars, pay, the customer's thanks,
+  and a streak (on-time deliveries in a row add 2.000 ₫ each to the tip). A bar fills toward the day's goal (150.000 ₫).
+  Going offline shows the shift's sum. O opens or tucks the phone. The top panel keeps the arrow, distance and time.
+- Checked in the quick preview: offline, order in (a Rush order), accept, pick-up, hand-over (3 stars, +35.000 ₫), all
+  four phone screens look right; 0 errors.
+- Checked in the full city (Day): Game on hides the view list, caption, Back and Next (all measured hidden), the chip and
+  the tucked phone show; C opened the cards and all four portraits drew; 3 then Enter put on the Cyborg (chip updated,
+  still playing, still in Game); an order rang in on the phone (Bánh mì to the planning exhibition centre), Enter took it,
+  pick-up and hand-over done (+35.000 ₫); 0 errors. Fixed after: the empty top panel showed while an order rang (now only
+  on the way), and the raised phone overlapped the round map (the map fades while the phone is up).
+- Still weak: not checked at Evening or Night; the phone ring uses the existing chimes (no new sound); the rating screen
+  was seen in the preview only; the dog on the rack hides the food box from behind.
+
 ## D2 side main area — active polish pass
 
 ### Purple picnic by the lawn (user bike screenshot)
@@ -3493,6 +3524,31 @@ Measured per frame after the graphics setting was merged with main (traffic stop
 ### D2 side main area — first outdoor fixes
 - far.js excludes false dead ends at the D2 landing. treefix.js clears thin lamp lenses attached to removed poles. bank.js, nature.js, carpet.js and main.js keep loose ground cover off the roadside paving. tallposts.js lowers the light pools overlapping the picnic park.
 - Vite compilation passed. 1280 x 720 captures and ray tests confirmed clear lanes, removal of the floating lens and ground-level light on the white mat. No browser console errors during checks. Buildings and D1 deferred. Still to inspect in detail: D-Joy grounds, Waterbus access, temple and sunflower paths, SKY LED waterfront and end-to-end gameplay collisions.
+
+## 2026-12-20: Delivery sounds and play-screen feedback
+Research: game "juice" is a small action with a big, well-timed response; frequent actions get quiet, short sounds and
+important moments cut through; failure sounds stay neutral, not harsh (Designing Sound, Audiokinetic UI audio, SFX Engine
+UI sound guide, Game Developer "feedback"). Waypoints show the distance and sit on the target on screen, or on the edge
+with an arrow when it is off screen or behind (Halo's nav points, WoW's navigation marker, Unity and Unreal waypoint tools).
+- Back, Next view, the view list and the caption are hidden whenever you play, also on the bike with Game off (`hud.css`).
+  The key help at the top left fades after 12 s (`main.js`).
+- `src/city/sound.js`: `sfx(kind)`, all made in code: a phone ringtone with a buzz (order in), a tap (phone buttons, O),
+  a swoosh (phone up), a rising pop (accept), a soft fall (skip, cancel), a rustle and bell (pick-up), a till "ka-ching"
+  with coins (paid), a bell per star as it lands, a quick climb (streak), clock ticks in the last 5 s of an offer and the
+  last 10 s of a delivery (higher in the last 3), a low double blip (too fast to stop), two soft falling notes (late), a
+  fanfare (day's goal), chimes for going online and offline.
+- `src/city/delivery.js` + `.css`: a marker over the stop (a pin with a bag or a house, "Pick up" / "Drop off" and the
+  distance), pinned to the screen's edge with an arrow when the stop is off screen or behind; it fades when you are close.
+  "Picked up" and "★★★ +36.000 ₫ (Streak ×2)" pop up in the upper middle, rise and fade; the screen's edge glows orange on
+  pick-up and lime on delivery. The top panel has a time bar along its bottom and turns red and pulses under 15 s.
+- Checked in the quick preview: every sound plays (loudness measured; the till, the ring and the goal loudest, the taps
+  quietest), recorded to `tmp/run/delivery-sounds.m4a` (not in git); the marker on screen, on the edge with its arrow, the
+  two pop-ups and the glows; 0 errors.
+- Checked in the full city (Day): sightseeing shows Back, Next, the list and the caption; on the bike with Game off and
+  with Game on all four are hidden (measured); the marker showed over the pick-up; a delivery paid +35.000 ₫ with the pop
+  "★★★ +35.000 ₫" and the phone's rating screen; 0 errors. Fixed after: the marker could slide up behind the top panel
+  (it now keeps below it, clear of the phone and the dock; rechecked in the preview).
+- Still weak: the sounds were measured and recorded here, not heard by a person; not checked at Evening or Night.
 
 ### 2026-12-20 Delivery: the dog sits sideways on a shift
 - Owner's request: in delivery mode the dog behind the rider should sit side-on.
