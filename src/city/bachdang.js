@@ -15,6 +15,7 @@ import { soft, orb } from './shape3d.js';
 import { shrub, shadeTree, palm, oilPalm, fanPalm, plant, leafMaterial, flowerClump } from './plants.js';
 import { glowAtNight, boostAtNight } from './paint.js';
 import { riverTaxi } from './waterbus.js';
+import { sedan, suv } from './cars.js';
 import { lookFor } from './people.js';
 import { lightPools } from './glow.js';
 import { grainGround, grain3d } from './textures.js';
@@ -497,7 +498,7 @@ function gate(g) {
   g.add(plant(oilPalm(138), [[-6.5, -3.4], [-2.6, -4.1], [1.0, -3.6], [4.6, -4.2]].map(([z, dx], i) => ({ x: GX + dx, y: 0, z, ry: i * 1.7, s: 1.0 + (i % 2) * 0.12 }))));
   // two tall blue-and-white flower totems (a blue plate, a fan of white rods, pink blossoms, a plain yellow disc, no lettering) on green plinths
   const tot = [], blossom = [], petal = [], disc = [];
-  for (const [tx, tz] of [[GX - 8.5, -5.5], [GX - 10, 37]]) {
+  for (const [tx, tz] of [[GX - 8.5, -5.5], [GX - 7.8, 37]]) {   // the south one stood half on the footway; now on the grass beside it
     // a green plinth, then a blue ribbon that rises in a gentle S and thins towards the top, with a narrower white ribbon laid along its road face
     tot.push(box(2.0, 0.5, 1.6, 0x4a9236, tx, 0.25, tz), box(1.6, 0.1, 1.2, 0x62ad48, tx, 0.55, tz), box(1.0, 0.18, 0.7, 0x2a56a0, tx, 0.69, tz));
     const zo = (t) => Math.sin(t * Math.PI * 1.15) * 0.55, N = 16;
@@ -533,10 +534,11 @@ function gate(g) {
   for (const cz of [10, 21, 31]) steel.push(cyl(0.05, 0.2, 0.62, 0xe8661a, GX - 5.2, 0.34, cz, 8), box(0.4, 0.04, 0.4, 0xe8661a, GX - 5.2, 0.04, cz));
   g.add(mesh(merge(belt.map(clean)), std({ roughness: 0.7 })));
   g.add(mesh(merge(steel.map(clean)), std({ roughness: 0.45, metalness: 0.5 })));
-  { const cb = [], cc = [], cw = [0xe9e9e6, 0xf3f3f0, 0x2a2e34, 0xb7bcc2];
-    [[-6.8, 15], [-6.8, 20.5]].forEach(([dx, z], i) => { const x = GX + dx - 1; cb.push(box(4.4, 0.75, 1.9, cw[i % 4], x, 0.62, z), box(4.2, 0.14, 1.8, 0x20242a, x, 0.2, z)); cc.push(box(2.3, 0.6, 1.7, 0x2b3a46, x - 0.2, 1.3, z)); });
-    g.add(mesh(merge(cb.map(clean)), std({ roughness: 0.35, metalness: 0.4 })), mesh(merge(cc.map(clean)), std({ roughness: 0.1, metalness: 0.5 })));
-  }
+  // two cars parked nose-in towards the hall, between the fan palms: the real sedan and SUV models (they were plain boxes standing on the
+  // mapped footway across the forecourt, where the walker hit them; the ride test of 2026-12-20 found it)
+  [[sedan(), 14.9, 0xeceae4], [suv(), 18.7, 0xb7bcc2]].forEach(([parts, z, color]) => {
+    for (const { geo, mat, tinted } of parts) g.add(instances(geo, mat, [{ x: GX - 4.4, y: 0.07, z, ry: Math.PI / 2, color: tinted ? color : undefined }]));
+  });
   // the small white guard booth with yellow trim, just inside the gap on its south side
   const GB = { x: GX + 3.3, z: GAP[1] + 1.8 };
   booth.push(box(1.8, 2.5, 2.2, 0xf4f3ee, GB.x, 1.25, GB.z), box(1.86, 0.18, 2.26, 0xf2c230, GB.x, 2.1, GB.z), box(2.2, 0.16, 2.6, 0xf2c230, GB.x, 2.58, GB.z), box(0.06, 0.9, 1.5, 0x2f4452, GB.x - 0.92, 1.45, GB.z), box(1.2, 0.9, 0.06, 0x2f4452, GB.x, 1.45, GB.z - 1.12));

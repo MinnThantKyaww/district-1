@@ -37,4 +37,35 @@ All 8 walking stops were thin things standing on the mapped footway line, which 
 - Moving traffic and walking people (hidden in the rides on purpose).
 - Desktop frame rate (headless numbers mean nothing here).
 - Building fronts (next: the weakest, from the 2026-12-15 checklist: Hilton and the Tôn Đức Thắng row 4/10).
-- Side streets inland of Tôn Đức Thắng.
+- Side streets inland of Tôn Đức Thắng: done below.
+
+## Side streets and footways | 20 December 2026
+
+Every other mapped way on the District 1 side between x -560 and -120, z -300 and 1060 (OpenStreetMap service roads, residential streets, footways and pedestrian ways; Tôn Đức Thắng and the routes above left out): 116 bike rides (9880 m) and 34 walks (2381 m), same autopilot, full city, day. 134 went end to end with no stop. 0 console errors.
+
+The other 16, each looked at in two pictures (eye height and from above, `tmp/run/d1s-*.png`, not in git):
+
+| Spot | Route | What stops you | Verdict |
+| --- | --- | --- | --- |
+| -288, 543 | footway past the Bạch Đằng station forecourt | two parked cars that were plain boxes, standing on the footway | **fixed** |
+| -289.5, 565 | same footway, further south | a flower totem's plinth half on the footway | **fixed** |
+| -254, 525 | footway over the station plaza | café tables and umbrellas | right |
+| -323, 903 | riverside promenade | bench and planter | right |
+| -335, 1027 | riverside walk to the landing | stone seats, a post | right |
+| -290, 906 / -298, 1000 / -299, 1014 | footways out over the river (Pier 3 pontoon, the wooden jetty) | the mapped line starts in the water; the pontoon and the jetty are reached by their own gangway and landing | right |
+| -249, 135 / -262, 110 / -271, 105 / -237, 93 | parking aisles drawn through a fountain garden | the hedge ring and wall (0.8 m) | right: no driveway into the garden |
+| -287, 522 / -291, 589 | station paths | the north totem, stone blocks on the grass (you go round) | right |
+| -150, -108 / -127, -187 | footways at the Marina | a bench, a raised flower bed | right |
+| -265, 192 | pedestrian way by an office front | a street tree in the paving (you go round) | right |
+| -281, 172 / -243, 51 / -403, 486 | parking aisles and drop-offs inside building plots | a palm in the courtyard, porch columns, low planter walls | right |
+| -281, 182 / -253, -46 / -435, -178 / -373, -218 / -475, 849 / -500, 826 | service roads, an alley and a footway loop | a building stands on the mapped line | **open, building** (not part of this pass) |
+
+### Changed
+
+- `src/city/bachdang.js`, station forecourt: the two parked cars were boxes (a white block with a dark glass block on top) standing across the mapped footway. They are now the real sedan and SUV models from the traffic (`cars.js`), white and silver, parked nose-in towards the hall between the fan palms, clear of the footway. The south flower totem moved 2.2 m east, onto the grass beside the footway.
+- Re-test: the footway past the forecourt (way 944) now goes end to end with no stop and no step (it stopped at the first car, then climbed the totem plinth); ways 874, 939, 941 still clean. Pictures in day and night: `tmp/run/d1fix-grid.png`.
+
+### Not covered
+
+- Buildings standing on mapped service roads, an alley and a footway loop (six spots in the table): building placement, left out on the owner's word.
+- Moving traffic and people, desktop frame rate.

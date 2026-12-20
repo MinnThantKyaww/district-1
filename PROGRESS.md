@@ -3718,3 +3718,11 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Checked in the game (cloud, headless Chromium, software WebGL, Day): every guide step in order with a real order (O started it, Enter took it, pickup and drop, then the guide hid itself and saved); the switch sits in the corner and saves the choice; `npm run check` drone/night: 0 console errors. Before the change, this machine picked Light by itself (no graphics card).
 - Not checked: actually jumping over a moving car in the game (worked out from the arc and the measured roof heights only); the switch at narrow window widths; Full clicked on a real graphics card.
 - Woo-hoo recording: not added. Freesound and OpenGameArt are blocked from the cloud machine, and Freesound needs a sign-in to download. No CC0 "woo-hoo" was found on sources reachable from here.
+
+## 2026-12-20: District 1 side streets and footways (bike and walk tests)
+- Owner: District 1 outdoor work, not buildings. Full table: `docs/CHECKLIST_D1_OUTDOORS.md` (new section).
+- Tested in the full city (day) with the real Play code and the test autopilot: 116 bike rides (9880 m) on service roads and residential streets, 34 walks (2381 m) on footways and pedestrian ways, x -560..-120, z -300..1060. 134 clean, 0 console errors. The 16 others were each looked at in two pictures.
+- Fixed in `src/city/bachdang.js`: the two box cars on the Bạch Đằng station forecourt, standing across the mapped footway, are now the real sedan and SUV models (`cars.js`) parked nose-in between the fan palms, off the footway; the south flower totem moved 2.2 m east onto the grass (its plinth was half on the footway). Re-test: way 944 end to end, no stop, no step; 874, 939, 941 still clean. Looked at in day and night (`tmp/run/d1fix-grid.png`, not in git).
+- Right as they are: café tables, benches, planters, hedge rings round a fountain garden that parking aisles are drawn through, pier and jetty footways that start in the water.
+- Open (buildings, left out on the owner's word): six spots where a building stands on a mapped service road, an alley or a footway loop.
+- No real brand names added. Not checked: evening light, moving traffic, desktop fps.
