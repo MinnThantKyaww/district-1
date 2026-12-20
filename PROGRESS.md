@@ -3493,3 +3493,10 @@ Measured per frame after the graphics setting was merged with main (traffic stop
 ### D2 side main area — first outdoor fixes
 - far.js excludes false dead ends at the D2 landing. treefix.js clears thin lamp lenses attached to removed poles. bank.js, nature.js, carpet.js and main.js keep loose ground cover off the roadside paving. tallposts.js lowers the light pools overlapping the picnic park.
 - Vite compilation passed. 1280 x 720 captures and ray tests confirmed clear lanes, removal of the floating lens and ground-level light on the white mat. No browser console errors during checks. Buildings and D1 deferred. Still to inspect in detail: D-Joy grounds, Waterbus access, temple and sunflower paths, SKY LED waterfront and end-to-end gameplay collisions.
+
+### 2026-12-20 Delivery: the dog sits sideways on a shift
+- Owner's request: in delivery mode the dog behind the rider should sit side-on.
+- `src/city/player.js`: new `player.delivering` switch. Out riding the dog still faces back down the road; on a delivery shift it turns a quarter round (eased, about half a second) and sits sideways looking out to the rider's right (the kerb side), clear of the box on the rack. The dog group now uses rotation order XZY so its lean and pitch stay in the bike's frame whichever way it faces (riding lean unchanged).
+- `src/city/delivery.js`: begin() sets `player.delivering = true`, end() sets it false.
+- Checked (headless, Day, riverside bike start): riding = dog faces back as before; delivering with the box on = dog side-on, between rider and box, no overlap; Stop delivering turns it back. 0 console errors. Screenshots in tmp/dog/.
+- Not checked: Evening and Night, the dog's sway while riding fast (headless runs too slowly), and no reference photos looked at for this pose change.

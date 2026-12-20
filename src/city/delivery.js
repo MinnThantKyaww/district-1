@@ -173,6 +173,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     earned = done = 0;
     wait = 0;
     document.body.classList.add('delivering');
+    player.delivering = true;   // the dog sits sideways on a shift (player.js)
     button.textContent = 'Stop delivering';
     if (!newOrder()) end();
   };
@@ -184,6 +185,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     player.customer(null);
     way = null;
     document.body.classList.remove('delivering');
+    player.delivering = false;
     button.textContent = 'Deliver food';
     if (done) say(`<small>Shift over</small><b>${done} ${done === 1 ? 'order' : 'orders'}</b><span>${money(earned)} earned</span>`, 3.2);
   };
