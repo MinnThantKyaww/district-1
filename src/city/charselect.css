@@ -40,4 +40,3 @@ body.picking #charveil{opacity:1}
 #charsheet .txt em{font-style:normal;font-size:12px;line-height:1.4;opacity:.78;min-height:34px}
 #charsheet .sel{position:absolute;top:10px;right:10px;z-index:2;padding:3px 8px;border-radius:7px;font:800 9.5px system-ui;letter-spacing:.14em;text-transform:uppercase;background:var(--lime,#e6f45c);color:#18213a;opacity:0;transform:scale(.8);transition:.2s}
 #charsheet .card.on .sel{opacity:1;transform:none}
-#charsheet footer{font-size:12px;opacity:.85;text-shadow:0 1px 6px #000c;display:flex;gap:6px;align-items:center}

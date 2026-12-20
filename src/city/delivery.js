@@ -111,7 +111,7 @@ const TAGS = [
   { id: 'tip', label: 'Big tipper', note: '+10.000 ₫ tip on time', time: 1, pay: 1, tip: 10000 },
   { id: 'fragile', label: 'Fragile', note: 'Soup: no crashes', time: 1, pay: 1.25 },
 ];
-const GOAL = 150000;     // đồng: the day's target, a bar at the top of the phone
+const GOAL = 150000;     // đồng: the day's target (a "goal reached" note and the earnings turn lime; no bar on the phone)
 const OFFER_TIME = 15;   // seconds to take or skip an order before it goes to someone else
 const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
 const km = (m) => (m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km');
@@ -142,10 +142,8 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   phone.id = 'phone';
   phone.innerHTML = `<div class="bezel"><div class="status"><span class="clock"></span><i class="notch"></i><span class="sig"><i></i><i></i><i></i><i></i></span></div>
     <header><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="9" cy="23" r="4.2"/><circle cx="24" cy="23" r="4.2"/><path d="M9 23h9l3-8h-6M21 15l3 8M13 11h6"/></svg></span>
-      <span class="brand"><b>Hẻm Express</b><small class="line"></small></span><span class="pill"></span></header>
-    <div class="goal"><i></i><span></span></div>
-    <main class="screen"></main>
-    <footer><kbd>O</kbd> phone <span class="hint"></span></footer></div>`;
+      <span class="brand"><b>Hẻm Express</b><small class="line"></small></span><span class="today"></span></header>
+    <main class="screen"></main></div>`;
   // the marker over the stop: it sits on the stop while it is on screen, and on the edge of the screen pointing to it
   // when it is not (or behind you); a pop of the pay or "picked up" in the upper middle; a glow round the screen's edge
   const mark = document.createElement('div');
@@ -187,8 +185,8 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   const $ = (q, el = panel) => el.querySelector(q);
   const bar = $('.bar');
   const arrow = $('.arrow'), kind = $('.what small'), food = $('.what b'), where = $('.what span'), dist = $('.dist'), time = $('.time');
-  const screen = $('.screen', phone), pill = $('.pill', phone), line = $('.line', phone), goalBar = $('.goal i', phone), goalText = $('.goal span', phone);
-  const clockEl = $('.clock', phone), hint = $('.hint', phone);
+  const screen = $('.screen', phone), today = $('.today', phone), line = $('.line', phone);
+  const clockEl = $('.clock', phone);
 
   // phase: 'off' (offline), 'wait' (online, an order is on its way), 'offer' (take it or skip it), 'pickup', 'drop', 'rated'
   let on = false, phase = 'off', stage = 'pickup', order = null, offer = null, left = 0, limit = 1, wait = 0, offerT = 0;
@@ -301,55 +299,48 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   };
 
   // ---- what the phone shows: drawn again when the phase changes; the live numbers are set every frame in tick() ----
-  const stats = () => `<div class="stats"><div><b>${done}</b><small>orders</small></div><div><b>${money(earned).replace(' ₫', '')}</b><small>đồng</small></div><div><b>${streak}</b><small>streak</small></div></div>`;
   const route = (o) => `<ol class="route"><li><i></i><span><small>Pick up · ${km(o.there)}</small><b>${o.p.from}</b></span></li><li><i></i><span><small>Drop off · ${km(o.length)}${o.over ? ' · over the river' : ''}</small><b>${o.d.to}</b></span></li></ol>`;
   const paint = () => {
     phone.dataset.phase = phase;
     document.body.classList.toggle('on-job', phase === 'pickup' || phase === 'drop');
     lastTick = 0;   // the top panel shows only on the way
-    pill.textContent = on ? 'Online' : 'Offline';
-    pill.classList.toggle('live', on);
-    let html = '', keys = '';
+    phone.classList.toggle('online', on);
+    today.textContent = money(earned);
+    const tagChip = (o) => (o.tag ? `<span class="tag ${o.tag.id}">${o.tag.label}<small>${o.tag.note}</small></span>` : '');
+    let html = '';
     if (phase === 'off') {
-      html = (summary ? `<div class="card sum"><small>Shift over</small><b>${money(summary.earned)}</b><span>${summary.done} ${summary.done === 1 ? 'order' : 'orders'} · ${starsHtml(Math.round(summary.stars))} · best streak ${summary.best}</span></div>` : '')
-        + `<div class="hero"><svg viewBox="0 0 120 70" aria-hidden="true"><path class="road" d="M0 62h120"/><circle cx="34" cy="50" r="9"/><circle cx="88" cy="50" r="9"/><path d="M34 50h28l8-20H56M70 30l18 20M46 22h14M58 30h-8" class="bike"/><rect x="40" y="10" width="16" height="12" rx="2" class="box"/><path class="steam" d="M90 18c-3-4 3-6 0-10M98 18c-3-4 3-6 0-10"/></svg>`
-        + '<b>You are offline</b><span>Go online and food orders from around the river start coming in.</span></div>'
-        + '<button class="go" data-act="online">Go online <kbd>Enter</kbd></button>';
-      keys = 'Enter go online';
-      line.textContent = summary ? `Shift over · ${money(summary.earned)}` : 'Offline · press O';
+      // like a driver app's home: a plain summary of the day and one big button
+      html = `<div class="card"><small>${summary ? 'Shift over' : 'Today'}</small><b>${money(earned)}</b>`
+        + `<div class="figs"><span><b>${done}</b>${done === 1 ? 'order' : 'orders'}</span><span><b>${done ? starsHtml(Math.round(starSum / done)) : '–'}</b>rating</span></div></div>`
+        + '<button class="go" data-act="online">Go online</button>';
+      line.textContent = 'Offline';
     } else if (phase === 'wait') {
-      html = '<div class="radar"><i></i><i></i><i></i><b></b></div><div class="find"><b>Finding orders near you…</b><span>Keep riding. Orders come to you.</span></div>' + stats()
-        + '<button class="ghost" data-act="offline">Go offline <kbd>⌫</kbd></button>';
-      keys = '⌫ go offline';
-      line.textContent = 'Online · finding orders…';
+      html = '<div class="radar"><i></i><i></i><i></i><b></b></div><div class="find"><b>Looking for orders…</b></div>'
+        + '<button class="ghost" data-act="offline">Go offline</button>';
+      line.textContent = 'Online';
     } else if (phase === 'offer') {
+      // like the real offer cards: the dish, a two-dot route, the fare, a quiet Skip and a wide Accept that counts down inside itself
       const o = offer;
-      html = `<div class="offer"><div class="top"><small>New order</small><svg class="timer" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><circle class="t" cx="20" cy="20" r="17"/></svg><span class="secs"></span></div>`
-        + `<b class="food">${o.p.food}</b>${o.tag ? `<span class="tag ${o.tag.id}">${o.tag.label}<small>${o.tag.note}</small></span>` : ''}`
+      html = `<div class="offer"><div class="top"><small>New order</small></div>`
+        + `<b class="food">${o.p.food}</b>${tagChip(o)}`
         + route(o) + `<div class="pay"><small>Up to</small><b>${money(o.top)}</b><span>${Math.floor(o.limit / 60)}:${String(o.limit % 60).padStart(2, '0')} to deliver</span></div></div>`
-        + '<div class="two"><button class="ghost" data-act="skip">Skip <kbd>⌫</kbd></button><button class="go" data-act="accept">Accept <kbd>Enter</kbd></button></div>';
-      keys = 'Enter accept · ⌫ skip';
-      line.textContent = `New order · ${o.p.food}`;
+        + '<div class="two"><button class="ghost" data-act="skip">Skip</button><button class="go accept" data-act="accept"><span>Accept</span><i class="secs"></i></button></div>';
+      line.textContent = 'New order';
     } else if (phase === 'pickup' || phase === 'drop') {
       const o = order, two = phase === 'drop';
       html = `<ol class="steps"><li class="done">Accepted</li><li class="${two ? 'done' : 'now'}">Picked up</li><li class="${two ? 'now' : ''}">Delivered</li></ol>`
         + `<div class="job"><small>${two ? 'Deliver to' : 'Pick up at'}</small><b>${two ? o.d.to : o.p.from}</b><span class="live"></span></div>`
-        + `<div class="who"><span class="av">${o.who.split(' ').pop()[0]}</span><span><b>${o.who}</b><em>“${o.note}”</em></span></div>`
-        + (o.tag ? `<span class="tag ${o.tag.id}">${o.tag.label}<small>${o.tag.note}</small></span>` : '')
-        + '<button class="ghost small" data-act="cancel">Cancel order <kbd>⌫</kbd></button>';
-      keys = '⌫ cancel';
+        + `<div class="who"><span class="av">${o.who.split(' ').pop()[0]}</span><span><b>${o.who}</b><em>${o.note}</em></span></div>`
+        + tagChip(o)
+        + '<button class="ghost small" data-act="cancel">Cancel order</button>';
     } else if (phase === 'rated') {
       const r = rated;
       html = `<div class="rated"><small>${r.late ? 'Delivered late' : 'Delivered'}</small>${starsHtml(r.stars)}<b class="cash">+${money(r.pay)}</b>`
         + `${r.bonus ? `<span class="bonus">incl. ${money(r.bonus)} streak bonus</span>` : ''}${r.streak > 1 ? `<span class="streak">Streak ×${r.streak}</span>` : ''}</div>`
-        + `<div class="who"><span class="av">${r.who.split(' ').pop()[0]}</span><span><b>${r.who}</b><em>“${r.thanks}”</em></span></div>` + stats();
+        + `<div class="who"><span class="av">${r.who.split(' ').pop()[0]}</span><span><b>${r.who}</b><em>${r.thanks}</em></span></div>`;
       line.textContent = `Delivered · +${money(r.pay)}`;
     }
     screen.innerHTML = html;
-    hint.textContent = keys ? '· ' + keys : '';
-    const g = Math.min(1, earned / GOAL);
-    goalBar.style.width = (g * 100).toFixed(1) + '%';
-    goalText.textContent = `${money(earned)} of ${money(GOAL)} today`;
     phone.classList.toggle('goal-hit', goalHit);
   };
   phone.addEventListener('click', (e) => {
@@ -421,8 +412,8 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       if (phase === 'rated') { if ((wait -= dt) <= 0) { phase = 'wait'; wait = 2.5 + Math.random() * 3; paint(); } return; }
       if (phase === 'offer') {
         offerT -= dt;
-        const k = Math.max(0, offerT / OFFER_TIME), c = $('.timer .t', phone), secs = $('.secs', phone);
-        if (c) c.style.strokeDashoffset = (106.8 * (1 - k)).toFixed(1);
+        const k = Math.max(0, offerT / OFFER_TIME), btn = $('.accept', phone), secs = $('.secs', phone);
+        if (btn) btn.style.setProperty('--k', k.toFixed(3));   // the Accept button empties as the time runs out
         if (secs) secs.textContent = Math.ceil(Math.max(0, offerT)) + ' s';
         const sec = Math.ceil(offerT);
         if (sec !== lastTick && sec <= 5 && sec > 0) { lastTick = sec; sfx('tick', sec <= 3 ? 1 : 0); }

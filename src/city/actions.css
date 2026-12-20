@@ -41,15 +41,9 @@ body.cycling #bar.glass,body.cycling #next.glass{display:flex!important}
 
 
 
-#light,#heading{position:fixed;left:50%;transform:translateX(-50%);display:flex;top:14px}
+#light{position:fixed;left:50%;transform:translateX(-50%);display:flex;top:14px}
 #light{padding:4px;gap:0}
 #light button{width:107px;height:35px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0}
-#heading{top:70px;width:268px;height:30px;overflow:hidden;pointer-events:none;background:#13233cdb}
-#heading div{position:absolute;left:50%;height:100%;will-change:transform}
-#heading span{position:absolute;transform:translateX(-50%);font:10px Georgia,serif;letter-spacing:1px;top:2px}
-#heading span:after{content:'';position:absolute;left:50%;top:13px;height:10px;width:1px;background:#ffffffb0;box-shadow:36px 4px #ffffff77,72px 4px #ffffff77}
-#heading .north{color:#ff7857}
-#heading:after{content:'';position:absolute;left:50%;bottom:1px;transform:translateX(-50%);border:4px solid transparent;border-bottom-color:#fc553b}
 #corner-tools{position:fixed;top:14px;right:16px;display:flex;gap:8px}
 #corner-tools button{width:40px;height:40px;border-radius:50%!important;padding:0;font:15px Georgia,serif}
 #corner-tools button:hover{background:#14203b}
@@ -59,7 +53,7 @@ body.cycling #bar.glass,body.cycling #next.glass{display:flex!important}
 #credit{top:auto;bottom:3px;font-size:9px}
 
 
-body.quiet :is(#light,#game-mode,#heading,#bar,#ride,#view-back,#next,#mode){display:none!important}
+body.quiet :is(#light,#game-mode,#bar,#ride,#view-back,#next,#mode){display:none!important}
 #story p:not(:empty){display:block;text-shadow:0 1px 4px #000,0 1px 12px #000b;color:white}
 #story p:empty,body.quiet #corner-tools button:not(#words),body.quiet #words .eye-closed,body:not(.quiet) #words .eye-open{display:none}
 #corner-tools #words{display:grid;place-items:center}
@@ -73,7 +67,6 @@ body.quiet #story{display:block!important;opacity:1}
 }
 @media(max-width:750px){
   #light{top:65px}
-  #heading{top:117px;width:222px}
 
   body #peoplepill{top:auto!important;bottom:151px}
 }
@@ -82,11 +75,9 @@ body.quiet #story{display:block!important;opacity:1}
 
 
 }
-@media(max-height:475px){#heading{display:none!important}}
 @media(min-width:640px) and (max-width:750px){
   #light{top:14px}
   #light button{width:78px;font-size:12px;gap:4px}
-  #heading{top:70px;width:204px}
 
 
 
@@ -113,7 +104,6 @@ body.cycling.quiet #bar.glass,body.cycling.quiet #next.glass{display:none!import
 #mode.glass button:focus-visible,#next.glass:focus-visible,#view-back:focus-visible{outline:2px solid #32cfff;outline-offset:-5px}
 #light{transform:none;left:calc(50% - 166px)}
 #light button{font:600 14px system-ui}
-body:not(.game-on) #heading{display:none!important}
 body.cycling:not(.game-on) #ride .dial{bottom:101px}
 @media(max-width:960px){#light{left:calc(50% - 137px)}}
 @media(min-width:640px) and (max-width:750px){#light{left:calc(50% - 122px)}}

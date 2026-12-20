@@ -1,4 +1,4 @@
-import { updateHeading } from './actions.js';
+import './actions.js';
 import { setupQuality } from './quality.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -603,7 +603,6 @@ renderer.setAnimationLoop(() => {
   if (frame % 15 === 0) shrinkSmall(camera);
   renderer.shadowMap.needsUpdate = frame++ % quality.shadowEvery === 0;   // every 2nd frame, every 4th in Light
   effects.composer.render(dt);
-  updateHeading(camera);
   // the km/h dial (hud.css), while the tourist rides the motorbike
   const kmh = player.active && player.riding ? player.kmh : null;
   if ((kmh !== null) !== showingSpeed) { showingSpeed = kmh !== null; document.body.dataset.speedo = showingSpeed ? '1' : '0'; }

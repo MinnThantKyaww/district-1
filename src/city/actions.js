@@ -88,26 +88,3 @@ help.innerHTML=`<strong>Explore Ba Son</strong>
 <p><b>Bike</b> · W to go, S to brake, A and D to steer, Shift for speed. B gets off; the bike stays parked.</p>
 <p><b>Z</b> changes the light. The eye button hides or restores controls while keeping the scene caption.</p>`;
 document.body.append(help);
-const compass=document.createElement('div');
-compass.id='heading';
-compass.className='glass';
-compass.setAttribute('role','img');
-const tape=document.createElement('div');
-compass.append(tape);
-for(let i=-9;i<=9;i++){
-  const label=document.createElement('span');
-  label.textContent=['N','NE','E','SE','S','SW','W','NW'][(i+16)%8];
-  label.style.left=i*108+'px';
-  if(i%8===0) label.className='north';
-  tape.append(label);
-}
-lights.after(compass);
-let lastHeading;
-export function updateHeading(camera){
-  const m=camera.matrixWorld.elements;
-  const angle=Math.round(Math.atan2(-m[8],m[10])*1800/Math.PI)/10;
-  if(angle===lastHeading) return;
-  lastHeading=angle;
-  tape.style.transform='translateX('+(-angle*2.4)+'px)';
-  compass.setAttribute('aria-label','Heading '+Math.round((angle+360)%360)%360+' degrees');
-}

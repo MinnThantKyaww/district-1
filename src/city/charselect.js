@@ -82,8 +82,7 @@ export function buildCharSelect({ renderer, player }) {
   sheet.id = 'charsheet';
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-label', 'Choose your character');
-  sheet.innerHTML = '<header><small>Game mode</small><h2>Choose your rider</h2></header><div class="cards"></div>'
-    + '<footer><kbd>1</kbd>–<kbd>4</kbd> or <kbd>←</kbd> <kbd>→</kbd> pick · <kbd>Enter</kbd> ride · <kbd>Esc</kbd> close</footer>';
+  sheet.innerHTML = '<header><small>Game mode</small><h2>Choose your rider</h2></header><div class="cards"></div>';
   const row = sheet.querySelector('.cards');
   C.list.forEach(({ key, name }, i) => {
     const info = INFO[key] ?? { tag: '', line: '', tint: '#e6f45c' };
