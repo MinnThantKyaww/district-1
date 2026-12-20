@@ -199,23 +199,23 @@ def arch(obj, z, r=0.345, half=0.105):
 
 # ================================================================ leg shield and handlebar head
 # the shield stands almost upright behind the front tyre, then leans forward into the neck (the handlebar place is fixed at z 0.52)
-SHIELD = [(0.15, 0.30, 0.275, 0.15), (0.21, 0.45, 0.27, 0.145), (0.27, 0.60, 0.255, 0.135), (0.33, 0.76, 0.225, 0.125),
-          (0.40, 0.91, 0.19, 0.115), (0.47, 1.03, 0.16, 0.11), (0.55, 1.11, 0.15, 0.10)]
+SHIELD = [(0.15, 0.30, 0.285, 0.15), (0.21, 0.45, 0.295, 0.15), (0.27, 0.60, 0.285, 0.14), (0.33, 0.76, 0.255, 0.13),
+          (0.40, 0.91, 0.22, 0.12), (0.47, 1.03, 0.19, 0.115), (0.55, 1.11, 0.17, 0.105)]
 loft('shield', SHIELD, 'Paint', seg=26, e=3.3)
-# the round cowl round the handlebar, with the lamp let into its front
-HEAD = [(0.36, 0.97, 0.12, 0.09), (0.46, 1.07, 0.15, 0.10), (0.55, 1.13, 0.175, 0.105), (0.63, 1.14, 0.175, 0.10),
-        (0.69, 1.13, 0.14, 0.085), (0.73, 1.11, 0.07, 0.05)]
+# the round cowl round the handlebar, with the lamp let into its front: fuller than a neck, so the shield, cowl and lamp read as one body
+HEAD = [(0.36, 0.97, 0.13, 0.095), (0.46, 1.07, 0.17, 0.105), (0.55, 1.13, 0.20, 0.11), (0.63, 1.14, 0.20, 0.105),
+        (0.69, 1.13, 0.16, 0.09), (0.73, 1.11, 0.08, 0.055)]
 loft('head', HEAD, 'Paint', seg=24, e=2.3)
-disc('lamp_housing', (0, 1.115, 0.705), 0.122, 0.05, 'Paint', 'z', 32, 0.01)
-ring('lamp_ring', (0, 1.115, 0.733), 0.11, 0.012, 'Chrome')
-orb('lamp', (0, 1.115, 0.735), (0.098, 0.098, 0.03), 'Lamp', 22)
+disc('lamp_housing', (0, 1.115, 0.705), 0.135, 0.05, 'Paint', 'z', 32, 0.01)
+ring('lamp_ring', (0, 1.115, 0.733), 0.122, 0.013, 'Chrome')
+orb('lamp', (0, 1.115, 0.735), (0.108, 0.108, 0.03), 'Lamp', 22)
 orb('dash', (0, 1.205, 0.455), (0.085, 0.028, 0.065), 'Trim', 16)
 ring('dash_ring', (0, 1.222, 0.455), 0.052, 0.006, 'Chrome', 'y', 20)
 # chrome strip down each side edge of the shield, running on from the floor edge
 for s in (-1, 1):
     sweep('shield_strip%d' % s, [surf(SHIELD, i, 3.3, 0.35, s) for i in range(0, 6)], 0.0075, 'Chrome', 5, 6)
     for i in range(4):   # slanted vent slots low on the shield's sides, sunk into the flat part of the skin
-        block('shield_vent%d_%d' % (s, i), (s * 0.258, 0.37 + i * 0.04, 0.2 + i * 0.012), (0.012, 0.012, 0.07), 'Trim', 0.003, (0.55, 0, 0))
+        block('shield_vent%d_%d' % (s, i), (s * 0.282, 0.37 + i * 0.04, 0.2 + i * 0.012), (0.012, 0.012, 0.07), 'Trim', 0.003, (0.55, 0, 0))
     orb('indicator_f%d' % s, (s * 0.135, 1.0, 0.45), (0.034, 0.024, 0.034), 'Amber', 10)
 # a chrome drop inset on the front face
 orb('shield_badge', (0, 0.74, 0.385), (0.045, 0.02, 0.012), 'Chrome', 10, (-0.45, 0, 0))
@@ -275,6 +275,8 @@ SEAT = [(0.0, 0.84, 0.09, 0.04), (-0.12, 0.85, 0.165, 0.07), (-0.38, 0.87, 0.20,
 loft('seat', SEAT, 'Seat', seg=18, e=2.7)
 for s in (-1, 1):
     sweep('seat_stitch%d' % s, [surf(SEAT, i, 2.7, -0.55, s, 0.99) for i in range(1, 6)], 0.004, 'Trim', 4, 5)
+    # a chrome piping where the seat's skin meets its base, widest part, nose to tail
+    sweep('seat_piping%d' % s, [surf(SEAT, i, 2.7, 0.2, s, 0.995) for i in range(1, 7)], 0.0055, 'Chrome', 5, 5)
 # the chrome grab rail: out of the body behind the rider's hips, round the back of the passenger seat
 rail = [(0.222, 0.905, -0.74), (0.232, 0.945, -0.86), (0.222, 0.958, -0.97), (0.165, 0.955, -1.06), (0.0, 0.95, -1.1), (-0.165, 0.955, -1.06), (-0.222, 0.958, -0.97), (-0.232, 0.945, -0.86), (-0.222, 0.905, -0.74)]
 sweep('grab_rail', rail, 0.0125, 'Chrome', 6, 8)
@@ -287,7 +289,9 @@ disc('cvt_cover', (0.185, 0.385, -0.3), 0.118, 0.17, 'Trim', 'x', 32, 0.02)     
 ring('cvt_rim', (0.272, 0.385, -0.3), 0.108, 0.008, 'Chrome', 'x', 28)
 for i in range(4):
     block('cvt_slot%d' % i, (0.274, 0.34 + i * 0.03, -0.3), (0.006, 0.008, 0.11), 'Chrome', 0.002)
-disc('engine_l', (-0.17, 0.37, -0.3), 0.105, 0.13, 'Trim', 'x', 28, 0.02)           # the generator cover on the left
+# the left side is a closed body panel in the paint (as on the real one), with a shallow recessed oval and a small chrome tab
+orb('side_cover', (-0.19, 0.47, -0.3), (0.06, 0.15, 0.27), 'Paint', 24)
+ring('side_ring', (-0.243, 0.47, -0.3), 0.075, 0.007, 'Chrome', 'x', 28)
 block('engine_core', (0, 0.3, -0.18), (0.3, 0.16, 0.1), 'Trim', 0.04)
 tube('muffler', (0.2, 0.215, -0.14), (0.195, 0.235, -0.86), 0.06, 'Chrome', 16, 0.048)
 tube('exhaust_tip', (0.195, 0.235, -0.86), (0.195, 0.24, -0.92), 0.034, 'Trim', 10)

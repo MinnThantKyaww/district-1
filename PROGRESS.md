@@ -3658,3 +3658,12 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Checked: `npm run check -- --views=drone,street --lights=day,night --port=5173 --wait=8`: build ok, 0 console errors. In the pane (Day): phone offline, waiting, offer (countdown on the button works), on the way (live distance and time update); the delivered card was shown only by putting its markup into the phone, not by finishing a real order. Compass gone with Game on; character sheet had no footer while fading in.
 - Not checked: sunset, night close-up of the phone, a full real delivery to the rated screen, the 1.0 fps garden view, no Grab/ShopeeFood side-by-side at the same size.
 - Still weak: the radar is simple and there are no call/message icons (not added on purpose). The top-left controls hint line and the help popover still list keys.
+
+## 2026-12-20: Ridden Vespa polish, second pass (user: "find what is left and polish the Vespa I ride")
+- Reference: the same Vespa Primavera photos as the first pass (Wikimedia Commons, front three-quarter, two rear three-quarters, side profile), compared with fresh Blender renders from six angles.
+- What was weak: a thin goose-neck head with the lamp on a pod, a narrow leg shield, a bare dark engine disc on the left where the real one has a closed body panel, and a plain seat.
+- Changed (`scripts/blender/vespa.py`, `public/models/vespa.glb`, about 20,400 polygons, 0.98 MB): wider, flatter leg shield (half-width up to 0.295 m); fuller handlebar cowl (0.2 m) and a bigger lamp (0.135 m housing, chrome ring); a smooth paint-coloured left engine-cover bulge with a chrome ring in place of the black disc; chrome piping low on each side of the seat; shield vent slots moved out to the new surface. Tried and dropped: a boxy side cover and a chrome strip on top of the cowl (it floated like a wire).
+- Kept: bar (z 0.52), seat height, wheel places and the eight material names the game keys on.
+- Checked: Blender renders side, front, rear, two three-quarters and top; in the game, the model loads with all eight materials and no new console errors; `npm run check -- --views=drone,street --lights=day,night`.
+- Not checked: a close in-game look (the bike spawned inside a hedge), sunset, other riders (Cyborg, Santa, Tourist) on the wider shield.
+- Still weak: the front fork and mudguard do not turn with the wheel (the rider's hands are fixed to the grips), and the seat has no two-tone panel.
