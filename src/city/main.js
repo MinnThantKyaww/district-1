@@ -411,8 +411,8 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 // any other view puts the tourist away
 player = buildPlayer({ scene, camera, controls, map, held, bridge, ignore: [carpet.group, wild.group, zoo.group] });
 scene.add(player.group);
-const WALK_KEYS = 'W A S D walk · Shift hurry · B ride the motorbike · drag to look round · ← → swing the camera · Esc leave the game';
-const RIDE_KEYS = 'W go · S brake · A D steer · Shift faster · H horn · B get off · O deliver food · M sound on/off · drag to look round · Esc leave the game';
+const WALK_KEYS = 'W A S D walk · Shift hurry · Space jump · B ride the motorbike · drag to look round · ← → swing the camera · Esc leave the game';
+const RIDE_KEYS = 'W go · S brake · A D steer · Shift faster · Space jump · H horn · B get off · O deliver food · M sound on/off · drag to look round · Esc leave the game';
 const playKeys = document.getElementById('playkeys');
 function showGame() {   // light Walk or Bike and show the keys for it
   current = player.riding ? 'bike' : 'walk';

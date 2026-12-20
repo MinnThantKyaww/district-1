@@ -1,6 +1,7 @@
 // Play: walk the riverside yourself as a tourist (cap, backpack, a camera on a strap round the neck).
 // W A S D walk the way the camera looks, Shift hurries, drag to look round, ← → swing the camera, Esc stops.
 // B gets on a Saigon scooter (the traffic's own model): W goes, S brakes, A D steer, Shift opens it up; B again parks it.
+// Space jumps, on foot or on the bike (the faster the bike, the higher the hop).
 // The character (Tourist, Minn, Cyborg or Santa) is a skinned model with stand / walk / ride clips, blended. They keep out
 // of the river and the ponds, off the mapped blocks (far.js SOLID), and bump into what is built by hand; kerbs and
 // low steps are climbed. Both go over the Ba Son bridge (its main deck and the side ramps) and stop at the edge of the map.
@@ -96,6 +97,38 @@ function meshGrid(scene, ignore) {
       put(postGrid, x - r, z - r, x + r, z + r, { x, z, r, base: box.min.y, top: box.max.y });
     }
   };
+  // The big merged city meshes are left out below (the footprints stand in for them as walls), but their low flat parts
+  // (roads, pavements, plazas, kerb tops, up to FLOOR_TOP high) are the ground the wheels roll on. Left out, the bike read
+  // the ground there as y 0 and sank 0.2 to 0.4 m into the paving. So their upward-facing low triangles are copied into
+  // small per-cell floor meshes: cheap to ray-cast, and never a wall (a floor is always at most a step up).
+  const FLOOR_TOP = 0.42, floorCells = new Map();
+  const flatFloors = (o) => {
+    const g = o.geometry, pos = g.attributes.position, idx = g.index, e = o.matrixWorld.elements;
+    const n = idx ? idx.count : pos.count, p = new Float32Array(9);
+    const at = (i, k) => {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      p[k] = e[0] * x + e[4] * y + e[8] * z + e[12];
+      p[k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+      p[k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    };
+    for (let t = 0; t < n; t += 3) {
+      at(idx ? idx.getX(t) : t, 0); at(idx ? idx.getX(t + 1) : t + 1, 3); at(idx ? idx.getX(t + 2) : t + 2, 6);
+      const top = Math.max(p[1], p[4], p[7]);
+      if (top > FLOOR_TOP || top < 0.005) continue;
+      const ux = p[3] - p[0], uy = p[4] - p[1], uz = p[5] - p[2], vx = p[6] - p[0], vy = p[7] - p[1], vz = p[8] - p[2];
+      const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx, len = Math.hypot(cx, cy, cz);
+      if (!len || cy / len < 0.5) continue;   // only faces that look up
+      const i0 = Math.floor(Math.min(p[0], p[3], p[6]) / CELL), i1 = Math.floor(Math.max(p[0], p[3], p[6]) / CELL);
+      const j0 = Math.floor(Math.min(p[2], p[5], p[8]) / CELL), j1 = Math.floor(Math.max(p[2], p[5], p[8]) / CELL);
+      if ((i1 - i0 + 1) * (j1 - j0 + 1) > 36) continue;   // a huge ground sheet: y 0 is right for it
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        const key = i + ',' + j;
+        let list = floorCells.get(key);
+        if (!list) floorCells.set(key, list = []);
+        for (let k = 0; k < 9; k++) list.push(p[k]);
+      }
+    }
+  };
   // grass, flowers and leaves are walked through: anything cut out (alphaTest) or see-through, and the planted groups
   const soft = (o) => { for (let a = o; a; a = a.parent) if (ignore.includes(a)) return true; return [].concat(o.material).some((m) => m.alphaTest > 0 || m.transparent); };
   scene.updateMatrixWorld();
@@ -104,7 +137,8 @@ function meshGrid(scene, ignore) {
     if (o.isInstancedMesh) { if (!moving(o)) posts(o); return; }
     const g = o.geometry, pos = g?.attributes?.position;
     const tris = pos ? (g.index ? g.index.count : pos.count) / 3 : 0;
-    if (!pos || tris > 20000) return;   // the big merged city pieces: the footprints stand in for them
+    if (!pos) return;
+    if (tris > 20000) { flatFloors(o); return; }   // the big merged city pieces: the footprints stand in for them as walls
     if (!g.boundingBox) g.computeBoundingBox();
     box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
     if (box.max.y < 0.005 || box.min.y > 3) return;                             // under the ground, or things overhead
@@ -112,9 +146,16 @@ function meshGrid(scene, ignore) {
     // stepped onto, so they are floors, never walls. Without them the walker stood at y 0 and sank into the road.
     const low = box.max.y <= 0.4;
     const wide = box.max.x - box.min.x > 300 || box.max.z - box.min.z > 300;
-    if (wide && (!low || tris > 8000)) return;
+    if (wide && (!low || tris > 8000)) { flatFloors(o); return; }
     put(grid, box.min.x, box.min.z, box.max.x, box.max.z, o);
   });
+  const floorMat = new THREE.MeshBasicMaterial();
+  for (const list of floorCells.values()) {
+    const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(list, 3));
+    geo.computeBoundingBox();
+    const m = new THREE.Mesh(geo, floorMat), b = geo.boundingBox;
+    put(grid, b.min.x, b.min.z, b.max.x, b.max.z, m);
+  }
   const cell = (map) => (x, z) => map.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)) ?? [];
   return { meshes: cell(grid), posts: cell(postGrid), count: [...postGrid.values()].reduce((n, l) => n + l.length, 0) };
 }
@@ -167,6 +208,35 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   let riding = false, lean = 0, boost = 0, bounceT = 0, steer = 0, pitch = 0, slope = 0, push = 0, shake = 0, kick = 0;
   let fallT = 0, fallSide = 1, throttle = 0, braking = false;   // fallT: seconds left lying down after a hard crash   // boost: 0 to 1, builds the longer W is held; bounceT: seconds left of a rebound (see ride)
   const state = () => (riding ? 'ride' : me.speed > 0.15 ? 'walk' : 'stand');
+  // Jumping (Space, on foot or on the bike): `lift` is how high you are above the ground under you, `vy` how fast you are
+  // climbing. While you are up, low kerbs, benches and bollards pass under you (feet() is the height the checks use), and
+  // if the ground falls away you keep your height and drop. On the bike a hop goes higher the faster you ride.
+  const GRAV = 19;
+  let lift = 0, vy = 0, jumpReq = false;
+  const airborne = () => lift > 0 || vy > 0;
+  const feet = () => me.floor + lift;
+  const hop = () => {
+    if (airborne() || fallT > 0 || bounceT > 0.4) return;
+    vy = riding ? 5.3 + Math.min(1.7, Math.abs(me.speed) / 14 * 1.7) : 5.4;
+    lift = 1e-3;
+  };
+  const fly = (dt) => {
+    if (!airborne()) { lift = vy = 0; return; }
+    vy -= GRAV * dt;
+    lift += vy * dt;
+    if (lift <= 0) {   // touched down
+      const hit = -vy;
+      lift = vy = 0;
+      if (hit > 3) { if (riding) shake = Math.max(shake, Math.min(0.45, hit / 18)); knockSound(Math.min(0.4, hit / 24)); }
+    }
+  };
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || !playing || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (document.body.classList.contains('picking') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? '')) return;
+    e.preventDefault();   // not a page scroll, and not a click on whatever button has focus
+    if (!e.repeat) jumpReq = true;
+  });
+  addEventListener('keyup', (e) => { if (e.code === 'Space' && playing) e.preventDefault(); });
   // the characters: skinned models made in Blender or from Grab3D (CC0), each with the clips stand / walk / ride.
   // The Hiker is called "Tourist" and is the default; "avatar" is the user's own portfolio character, labelled with his name, Minn.
   // The choice is remembered. Every character that has loaded stays loaded, so switching back is instant; while a new one
@@ -474,7 +544,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     for (let k = 0; k < next.length; k++) {
       const [x, z, r] = next[k], [px, pz] = was[k];
       for (const c of postsAt(x, z)) {
-        if (c.top < me.floor + STEP_UP || c.base > me.floor + 1.5) continue;
+        if (c.top < feet() + STEP_UP || c.base > feet() + 1.5) continue;
         const d = Math.hypot(x - c.x, z - c.z);
         if (d < c.r + r && d < Math.hypot(px - c.x, pz - c.z)) return true;
       }
@@ -551,14 +621,16 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     if (len > 1e-5 && list.length) {
       way.set(nx - me.x, 0, nz - me.z).normalize();
       for (const h of [STEP_UP + 0.05, 1.2]) {   // a knee-high and a chest-high look ahead for walls, benches and railings
-        ray.set(from.set(me.x, me.floor + h, me.z), way);
+        ray.set(from.set(me.x, feet() + h, me.z), way);
         ray.far = len + r;
         if (ray.intersectObjects(list, false).length) return false;
       }
     }
-    const fy = deck ?? pier ?? (list.length ? floorAt(nx, nz, me.floor + STEP_UP + 0.05, list) : 0);
-    if (deck === null && fy > me.floor + STEP_UP) return false;
+    const fy = deck ?? pier ?? (list.length ? floorAt(nx, nz, feet() + STEP_UP + 0.05, list) : 0);
+    if (deck === null && fy > feet() + STEP_UP) return false;
     if (fy < me.floor - DROP) return false;   // off the side of the bridge
+    // in the air the height above the sea stays as it is: a rise in the ground eats into the jump, a drop adds to it
+    if (airborne()) { const dy = fy - me.floor; lift -= dy; me.y += dy; if (lift <= 0) { lift = 0; vy = Math.min(vy, 0); } }
     me.x = nx; me.z = nz; me.floor = fy;
     return true;
   };
@@ -742,7 +814,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     }
   };
 
-  const headAt = (v) => v.set(me.x, me.y + (riding ? HEAD - 0.1 : HEAD), me.z);
+  const headAt = (v) => v.set(me.x, me.y + lift * 0.7 + (riding ? HEAD - 0.1 : HEAD), me.z);   // the camera rises with a jump, a little less
 
   return {
     group,
@@ -771,6 +843,10 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     // degrees main.js adds to the lens while riding fast
     get fovKick() { return playing && riding ? kick : 0; },
     where: () => ({ x: me.x, y: me.y, z: me.z, ry: me.ry }),
+    // for tests: jump, the height above the ground, and the ground height the wheels are given at (x, z)
+    jump: () => { jumpReq = true; },
+    get lift() { return lift; },
+    groundAt: (x, z) => (playing ? floorAt(x, z, 0.9, near(x, z)) : null),
     // for tests: the posts and the traffic near you
     near: (x = me.x, z = me.z) => ({ posts: postsAt(x, z), traffic: traffic.map((t) => t.matrices.map((m) => [m.elements[12], m.elements[13], m.elements[14]]).filter(([vx, , vz]) => Math.hypot(vx - x, vz - z) < 30)).flat() }),
     // start where the camera stands if it is low over open land, otherwise on the riverside walk
@@ -792,6 +868,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         for (const [sx, sz] of spots) { const p = spotNear(sx, sz); if (p) { x = p.x; z = p.z; ry = Math.atan2(ahead.x, ahead.z); break; } }
       }
       Object.assign(me, { x, z, ry, speed: 0, phase: 0 });
+      lift = vy = 0; jumpReq = false;
       riding = false;
       bike.visible = false;
       me.floor = me.y = floorAt(x, z, 2, near(x, z));
@@ -823,6 +900,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       if (!playing || (!riding && this.onPier)) return riding;
       camera.position.sub(shook); shook.set(0, 0, 0); shake = kick = 0;
       fallT = 0; front.rotation.y = 0; pool.visible = false;
+      lift = vy = 0; jumpReq = false;
       if (riding) {
         const lx = me.x + Math.cos(me.ry) * 0.9, lz = me.z - Math.sin(me.ry) * 0.9;
         riding = false;
@@ -865,6 +943,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       }
     },
     walk(dt, t) {
+      if (jumpReq) { jumpReq = false; hop(); }
       // ← → swing the camera round the tourist
       const spin = held.has('ArrowLeft') - held.has('ArrowRight');
       if (spin) camera.position.sub(controls.target).applyAxisAngle(UP, spin * 1.8 * dt).add(controls.target);
@@ -893,8 +972,9 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       if (walked < 1e-4 && me.speed > 0.15) me.speed *= 0.5;   // pressing into a wall: stop the legs
       watchStuck(dt, going, walked < 1e-4);
       me.phase += walked * (hurry ? 3.6 : 4.6);                 // the crowd's stride: one step pair per 1.37 m
+      fly(dt);
       me.y += (me.floor - me.y) * Math.min(1, dt * 12);         // step up and down kerbs smoothly
-      body.makeRotationY(me.ry).setPosition(me.x, me.y, me.z);
+      body.makeRotationY(me.ry).setPosition(me.x, me.y + lift, me.z);
       // the camera comes along, keeping its angle and distance
       moved.copy(headAt(head)).sub(controls.target);
       controls.target.add(moved);
@@ -904,6 +984,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     },
     // on the bike: W throttle, S brake (then roll back), A D steer; it leans into turns and the camera swings round behind
     ride(dt, t) {
+      if (jumpReq) { jumpReq = false; hop(); }
       const f = held.has('KeyW') - held.has('KeyS'), s = held.has('KeyD') - held.has('KeyA');
       const spin = held.has('ArrowLeft') - held.has('ArrowRight');
       if (spin) camera.position.sub(controls.target).applyAxisAngle(UP, spin * 1.8 * dt).add(controls.target);
@@ -959,14 +1040,17 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       }
       shove();
       watchStuck(dt, f !== 0, Math.hypot(me.x - px, me.z - pz) < 1e-3);
+      fly(dt);
       me.y += (me.floor - me.y) * Math.min(1, dt * 12);
       // the slope under the wheels, measured every metre and a half (up the bridge the nose rises; a kerb is only a small nod), plus the dip under the brakes
       const run = Math.hypot(me.x - climb.x, me.z - climb.z);
       if (run > 6) Object.assign(climb, { x: me.x, z: me.z, y: me.floor });
       else if (run > 1.5) { slope = THREE.MathUtils.clamp((me.floor - climb.y) / run, -0.1, 0.1) * Math.sign(me.speed || 1); Object.assign(climb, { x: me.x, z: me.z, y: me.floor }); }
       else if (v < 0.05) slope *= 1 - Math.min(1, dt * 2);
-      pitch += (Math.atan(slope) + THREE.MathUtils.clamp(push * 0.0035, -0.035, 0.03) - pitch) * Math.min(1, dt * 6);
-      body.makeRotationY(me.ry).multiply(nod.makeRotationX(-pitch)).multiply(tilt.makeRotationZ(lean)).setPosition(me.x, me.y, me.z);
+      // in the air the nose follows the climb: up on the way up, down on the way down
+      const wantPitch = airborne() ? THREE.MathUtils.clamp(vy * 0.045, -0.35, 0.32) : Math.atan(slope) + THREE.MathUtils.clamp(push * 0.0035, -0.035, 0.03);
+      pitch += (wantPitch - pitch) * Math.min(1, dt * (airborne() ? 8 : 6));
+      body.makeRotationY(me.ry).multiply(nod.makeRotationX(-pitch)).multiply(tilt.makeRotationZ(lean)).setPosition(me.x, me.y + lift, me.z);
       bike.matrix.copy(body);
       animateDog(t, me.speed, lean);
       // the camera follows, and on the move it swings round behind the bike
