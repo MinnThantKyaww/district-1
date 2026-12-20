@@ -3713,3 +3713,11 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Right as they are: café tables, benches, planters, hedge rings round a fountain garden that parking aisles are drawn through, pier and jetty footways that start in the water.
 - Open (buildings, left out on the owner's word): six spots where a building stands on a mapped service road, an alley or a footway loop.
 - No real brand names added. Not checked: evening light, moving traffic, desktop fps.
+
+## 2026-12-20: District 1 scene tidy (scene-tidy skill) and evening light
+- Owner: "remaining things, continue, use skills" (District 1 outdoors, not buildings). Skill: `1-scene-tidy`. Table: `docs/CHECKLIST_D1_OUTDOORS.md` (new section).
+- Scans over x -560..-120, z -300..1060 in the full city: road cover (4,376 points), things standing on roads and footways, tree spacing and duplicates, floating or sunk props. The ray scan from `references/scans.md` was far too slow here (over 20 minutes without finishing in software WebGL), so the same checks were run with a 1 m grid over every triangle of the solid meshes (6 seconds).
+- Result: no new outdoor error. Hits were bridge deck and canopies, Hàm Nghi's planted median, verge planting, shop-front bays of buildings, awnings, and parked motorbikes on a raised lot (looked at: wheels on the ground). The earlier fixes of this pass (real parked cars and the totem off the station footway) stay.
+- Found while sorting: trees switched off in `treefix.js` (scale 0 matrices) read back as full-size trees at their group's centre, because `Matrix4.decompose` gives scale 1 when the matrix has no volume. Not a scene error (they are invisible); noted in the skill's `references/scans.md` so scans skip them.
+- Evening (sunset) light, 10 District 1 views (d1walk, d1bank, d1north, melinhcrossing, wharfgate, everyhalf, ferrywalk, harbourstreet, quayfront, kimngan): looks right, 0 console errors.
+- Not checked: moving traffic with the rider (traffic stands still in the headless test), desktop fps, `npm run check` (no code changed in this pass). Open: six spots where a building stands on a mapped road or path (buildings left out on the owner's word).

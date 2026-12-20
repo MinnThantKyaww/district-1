@@ -56,3 +56,8 @@ Find the row's code (kerb trees: `streets.js`, `decor.js`; park trees: `centralp
 
 ## Not covered by these scans
 Road edges (only centre points), footways and paths, two hand-built places clipping each other, flicker between two flat layers, objects under the ground. Check those by eye and say so in the report.
+
+## Notes from the District 1 pass (2026-12-20)
+- Switched-off instances: `treefix.js` and `clearUnderBridge` hide trees with a scale-0 matrix. `Matrix4.decompose` returns scale 1 and the group's centre for such a matrix, so a scan sees a full-size "duplicate" pile at the group origin. Skip instances whose matrix determinant is 0.
+- Stacked instances (same spot, heights more than 1 m apart: windows, balconies, shop bays per floor) are building parts; leave them out of tree and road scans.
+- In the cloud container (software WebGL, no GPU) the ray scans over a large area did not finish in 20 minutes. Faster: put the query points in a 1 m grid, walk every triangle of the solid (not instanced) meshes once, and take the barycentric height of each point inside a triangle. 4,376 road points and 18,000 props took 6 seconds.

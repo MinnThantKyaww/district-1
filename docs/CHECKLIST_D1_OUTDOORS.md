@@ -69,3 +69,23 @@ The other 16, each looked at in two pictures (eye height and from above, `tmp/ru
 
 - Buildings standing on mapped service roads, an alley and a footway loop (six spots in the table): building placement, left out on the owner's word.
 - Moving traffic and people, desktop frame rate.
+
+## Scene-tidy scans and evening light | 20 December 2026
+
+Area x -560 to -120, z -300 to 1060 (the District 1 side), full city, day. Buildings left out.
+
+| Scan | Raw hits | After sorting | Result |
+| --- | ---: | --- | --- |
+| Road cover: the top surface over 4,376 points, every 5 m along every mapped road and footway | 38 | bridge deck and canopies 4-6 m up, the Pier 3 pontoon, the statue plaza steps, hedges round a garden, building podiums | no error |
+| Things standing on a road (instances whose foot is inside a road edge by 1.5 m, footways 0.4 m) | 674 | Hàm Nghi's planted median (real), verge shrubs and trees on Tôn Đức Thắng, park shrubs along footways that wind off the mapped line, the Ba Son ramp's railings | no error |
+| Trees closer than 2.4 m, and exact duplicates | 843 / 320 | all are shop-front bays of buildings (3 m wide, 3.8 m tall), plus trees already switched off under slabs and the bridge (see note) | no tree error |
+| Props floating or sunk | 768 | awnings and shutters (building parts), leaf crowns, parked motorbikes measured against the road under a raised lot | no error (bikes looked at: wheels on the ground) |
+
+Note: trees switched off by `treefix.js` (scale 0) read back as full size at their group's centre, because `Matrix4.decompose` returns scale 1 for a matrix with no volume. They are invisible in the scene; scans must skip instances whose matrix determinant is 0.
+
+Evening (sunset) light, 10 views: d1walk, d1bank, d1north, melinhcrossing, wharfgate, everyhalf, ferrywalk, harbourstreet, quayfront, kimngan. Warm sky and light in all, nothing black or blown out, 0 console errors. Pictures: `tmp/run/d1sun-grid.png` (not in git).
+
+### Still not covered
+- Moving traffic with the rider: in the headless test the traffic does not move, so cars only stand still in the way. Needs a real computer.
+- Desktop frame rate.
+- The six building spots in the table above.
