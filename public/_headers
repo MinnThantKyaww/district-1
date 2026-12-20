@@ -6,6 +6,23 @@
   Content-Type: application/json
 /models/nature/*
   Content-Type: application/json
+# the loose models in /models (12.1 MB -> about 7.2 MB compressed), same trick as above
+/models/avatar_player.glb
+  Content-Type: application/json
+/models/cyborg.glb
+  Content-Type: application/json
+/models/dog.glb
+  Content-Type: application/json
+/models/hiker.glb
+  Content-Type: application/json
+/models/nghe.glb
+  Content-Type: application/json
+/models/santa.glb
+  Content-Type: application/json
+/models/statue.glb
+  Content-Type: application/json
+/models/vespa.glb
+  Content-Type: application/json
 /textures/*
   Cache-Control: public, max-age=31536000, immutable
 /fonts/*
