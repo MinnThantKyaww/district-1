@@ -2,7 +2,7 @@
 // One instanced pair of meshes for the whole city (see glow.js), only visible after dark. Lamp positions are by rule, not surveyed.
 import * as THREE from 'three';
 import { lightPools } from './glow.js';
-import { walkLine, v3, cyl, rod, box, paint, merge, solid, instances } from './kit.js';
+import { distToLine, walkLine, v3, cyl, rod, box, paint, merge, solid, instances } from './kit.js';
 import { glowAtNight } from './paint.js';
 import { ROAD } from './layout.js';
 import { ROAD_WIDTH } from './far.js';
@@ -54,7 +54,15 @@ export function roadLights(map) {
     const cx = -dz * side, cz = dx * side;   // the kerb side we stand on, as a direction from the centre line
     const off = hwOwn + 1.5, px = ax + (bx - ax) * t + cx * off, pz = az + (bz - az) * t + cz * off;
     if (onAsphalt(px, pz, 0.6) || underDeck(px, pz)) return;
-    poles.push({ x: px, y: 0.1, z: pz, ry: Math.atan2(cz, -cx) });
+    // The painted bank road diverges from the OSM centre line. Keep the
+    // full base outside its 5.6 m half-width and keep the arm over traffic.
+    for (let shift = 0; shift <= 6; shift += 0.5) {
+      const x = px + cx * shift, z = pz + cz * shift;
+      if (distToLine(ROAD, x, z) < 6.7) continue;
+      if (shift && (onAsphalt(x, z, 0.6) || underDeck(x, z))) continue;
+      poles.push({ x, y: 0.1, z, ry: Math.atan2(cz, -cx) });
+      break;
+    }
   };
   for (const r of map.roads) {
     const w = WIDE[r.kind], hwOwn = reach(map.roads.indexOf(r), r.kind);

@@ -5,7 +5,7 @@ import { v3, box, cyl, ball, rod, merge, mesh, rng } from './kit.js';
 import { soft, orb } from './shape3d.js';
 import { lightPools } from './glow.js';
 import { lookFor } from './people.js';
-import { pierAt } from './layout.js';
+import { GROUPS } from './picnicLayout.js';
 
 const TOP = 0.035; // mat surface
 
@@ -73,13 +73,6 @@ export function beerPicnic(v = {}) {
 export const PICNIC_SEATS = [[-1.62, 0.85], [-1.62, -0.85], [-0.04, -1.59], [0.38, 1.59], [-0.61, 1.59]];
 
 // several groups on the lawns, each with its own mat; people are added to the crowd, y = the grass height there
-const GROUPS = [
-  { at: () => pierAt(-8, 51), y: 0, ry: 0.4, mat: 0xd8453a, stripe: 0xf2efe6, edge: 0xf2b630, seed: 11, who: ['md1', 'md4', 'md5', 'md2'] },
-  { at: () => pierAt(4, 55), y: 0, ry: -0.5, mat: 0x2f9a58, stripe: 0x4cb872, edge: 0xf2efe6, seed: 12, who: ['md3', 'md2', 'md1', 'md5', 'md4'] },
-  { at: () => [122, 209], y: 0.08, ry: -0.2, mat: 0x18a3a8, stripe: 0x3cc4c8, edge: 0xf2efe6, seed: 14, who: ['md2', 'md5', 'md3', 'md1', 'md4'] },
-  { at: () => [134.5, 309], y: 0, ry: 1.7, mat: 0x8660b8, stripe: 0xa584d4, edge: 0xf2efe6, seed: 15, who: ['md5', 'md3', 'md2', 'md4'] },
-];
-
 export function picnicGroups(crowd) {
   const out = new THREE.Group();
   GROUPS.forEach((gr, k) => {

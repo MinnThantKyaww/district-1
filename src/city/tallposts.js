@@ -5,35 +5,40 @@ import * as THREE from 'three';
 import { box, cyl, rod, v3, merge, mesh } from './kit.js';
 import { glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
-import { distToLine } from './kit.js';
+import { distToLine, walkLine } from './kit.js';
 import { riverAt, EDGE, PIER, pierAt, ROAD, WALK, ZONE, GARDEN_PATCH, WILD, PARK_PATH, LOT, TENTS, CASTLE, SUNDAY, PADS, PLAY, underBridge, inStage, inLot, inDjoy, inCrescent } from './layout.js';
 import { nearDeck } from './bridge.js';   // the real deck outline: masts and posts stay 6 m clear of it
 
 const EXPO = [[225, 426], [216, 465], [293, 482], [301, 442]];
 const TEMPLE = [[80, 449], [184, 455], [178, 512], [76, 512]];
 
-export function tallPosts() {
+export function tallPosts(stationRoad, asphaltWidth) {
   const group = new THREE.Group();
   const dark = [], heads = [], spots = [];
   // a post at (x, z) whose arm leans toward the unit vector (nx, nz), h metres tall
   let parkHeads = null;
-  const post = (x, z, nx, nz, h = 9, reach = 26) => {
+  const post = (x, z, nx, nz, h = 9, reach = 26, baseY = 0) => {
     // a street lamp: tapered 10-sided pole on a collar and base cover, a gooseneck arm that rises and levels out, and a cobra-head luminaire
     // (grey housing, rounded end cap, flat glowing lens underneath, tilted a little); the lens is the only part that glows at night
     const arm = h * 0.155, r = h / 9, ry = Math.atan2(nx, nz), ST = 0x2a2e33, HS = 0xb4babf, CAP = 0x8e949a;
+    const start = dark.length;
     dark.push(cyl(0.085 * r, 0.17 * r, h, ST, x, h / 2, z, 10), cyl(0.3, 0.34, 0.22, ST, x, 0.11, z, 10), cyl(0.21, 0.24, 0.8, ST, x, 0.62, z, 10), cyl(0.11 * r, 0.11 * r, 0.12, ST, x, 1.4, z, 10));
     const P = [[0, 0], [0.22, 0.42], [0.52, 0.7], [0.8, 0.8], [1, 0.78]].map(([o, u]) => v3(x + nx * arm * o, h + u * r * 0.9 - 0.1, z + nz * arm * o));
     for (let i = 0; i < P.length - 1; i++) dark.push(rod(P[i], P[i + 1], (0.07 - i * 0.006) * r, (0.07 - (i + 1) * 0.006) * r, ST, 6));
     const hy = P[4].y - 0.04 * r;
     dark.push(box(0.46 * r, 0.14 * r, 1.15 * r, HS, x + nx * arm + nx * 0.28 * r, hy, z + nz * arm + nz * 0.28 * r, ry), box(0.34 * r, 0.09 * r, 0.75 * r, CAP, x + nx * arm + nx * 0.25 * r, hy + 0.1 * r, z + nz * arm + nz * 0.25 * r, ry), cyl(0.23 * r, 0.23 * r, 0.14 * r, HS, x + nx * arm + nx * 0.84 * r, hy, z + nz * arm + nz * 0.84 * r, 10));
     heads.push(box(0.36 * r, 0.025 * r, 0.9 * r, 0xffffff, x + nx * arm + nx * 0.3 * r, hy - 0.08 * r, z + nz * arm + nz * 0.3 * r, ry));
+    if (baseY) {
+      for (let i = start; i < dark.length; i++) dark[i].translate(0, baseY, 0);
+      heads.at(-1).translate(0, baseY, 0);
+    }
     if (parkHeads) parkHeads.push([x + nx * arm, h - 0.2, z + nz * arm]);
     // Street-level light planes otherwise cut through seated people on the lower lawn.
     const px = x + nx * h * 0.55, pz = z + nz * h * 0.55;
     const onLawn = Math.hypot(px - 134.5, pz - 309) < reach * 0.5 + 3;
     const picnicPark = px >= 185 - reach / 2 && px <= 290 + reach / 2
       && pz >= -20 - reach / 2 && pz <= 70 + reach / 2;
-    spots.push({ x: px, y: onLawn ? 0.008 : picnicPark ? 0.088 : 0.35, z: pz, r: reach, hy: h - 0.2, halo: 0.17 * h, dx: -nx * arm, dz: -nz * arm });
+    spots.push({ x: px, y: onLawn ? 0.008 : picnicPark ? 0.088 : 0.35, z: pz, r: reach, hy: h + baseY - 0.2, halo: 0.17 * h, dx: -nx * arm, dz: -nz * arm });
   };
   // main road: both sides in turn, every 38 m
   let carry = 0, side = 1;
@@ -104,7 +109,17 @@ export function tallPosts() {
   // beside it: a waterfront row leaning inland, and an inland row over the plaza and the lawn
   const lean = (dx, dz) => { const [x0, z0] = pierAt(0, 0), [x1, z1] = pierAt(dx, dz); const l = Math.hypot(x1 - x0, z1 - z0); return [(x1 - x0) / l, (z1 - z0) / l]; };
   for (let lz = -42; lz <= 42; lz += 42) { const [x, z] = pierAt(-24, lz), [nx, nz] = lean(1, 0); post(x, z, nx, nz, 10, 34); }
-  for (let lz = -60; lz <= 96; lz += 52) for (const lx of [14, 40]) { const [x, z] = pierAt(lx + (lz / 52 % 2 ? 10 : 0), lz), [nx, nz] = lean(-1, 0); post(x, z, nx, nz, 13, 44); }
+  // Station plaza lights stay in the pier frame. The other row follows Nguyễn Thiện Thành.
+  for (let lz = -60; lz <= 96; lz += 52) {
+    const [x, z] = pierAt(50, lz), [nx, nz] = lean(-1, 0);
+    post(x, z, nx, nz, 13, 44);
+  }
+  // Eastern footway, 0.7 m behind the 0.6 m kerb. Halfway between 12 m tree bays.
+  const offset = asphaltWidth / 2 + 1.3;
+  for (const p of walkLine(stationRoad, 48, 30)) {
+    if (p.s > 180) break;
+    post(p.x - p.nx * offset, p.z - p.nz * offset, p.nx, p.nz, 13, 44, 0.46);
+  }
   // the lawn beside the temple's lotus ponds (kite flyers, picnic blankets) and the ponds' two long sides
   for (let x = 72; x < 112; x += 40) for (let z = 494; z < 566; z += 48) post(x + ((z / 48) % 2 ? 14 : 0), z, 1, 0, 13, 44);
   for (const x of [112.5, 170.5]) for (let z = 520; z < 556; z += 36) post(x, z, x < 140 ? 1 : -1, 0, 9, 28);

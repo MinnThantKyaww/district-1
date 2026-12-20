@@ -12,7 +12,7 @@ import { heroTrees } from './herotrees.js';
 import { airLife } from './airlife.js';
 import { parkForest, grassTuft, shrub, flowerClump, leafMaterial, grassMaterial, shadeTree, plant } from './plants.js';
 import { lightWindows, NOISE } from './paint.js';
-import { ZONE, EDGE, inGalleria, inMetropole, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild, onRiverWalk } from './layout.js';
+import { ZONE, EDGE, inGalleria, inMetropole, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild, onRiverWalk, shoreAt } from './layout.js';
 import { skyled } from './skyled.js';
 import { stagePark } from './stage.js';
 import { residence } from './residence.js';
@@ -506,7 +506,20 @@ function trees(g, map, random) {
     const sg = inside(map.river[0], p.x + p.nx * 6, p.z + p.nz * 6) ? -1 : 1, d = lot.range(6, 16);
     if (!inRiver(p.x + p.nx * sg * d, p.z + p.nz * sg * d)) add(p.x + p.nx * sg * d, p.z + p.nz * sg * d, 0.6, 1.0);
   }
-  const forest = parkForest([...spots[0], ...spots[1]]);
+  // Move fringe trees inland after seeding so the rest of the forest stays put.
+  const forestSpots = spots.flat();
+  for (const tree of forestSpots) {
+    if (!onRiverWalk(tree.x, tree.z, 0.8)) continue;
+    const x = shoreAt(tree.z) + 8.8;
+    for (const dz of [0, 4, -4, 8, -8]) {
+      const z = tree.z + dz;
+      if (onRiverWalk(x, z, 0.8) || onRoad(x, z) || inSkyled(x, z, 1)) continue;
+      if (forestSpots.some(t => t !== tree && Math.hypot(t.x - x, t.z - z) < GAP)) continue;
+      tree.x = x; tree.z = z;
+      break;
+    }
+  }
+  const forest = parkForest(forestSpots);
   g.add(forest);
   return forest;
 }

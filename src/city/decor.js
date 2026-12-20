@@ -1,3 +1,4 @@
+import { KITE_MATS } from './picnicLayout.js';
 // The pretty extras laid over every place: strings of lamps, silk lanterns,
 // flower pots and beds, blossom trees, benches, flower-seller bicycles, and
 // the small things that move (petals, butterflies, water hyacinth on the river).
@@ -172,8 +173,8 @@ function shrine(out) {
 // the central park: picnics on the kite lawn, blossom along the road side
 function riverPark(out) {
   // picnic cloths with baskets on the kite lawn
-  for (const [i, [x, z]] of [[84, 524], [95, 541], [103, 526], [78, 548], [108, 551], [90, 513]].entries()) {
-    const c = [0xe8473c, 0x3f8fd0, 0xf2a92e, 0xd9569a][i % 4], turn = i * 1.1, cs = Math.cos(turn), sn = Math.sin(turn);
+  for (const [i, { x, z, ry: turn }] of KITE_MATS.entries()) {
+    const c = [0xe8473c, 0x3f8fd0, 0xf2a92e, 0xd9569a][i % 4], cs = Math.cos(turn), sn = Math.sin(turn);
     const first = out.parts.length;   // everything below is built for ground at 0.26 and lowered onto the lawn (0.08) at the end
     // local (u across, v along) to world; the cloth is a gingham blanket: a pale ground, wide bands of colour both ways that
     // cross as a darker check, a woven edge band, short fringe on two sides and one folded-over corner

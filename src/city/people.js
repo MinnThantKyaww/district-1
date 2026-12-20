@@ -344,9 +344,13 @@ export class Crowd {
             // Relax elbows outward and turn fingertips along the lawn.
             const arm = ease(-z, 0.16, 0.27) * (1 - ease(y, 0.16, 0.56));
             const palm = 1 - ease(y, 0.045, 0.17);
-            const spread = 0.046 + 0.014 * variation + side * 0.013;
-            vertices.setX(i, x + side * arm * (spread + palm * 0.075));
-            vertices.setZ(i, z + arm * (0.11 - 0.035 * palm + side * 0.025));
+            // Stagger the supporting hands and turn the palms out from the wrists.
+            const support = (variation - 1) * side;
+            const spread = 0.054 + 0.016 * support;
+            const turn = palm * (0.28 + support * 0.12);
+            const reach = Math.max(0, -z - 0.36);
+            vertices.setX(i, x + side * arm * (spread + palm * 0.048 + reach * Math.sin(turn)));
+            vertices.setZ(i, z + arm * (0.11 - 0.035 * palm + side * 0.025 + 0.045 * support + reach * (1 - Math.cos(turn))));
             vertices.setY(i, Math.max(0, y - arm * Math.min(0.096, y * 0.81)));
           } else if (z > 0.16) {
             let h = y, forward = z;
@@ -366,8 +370,10 @@ export class Crowd {
           }
         }
         // Straighten some torsos about the hips. Blend to fixed hands and legs.
-        const pitch = 0.035 + variation * 0.075;
-        lean.makeTranslation(0, 0.15, 0).multiply(new THREE.Matrix4().makeRotationX(pitch))
+        const pitch = [0.035, 0.18, 0.32][variation];
+        const twist = [0.08, -0.13, 0.04][variation];
+        lean.makeTranslation(0, 0.15, 0).multiply(new THREE.Matrix4().makeRotationY(twist))
+          .multiply(new THREE.Matrix4().makeRotationX(pitch))
           .multiply(new THREE.Matrix4().makeTranslation(0, -0.15, 0));
         const point = new THREE.Vector3(), target = new THREE.Vector3();
         for (let i = 0; i < vertices.count; i++) {

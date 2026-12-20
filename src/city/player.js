@@ -22,7 +22,7 @@ const START = [119, 154];         // on the Thủ Thiêm riverside walk, a few s
 const START_LOOK = [146, 100];    // facing along the walk toward the bridge
 const WALK = 3.0, HURRY = 6.0;   // metres a second on foot (was 1.45 and 3.4)
 const HEAD = 1.55;                // the camera looks at the tourist's head
-const STEP_UP = 0.45;             // kerbs and low steps are climbed; anything taller is a wall
+const STEP_UP = 0.5;              // kerbs and low steps are climbed; anything taller is a wall (was 0.45: the Thủ Thiêm footways are 0.46 m up, so the lawn beside them read as a wall and standing on them read as being on the bridge)
 const RADIUS = 0.3;               // how close the tourist comes to a wall
 const RAIL = 0.85;                // the riverside railings stand about this far in from the water's edge (bank.js)
 const ACC = 7, ACC_FAST = 10;    // throttle in m/s² from a standstill, easing off toward the top speed (0-40 km/h in about 2 s, 1.3 s with Shift)
@@ -102,7 +102,9 @@ function meshGrid(scene, ignore) {
   // (roads, pavements, plazas, kerb tops, up to FLOOR_TOP high) are the ground the wheels roll on. Left out, the bike read
   // the ground there as y 0 and sank 0.2 to 0.4 m into the paving. So their upward-facing low triangles are copied into
   // small per-cell floor meshes: cheap to ray-cast, and never a wall (a floor is always at most a step up).
-  const FLOOR_TOP = 0.42, floorCells = new Map();
+  // 0.52, not 0.42: the long Thủ Thiêm footway slabs top out at 0.46 to 0.5 m and span hundreds of metres, so they come through
+  // here; at 0.42 they were thrown away (neither a floor nor a wall) and the walker stood 0.35 m down in the paving
+  const FLOOR_TOP = 0.52, floorCells = new Map();
   const flatFloors = (o) => {
     const g = o.geometry, pos = g.attributes.position, idx = g.index, e = o.matrixWorld.elements;
     const n = idx ? idx.count : pos.count, p = new Float32Array(9);
@@ -247,7 +249,7 @@ export const calmStand = (model, clips) => {
   return info;
 };
 
-export function buildPlayer({ scene, camera, controls, map, held, bridge = null, ignore = [] }) {
+export function buildPlayer({ scene, camera, controls, map, held, bridge = null, hitsPicnic = () => false, ignore = [] }) {
   const river = boxed(map.river), islands = boxed(map.islands), ponds = boxed(map.water);
   // the bridge decks as centre lines (bridge.js): road height and how far either side of the line you can go.
   // Main deck: out to its fences (the swell round the tower legs is left out); ramps: out to their barriers.
@@ -550,7 +552,9 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   // from the quay edge), a pond just to its rim; the bike keeps its front wheel on land too
   const water = (x, z, reach = RADIUS) => (within(river, x, z) && !within(islands, x, z)) || within(ponds, x, z)
     || nearEdge(river, x, z, RAIL + reach) || nearEdge(ponds, x, z, reach);
-  const offLimits = (x, z, r = RADIUS) => (r === BIKE_RADIUS || pierFloor(x, z, r) === null) && (water(x, z, r === BIKE_RADIUS ? BIKE_REACH : RADIUS) || [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([dx, dz]) => within(blocks, x + dx, z + dz)));
+  const offLimits = (x, z, r = RADIUS) =>
+    (r === BIKE_RADIUS && hitsPicnic(x, z, BIKE_REACH)) ||
+    (r === BIKE_RADIUS || pierFloor(x, z, r) === null) && (water(x, z, r === BIKE_RADIUS ? BIKE_REACH : RADIUS) || [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([dx, dz]) => within(blocks, x + dx, z + dz)));
 
   const ray = new THREE.Raycaster(), from = new THREE.Vector3(), way = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
   const around = (x, z, nx, nz) => [...new Set([...near(x, z), ...near(nx, nz)])];
@@ -1025,7 +1029,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     },
     // B: get on (the bike comes to you, wherever it was left) or get off (it stays parked, you step off to the left)
     toggleBike() {
-      if (!playing || (!riding && this.onPier)) return riding;
+      if (!playing || (!riding && (this.onPier || (me.floor < 2 && hitsPicnic(me.x, me.z, BIKE_REACH))))) return riding;
       camera.position.sub(shook); shook.set(0, 0, 0); shake = kick = 0;
       fallT = 0; front.rotation.y = 0; pool.visible = false;
       lift = vy = 0; jumpReq = false;

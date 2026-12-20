@@ -1,3 +1,4 @@
+import { picnicTest } from './picnicLayout.js';
 // The detailed Thủ Thiêm riverbank under the tower.
 import { parasol, tentRoof } from './parasol.js';
 import * as THREE from 'three';
@@ -29,21 +30,15 @@ export function buildBank() {
   g.add(roadTail());
   g.add(restaurant(random, smoke, seats), ruins(random), market(random, smoke, seats), fair.group, park.group, picnics(random, seats, mats));
   // Filter after layout so clearing a blanket never changes the seeded city.
-  const clearings = [...mats, { x: 122, z: 209, ry: -0.2, wide: true }];
-  const outsidePicnics = ({ x, z }) => !clearings.some(m => {
-    const dx = x - m.x, dz = z - m.z;
-    if (Math.abs(dx) > 4 || Math.abs(dz) > 4) return false;
-    const c = Math.cos(m.ry), s = Math.sin(m.ry);
-    return Math.abs(dx * c - dz * s) < (m.wide ? 3.05 : 2.75)
-      && Math.abs(dx * s + dz * c) < (m.wide ? 3.05 : 2.75);
-  });
+  const hitsPicnic = picnicTest(mats);
+  const outsidePicnics = ({ x, z }) => !hitsPicnic(x, z, 1.7);
   // Keep loose ground cover outside both 2.6 m paved verges. Trees and
   // their formal planting pits are laid out separately.
   const openGround = p => outsidePicnics(p) && distToLine(ROAD, p.x, p.z) > 8.55;
   for (const addPlants of planting) addPlants(openGround);
   const puffs = smokePuffs(smoke);
   g.add(puffs.mesh);
-  return { group: g, seats, openGround, outsidePicnics, update: (t) => { puffs.update(t); fair.update(t); park.update(t); } };
+  return { group: g, seats, openGround, outsidePicnics, hitsPicnic, update: (t) => { puffs.update(t); fair.update(t); park.update(t); } };
 }
 
 // the two grey court slabs on the sand (satellite): a concrete slab with a kerb, blue-grey courts with white

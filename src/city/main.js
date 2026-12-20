@@ -10,6 +10,7 @@ import { ROAD } from './layout.js';
 import { buildBank } from './bank.js';
 import { buildBridge, tintBridge } from './bridge.js';
 import { roadLights } from './roadlight.js';
+import { STREET_WAYS } from './streets.js';
 import { tallPosts } from './tallposts.js';
 import { buildLife } from './life.js';
 import { removeTreesUnderSlabs, clearUnderBridge } from './treefix.js';
@@ -113,7 +114,7 @@ const far = await buildFar(map);
   water.mesh.position.z = (b.z0 + b.z1) / 2;
 }
 scene.add(water.mesh, far, bank.group, bridge.group, life.group, postcard.group, details.group, garden.group, wild.group, carpet.group);
-scene.add(tallPosts(), roadLights(map));
+scene.add(tallPosts(map.roads[579].pts, STREET_WAYS[579]), roadLights(map));
 removeTreesUnderSlabs(scene);
 window.__underBridge = clearUnderBridge(scene, bridge); // trees and posts that would poke through the bridge deck
 
@@ -409,7 +410,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 });
 // Game mode: Walk is the tourist on foot, Bike is the same man on the motorbike. B swaps on the spot, Esc leaves the game,
 // any other view puts the tourist away
-player = buildPlayer({ scene, camera, controls, map, held, bridge, ignore: [carpet.group, wild.group, zoo.group] });
+player = buildPlayer({ scene, camera, controls, map, held, bridge, hitsPicnic: bank.hitsPicnic, ignore: [carpet.group, wild.group, zoo.group] });
 scene.add(player.group);
 const WALK_KEYS = 'W A S D walk · Shift hurry · Space jump · B ride the motorbike · drag to look round · ← → swing the camera · Esc leave the game';
 const RIDE_KEYS = 'W go · S brake · A D steer · Shift faster · Space jump · H horn · B get off · O deliver food · M sound on/off · drag to look round · Esc leave the game';

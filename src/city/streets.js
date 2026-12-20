@@ -388,7 +388,7 @@ function treePits(trees, y) {
   ]);
   const turn = rng(5150);   // each pit a quarter turn or more, so the soil is not the same twice in a row
   const at = trees.map((p) => ({ x: p.x, y, z: p.z, ry: (p.along ?? 0) + Math.floor(turn() * 4) * Math.PI / 2 }));
-  // drawn in order rim > soil > paving (the paving is pulled forward itself, so both need more pull to stay on top)
+  // The rim and soil already sit 4 and 2 cm above paving. Large slope offsets clip several pixels off distant trunks.
   // the soil: dark loam in clumps, grit, a little moss at the rim and a few fallen leaves (bàng red-orange and yellow)
   const soilMap = () => canvasTexture(256, 256, (c, w, h) => {
     c.fillStyle = '#4a3828'; c.fillRect(0, 0, w, h);
@@ -406,8 +406,8 @@ function treePits(trees, y) {
       c.strokeStyle = 'rgba(60,35,20,0.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-12, 0); c.lineTo(12, 0); c.stroke(); c.restore();
     }
   }, { repeat: false });
-  pitSoil ??= [new THREE.MeshStandardMaterial({ map: soilMap(), roughness: 1, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }),
-    new THREE.MeshStandardMaterial({ color: 0xb8b4aa, roughness: 0.82, polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -10 })];
+  pitSoil ??= [new THREE.MeshStandardMaterial({ map: soilMap(), roughness: 1, polygonOffset: true, polygonOffsetFactor: -0.45, polygonOffsetUnits: -2 }),
+    new THREE.MeshStandardMaterial({ color: 0xb8b4aa, roughness: 0.82, polygonOffset: true, polygonOffsetFactor: -0.55, polygonOffsetUnits: -3 })];
   const soil = new THREE.PlaneGeometry(W - T * 2, W - T * 2).rotateX(-Math.PI / 2).translate(0, 0.02, 0);
   const frames = instances(frame, pitSoil[1], at, false), soils = instances(soil, pitSoil[0], at, false);
   frames.receiveShadow = soils.receiveShadow = true;
@@ -426,7 +426,7 @@ export function streets(map) {
   const roadMat = roadSurface(grainGround(std({ map: asphaltMap(11), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), { total: 11 + KERB * 2, gutter: KERB });
   const tile = pavers(0xcfc7b4, 128, 64, 0.04, '#9a9488');
   tile.repeat.set(1 / 4.8, 1 / 2.4);
-  const footMat = grainGround(std({ map: tile, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }));
+  const footMat = grainGround(std({ map: tile, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -0.35, polygonOffsetUnits: -1 }));
   const dashMat = wornPaint(std({ color: 0xe8c552, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), { wear: 1.0, seed: 3 });
   const kerbLines = [], hw_ = { grates: [], covers: [], utility: [], leaves: [] }, hr = rng(4242);
   const dashParts = [], ends = new Map(), edgeLines = [];
@@ -605,7 +605,8 @@ export function streets(map) {
   // the trees stand 2.4 m apart at least (plant() drops the rest), so their pits follow the same list
   const kept = [];
   const trees = spots.filter((p) => { if (kept.some((k) => Math.hypot(k.x - p.x, k.z - p.z) < 2.4)) return false; kept.push(p); return true; });
-  g.add(plant(shadeTree(89, [0x4a9a22, 0x6aa828]), trees, false));
+  // Keep the flared roots in the soil instead of burying them below the raised pavement.
+  g.add(plant(shadeTree(89, [0x4a9a22, 0x6aa828]), trees.map(t => ({ ...t, y: Y + RISE + 0.02 })), false));
   g.add(treePits(trees, Y + RISE));
   const grass = grainGround(std({ color: 0x4f9a2a, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
   g.add(medians(map, clear, grass));

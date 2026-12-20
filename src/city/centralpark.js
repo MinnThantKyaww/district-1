@@ -53,6 +53,10 @@ const VARS = ['young', 'medium', 'large', 'tilted', 'old'];
 function drift(x, z) { // smooth value-noise-ish field in 0..1 that makes the clumps
   return 0.5 + 0.25 * Math.sin(x * 0.21 + Math.sin(z * 0.13) * 1.7) + 0.15 * Math.sin(z * 0.37 - x * 0.11) + 0.1 * Math.sin((x + z) * 0.71);
 }
+// Keep the 2.2 m crossing clear even after seed jitter and leaf overhang.
+const FIELD_Y = 0.095;
+const crossingZ = i => 418.1 + 24 * i;
+const outsideCrossing = ({ z }) => Math.abs(z - crossingZ(Math.round((z - crossingZ(0)) / 24))) > 1.65;
 function field(g, kits, z0, z1, from, to) {
   const wild = [[], [], []], tufts = [];
   for (let band = z0; band < z1; band += 22) { // in pieces, so unseen ones are skipped
@@ -73,15 +77,16 @@ function field(g, kits, z0, z1, from, to) {
         if (random() < 0.45) tufts.push({ x: px + random.range(-0.5, 0.5), z: pz + random.range(-0.5, 0.5), s: random.range(0.7, 1.2), ry: random() * 6 });
       }
     }
-    groups.forEach((spots, i) => {
+    groups.forEach((row, i) => {
+      const spots = row.filter(outsideCrossing);
       if (!spots.length) return;
       const flowers = instances(kits[i], sunflowerMaterial, spots, false);
       flowers.computeBoundingSphere();
       g.add(flowers);
     });
   }
-  [0xffffff, 0xb48cff, 0xff8fc0].forEach((c, i) => g.add(instances(flowerClump(40 + i, c), leafMaterial, wild[i], false)));
-  g.add(instances(grassTuft(7), grassMaterial, tufts, false));
+  [0xffffff, 0xb48cff, 0xff8fc0].forEach((c, i) => g.add(instances(flowerClump(40 + i, c), leafMaterial, wild[i].filter(outsideCrossing), false)));
+  g.add(instances(grassTuft(7), grassMaterial, tufts.filter(outsideCrossing), false));
 }
 
 // ---- the fountain plaza: a tiered stone basin with a carved wall, a turned two-bowl centrepiece,
@@ -510,9 +515,10 @@ function folk(crowd) {
     crowd.add(lookFor(seed++, extra), () => ({ matrix, phase: seed }));
   };
   // among the sunflowers, on the paths across
-  for (const [z, f] of [[419, 0.3], [419, 0.55], [443, 0.2], [443, 0.7], [443, 0.75], [467, 0.45], [467, 0.5], [491, 0.8], [491, 0.3]]) {
+  for (const [row, f] of [[0, 0.3], [0, 0.55], [1, 0.2], [1, 0.7], [1, 0.75], [2, 0.45], [2, 0.5], [3, 0.8], [3, 0.3]]) {
+    const z = crossingZ(row) + 0.88;
     const a = riverAt(z) + 9, b = roadAt(z) - 11;
-    stand(a + (b - a) * f, z + 1, 1.9, { pose: f > 0.5 ? 'phone' : 'stand' });
+    stand(a + (b - a) * f, z, 1.9, { pose: f > 0.5 ? 'phone' : 'stand' }, FIELD_Y);
   }
   for (let i = 0; i < 14; i++) {
     const a = random() * 6.28, r = FOUNTAIN.r - 2 + random.range(0, 2.6);
@@ -551,7 +557,7 @@ export function centralPark(crowd) {
   g.add(strip(at(shoreAt, 3.4), at(shoreAt, 7), 414, 736, 0.1, 0xfff9ef, paving));
   g.add(strip(at(road, -9), at(road, -5.5), 414, 612, 0.11, 0xcfc4ae));
   // The flower heads supply all the gold. Mottled ground stays visible through the stems.
-  g.add(strip(at(water, 8.4), at(road, -10), 416, 530, 0.095, 0x597732, null, (m) => lotGround(m, 'field')));
+  g.add(strip(at(water, 8.4), at(road, -10), 416, 530, FIELD_Y, 0x597732, null, (m) => lotGround(m, 'field')));
   // A separate seed keeps every original flower, tree and path in place.
   const meadow = rng(90217);
   const blades = grassTuft(84);
@@ -572,7 +578,7 @@ export function centralPark(crowd) {
       const height = (fieldRow ? 0.28 : 0.12) + lush * meadow.range(0.12, 0.45);
       spots.push({ x, y: fieldRow ? 0.09 : 0.065, z, ry: meadow() * 6.28, s: height });
     }
-    if (spots.length) g.add(instances(blades, turf, spots, false));
+    if (spots.length) g.add(instances(blades, turf, spots.filter(p => p.z >= 529 || outsideCrossing(p)), false));
   }
   const kits = VARS.flatMap((n, i) => [buildSunflower(n, 100 + i), buildSunflower(n, 200 + i)]);
   field(g, kits, 417, 529, at(water, 9), at(road, -10.6));
@@ -771,7 +777,7 @@ export function centralPark(crowd) {
       shade.push({ x, z, s: random.range(0.4, 0.78), ry: z });
       understorey(x, z, true);
     }
-    if (random() > 0.12) young.push({ x: road(z) - 6.4 + random.range(-0.5, 0.5), z: z + 2, s: random.range(0.32, 0.5), ry: z });
+    if (random() > 0.12) young.push({ x: road(z + 2) - 7.1 + random.range(-0.3, 0.3), z: z + 2, s: random.range(0.32, 0.5), ry: z });
     if (z > 530 && random() < 0.55) {
       // a grove out on the lawn: three or four trees close together, bigger ones in the middle
       const cx = water(z) + 9 + (road(z) - 16 - water(z)) * random.range(0.25, 0.75), n = 3 + Math.floor(random() * 2);

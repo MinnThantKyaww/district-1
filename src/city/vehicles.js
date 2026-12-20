@@ -94,6 +94,11 @@ export const MOTORBIKE_WHEELS = [0.65, -0.6];
 export function motorbikeWheel() {
   return { geo: merge(thin(0)).translate(0, -0.305, 0), mat: TRIMMAT };
 }
+// both wheels as one still part { geo, mat }, for the Vespa (vespa.js) in traffic and parked rows: vespa() has no wheels of its own
+// (the Play bike draws its own, turning ones), so a bike built only from vespa() rolled on the road with nothing under it
+export function motorbikeWheelPair() {
+  return { geo: merge(MOTORBIKE_WHEELS.flatMap(thin)), mat: TRIMMAT };
+}
 // wheels: false leaves the two wheels out, so they can be drawn on their own and turned
 export function motorbike({ wheels = true } = {}) {
   const fender = (z, a0, a1) => paint(new THREE.TorusGeometry(0.34, 0.055, 6, 14, a1 - a0).rotateZ(a0).rotateY(-Math.PI / 2).scale(1.7, 1, 1).translate(0, 0.305, z), W);

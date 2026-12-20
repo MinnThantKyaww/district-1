@@ -618,7 +618,13 @@ export function parkForest(spots) {
       }
       shapes.forEach((shape, level) => {
         const into = tiles.get(key).levels[level];
-        const trunks = instances(shape.trunk, wood, items, false);
+        // The distant park trunk is a single tapered rod. Embed its base like
+        // the detailed trunk on the Thủ Thiêm bank without moving the crown.
+        const rooted = level === 0 ? items : items.map(p => {
+          if (p.x <= -25 || p.x >= 345 || p.z <= -52 || p.z >= 736) return p;
+          return { ...p, y: -0.22 * p.sy * p.s, sy: p.sy * (3.12 / 2.9), sx: 1.15, sz: 1.15 };
+        });
+        const trunks = instances(shape.trunk, wood, rooted, false);
         trunks.userData.noMirror = true;
         into.add(trunks, instances(shape.foliage, treeLeaves, items, false));
         if (shape.blooms) into.add(instances(shape.blooms, treeFlowers, items, false));
