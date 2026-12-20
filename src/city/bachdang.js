@@ -1237,11 +1237,25 @@ function southQuay() {
   leaf([-303,797],[-307,815],1.7,1.6,0x598835,.22);
   // Keep the crossing at 787 and the curve to the ferry clear.
   for(const [x,z] of [[-316,779],[-317.9,796],[-319.8,824],[-322,845]]) lamp(x,z,.22);
+  // The kerb-side hedge stands in narrow beds edged like the crescents (grey coping, cream lip, turf), broken at each lamp,
+  // so it reads as planted and not as bushes set on the paving.
+  const rowX = z => -318.4-(z-788)*.081;
+  const strip = (za,zb,half,top,depth,list,color) => {
+    const n=1/Math.hypot(.081,1), ox=n, oz=.081*n;   // across the row (it leans .081 m west per metre south)
+    const pts=[]; for(const z of [za,zb]) pts.push([rowX(z)-ox*half,z-oz*half]);
+    for(const z of [zb,za]) pts.push([rowX(z)+ox*half,z+oz*half]);
+    slab(list,pts,top,depth,color);
+  };
+  for(const [za,zb] of [[797.9,822.1],[825.9,843.1],[846.9,850.2]]){
+    strip(za,zb,.58,.31,.1,stone,0xaaa598);
+    strip(za+.06,zb-.06,.52,.335,.03,stone,0xf2e8d3);
+    strip(za+.12,zb-.12,.46,.36,.03,beds,0x6e9f30);
+  }
   for(let i=0;i<22;i++){
-    const z=796+i*2.5,x=-318.4-(z-788)*.081;
+    const z=796+i*2.5,x=rowX(z);
     if([796,824,845].some(k=>Math.abs(z-k)<1.7)) continue;
-    hedge.push({x,y:.22,z,s:.72,ry:i});
-    flowers.push({x:x+.48,y:.22,z:z+.38,s:.7,ry:i});
+    hedge.push({x,y:.34,z,s:.72,ry:i});
+    flowers.push({x:x+.3,y:.34,z:z+.38,s:.7,ry:i});
   }
   // Broad waterfront footway between the road and the quay south of the mast.
   const bank=[[-327,1010],[-327.6,1034],[-327.2,1048.5],[-325.8,1069.5],[-323.6,1085],
