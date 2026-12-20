@@ -3786,3 +3786,9 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Checked: night, before and after, same 8 cameras: the white puffs are gone, road light reads as soft bands, the plaza and stage steps stay stone-coloured with the lamp rhythm visible. 0 console errors. Day shot of the D-Joy plaza: no change (the pools only show at night).
 - Found, not changed: the round green patches on the D-Joy paving are moss patches in the paving (they show by day and with the lamp light off), not lamp light.
 - Still weak: at eye height the road under the park-road lamps is now fairly even, with little sign of each lamp; sunset was not re-shot; D1 lamps use the same shader and were not re-shot.
+
+## 2026-12-20: D2 lamp pass, remaining items (road rhythm, sunset, D-Joy green discs)
+- `roadlight.js`: road pools falloff 1.6 → 2.0 and power 0.3 → 0.34, so each lamp's brighter middle shows along the road (1.6 read as one even wash). Under the Ba Son bridge the road stays darker on purpose: no road lamps are placed under the deck.
+- Sunset re-shot (walk, eye-height road, street, stage): the pools and glints do not show at sunset, as intended. No change needed.
+- D-Joy paving green discs (seen round the lamps at night, also there by day and with the lamp light off): `bank.js` painted 900 "weeds near the edges" ovals (0.4 to 1.4 m) into the ground picture. The ground shader (`grainGround`) reads any green as lawn, so each oval became a flat round lawn disc on the stone. Removed; the random draws are kept so everything placed after them stays where it was. The 3D grass tufts in the joints stay.
+- Checked: full city, night and day, D-Joy eye-height camera before and after: the discs are gone, the paving is clean; 0 console errors. Not checked: the rest of the D-Joy lot from the drone view.

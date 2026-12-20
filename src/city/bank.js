@@ -236,11 +236,13 @@ function ground(random) {
       const x = random.range(150, 240), z = random.range(150, 260), a = random() * 6.3, r = random.range(10, 30);
       for (const o of [0, 1.6]) { c.beginPath(); c.arc(x + o, z, r, a, a + random.range(0.3, 0.7)); c.stroke(); }
     }
-    for (let i = 0; i < 900; i++) { // weeds near the edges
+    // (2026-12-20) no painted weed patches: the ground shader reads any green as lawn, so each one became a flat round lawn
+    // disc on the paving (the owner saw them under the lamps at night). The real grass tufts in the joints stay. The draws are
+    // kept so the random sequence, and everything placed after it, stays where it was.
+    for (let i = 0; i < 900; i++) {
       const x = random.range(115, 270), z = random.range(130, 302);
       if (!inside(LOT, x, z) || inLot(x, z, 6)) continue;
-      c.fillStyle = random.pick(['rgba(110,150,60,0.55)', 'rgba(140,170,70,0.5)']);
-      c.beginPath(); c.ellipse(x, z, random.range(0.4, 1.4), random.range(0.3, 0.9), random() * 3, 0, 7); c.fill();
+      random.pick([0, 1]); random.range(0.4, 1.4); random.range(0.3, 0.9); random();
     }
     c.restore();
     // Nguyễn Thiện Thành (satellite): a 10 m dark asphalt carriageway with concrete gutters and grey
