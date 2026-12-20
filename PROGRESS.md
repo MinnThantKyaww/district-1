@@ -3739,3 +3739,8 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Found while sorting: trees switched off in `treefix.js` (scale 0 matrices) read back as full-size trees at their group's centre, because `Matrix4.decompose` gives scale 1 when the matrix has no volume. Not a scene error (they are invisible); noted in the skill's `references/scans.md` so scans skip them.
 - Evening (sunset) light, 10 District 1 views (d1walk, d1bank, d1north, melinhcrossing, wharfgate, everyhalf, ferrywalk, harbourstreet, quayfront, kimngan): looks right, 0 console errors.
 - Not checked: moving traffic with the rider (traffic stands still in the headless test), desktop fps, `npm run check` (no code changed in this pass). Open: six spots where a building stands on a mapped road or path (buildings left out on the owner's word).
+
+## 2026-12-20: Ride and walk through sunflowers, low shrubs and flower clumps
+- Asked: fix what remains. These plants used to stop you like posts.
+- `src/city/player.js` `posts()`: sunflower instances (`sunflowerMaterial`) are never obstacles. Shrubs and flower clumps on the shared `leafMaterial` are obstacles only from 1.4 m tall up, so tall clipped hedges still block.
+- Checked in the game (cloud, headless Chromium): 1,966 sunflower instances sampled, none left as an obstacle; 0 errors. The shrub rule uses the same path but was not counted separately (the test could not tell the leaf material apart). Not ridden through by eye.

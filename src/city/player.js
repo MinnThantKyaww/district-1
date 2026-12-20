@@ -16,7 +16,8 @@ import { MOOD } from './paint.js';
 import { engineSound, hornSound, knockSound, cheer } from './sound.js';
 import { YOU } from './you.js';
 import { pierFloor, WATERBUS } from './layout.js';
-import { grassMaterial } from './plants.js';
+import { grassMaterial, leafMaterial } from './plants.js';
+import { sunflowerMaterial } from './sunflowers.js';
 
 const START = [119, 154];         // on the Thủ Thiêm riverside walk, a few steps ahead of the Walk view
 const START_LOOK = [146, 100];    // facing along the walk toward the bridge
@@ -84,12 +85,18 @@ function meshGrid(scene, ignore) {
     if (g.isPlayBench) return; // full oriented seat below
     if (!g.boundingBox) g.computeBoundingBox();
     if (g.boundingBox.isEmpty()) return;
+    // planting you walk and ride through (the owner's ask, 2026-12-20): sunflowers always (thin stems), and shrubs and flower
+    // clumps up to chest height. Taller clipped hedges stay solid.
+    const mats = [].concat(o.material);
+    if (mats.includes(sunflowerMaterial)) return;
+    const leafy = mats.includes(leafMaterial);
     for (let i = 0; i < o.count; i++) {
       o.getMatrixAt(i, im);
       im.premultiply(o.matrixWorld);
       box.copy(g.boundingBox).applyMatrix4(im);
       // standing on the ground, at least knee high, and thin (a lamp's arm and head, high up, are their own instances)
       if (box.min.y < -0.6 || box.min.y > 0.6 || box.max.y < 0.9 || box.max.y - box.min.y < 0.6) continue;
+      if (leafy && box.max.y - box.min.y < 1.4) continue;
       const foot = Math.min(box.max.x - box.min.x, box.max.z - box.min.z);
       if (foot > 1.2 || foot < 0.02) continue;
       // the instance's own origin is its foot when it lies inside the box (poles and trunks are modelled standing on it)
