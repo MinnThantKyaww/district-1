@@ -188,65 +188,124 @@ function buzz(at, times = 2) {
   o.connect(lp).connect(g).connect(master);
   o.start(at); o.stop(at + times * 0.42 + 0.05);
 }
-// a rider's "woo-hoo!" on a bike jump, made in code like the rest: a buzzy voice through three vowel resonances (an
-// "oo" as it is shouted), scooping up on "woo", a breath for the "h", then a higher, longer "hoo" with a little
-// vibrato that falls away at the end. `pitch` gives each rider a voice (Santa lower); a small random change each time.
+// a rider's "woo-hoo!" on a bike jump, made in code like the rest, but sample by sample like a speech synthesiser
+// (after Klatt's formant synthesiser), so it sounds like a person rather than a buzzer:
+//   - the source is puffs of air from the vocal folds (a Rosenberg glottal pulse), not a sawtooth, with the tiny
+//     random wobble in pitch (jitter) and loudness (shimmer) every real voice has, a slow drift, and vibrato late on
+//   - breath is mixed in all through (stronger in each puff), and the "h" is breath alone going through the same
+//     mouth, as it is in real speech
+//   - the mouth is five resonances in a chain; the vowel is "oo" (Peterson & Barney: about 300, 870, 2240 Hz for a man),
+//     opened up as people do when they shout (the first two higher); the "w" starts them lower, lips rounded
+//   - a little room echo afterwards
+// `pitch` is the rider's voice (Santa lower); the mouth scales a little with it, as a bigger body has a longer throat.
+// Each rider gets three takes, made the first time they jump (a few milliseconds), and one is picked at random.
+const WOO = [   // t (s), pitch (Hz), F1, F2, F3, voice, breath
+  [0.00, 170, 280, 640, 2200, 0.00, 0.00],
+  [0.05, 195, 320, 720, 2250, 0.75, 0.03],
+  [0.14, 265, 410, 900, 2300, 1.00, 0.04],
+  [0.23, 300, 440, 960, 2350, 0.95, 0.04],
+  [0.275, 290, 430, 940, 2350, 0.10, 0.30],   // "h": the voice stops, breath through the same mouth
+  [0.32, 330, 440, 950, 2350, 0.20, 0.40],
+  [0.37, 385, 470, 990, 2400, 1.00, 0.06],    // "HOO", the big one
+  [0.62, 415, 480, 1000, 2400, 0.95, 0.05],
+  [0.86, 355, 445, 920, 2350, 0.55, 0.06],
+  [1.04, 255, 390, 840, 2300, 0.00, 0.04],    // trails off on a breath
+  [1.15, 235, 370, 820, 2300, 0.00, 0.00],
+];
+export function woohooSamples(sr, pitch = 1, seed = 1) {
+  const n = Math.floor(sr * 1.15), out = new Float32Array(n);
+  let s = (seed * 9301 + 49297) % 233280 || 1;
+  const rand = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const gauss = () => (rand() + rand() + rand() + rand() - 2) * 0.87;
+  const tract = Math.pow(pitch, 0.3);            // formants scale a little with the voice
+  const smooth = (u) => u * u * (3 - 2 * u);
+  const at = (t) => {                           // the keyframes, eased in between
+    let i = 0;
+    while (i < WOO.length - 2 && WOO[i + 1][0] <= t) i++;
+    const a = WOO[i], b = WOO[i + 1], u = smooth(Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))));
+    return a.map((v, k) => v + (b[k] - v) * u);
+  };
+  // five resonators in a chain (the mouth); the top two do not move
+  const F = [0, 0, 0, 3300 * tract, 3850 * tract], B = [75, 95, 110, 170, 230];
+  const ry1 = new Float32Array(5), ry2 = new Float32Array(5), A = new Float32Array(5), Bc = new Float32Array(5), C = new Float32Array(5);
+  const coef = () => {
+    for (let k = 0; k < 5; k++) {
+      const r = Math.exp(-Math.PI * B[k] / sr);
+      C[k] = -r * r; Bc[k] = 2 * r * Math.cos(2 * Math.PI * Math.min(F[k], sr * 0.45) / sr); A[k] = 1 - Bc[k] - C[k];
+    }
+  };
+  let phase = 0, f0 = WOO[0][1] * pitch, jit = 1, shim = 1, prevFlow = 0, drift = 0, driftV = 0, hp = 0, hpPrev = 0, lift = 0;
+  let key = at(0);
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    if ((i & 15) === 0) {                         // every 16 samples: where the mouth and pitch are now
+      key = at(t);
+      F[0] = key[2] * tract; F[1] = key[3] * tract; F[2] = key[4] * tract;
+      coef();
+      driftV += (gauss() * 0.0009 - drift * 0.004); drift += driftV * 0.05;   // a slow wander in pitch
+    }
+    const vib = 1 + 0.022 * Math.sin(2 * Math.PI * 5.4 * t) * Math.min(1, Math.max(0, (t - 0.5) / 0.2));
+    f0 = key[1] * pitch * jit * (1 + drift) * vib;
+    phase += f0 / sr;
+    if (phase >= 1) {                             // a new puff: new jitter and shimmer
+      phase -= 1;
+      jit = 1 + gauss() * 0.009;
+      shim = 1 + gauss() * 0.07;
+    }
+    // Rosenberg glottal flow: opens over 40% of the cycle, snaps shut over 10% (a sharp close, as in a shout: brighter), closed for the rest
+    const flow = phase < 0.4 ? 0.5 * (1 - Math.cos(Math.PI * phase / 0.4)) : phase < 0.5 ? Math.cos(0.5 * Math.PI * (phase - 0.4) / 0.1) : 0;
+    const dflow = (flow - prevFlow) * sr / (f0 * 6);   // what leaves the lips is the change of flow
+    prevFlow = flow;
+    const noise = rand() * 2 - 1;
+    let x = key[5] * shim * dflow + noise * (key[6] + 0.09 * key[5] * flow);
+    for (let k = 0; k < 5; k++) {                 // through the mouth
+      const y = A[k] * x + Bc[k] * ry1[k] + C[k] * ry2[k];
+      ry2[k] = ry1[k]; ry1[k] = y; x = y;
+    }
+    hp = 0.995 * (hp + x - hpPrev); hpPrev = x;  // take off any slow offset
+    out[i] = hp + 0.8 * (hp - lift); lift = hp;   // a gentle lift of the highs: the edge of a shout
+
+  }
+  // even loudness for every rider: the loudest 50 ms brought to the same level, then a soft fade at both ends
+  const w = Math.floor(sr * 0.05);
+  let best = 0, sum = 0;
+  for (let i = 0; i < n; i++) { sum += out[i] * out[i]; if (i >= w) sum -= out[i - w] * out[i - w]; if (i >= w) best = Math.max(best, sum / w); }
+  const g = 0.25 / Math.sqrt(best || 1);
+  for (let i = 0; i < n; i++) out[i] *= g * Math.min(1, i / (sr * 0.01), (n - i) / (sr * 0.05));
+  return out;
+}
+const takes = new Map();
+let room = null;
+function roomEcho() {                             // a small, soft room: decaying noise, darker as it fades
+  if (room) return room;
+  const sr = ctx.sampleRate, len = Math.floor(sr * 0.7), ir = ctx.createBuffer(2, len, sr);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c);
+    let lp = 0;
+    for (let i = 0; i < len; i++) { const k = i / len; lp += (Math.random() * 2 - 1 - lp) * (0.5 - 0.42 * k); d[i] = lp * Math.pow(1 - k, 3); }
+  }
+  room = ctx.createConvolver();
+  room.buffer = ir;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.35;
+  room.connect(wet).connect(master);
+  return room;
+}
 export function cheer(pitch = 1) {
   if (!ctx || ctx.state !== 'running') return;
-  if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const t = now() + 0.02, p = pitch * (0.96 + Math.random() * 0.08), end = t + 1.0;
-  // the voice: a sawtooth (the vocal folds) whose pitch draws the "woo-HOO" contour
-  const src = ctx.createOscillator(), f = src.frequency;
-  src.type = 'sawtooth';
-  f.setValueAtTime(185 * p, t);
-  f.exponentialRampToValueAtTime(285 * p, t + 0.2);
-  f.exponentialRampToValueAtTime(300 * p, t + 0.27);
-  f.exponentialRampToValueAtTime(365 * p, t + 0.42);
-  f.exponentialRampToValueAtTime(395 * p, t + 0.6);
-  f.exponentialRampToValueAtTime(265 * p, t + 0.93);
-  const vib = ctx.createOscillator(), vibDepth = ctx.createGain();
-  vib.frequency.value = 5.6;
-  vibDepth.gain.setValueAtTime(0, t);
-  vibDepth.gain.linearRampToValueAtTime(8 * p, t + 0.55);
-  vib.connect(vibDepth).connect(f);
-  const soft = ctx.createBiquadFilter();
-  soft.type = 'lowpass'; soft.frequency.value = 3200;
-  // breath: a little all the way through, a puff for the "h"
-  const air = ctx.createBufferSource(), airGain = ctx.createGain();
-  air.buffer = noiseBuf;
-  airGain.gain.setValueAtTime(0.03, t);
-  airGain.gain.setValueAtTime(0.03, t + 0.24);
-  airGain.gain.linearRampToValueAtTime(0.5, t + 0.28);
-  airGain.gain.linearRampToValueAtTime(0.04, t + 0.34);
-  airGain.gain.linearRampToValueAtTime(0.0, end);
-  // loudness: "woo" swells and dips for the "h", "hoo" is the big one
-  const voice = ctx.createGain(), g = voice.gain;
-  g.setValueAtTime(0.0001, t);
-  g.linearRampToValueAtTime(0.85, t + 0.07);
-  g.linearRampToValueAtTime(0.7, t + 0.21);
-  g.linearRampToValueAtTime(0.06, t + 0.28);
-  g.linearRampToValueAtTime(1.0, t + 0.36);
-  g.linearRampToValueAtTime(0.8, t + 0.68);
-  g.exponentialRampToValueAtTime(0.0001, t + 0.97);
-  src.connect(soft).connect(voice);
-  air.connect(airGain).connect(voice);
-  // the mouth: three resonances; the "w" starts them low and they open into the shouted "oo"
-  const out = ctx.createGain();
-  out.gain.value = 0.15 * LOUD / (p * p * p);   // a low voice puts less into the resonances: keep every rider about as loud
-  [[[300, 430], 4, 1.6], [[620, 950], 6, 1.0], [[2400, 2450], 9, 0.35]].forEach(([[from, to], q, v]) => {
-    const band = ctx.createBiquadFilter(), lvl = ctx.createGain();
-    band.type = 'bandpass'; band.Q.value = q;
-    band.frequency.setValueAtTime(from, t);
-    band.frequency.linearRampToValueAtTime(to, t + 0.1);
-    band.frequency.setValueAtTime(to, t + 0.25);
-    band.frequency.linearRampToValueAtTime(to * 0.88, t + 0.3);   // the "h" closes a little
-    band.frequency.linearRampToValueAtTime(to, t + 0.38);
-    lvl.gain.value = v;
-    voice.connect(band).connect(lvl).connect(out);
-  });
-  out.connect(master);
-  for (const o of [src, vib]) { o.start(t); o.stop(end); }
-  air.start(t, Math.random() * 0.4); air.stop(end);
+  if (!takes.has(pitch)) takes.set(pitch, [1, 2, 3].map((k) => {
+    const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.15), ctx.sampleRate);
+    b.copyToChannel(woohooSamples(ctx.sampleRate, pitch, k * 7 + Math.round(pitch * 100)), 0);
+    return b;
+  }));
+  const list = takes.get(pitch), src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = list[Math.floor(Math.random() * list.length)];
+  src.playbackRate.value = 0.97 + Math.random() * 0.06;   // never quite the same twice
+  g.gain.value = 0.17 * LOUD;   // about as loud as before (loudest 50 ms near 0.064 RMS dry)
+  src.connect(g);
+  g.connect(master);
+  g.connect(roomEcho());
+  src.start(now() + 0.02);
 }
 const RING = [1319, 1568, 2093, 1568, 1319, 1760];   // a bright marimba-like phrase, played twice
 export function sfx(kind, n = 0) {
