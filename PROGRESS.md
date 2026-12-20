@@ -3744,3 +3744,4 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Asked: fix what remains. These plants used to stop you like posts.
 - `src/city/player.js` `posts()`: sunflower instances (`sunflowerMaterial`) are never obstacles. Shrubs and flower clumps on the shared `leafMaterial` are obstacles only from 1.4 m tall up, so tall clipped hedges still block.
 - Checked in the game (cloud, headless Chromium): 1,966 sunflower instances sampled, none left as an obstacle; 0 errors. The shrub rule uses the same path but was not counted separately (the test could not tell the leaf material apart). Not ridden through by eye.
+- Also checked (same day, cloud, Day): Minn and the Tourist ride the new Vespa properly (seated, hands to the grips, dog behind), 0 errors. The old "lane-following stalled" note was about a test autopilot, not a game bug: riding among live traffic is untested, not broken.
