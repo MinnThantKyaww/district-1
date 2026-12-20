@@ -16,6 +16,7 @@ import { MOOD } from './paint.js';
 import { engineSound, hornSound, knockSound } from './sound.js';
 import { YOU } from './you.js';
 import { pierFloor, WATERBUS } from './layout.js';
+import { grassMaterial } from './plants.js';
 
 const START = [119, 154];         // on the Thủ Thiêm riverside walk, a few steps ahead of the Walk view
 const START_LOOK = [146, 100];    // facing along the walk toward the bridge
@@ -130,7 +131,10 @@ function meshGrid(scene, ignore) {
     }
   };
   // grass, flowers and leaves are walked through: anything cut out (alphaTest) or see-through, and the planted groups
-  const soft = (o) => { for (let a = o; a; a = a.parent) if (ignore.includes(a)) return true; return [].concat(o.material).some((m) => m.alphaTest > 0 || m.transparent); };
+  // Grass tufts (grassMaterial, or a clone that shares its uniforms) are drawn as opaque shader meshes about 0.8 m high, so
+  // the post test below took every tuft for a solid pole: the bike was boxed in by the lawn. Grass is always walked through.
+  const grass = (m) => m === grassMaterial || m.uniforms === grassMaterial.uniforms;
+  const soft = (o) => { for (let a = o; a; a = a.parent) if (ignore.includes(a)) return true; return [].concat(o.material).some((m) => m.alphaTest > 0 || m.transparent || grass(m)); };
   scene.updateMatrixWorld();
   scene.traverseVisible((o) => {
     if (!o.isMesh || o.isSkinnedMesh || o.isReflector || soft(o)) return;
