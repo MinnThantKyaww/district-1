@@ -567,6 +567,28 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     const hit = ray.intersectObjects(list, false)[0];
     return hit ? Math.max(0, hit.point.y) : 0;
   };
+  // At low speed, line the bike up with the surface under both wheels.
+  // The centre can still be on the lower side of a kerb while a tyre is on top.
+  const [frontAxle, rearAxle] = MOTORBIKE_WHEELS;
+  const tyreRadius = 0.305;
+  const groundPitch = new THREE.Matrix4(), groundLean = new THREE.Matrix4();
+  function poseGroundedBike(matrix, pitch, lean, weight) {
+    const sin = Math.sin(me.ry), cos = Math.cos(me.ry);
+    const tyreFloor = (axle) => {
+      const x = me.x + sin * axle, z = me.z + cos * axle;
+      return floorAt(x, z, me.floor + STEP_UP + 0.05, near(x, z));
+    };
+    const frontY = tyreFloor(frontAxle), rearY = tyreFloor(rearAxle);
+    const contactPitch = THREE.MathUtils.clamp(Math.atan2(frontY - rearY, frontAxle - rearAxle), -0.3, 0.3);
+    matrix.makeRotationY(me.ry)
+      .multiply(groundPitch.makeRotationX(-THREE.MathUtils.lerp(pitch, contactPitch, weight)))
+      .multiply(groundLean.makeRotationZ(lean));
+    const e = matrix.elements;
+    const supportY = Math.max(frontY - e[9] * frontAxle, rearY - e[9] * rearAxle)
+      + tyreRadius * (1 - e[5]) + 0.004;
+    // Only correct upward so brake pitch and kerb easing can't push a tyre through the road.
+    matrix.setPosition(me.x, THREE.MathUtils.lerp(me.y, Math.max(me.y, supportY), weight), me.z);
+  }
   // The camera never looks through a wall. Each frame the line from your head to the camera is checked against the
   // mapped blocks (far.js SOLID, the buildings) and the hand-built meshes near it (the same grid you bump into); if
   // something is in the way the camera comes in to just in front of it at once, and goes back out gently when the view
@@ -1036,7 +1058,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       if (riding) {
         const lx = me.x + Math.cos(me.ry) * 0.9, lz = me.z - Math.sin(me.ry) * 0.9;
         riding = false;
-        bike.matrix.makeRotationY(me.ry).setPosition(me.x, me.y, me.z);
+        if (me.floor <= STEP_UP) poseGroundedBike(bike.matrix, 0, 0, 1);
+        else bike.matrix.makeRotationY(me.ry).setPosition(me.x, me.y, me.z);
         if (!offLimits(lx, lz)) { me.x = lx; me.z = lz; }
       } else {
         riding = true;
@@ -1185,7 +1208,11 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       // in the air the nose follows the climb: up on the way up, down on the way down
       const wantPitch = airborne() ? THREE.MathUtils.clamp(vy * 0.045, -0.35, 0.32) : Math.atan(slope) + THREE.MathUtils.clamp(push * 0.0035, -0.035, 0.03);
       pitch += (wantPitch - pitch) * Math.min(1, dt * (airborne() ? 8 : 6));
-      body.makeRotationY(me.ry).multiply(nod.makeRotationX(-pitch)).multiply(tilt.makeRotationZ(lean)).setPosition(me.x, me.y + lift, me.z);
+      if (!airborne() && fallT <= 0 && me.floor <= STEP_UP && v < 2) {
+        poseGroundedBike(body, pitch, lean, 1 - THREE.MathUtils.smoothstep(v, 0.15, 2));
+      } else {
+        body.makeRotationY(me.ry).multiply(nod.makeRotationX(-pitch)).multiply(tilt.makeRotationZ(lean)).setPosition(me.x, me.y + lift, me.z);
+      }
       bike.matrix.copy(body);
       animateDog(t, me.speed, lean);
       // the camera follows, and on the move it swings round behind the bike

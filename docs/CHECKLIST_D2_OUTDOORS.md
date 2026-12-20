@@ -86,3 +86,19 @@ The final pass ran alongside the live preview. Garden, street and stage dropped 
 - User screenshot near the sunflower park. Four lamps aligned to the station crossed road 579. tallposts.js and main.js now use the road centre and paved verge at y 0.46. Four bases measured 1.30 m beyond asphalt. roadlight.js checks the painted bank road too. centralpark.js computes sapling clearance at final z. Three additional lamp and three tree encroachments cleared.
 - Five tracks across three roads, 2500 samples. The eastern bank road ends at the Galleria hedge near (340,157), outside the through route. Left its frontage intact. Two automated runs covered 420 m each on way 579 without falling. Day, sunset, night road captures had no console errors.
 - streets.js reduces paving depth bias and sets roots at pit soil height. plants.js extends D2 distant park tree bases below ground. Build passed and the in-app day park view loaded. The exact distant tree in the second comment could not be identified. Night and ride tests predate this last tree adjustment.
+
+## D2 scooter contact follow-up
+
+Checked the Ba Son approach and adjacent road joins at 10,625 centre and lane positions. At 38 positions, the surface beneath a tyre was more than 2.5 cm above the surface beneath the scooter centre. At low speed, each tyre now samples its own support so the bike can settle across a seam or kerb. The bank traffic also follows the asphalt ribbon at the station bend.
+
+The build passed. Twelve stationary tyre checks passed on level asphalt, seams and kerbs in both directions. The outdoor route review covers the two-way river-road ride, D-Joy, the waterbus approach, Riverstage and temple paths, sunflower crossings, picnic areas and the SKY LED promenade. Performance in heavier views remains a separate check.
+
+The sunset browser check reported zero console errors. All four tested stops cleared the sampled pavement. On the two road joins and the level road, the measured gaps were 5–7 mm. At a sharp kerb transition, the front tyre's lowest point was over the lower road while the front axle sample was over the kerb. The exact camera and road position from the report could not be recovered.
+
+## D2 closeout
+
+A scripted ride covered 788 m from the Galleria approach to the SKY LED waterfront without a crash or reset. The successful run followed the centre of the road. Two lane-following attempts stalled with traffic held in place by the test. This verifies a continuous route through the scene. It leaves driving with live traffic and off-path corners unverified.
+
+The 1280 × 720 headless Edge session reported zero console errors. It measured 1.4 FPS in the garden, 11.9 FPS on the main street, 18.4 FPS at Riverstage, and 22.5 FPS at SKY LED. The garden was sampled first after the ride. These measurements identify views to profile on the desktop and do not measure the visible game session.
+
+No route blocker was found for the D2 outdoor pass. Desktop performance and the previously noted tree and sharp-kerb checks remain follow-ups.

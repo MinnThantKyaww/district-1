@@ -673,8 +673,10 @@ export function buildLife(bridge, seats) {
     waterfrontPath([...cityBound].reverse()),
     waterfrontPath([...bridgeBound].reverse(), bridge.ramps?.[0]),
   ];
-  // the road's own surface: 0.08 m along the park, but the first stretch beside the plaza (z above 281) is 0.31 m, with a short ramp between (measured with rays); at a flat 0.08 the first vehicles sank 0.23 m into it
-  const streetY = (z) => { const k = Math.min(1, Math.max(0, (z - 277) / 4.5)); return 0.08 + 0.23 * k * k * (3 - 2 * k); };
+  // The painted park road sits at 0.08 m. It meets a 0.105 m asphalt
+  // ribbon near the bend, then climbs to the 0.31 m station road.
+  const streetY = (z) => 0.084 + 0.025 * THREE.MathUtils.smoothstep(z, 265, 267)
+    + 0.205 * THREE.MathUtils.smoothstep(z, 277, 281.5);
   const street = path(walkLine(ROAD, 3).map((p) => ({ x: p.x, y: streetY(p.z), z: p.z })));
   const deckBikes = traffic(bike, deck, lanes(deck, 110, [8.4, 10.4], 8.5), bikeColors);
   const streetBikes = traffic(bike, street, lanes(street, 14, [2.0, 3.8], 6), bikeColors);
