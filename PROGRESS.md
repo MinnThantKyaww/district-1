@@ -3556,3 +3556,15 @@ with an arrow when it is off screen or behind (Halo's nav points, WoW's navigati
 - `src/city/delivery.js`: begin() sets `player.delivering = true`, end() sets it false.
 - Checked (headless, Day, riverside bike start): riding = dog faces back as before; delivering with the box on = dog side-on, between rider and box, no overlap; Stop delivering turns it back. 0 console errors. Screenshots in tmp/dog/.
 - Not checked: Evening and Night, the dog's sway while riding fast (headless runs too slowly), and no reference photos looked at for this pose change.
+
+### 2026-12-20 Owner's call: the Avatar needs no helmet
+- The missing helmet on the Avatar (the owner's own character) is not a weak spot: no helmet is wanted. Do not add one or list it as open again.
+
+### 2026-12-20 Lists 2 and 3 (delivery and game feel)
+- Evening and Night checked (headless, 1100 x 650): the delivery phone app (offer card, Accept/Skip, ONLINE pill) reads clearly in both; the PICK UP panel, marker and mini-map route are clear; the dog sits sideways on a shift; headlamp and lit railing fine. Not heard: the sounds (needs a person).
+- One-way streets: no change needed. Checked the traffic routes against the map's one-way tags: the three District 1 waterfront routes each drive one carriageway the legal way (southbound 1182 m, city-bound 1107 m, bridge-bound 843 m); the bridge deck and the Thủ Thiêm park street are two-way.
+- `delivery.js`: an order over the bridge now goes only to the two drop-offs nearest by road. Measured road lengths: from Thủ Thiêm food places to Mê Linh Square / the Hilton 1.8-2.5 km (was up to 3.1 km to the Bạch Đằng landing); from Bạch Đằng to the Opera Residence / pickleball courts 1.4-1.7 km (was up to 2.7 km to the Galleria).
+- People solid: already true since 2026-12-19 (Crowd walkers); checked by walking into a person standing still: stopped 0.58 m from them.
+- `player.js`: the camera no longer goes through buildings or hand-built walls. Each frame the line from your head to the camera is checked against the building footprints (far.js SOLID) and the nearby hand-built meshes; the camera comes in to 35 cm in front of what is in the way (never nearer than 0.8 m) and eases back out when clear; your zoom and angle are kept. Checked: aimed 5 m into a District 1 building, the camera came in 4.2 m and stayed outside it. Glass (see-through) and the big merged city pieces are not checked.
+- Not done: a real standing pose. Tried straightening the legs and arms in code while standing; it worked at first, but the change built up frame on frame (three.js only rewrites a bone when its clip value changes) and bent the character over, so it was taken out before pushing. Fix known: put each touched bone back to its clip value before adjusting.
+- The Avatar needs no helmet (owner's call).
