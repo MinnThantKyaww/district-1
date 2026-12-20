@@ -142,7 +142,8 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   phone.id = 'phone';
   phone.innerHTML = `<div class="bezel"><div class="status"><span class="clock"></span><i class="notch"></i><span class="sig"><i></i><i></i><i></i><i></i></span></div>
     <header><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="9" cy="23" r="4.2"/><circle cx="24" cy="23" r="4.2"/><path d="M9 23h9l3-8h-6M21 15l3 8M13 11h6"/></svg></span>
-      <span class="brand"><b>Hẻm Express</b><small class="line"></small></span><span class="today"></span></header>
+      <span class="brand"><b>Hẻm Express</b><small class="line"></small></span><span class="today"></span>
+      <button class="start" data-act="online" title="Start delivering food (O)">Start delivery<kbd>O</kbd></button></header>
     <main class="screen"></main></div>`;
   // the marker over the stop: it sits on the stop while it is on screen, and on the edge of the screen pointing to it
   // when it is not (or behind you); a pop of the pay or "picked up" in the upper middle; a glow round the screen's edge
@@ -164,7 +165,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     let x = (v3.x * 0.5 + 0.5) * W, y = (-v3.y * 0.5 + 0.5) * H;
     if (behind) { x = W - x; y = H - y; }
     // the box it may sit in: clear of the top panel, the phone and the dock
-    const L = 46, R = W - 46, Tp = 168, B = H - 130;
+    const L = 46, R = W - 46, Tp = 168, B = H - (coach.classList.contains('on') ? 172 : 130);   // above the first-ride guide while it shows
     const on = !behind && x > L && x < R && y > Tp && y < B;
     let ang = 0;
     if (!on) {   // pin it to the edge of that box, on the line from its middle toward the stop (behind you: at the bottom)
@@ -266,6 +267,45 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     streak = 0; phase = 'wait'; wait = 4; raise(false); paint();
   };
 
+  // ---- the first-ride guide: like the key prompts in driving games, one short step at a time at the bottom middle, each
+  // gone as soon as you do it, shown until the first order is delivered and then never again (remembered in the browser) ----
+  const COACH_KEY = 'district1.coached';
+  let coached = (() => { try { return localStorage.getItem(COACH_KEY) === '1'; } catch { return false; } })();
+  const coach = document.createElement('div');
+  coach.id = 'coach';
+  coach.innerHTML = '<span class="keys"></span><span class="say"><b></b><small></small></span><button class="skip" title="Hide the guide">Skip guide</button>';
+  document.body.append(coach);
+  coach.querySelector('.skip').onclick = () => finishCoach();
+  const finishCoach = () => { coached = true; coach.classList.remove('on'); try { localStorage.setItem(COACH_KEY, '1'); } catch { /* ignore */ } };
+  let coachNow = '', moved = 0, shownAt = 0;
+  const key = (k) => `<kbd>${k}</kbd>`;
+  const STEPS = {
+    ride: [key('W') + key('A') + key('D'), 'Hold W to ride, A and D to steer', 'Space jumps · Shift goes faster'],
+    start: [key('O'), 'Press O to start delivering food', 'or click Start delivery on the phone'],
+    wait: ['<i class="dots"><i></i><i></i><i></i></i>', 'Looking for an order…', 'one comes in a few seconds'],
+    offer: [key('Enter'), 'Press Enter to take the order', 'Backspace skips it'],
+    pickup: ['<i class="pin pick"></i>', 'Ride to the orange marker', 'slow down inside the ring to pick up the food'],
+    drop: ['<i class="pin drop"></i>', 'Now ride to the green marker', 'slow down inside the ring to hand it over'],
+  };
+  function coachStep(dt) {
+    let want = '';
+    if (!coached && player.active && player.riding && !document.getElementById('loading')) {
+      if (!on) { shownAt ||= performance.now(); if (player.kmh > 6) moved += dt; want = moved < 2.5 && performance.now() - shownAt < 8000 ? 'ride' : 'start'; }   // on to O after a short ride, or 8 s anyway (real seconds)
+      else if (phase === 'wait') want = done ? '' : 'wait';
+      else if (phase === 'offer') want = 'offer';
+      else if (phase === 'pickup' || phase === 'drop') want = stage;
+    }
+    if (want === coachNow) return;
+    coachNow = want;
+    coach.classList.toggle('on', !!want);
+    if (!want) return;
+    const [k, line1, line2] = STEPS[want];
+    coach.querySelector('.keys').innerHTML = k;
+    coach.querySelector('.say b').textContent = line1;
+    coach.querySelector('.say small').textContent = line2;
+    coach.classList.remove('pop'); void coach.offsetWidth; coach.classList.add('pop');
+  }
+
   // ---- online and offline ----
   const begin = () => {
     if (on) return;
@@ -355,7 +395,8 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   });
   addEventListener('keydown', (e) => {
     if (!player.active || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.body.classList.contains('picking')) return;
-    if (e.code === 'KeyO') { sfx('tap'); raise(!raised); }
+    // O: offline, it starts the shift at once (the one key to start playing); otherwise it shows or hides the phone
+    if (e.code === 'KeyO') { sfx('tap'); if (!on) begin(); else raise(!raised); }
     else if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       if (phase === 'offer') accept();
       else if (phase === 'off' && raised) begin();
@@ -397,6 +438,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
         const now = new Date();
         clockEl.textContent = now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
       }
+      coachStep(dt);
       if (!on) return;
       if (!player.active) { end(); return; }
       const me = player.where();
@@ -470,6 +512,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
             const el = Math.hypot(ex, ez) || 1;
             player.customerLeave(g[0] + (ex / el) * 4, g[2] + (ez / el) * 4);
           }
+          if (!coached) finishCoach();   // the first order is done: the guide has done its job
           rated = { stars, pay, late, bonus: late ? 0 : bonus, streak, who: order.who, thanks: pickOne(THANKS[stars]) };
           order = null;
           phase = 'rated';
