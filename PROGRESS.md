@@ -3667,3 +3667,9 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Checked: Blender renders side, front, rear, two three-quarters and top; in the game, the model loads with all eight materials and no new console errors; `npm run check -- --views=drone,street --lights=day,night`.
 - Not checked: a close in-game look (the bike spawned inside a hedge), sunset, other riders (Cyborg, Santa, Tourist) on the wider shield.
 - Still weak: the front fork and mudguard do not turn with the wheel (the rider's hands are fixed to the grips), and the seat has no two-tone panel.
+
+## 2026-12-20: Higher bike jump with a "woo-hoo!"
+- Asked: Space on the bike should jump a little higher and shout "woo-hoo".
+- `src/city/player.js`: the bike's take-off speed is now 6.1 m/s plus up to 2.0 m/s with speed (was 5.3 + 1.7). Measured in the preview: standing still 0.95 m high, 0.63 s in the air (was about 0.75 m); at 45 km/h 1.61 m, 0.82 s (was about 1.2 m). Jumping on foot is unchanged (0.72 m).
+- `src/city/sound.js`: new `cheer(pitch)`, made in code like the other sounds (no sound file): a buzzy voice through three vowel resonances ("oo" as shouted), "woo" scooping up, a breath for the "h", a higher, longer "hoo" with vibrato, about 1 s. Each rider has a voice: Santa lowest (0.78), Cyborg 0.9, Tourist 1, Minn 1.06, plus a small random change each jump. Loudness evened out across the four (peak RMS 0.055-0.068, just above the order ring's 0.046). Only on the bike, not on foot.
+- Checked in the preview (`tmp/player-preview.html?bridge`): a real Space jump on the bike plays it; 0 errors. Recording: `tmp/run/woohoo.m4a` (not in git). Nobody has heard it here (no speakers); a synthesized voice may sound more cartoon than human.

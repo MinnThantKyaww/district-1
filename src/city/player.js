@@ -13,7 +13,7 @@ import { motorbikeWheel, MOTORBIKE_WHEELS } from './vehicles.js';
 import { vespa } from './vespa.js';
 import { dog } from './dog.js';
 import { MOOD } from './paint.js';
-import { engineSound, hornSound, knockSound } from './sound.js';
+import { engineSound, hornSound, knockSound, cheer } from './sound.js';
 import { YOU } from './you.js';
 import { pierFloor, WATERBUS } from './layout.js';
 import { grassMaterial } from './plants.js';
@@ -306,9 +306,12 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   const feet = () => me.floor + lift;
   const hop = () => {
     if (airborne() || fallT > 0 || bounceT > 0.4) return;
-    vy = riding ? 5.3 + Math.min(1.7, Math.abs(me.speed) / 14 * 1.7) : 5.4;
+    // on the bike: about 1 m standing still, up to about 1.7 m at full speed (was 0.75-1.3 m); on foot as before
+    vy = riding ? 6.1 + Math.min(2.0, Math.abs(me.speed) / 14 * 2.0) : 5.4;
     lift = 1e-3;
+    if (riding) cheer(VOICE[character] ?? 1);   // "woo-hoo!"
   };
+  const VOICE = { santa: 0.78, cyborg: 0.9, avatar: 1.06, hiker: 1 };   // each rider's voice, as a pitch
   const fly = (dt) => {
     if (!airborne()) { lift = vy = 0; return; }
     vy -= GRAV * dt;

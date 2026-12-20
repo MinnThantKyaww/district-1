@@ -188,6 +188,66 @@ function buzz(at, times = 2) {
   o.connect(lp).connect(g).connect(master);
   o.start(at); o.stop(at + times * 0.42 + 0.05);
 }
+// a rider's "woo-hoo!" on a bike jump, made in code like the rest: a buzzy voice through three vowel resonances (an
+// "oo" as it is shouted), scooping up on "woo", a breath for the "h", then a higher, longer "hoo" with a little
+// vibrato that falls away at the end. `pitch` gives each rider a voice (Santa lower); a small random change each time.
+export function cheer(pitch = 1) {
+  if (!ctx || ctx.state !== 'running') return;
+  if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t = now() + 0.02, p = pitch * (0.96 + Math.random() * 0.08), end = t + 1.0;
+  // the voice: a sawtooth (the vocal folds) whose pitch draws the "woo-HOO" contour
+  const src = ctx.createOscillator(), f = src.frequency;
+  src.type = 'sawtooth';
+  f.setValueAtTime(185 * p, t);
+  f.exponentialRampToValueAtTime(285 * p, t + 0.2);
+  f.exponentialRampToValueAtTime(300 * p, t + 0.27);
+  f.exponentialRampToValueAtTime(365 * p, t + 0.42);
+  f.exponentialRampToValueAtTime(395 * p, t + 0.6);
+  f.exponentialRampToValueAtTime(265 * p, t + 0.93);
+  const vib = ctx.createOscillator(), vibDepth = ctx.createGain();
+  vib.frequency.value = 5.6;
+  vibDepth.gain.setValueAtTime(0, t);
+  vibDepth.gain.linearRampToValueAtTime(8 * p, t + 0.55);
+  vib.connect(vibDepth).connect(f);
+  const soft = ctx.createBiquadFilter();
+  soft.type = 'lowpass'; soft.frequency.value = 3200;
+  // breath: a little all the way through, a puff for the "h"
+  const air = ctx.createBufferSource(), airGain = ctx.createGain();
+  air.buffer = noiseBuf;
+  airGain.gain.setValueAtTime(0.03, t);
+  airGain.gain.setValueAtTime(0.03, t + 0.24);
+  airGain.gain.linearRampToValueAtTime(0.5, t + 0.28);
+  airGain.gain.linearRampToValueAtTime(0.04, t + 0.34);
+  airGain.gain.linearRampToValueAtTime(0.0, end);
+  // loudness: "woo" swells and dips for the "h", "hoo" is the big one
+  const voice = ctx.createGain(), g = voice.gain;
+  g.setValueAtTime(0.0001, t);
+  g.linearRampToValueAtTime(0.85, t + 0.07);
+  g.linearRampToValueAtTime(0.7, t + 0.21);
+  g.linearRampToValueAtTime(0.06, t + 0.28);
+  g.linearRampToValueAtTime(1.0, t + 0.36);
+  g.linearRampToValueAtTime(0.8, t + 0.68);
+  g.exponentialRampToValueAtTime(0.0001, t + 0.97);
+  src.connect(soft).connect(voice);
+  air.connect(airGain).connect(voice);
+  // the mouth: three resonances; the "w" starts them low and they open into the shouted "oo"
+  const out = ctx.createGain();
+  out.gain.value = 0.15 * LOUD / (p * p * p);   // a low voice puts less into the resonances: keep every rider about as loud
+  [[[300, 430], 4, 1.6], [[620, 950], 6, 1.0], [[2400, 2450], 9, 0.35]].forEach(([[from, to], q, v]) => {
+    const band = ctx.createBiquadFilter(), lvl = ctx.createGain();
+    band.type = 'bandpass'; band.Q.value = q;
+    band.frequency.setValueAtTime(from, t);
+    band.frequency.linearRampToValueAtTime(to, t + 0.1);
+    band.frequency.setValueAtTime(to, t + 0.25);
+    band.frequency.linearRampToValueAtTime(to * 0.88, t + 0.3);   // the "h" closes a little
+    band.frequency.linearRampToValueAtTime(to, t + 0.38);
+    lvl.gain.value = v;
+    voice.connect(band).connect(lvl).connect(out);
+  });
+  out.connect(master);
+  for (const o of [src, vib]) { o.start(t); o.stop(end); }
+  air.start(t, Math.random() * 0.4); air.stop(end);
+}
 const RING = [1319, 1568, 2093, 1568, 1319, 1760];   // a bright marimba-like phrase, played twice
 export function sfx(kind, n = 0) {
   if (!ctx || ctx.state !== 'running') return;
