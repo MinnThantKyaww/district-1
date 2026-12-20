@@ -13,6 +13,27 @@ Read this before any speed work (Light mode, far copies, shadows, crowds, traffi
    - No phone layouts, touch controls or phone-width checks. Check at 1280 x 720 and wider.
    - Phone and tablet visitors are only warned on the loading screen (`index.html`, device check) that the city is made for desktop computers. Nothing else is built for them.
 
+## Anything that lowers quality is allowed only far from the camera (owner's decision, 2026-12-20)
+
+This covers every kind of cut, not only triangles. If a change makes something near the camera or in the main area look worse, do not make it, in Full, Light or Auto.
+
+Quality-touching cuts, all far-from-the-camera only:
+- triangles: lighter copies, simplified models, fewer segments, LOD switches
+- textures: smaller or lower-resolution maps
+- shadows: smaller shadow map, slower refresh, fewer casters
+- mirror and reflections: smaller or lower-rate river mirror
+- render sharpness: lower pixel ratio or dynamic resolution
+- planting and grass: fewer blades, fewer leaves, no carpet
+- people, traffic, props: fewer of them, hidden small things
+- effects: bloom, fog, lights, particles switched off or weakened
+
+Before adding a cut, write down in `PROGRESS.md` which of these it is and what is "far" for it. If it cannot be limited to far things (render sharpness and shadow-map size apply to the whole screen), do not ship it as a default. Offer it only as an explicit player choice and say so in the log.
+
+Where every cut lives: **Light mode only**. Full never loses anything, and Auto stays at Full quality until the frame rate drops under 24 fps, then switches to Light (fixed 2026-12-20: Auto used to lower the resolution a little at a time before Light, which also cut Full).
+
+Known cases (found 2026-12-20):
+- Light lowers render sharpness, shadow-map size and refresh rate, and the river mirror for the whole screen, so it also reduces quality in the main area. This is the one place such cuts are accepted, because the player chooses it or Auto needs it on a weak computer. Making these far-only is still open work.
+
 ## Graphics setting (`src/city/quality.js`)
 
 The **?** panel has a Graphics row: **Auto · Full · Light**. The choice is saved in the browser.
@@ -26,7 +47,7 @@ The **?** panel has a Graphics row: **Auto · Full · Light**. The choice is sav
 | Tiny far objects hidden below | 0.0025 of view | 0.004 of view |
 
 - **Full is the reference quality.** Nothing may make Full look worse than it does now.
-- **Auto** (the default) starts in Light on a machine with no graphics card or with under 4 GB memory or 4 cores, otherwise Full. While running, it lowers sharpness if fps stays under 24 and raises it again above 50.
+- **Auto** (the default) starts in Light on a machine with no graphics card or with under 4 GB memory or 4 cores, otherwise Full. While running, it stays at Full quality; if fps stays under 24 it switches to Light (and inside Light may lower sharpness further), and it steps back up above 50 fps.
 - New Light savings must follow rule 1: only far-away things.
 
 ## What we may do to gain speed

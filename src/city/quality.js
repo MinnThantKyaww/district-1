@@ -1,9 +1,10 @@
 // Graphics: Auto / Full / Light, chosen at the top of the ? panel and remembered in the browser.
 // Full is the city as it always was. Light draws fewer pixels, refreshes the sun's shadows half as often on a map half the size,
 // gives the river mirror half its resolution, hides the grass blades round the camera and takes small far things away sooner.
-// Auto starts from the loading-screen device check (window.__device, index.html), then watches the frame rate like a big game's
-// dynamic resolution: below 24 fps it lowers the resolution step by step, and only when that is not enough it turns Light on;
-// with plenty of room it steps back up. Nothing about play changes: every place, vehicle and person stays.
+// Auto starts from the loading-screen device check (window.__device, index.html), then watches the frame rate: below 24 fps it
+// turns Light on (Full quality is never lowered a little at a time), and inside Light it may lower the resolution further, like a
+// big game's dynamic resolution; with plenty of room it steps back up and leaves Light.
+// Every quality cut lives in Light only. Nothing about play changes: every place, vehicle and person stays.
 const KEY = 'district1-graphics';
 const LOW_FPS = 24, HIGH_FPS = 50, WINDOW = 2;   // seconds per frame-rate reading
 
@@ -108,9 +109,9 @@ export function setupQuality({ renderer, effects, scene, water, carpet }) {
     if (choice !== 'auto') return;
     if (fps < LOW_FPS) {
       roomy = 0;
-      const cap = light ? MIN_PR : Math.max(MIN_PR, LIGHT_PR * 0.85);
-      if (pr > cap + 0.01) setPR(Math.max(cap, pr - 0.15));          // dynamic resolution first
-      else if (!light) { setLight(true); setPR(Math.min(pr, LIGHT_PR)); tell(); }
+      // Every cut belongs to Light (docs/PERFORMANCE.md): outside Light, Auto keeps full quality and goes straight to Light.
+      if (!light) { setLight(true); setPR(Math.min(pr, LIGHT_PR)); tell(); }
+      else if (pr > MIN_PR + 0.01) setPR(Math.max(MIN_PR, pr - 0.15));   // dynamic resolution, inside Light only
       settle = 1.5; show();
     } else if (fps > HIGH_FPS && ++roomy >= 3) {                        // 6 s with room to spare: step back up
       roomy = 0;

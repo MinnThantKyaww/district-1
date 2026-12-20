@@ -431,7 +431,7 @@ function deckRiders(crowd, buses) {
 function people(crowd, seats) {
   const walkPath = path(walkLine(WALK, 3).map((p) => ({ x: p.x, y: 0.08, z: p.z })));
   let seed = 1;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 56; i++) {
     const start = random() * walkPath.length, speed = random.range(0.7, 1.35) * (i % 2 ? 1 : -1), side = random.range(-1.8, 1.8);
     const matrix = new THREE.Matrix4(), sample = {}, step = { matrix, phase: 0 };
     crowd.add(lookFor(seed++, { pose: 'walk' }), (t) => {
@@ -448,14 +448,14 @@ function people(crowd, seats) {
   };
   for (const s of seats) put(s.x, s.z, s.ry, { pose: s.pose, backpack: false, bag: false }, s.y);
   for (const t of TENTS) {
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 9; i++) {
       const a = random() * 6.3, r = t.r + random.range(3.8, 6);
       const x = t.x + Math.cos(a) * r, z = t.z + Math.sin(a) * r;
       if (distToLine(ROAD, x, z) > 7 && !inCrescent(x, z, 0.5) && Math.hypot(x - SUNDAY.x, z - SUNDAY.z) > 20) put(x, z, random() * 6.3);
     }
   }
   // chatting pairs in the market
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 22; i++) {
     const x = random.range(146, 222), z = random.range(209, 258), a = random() * 6.3;
     if (!inside(MARKET, x, z)) continue;
     put(x, z, a);
@@ -471,7 +471,7 @@ function people(crowd, seats) {
   put(182.5, 198.7, -1.4, { pose: 'cook', hat: 'nonla', backpack: false, bag: false });   // the vendor behind the teal bánh mì cart (181, 199), facing its customer side
   for (const p of walkLine(EDGE, 9, 4)) { // looking at the river
     const s = inside(ZONE, p.x + p.nx * 2, p.z + p.nz * 2) ? 1 : -1;
-    if (random() < 0.4) put(p.x + p.nx * s * 1.4, p.z + p.nz * s * 1.4, Math.atan2(-p.nx * s, -p.nz * s));
+    if (random() < 0.55) put(p.x + p.nx * s * 1.4, p.z + p.nz * s * 1.4, Math.atan2(-p.nx * s, -p.nz * s));
   }
 }
 
@@ -675,7 +675,7 @@ export function buildLife(bridge, seats) {
   // the road's own surface: 0.08 m along the park, but the first stretch beside the plaza (z above 281) is 0.31 m, with a short ramp between (measured with rays); at a flat 0.08 the first vehicles sank 0.23 m into it
   const streetY = (z) => { const k = Math.min(1, Math.max(0, (z - 277) / 4.5)); return 0.08 + 0.23 * k * k * (3 - 2 * k); };
   const street = path(walkLine(ROAD, 3).map((p) => ({ x: p.x, y: streetY(p.z), z: p.z })));
-  const deckBikes = traffic(bike, deck, lanes(deck, 76, [8.4, 10.4], 8.5), bikeColors);
+  const deckBikes = traffic(bike, deck, lanes(deck, 110, [8.4, 10.4], 8.5), bikeColors);
   const streetBikes = traffic(bike, street, lanes(street, 14, [2.0, 3.8], 6), bikeColors);
   const crowd = new Crowd();
   riders(crowd, deckBikes);
@@ -708,14 +708,14 @@ export function buildLife(bridge, seats) {
   // one has pulled over by the kerb, so you can look at it closely
   const stop = { dir: 1, lane: 4.5, start: street.length * 0.36, speed: 0 };
   const grabStreet = traffic(grab, street, [stop, ...lanes(street, 5, [1.6, 3.4], 6.5)]);
-  const grabBridge = traffic(grab, deck, lanes(deck, 12, [8.6, 10.2], 8));
+  const grabBridge = traffic(grab, deck, lanes(deck, 18, [8.6, 10.2], 8));
   grabRiders(crowd, grabStreet);
   grabRiders(crowd, grabBridge);
   // one waits at the kerb, the rest are out running errands
   const wait = { dir: 1, lane: 4.5, start: street.length * 0.29, speed: 0 };
   const dogStreet = lanes(street, 4, [2.2, 3.2], 5.5);
   dogStreet.unshift(wait);
-  const dogBridge = lanes(deck, 8, [9.4, 8.8], 7.6);
+  const dogBridge = lanes(deck, 12, [9.4, 8.8], 7.6);
   const scooter = grabBike(true), puppy = dog(), coats = [0xd99a55, 0xf6efe2, 0x8a5a3a, 0xe9b878, 0x45403d];
   const dogBikes = [[scooter, street, dogStreet], [bike, deck, dogBridge]].map(([model, road, list]) => { // the bridge is far off: light bikes there
     const rides = traffic(model, road, list, [0xf59ab5, 0x8fd3c8, 0xf1efe8, 0xd8352b, 0x9db8e8]);
@@ -748,11 +748,11 @@ export function buildLife(bridge, seats) {
     ...dogBikes,
     joy,
     park,
-    traffic(sedan(), deck, lanes(deck, 10, [2.5, 5.9], 11), carColors),
-    traffic(suv(), deck, lanes(deck, 8, [5.9, 2.5], 10), carColors),
-    traffic(taxi(), deck, lanes(deck, 6, [2.6], 9.5), [0x17b3a6, 0xf2c230]),
-    traffic(bus(), deck, lanes(deck, 3, [5.8], 7.5), [0x2f9a5c, 0x2f7ec0]),
-    traffic(truck(), deck, lanes(deck, 3, [5.8], 8), [0x2f6fb8, 0xd8453a]),
+    traffic(sedan(), deck, lanes(deck, 14, [2.5, 5.9], 11), carColors),
+    traffic(suv(), deck, lanes(deck, 12, [5.9, 2.5], 10), carColors),
+    traffic(taxi(), deck, lanes(deck, 8, [2.6], 9.5), [0x17b3a6, 0xf2c230]),
+    traffic(bus(), deck, lanes(deck, 4, [5.8], 7.5), [0x2f9a5c, 0x2f7ec0]),
+    traffic(truck(), deck, lanes(deck, 4, [5.8], 8), [0x2f6fb8, 0xd8453a]),
     ...waterfront,
     traffic(sedan(), street, lanes(street, 2, [2.6], 7), carColors),
     traffic(taxi(), street, lanes(street, 2, [2.6], 6.4), [0x17b3a6]),
