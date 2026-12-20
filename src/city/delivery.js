@@ -211,7 +211,13 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       const i = pickOne(pool), p = PICKUPS[i];
       // about one order in three (never two in a row) goes over the bridge to the other bank
       const over = nav && !crossed && Math.random() < 0.34;
-      const drops = DROPS.filter((d) => (over ? !d.d1 !== !p.d1 : !d.d1 === !p.d1 && (() => { const k = Math.hypot(d.at[0] - p.at[0], d.at[1] - p.at[1]); return k > 120 && k < 560; })()));
+      let drops = DROPS.filter((d) => (over ? !d.d1 !== !p.d1 : !d.d1 === !p.d1 && (() => { const k = Math.hypot(d.at[0] - p.at[0], d.at[1] - p.at[1]); return k > 120 && k < 560; })()));
+      // over the bridge: only the two drop-offs nearest by road, so a crossing stays about two to three minutes
+      // (Pier 3 and the Bạch Đằng landing, far down the waterfront, were taking about five)
+      if (over && drops.length > 2) {
+        drops = drops.map((d) => [d, wayLength(nav.route(p.at[0], p.at[1], d.at[0], d.at[1])) || Infinity])
+          .sort((a, b) => a[1] - b[1]).slice(0, 2).map(([d]) => d);
+      }
       const d = pickOne(drops);
       const stop = (at) => player.spotNear(...(nav?.kerb(...at) ?? at));
       const P = d && stop(p.at), D = d && stop(d.at);

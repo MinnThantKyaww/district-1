@@ -563,6 +563,43 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     const hit = ray.intersectObjects(list, false)[0];
     return hit ? Math.max(0, hit.point.y) : 0;
   };
+  // The camera never looks through a wall. Each frame the line from your head to the camera is checked against the
+  // mapped blocks (far.js SOLID, the buildings) and the hand-built meshes near it (the same grid you bump into); if
+  // something is in the way the camera comes in to just in front of it at once, and goes back out gently when the view
+  // is clear. Only the distance changes, never the angle or your zoom: unpullCamera() puts last frame's pull back first.
+  let pulled = 0, pullLast = 0;
+  const camOff = new THREE.Vector3(), camDir = new THREE.Vector3(), camAt = new THREE.Vector3();
+  const unpullCamera = () => {
+    if (pulled <= 0) return;
+    camOff.subVectors(camera.position, controls.target);
+    const len = camOff.length();
+    if (len > 1e-3) camera.position.copy(controls.target).add(camOff.setLength(len + pulled));
+    pulled = 0;
+  };
+  const keepCamera = (dt) => {
+    camOff.subVectors(camera.position, controls.target);
+    const full = camOff.length();
+    if (full < 1 || !near) return;
+    camDir.copy(camOff).divideScalar(full);
+    const t = controls.target;
+    let clear = full;
+    // the buildings: walk out along the line in 0.3 m steps (they are all over 7 m tall)
+    if (blocks) for (let s = 0.5; s < full; s += 0.3) {
+      camAt.copy(t).addScaledVector(camDir, s);
+      if (camAt.y < 7 && within(blocks, camAt.x, camAt.z)) { clear = s; break; }
+    }
+    // the hand-built things near your head and near the camera
+    ray.set(t, camDir);
+    ray.far = clear;
+    const hit = ray.intersectObjects(around(t.x, t.z, camera.position.x, camera.position.z), false)[0];
+    if (hit) clear = hit.distance;
+    const want = Math.max(0, full - Math.max(0.8, clear - 0.35));   // how far to come in: to 35 cm in front of it, never nearer you than 0.8 m
+    const pull = want >= pullLast ? want : pullLast + (want - pullLast) * Math.min(1, dt * 3);   // in at once, out gently
+    pullLast = pull;
+    if (pull < 0.01) return;
+    camera.position.copy(t).addScaledVector(camDir, full - pull);
+    pulled = pull;
+  };
   // the circles that stand for you when bumping into posts and traffic: on foot one; on the bike its middle and both wheels
   const body3 = (x, z, out) => {
     if (!riding) { out[0] = [x, z, RADIUS]; out.length = 1; return out; }
@@ -924,6 +961,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     // on a delivery shift the dog sits sideways (delivery.js turns this on and off)
     set delivering(on) { delivering = !!on; },
     get delivering() { return delivering; },
+    // for tests: how far the camera is pulled in front of a wall (m)
+    get cameraPull() { return pulled; },
     customer: (spot, fromX, fromZ) => customer(playing ? spot : null, fromX, fromZ),
     customerLeave,
     get guest() { return guest ? guest.model.position.toArray().map((n) => +n.toFixed(1)) : null; },
@@ -978,6 +1017,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       bike.visible = false;
       group.visible = false;
       camera.position.sub(shook); shook.set(0, 0, 0); shake = kick = 0;
+      pulled = pullLast = 0;   // the camera stays where it was pulled to; the next game starts unpulled
       fallT = 0; pool.visible = false;
       engineSound(false, 0, 0); hornSound(false);
       YOU.on = false;
@@ -1031,6 +1071,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       }
     },
     walk(dt, t) {
+      unpullCamera();
       if (jumpReq) { jumpReq = false; hop(); }
       // ← → swing the camera round the tourist
       const spin = held.has('ArrowLeft') - held.has('ArrowRight');
@@ -1069,9 +1110,11 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       camera.position.add(moved);
       if (bike.visible) animateDog(t, 0, 0);   // the dog waits on the parked bike
       updateCyborg(dt);
+      keepCamera(dt);   // never through a wall
     },
     // on the bike: W throttle, S brake (then roll back), A D steer; it leans into turns and the camera swings round behind
     ride(dt, t) {
+      unpullCamera();
       if (jumpReq) { jumpReq = false; hop(); }
       const f = held.has('KeyW') - held.has('KeyS'), s = held.has('KeyD') - held.has('KeyA');
       const spin = held.has('ArrowLeft') - held.has('ArrowRight');
@@ -1158,6 +1201,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       // the lens widens a little with speed (main.js adds this to its own), up to 9 degrees at the top speed
       kick += (9 * THREE.MathUtils.clamp((v - 8) / 22, 0, 1) - kick) * Math.min(1, dt * 2);
       updateCyborg(dt);
+      keepCamera(dt);   // never through a wall
     },
   };
 }
