@@ -3775,3 +3775,14 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
   - The expo walk is still fairly dim at the far lamps.
   - Day and sunset were not re-shot. The pools only show at night, but the halo and sheen layers were not re-checked there.
   - D1 lamps are next.
+
+## 2026-12-20: D2 lamp light on the ground, second night pass (owner: "lamp post light not good look on ground")
+- Skill: 1-hifi-polish (Part B, night). Reference: text search on how street-light pools and road glints look at night ([PetaPixel: street lights in night photography](https://petapixel.com/2021/07/26/how-to-use-street-lights-to-improve-your-night-street-photography), [Wikipedia: LED street light](https://en.wikipedia.com/wiki/LED_street_light)). Image hosts are blocked here, so no photos were opened; shapes follow general street-light optics (a long band down the road, faint glint on dry asphalt).
+- What looked wrong (night shots of walk, street, lawn, park, expo, stage, plus two eye-height shots): from eye height the road glint was a short bright streak that foreshortened into white puffs floating on the asphalt; road pools were round spots with dark gaps; flood-mast pools on the plaza and the stage steps burned the pale paving white.
+- Changed:
+  - `glow.js` `lightPools()`: spots can now be turned (`ry`) and stretched (`stretch: [along, across]`). The road glint is a faint long streak that starts soft, grows toward the viewer and fades along its length. The hot centre whitens less (0.3 → 0.15). The ground lift is eased harder (g/(1+0.6g), wide pools scaled by 12/r, min 0.22), so pale stone under several lamps stays stone-coloured.
+  - `roadlight.js`: road pools are 1.45 × longer along the road and 0.8 × across, turned with the road, power 0.32 → 0.3, falloff 1.9 → 1.6, glint 0.55 → 0.2. The pool at each pole's foot is softer (r 9, power 0.22, falloff 1.5).
+  - `tallposts.js`: flood-mast pools 0.3 → 0.2; cobra-head cores 0.22 → 0.18, falloff 2.0 → 1.6.
+- Checked: night, before and after, same 8 cameras: the white puffs are gone, road light reads as soft bands, the plaza and stage steps stay stone-coloured with the lamp rhythm visible. 0 console errors. Day shot of the D-Joy plaza: no change (the pools only show at night).
+- Found, not changed: the round green patches on the D-Joy paving are moss patches in the paving (they show by day and with the lamp light off), not lamp light.
+- Still weak: at eye height the road under the park-road lamps is now fairly even, with little sign of each lamp; sunset was not re-shot; D1 lamps use the same shader and were not re-shot.

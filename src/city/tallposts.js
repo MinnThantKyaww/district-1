@@ -235,7 +235,7 @@ export function tallPosts(stationRoad, asphaltWidth) {
   }
   if (bank.length) {
     group.add(new THREE.Mesh(merge(bank), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.4 }), 0xfff6e6, 4.2)));
-    group.add(lightPools(bankPools, { power: 0.3, color: 0xfff1dc, falloff: 1.6 }));
+    group.add(lightPools(bankPools, { power: 0.2, color: 0xfff1dc, falloff: 1.6 }));   // 0.3 burned the plaza paving white where masts overlap
   }
   // the river's edge, both banks: a thin warm kerb light and low pools along the bank, so the water's edge reads as one line of light
   // instead of vanishing between lamps. North bank follows EDGE inset 1.4 m; the south bank (sunflowers, fountain) follows riverAt
@@ -265,6 +265,6 @@ export function tallPosts(stationRoad, asphaltWidth) {
   group.add(mesh(merge(dark)));
   group.add(new THREE.Mesh(merge(heads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 0.4 }), 0xfff2d8, 3.2)));
   group.add(lightPools(spots, { power: 0.45, color: 0xfff0d8, falloff: 1.6 }));
-  if (cores.length) group.add(lightPools(cores, { power: 0.22, color: 0xfff0d8, falloff: 2.0 }));
+  if (cores.length) group.add(lightPools(cores, { power: 0.18, color: 0xfff0d8, falloff: 1.6 }));   // softer core: a glow under the head, not a spot
   return group;
 }

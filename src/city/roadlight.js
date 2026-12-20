@@ -24,6 +24,7 @@ const reach = (id, kind) => Math.max(ROAD_WIDTH[kind] ?? 5, id in STREET_WAYS ? 
 
 export function roadLights(map) {
   const spots = [], poles = [];
+  const ALONG = [1.45, 0.8];   // road pools: longer along the road than across it
   // every carriageway, so no pole stands on the asphalt of another road (dual carriageways and junctions put one road beside the next)
   const asphalt = [];
   map.roads.forEach((r, id) => {
@@ -70,22 +71,24 @@ export function roadLights(map) {
     let carry = GAP / 2, n = 0;
     for (let i = 1; i < r.pts.length; i++) {
       const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], L = Math.hypot(bx - ax, bz - az);
-      for (let d = carry; d < L; d += GAP) { const t = d / L, sx = ax + (bx - ax) * t, sz = az + (bz - az) * t; if (!underDeck(sx, sz)) spots.push({ x: sx, z: sz, y: 0.335, r: w * 1.3, halo: 0.9, hy: 10.7 }); post(ax, az, bx, bz, t, hwOwn, n++); carry = d + GAP - L; }
+      for (let d = carry; d < L; d += GAP) { const t = d / L, sx = ax + (bx - ax) * t, sz = az + (bz - az) * t; if (!underDeck(sx, sz)) spots.push({ x: sx, z: sz, y: 0.335, r: w * 1.3, halo: 0.9, hy: 10.7, ry: Math.atan2(-(bz - az), bx - ax), stretch: ALONG }); post(ax, az, bx, bz, t, hwOwn, n++); carry = d + GAP - L; }
       if (L < carry) carry -= L;
     }
   }
   // the Thủ Thiêm carriageway beside the park (drawn on the bank's own ground, not in the map roads)
-  for (const p of walkLine(ROAD, 34, 17)) spots.push({ x: p.x, z: p.z, y: 0.335, r: 24, halo: 0.9, hy: 10.7 });
+  for (const p of walkLine(ROAD, 34, 17)) spots.push({ x: p.x, z: p.z, y: 0.335, r: 24, halo: 0.9, hy: 10.7, ry: Math.atan2(-p.dz, p.dx), stretch: ALONG });
   // the pools lie at 0.335, just over the asphalt (streets are drawn at 0.3 to 0.315); at 0.14 they were hidden under it
   const group = new THREE.Group();
   if (poles.length) {
     group.add(instances(poleGeometry(), solid, poles, false));
     group.add(instances(headGeometry(), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }), 0xf4f8ff, 1.8), poles, false));
   }
-  group.add(lightPools(spots, { power: 0.32, color: 0xfff1de, falloff: 1.9, sheen: 0.55 }));
+  // a road lamp lights a long band down the road (its optics throw along the kerb), so neighbouring pools join instead of
+  // reading as round spots with dark gaps; the glint on dry asphalt stays faint (0.55 read as white puffs at eye height)
+  group.add(lightPools(spots, { power: 0.3, color: 0xfff1de, falloff: 1.6, sheen: 0.2 }));
   // 2026-12-20: the road pools sit on the lanes, so the pavement and verge under each pole stayed dark (the expo walk read
   // unlit). A real cobra-head spills a softer pool back over the footpath: one small pool just in front of each pole.
-  const foot = poles.map((p) => ({ x: p.x - Math.cos(p.ry) * 1.2, y: 0.36, z: p.z + Math.sin(p.ry) * 1.2, r: 8, hy: 10.5, halo: 0 }));
-  if (foot.length) group.add(lightPools(foot, { power: 0.3, color: 0xfff1de, falloff: 1.8 }));
+  const foot = poles.map((p) => ({ x: p.x - Math.cos(p.ry) * 1.2, y: 0.36, z: p.z + Math.sin(p.ry) * 1.2, r: 9, hy: 10.5, halo: 0 }));
+  if (foot.length) group.add(lightPools(foot, { power: 0.22, color: 0xfff1de, falloff: 1.5 }));   // softer, no hot spot at the pole's foot
   return group;
 }

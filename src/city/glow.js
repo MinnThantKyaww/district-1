@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { MOOD } from './paint.js';
 
-// pools: [{x, y, z, r, color, power}], halos at {x, y, z}
+// pools: [{x, y, z, r, color, power, ry?, stretch?: [along, across]}], halos at {x, y, z}
 // sheen (0 = off): on asphalt, the lamp's glint on the road surface: a soft streak from the lamp's foot toward the viewer,
 // the way street lights shine on a road at night; strongest looking along the road toward the lamps
 export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, halo = 1.1, haloHeight = 0, falloff = 2.2, sheen = 0 } = {}) {
@@ -34,7 +34,7 @@ export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, 
       float edge = 1.0 - smoothstep(0.55, 1.0, d);                 // and gone by the edge of the disc
       return e * edge;
     }
-    vec3 poolColor(float a){ return mix(uColor, vec3(1.0, 0.97, 0.9), 0.3 * a * a); }   // the hot centre a little whiter`;
+    vec3 poolColor(float a){ return mix(uColor, vec3(1.0, 0.97, 0.9), 0.15 * a * a); }   // the hot centre a touch whiter (0.3 read as a white spot)`;
   const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const ks = new Float32Array(spots.length);
   spots.forEach((p, i) => {
@@ -51,8 +51,8 @@ export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, 
         float a = poolShape();
         // wide wash pools (flood masts, plazas) overlap and multiply on top of each other, so they lift less; and the brightest
         // part is eased off, so pale paving under many lamps stays stone-coloured instead of burning white
-        float g = a * uPower * 7.0 * clamp(14.0 / vR, 0.3, 1.0);
-        g = g / (1.0 + 0.35 * g);
+        float g = a * uPower * 7.0 * clamp(12.0 / vR, 0.22, 1.0);
+        g = g / (1.0 + 0.6 * g);   // eased harder (was 0.35): pale stone under several lamps burned white
         gl_FragColor = vec4(poolColor(a) * g * uNight, 1.0);   // ground × (1 + this)
       }`,
   }), spots.length);
@@ -67,9 +67,11 @@ export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, 
           // the glint runs from the lamp's foot toward the camera, narrow near the lamp and widening as it comes closer
           vec2 toCam = cameraPosition.xz - vC.xz; float camD = max(length(toCam), 0.001); vec2 dir = toCam / camD;
           vec2 p = vW.xz - vC.xz; float along = dot(p, dir), across = abs(dot(p, vec2(-dir.y, dir.x)));
-          float len = min(vR, camD * 0.85);
-          float w = 0.28 + max(along, 0.0) * 0.045;
-          float streak = exp(-pow(across / w, 2.0)) * smoothstep(-0.6, 0.8, along) * (1.0 - smoothstep(len * 0.35, len, along));
+          // (2026-12-20) from eye height a short bright streak foreshortened into a white puff floating on the asphalt. Now it
+          // starts soft, runs long toward the viewer and fades out along its length, the way a lamp's smeared reflection does
+          float len = min(vR * 1.6, camD * 0.9);
+          float w = 0.35 + max(along, 0.0) * 0.07;
+          float streak = exp(-pow(across / w, 2.0)) * smoothstep(0.0, 3.0, along) * exp(-max(along, 0.0) / (len * 0.45)) * (1.0 - smoothstep(len * 0.6, len, along));
           // seen from above, a road gives no glint; it shows when looking low along it
           float graze = 1.0 - smoothstep(0.25, 0.75, (cameraPosition.y - vW.y) / camD);
           c += uColor * streak * graze * uSheen;
@@ -86,13 +88,14 @@ export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, 
       fragmentShader: `uniform float uNight, uPower; uniform vec3 uColor; varying vec2 vUv;
         void main(){ float d = length(vUv) * 2.0; float a = pow(max(1.0 - d, 0.0), 3.0); gl_FragColor = vec4(uColor * a * 0.9 * uNight, 1.0); }`,
     }), spots.length);
-  const m = new THREE.Matrix4(), s = new THREE.Vector3();
+  const m = new THREE.Matrix4(), s = new THREE.Vector3(), Y_AXIS = new THREE.Vector3(0, 1, 0);
   spots.forEach((p, i) => {
-    s.set(p.r ?? radius, 1, p.r ?? radius);
-    m.compose(new THREE.Vector3(p.x, p.y ?? 0.12, p.z), new THREE.Quaternion(), s);
+    const st = p.stretch ?? [1, 1];
+    s.set((p.r ?? radius) * st[0], 1, (p.r ?? radius) * st[1]);
+    m.compose(new THREE.Vector3(p.x, p.y ?? 0.12, p.z), new THREE.Quaternion().setFromAxisAngle(Y_AXIS, p.ry ?? 0), s);
     lift.setMatrixAt(i, m); flat.setMatrixAt(i, m);
     const h = p.halo ?? halo;
-    ball.setMatrixAt(i, m.compose(new THREE.Vector3(p.x - (p.dx ?? 0), (p.hy ?? haloHeight) , p.z - (p.dz ?? 0)), new THREE.Quaternion(), s.set(h, h, h)));
+    ball.setMatrixAt(i, m.compose(new THREE.Vector3(p.x - (p.dx ?? 0), (p.hy ?? haloHeight), p.z - (p.dz ?? 0)), new THREE.Quaternion(), s.set(h, h, h)));
   });
   lift.frustumCulled = flat.frustumCulled = ball.frustumCulled = false;
   lift.renderOrder = flat.renderOrder = ball.renderOrder = 5;
