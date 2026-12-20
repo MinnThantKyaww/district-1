@@ -50,8 +50,10 @@ material('Tail', (0.75, 0.05, 0.05), 0.2, 0.0, (1.0, 0.04, 0.03), 1.6)
 material('Amber', (1.0, 0.55, 0.1), 0.3, 0.0, (1.0, 0.5, 0.05), 0.6)
 material('Plate', (0.95, 0.95, 0.92), 0.6)
 
-PARTS = []   # (object, material name)
+PARTS = []   # (object, material name, steers): steers = turns with the front wheel
 CUT = []     # boolean cutters (wheel arches), removed before the export
+STEERING = False   # set while building the fork, fender and front hub: they go into the 'Steer' node, which the game turns
+                   # about the front axle's upright (z 0.65) by the same angle as the wheel; the bars stay, so the hands stay on the grips
 
 def finish(obj, mat, subdiv=0, bevel=0.0):
     obj.data.materials.clear()
@@ -62,7 +64,7 @@ def finish(obj, mat, subdiv=0, bevel=0.0):
         m = obj.modifiers.new('sub', 'SUBSURF'); m.levels = subdiv; m.render_levels = subdiv
     for p in obj.data.polygons:
         p.use_smooth = True
-    PARTS.append((obj, mat))
+    PARTS.append((obj, mat, STEERING))
     return obj
 
 def tangent_normal(stations, i):
@@ -220,7 +222,8 @@ for s in (-1, 1):
 # a chrome drop inset on the front face
 orb('shield_badge', (0, 0.74, 0.385), (0.045, 0.02, 0.012), 'Chrome', 10, (-0.45, 0, 0))
 
-# ================================================================ front mudguard: a chunky wrap-over arc round the tyre
+# ================================================================ front mudguard: a chunky wrap-over arc round the tyre (steers)
+STEERING = True
 R = 0.358
 arc = []
 for i in range(12):
@@ -229,6 +232,7 @@ for i in range(12):
     arc.append((0.65 + R * math.cos(ph), 0.305 + R * math.sin(ph), 0.108 * taper, 0.03 * taper))
 loft('fender', arc, 'Paint', seg=18, e=2.7, subdiv=1)
 orb('fender_badge', (0, 0.642, 0.915), (0.034, 0.012, 0.075), 'Chrome', 10, (-0.95, 0, 0))
+STEERING = False
 
 # ================================================================ floor
 block('floor', (0, 0.285, 0.0), (0.54, 0.085, 0.62), 'Paint', 0.022)
@@ -303,12 +307,14 @@ tube('shock', (-0.15, 0.27, -0.44), (-0.15, 0.5, -0.74), 0.014, 'Chrome', 8)
 tube('shock_spring', (-0.15, 0.31, -0.5), (-0.15, 0.46, -0.69), 0.032, 'Trim', 10)
 tube('stand', (0.09, 0.28, -0.12), (0.2, 0.03, -0.22), 0.013, 'Trim', 6, 0.012)
 
-# ================================================================ front end
+# ================================================================ front end (the fork, spring, hub, disc and caliper steer; the bars do not)
+STEERING = True
 tube('fork', (-0.10, 0.31, 0.65), (-0.07, 1.00, 0.5), 0.034, 'Chrome', 12, 0.03)
 tube('spring', (-0.15, 0.40, 0.62), (-0.14, 0.82, 0.54), 0.028, 'Chrome', 10)
 disc('hub', (-0.05, 0.305, 0.65), 0.1, 0.06, 'Trim', 'x', 20)
 disc('brake_disc', (-0.07, 0.305, 0.65), 0.15, 0.008, 'Chrome', 'x', 36)
 block('caliper', (-0.075, 0.42, 0.56), (0.03, 0.07, 0.05), 'Trim', 0.01)
+STEERING = False
 tube('bar', (-0.36, 1.17, 0.52), (0.36, 1.17, 0.52), 0.016, 'Trim', 8)
 for s in (-1, 1):
     tube('grip%d' % s, (s * 0.27, 1.17, 0.52), (s * 0.38, 1.17, 0.52), 0.026, 'Trim', 10)
@@ -319,24 +325,36 @@ for s in (-1, 1):
 
 # ---------------------------------------------------------------- bake the modifiers, join by material, export
 bpy.ops.object.select_all(action='DESELECT')
-for o, _ in PARTS:
+for o, _, _ in PARTS:
     o.select_set(True)
 bpy.context.view_layer.objects.active = PARTS[0][0]
 bpy.ops.object.convert(target='MESH')
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 for c in CUT:
     bpy.data.objects.remove(c, do_unlink=True)
+# the steering node: an empty on the front axle's upright; its meshes keep their places, so turning it about its own
+# vertical turns them about the axle (the game sets its rotation.y to the front wheel's)
+steer = bpy.data.objects.new('Steer', None)
+bpy.context.collection.objects.link(steer)
+steer.location = G(0, 0, 0.65)
+bpy.context.view_layer.update()
 joined = []
-for name in MATS:
-    bpy.ops.object.select_all(action='DESELECT')
-    group = [o for o, m in PARTS if m == name]
-    for o in group:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = group[0]
-    bpy.ops.object.join()
-    j = bpy.context.active_object
-    j.name = name
-    joined.append(j)
+for steers in (False, True):
+    for name in MATS:
+        group = [o for o, m, s in PARTS if m == name and s == steers]
+        if not group:
+            continue
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in group:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = group[0]
+        bpy.ops.object.join()
+        j = bpy.context.active_object
+        j.name = ('Steer' + name) if steers else name
+        if steers:
+            j.parent = steer
+            j.matrix_parent_inverse = steer.matrix_world.inverted()
+        joined.append(j)
 tris = sum(len(j.data.polygons) for j in joined)
 print('VESPA parts', len(joined), 'polygons', tris)
 

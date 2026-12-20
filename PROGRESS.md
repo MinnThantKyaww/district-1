@@ -3667,3 +3667,9 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Checked: Blender renders side, front, rear, two three-quarters and top; in the game, the model loads with all eight materials and no new console errors; `npm run check -- --views=drone,street --lights=day,night`.
 - Not checked: a close in-game look (the bike spawned inside a hedge), sunset, other riders (Cyborg, Santa, Tourist) on the wider shield.
 - Still weak: the front fork and mudguard do not turn with the wheel (the rider's hands are fixed to the grips), and the seat has no two-tone panel.
+
+## 2026-12-20: Ridden Vespa: the front fork and fender steer with the wheel (user: "make the front fork and fender turn with the wheel")
+- Changed: `scripts/blender/vespa.py` builds the front mudguard, its badge, the fork, spring, hub, brake disc and caliper into a `Steer` node (an empty on the front axle's upright, z 0.65), joined by material into SteerPaint, SteerChrome and SteerTrim under it; `public/models/vespa.glb` re-exported. `src/city/player.js` finds `Steer` when the model loads and gives it the front wheel's `rotation.y` every frame (and 0 when you get off). The handlebar, cowl and lamp stay still, so the rider's hands stay on the grips.
+- Checked: the GLB node list (Steer at z 0.65, its three meshes offset back to their old places); in the game with D held, Steer turned 0.24 rad and eased back after release, and at full lock it read 0.42, the same as the front wheel, about the same pivot (x 0, z 0.65). `npm run check -- --views=drone,street --lights=day,night`: 0 console errors.
+- Not checked: a clean in-game picture of the turned front (the riding camera kept reframing); sunset; other riders.
+- Still weak: on a real Vespa the bars and lamp turn too; here they stay, because the rider's hands are fixed to the grips.

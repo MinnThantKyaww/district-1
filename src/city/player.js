@@ -457,6 +457,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       if (o.material.emissive && o.material.emissiveIntensity > 0) o.material.emissiveIntensity *= 0.8;
       if (o.material.name === 'Tail') { o.material = o.material.clone(); tail = o.material; tailBase = Math.max(0.6, tail.emissiveIntensity); }
     });
+    steerPart = model.getObjectByName('Steer');   // the fork, fender and front hub: they turn with the front wheel
     bike.remove(shell);
     shell.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
     bike.add(model);
@@ -474,7 +475,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   });
   const front = wheels[MOTORBIKE_WHEELS.indexOf(Math.max(...MOTORBIKE_WHEELS))];
   // lights: the tail lamp burns brighter under the brakes; after dark the headlamp throws a pool of light on the road ahead
-  let tail = null, tailBase = 1;
+  let tail = null, tailBase = 1, steerPart = null;
   const pool = (() => {
     const c = document.createElement('canvas');
     c.width = 64; c.height = 128;
@@ -1053,7 +1054,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     toggleBike() {
       if (!playing || (!riding && (this.onPier || (me.floor < 2 && hitsPicnic(me.x, me.z, BIKE_REACH))))) return riding;
       camera.position.sub(shook); shook.set(0, 0, 0); shake = kick = 0;
-      fallT = 0; front.rotation.y = 0; pool.visible = false;
+      fallT = 0; front.rotation.y = 0; if (steerPart) steerPart.rotation.y = 0; pool.visible = false;
       lift = vy = 0; jumpReq = false;
       if (riding) {
         const lx = me.x + Math.cos(me.ry) * 0.9, lz = me.z - Math.sin(me.ry) * 0.9;
@@ -1176,6 +1177,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       } else lean += (THREE.MathUtils.clamp(Math.atan(v * yaw / 9.8) * 0.8, -0.55, 0.55) - lean) * Math.min(1, dt * 6);
       // the front wheel turns with the bars: a lot at walking pace, a few degrees at speed
       front.rotation.y = steer * (0.42 - 0.34 * Math.min(1, v / 14));
+      if (steerPart) steerPart.rotation.y = front.rotation.y;
       braking = f < 0 && me.speed > 0.3;
       if (Math.abs(me.speed) > 0.01) {
         const x0 = me.x, z0 = me.z, d = me.speed * dt, nx = me.x + Math.sin(me.ry) * d, nz = me.z + Math.cos(me.ry) * d;
