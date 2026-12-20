@@ -89,3 +89,12 @@ Evening (sunset) light, 10 views: d1walk, d1bank, d1north, melinhcrossing, wharf
 - Moving traffic with the rider: in the headless test the traffic does not move, so cars only stand still in the way. Needs a real computer.
 - Desktop frame rate.
 - The six building spots in the table above.
+
+## Open items closed (2026-12-20, third pass)
+- [x] Statue "floating" sets: flower wreaths, urns and shrubs on the stepped pedestal, 0.01 to 0.11 m above the stone (ray down from each, and a picture). Fine.
+- [x] Shrubs on service road 874 at (-293, 540): on the grass strip beside the station's bollard path (pictures at eye height and from above). The map line runs a little off the built path. Fine.
+- [x] Benches: the 249 "benches that only block in the middle" from the earlier scan were the seats on the moving tour buses (they move, so they are left out of collision on purpose). The District 1 benches you can walk to are built as solid meshes and block along their whole length. No bench problem.
+- [x] FIXED, `src/city/player.js` (`meshGrid`, posts): a thin prop turned at an angle (a lamp post with an arm, a barrier or bench following the river) was measured with its map-aligned box, looked too wide, and so blocked nothing at all. It is now measured along its own sides. Low long props (under 1.6 m, more than 2.2 times as long as wide, over 1 m long) block along their whole length with a row of circles; tall ones (lamps) keep one circle at the pole, so the path under a lamp's arm stays open.
+- Re-test (full city, day): the 7 walk routes this touches (riverside, inner footway, park loop, 784, 1251, 1269, 2022) are back to the earlier result: only the known tree trunk on the riverside footway line stops the walker. 0 console errors. A first try that also made lamps block along their arms stopped the riverside walk 15 times; that is why tall props keep a single circle.
+- Not shown: the long-side rule on a real District 1 prop. The only low long props found (red barriers at (-227, 140) and (-220, 142)) stand on the raised bridge ramp, where props do not collide (posts are only made for things standing at ground level, y -0.6 to 0.6). District 2 routes were not re-run after this change.
+

@@ -7,8 +7,8 @@ How it was checked: scripted scans on the live scene (object data and ray drops,
 ## Scans (circle r = 75 m)
 - [x] Tree spacing: 0 close pairs, 0 duplicates.
 - [x] Sunk instances (below -0.45 m): 0.
-- [~] Floating small instances: 333 hits, mostly 18-instance sets at y 2.7 to 3.3 beside the statue (x -323, z 517 to 523). Probably the lanterns, jets and relief panels (expected); not checked by eye.
-- [~] Road cover (247 sample points on the map roads): 1 hit, three sets of low shrubs (0.6 to 1.0 m, 32 instances in all) standing on service road 874 at about (-293, 540). Left: the code that places them was not traced (it is in `life.group`, not in `circletowers.js`).
+- [x] Floating small instances: 333 hits, mostly 18-instance sets at y 2.7 to 3.3 beside the statue (x -323, z 517 to 523). Checked 2026-12-20 by eye and with a ray down from each: they are the flower wreaths, urns and shrubs on the statue's stepped pedestal, 0.01 to 0.11 m above the stone. Not floating.
+- [x] Road cover (247 sample points on the map roads): 1 hit, three sets of low shrubs (0.6 to 1.0 m, 32 instances in all) at about (-293, 540) on the line of service road 874. Checked 2026-12-20 in pictures (eye height and high): they stand on the grass strip beside the station's bollard path, which is where the built road is; the map line runs a little off it. Not on a road, left as is.
 - [x] Console: no errors on load.
 
 ## Flicker (two flat layers within 12 mm)
@@ -17,5 +17,5 @@ How it was checked: scripted scans on the live scene (object data and ray drops,
 - [~] Hedge shrubs against the hedge base meshes (crossing, not flat): fine.
 
 ## Known and left
-- Low shrubs on service road 874 at (-293, 540): move or delete once the owning code is found (`life.js` children 81 to 83 of the third group).
+- ~~Low shrubs on service road 874 at (-293, 540)~~: checked 2026-12-20, they are on grass beside the path, not on the road.
 - Not checked: eye-height and drone pictures in day, sunset and night, signs, the figure and its relief panels, fps. Headless fps from the cloud would not mean anything.

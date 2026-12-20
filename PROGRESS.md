@@ -3745,3 +3745,13 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - `src/city/player.js` `posts()`: sunflower instances (`sunflowerMaterial`) are never obstacles. Shrubs and flower clumps on the shared `leafMaterial` are obstacles only from 1.4 m tall up, so tall clipped hedges still block.
 - Checked in the game (cloud, headless Chromium): 1,966 sunflower instances sampled, none left as an obstacle; 0 errors. The shrub rule uses the same path but was not counted separately (the test could not tell the leaf material apart). Not ridden through by eye.
 - Also checked (same day, cloud, Day): Minn and the Tourist ride the new Vespa properly (seated, hands to the grips, dog behind), 0 errors. The old "lane-following stalled" note was about a test autopilot, not a game bug: riding among live traffic is untested, not broken.
+
+## 2026-12-20: District 1 open outdoor items closed (benches, station shrubs, statue parts)
+- Skill: 1-scene-tidy (scans plus pictures). Reference: the earlier scan notes in `docs/CHECKLIST_STATUE.md` and `docs/CHECKLIST_D1_OUTDOORS.md`; no new photos (nothing new was built).
+- Statue: the floating sets beside the statue are the wreaths, urns and shrubs on the stepped pedestal (ray down: 0.01 to 0.11 m). Fine.
+- Station: the low shrubs on map service road 874 stand on grass beside the built bollard path. Fine.
+- Benches: the "249 benches" were tour-bus seats (moving, left out of collision on purpose). No bench problem.
+- Fixed in `src/city/player.js`: thin props turned at an angle (lamps with arms, barriers) were measured with their map-aligned box and blocked nothing; now measured along their own sides. Low long props block along their full length; tall ones keep one circle at the pole.
+- Checked: full city, day: the 7 affected walk routes match the earlier result (1 known tree stop), 0 errors. Not checked: the long-side rule on a real District 1 prop (the only ones are on the bridge ramp, where props do not collide), District 2 routes, sunset and night (no visual change).
+- Still weak: props on raised decks (bridge ramp, platforms) never collide.
+

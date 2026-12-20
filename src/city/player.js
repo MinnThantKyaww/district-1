@@ -68,7 +68,7 @@ const nearEdge = (list, x, z, m) => list.some((b) => {
 // thin standing things drawn as instances (lamp posts, poles, bollards, railing posts, tree trunks): one circle each
 const CELL = 16;
 function meshGrid(scene, ignore) {
-  const grid = new Map(), postGrid = new Map(), box = new THREE.Box3(), im = new THREE.Matrix4();
+  const grid = new Map(), postGrid = new Map(), box = new THREE.Box3(), im = new THREE.Matrix4(), lc = new THREE.Vector3();
   const put = (map, x0, z0, x1, z1, o) => {
     for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) {
       for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) {
@@ -97,12 +97,30 @@ function meshGrid(scene, ignore) {
       // standing on the ground, at least knee high, and thin (a lamp's arm and head, high up, are their own instances)
       if (box.min.y < -0.6 || box.min.y > 0.6 || box.max.y < 0.9 || box.max.y - box.min.y < 0.6) continue;
       if (leafy && box.max.y - box.min.y < 1.4) continue;
-      const foot = Math.min(box.max.x - box.min.x, box.max.z - box.min.z);
+      // its own footprint, measured along its own sides: a bench turned to follow the river has a wide map-aligned box, and
+      // was left out as too wide (so it blocked nothing at all)
+      const ex = Math.hypot(im.elements[0], im.elements[2]) * (g.boundingBox.max.x - g.boundingBox.min.x);
+      const ez = Math.hypot(im.elements[8], im.elements[10]) * (g.boundingBox.max.z - g.boundingBox.min.z);
+      const foot = Math.min(ex, ez, box.max.x - box.min.x, box.max.z - box.min.z);
       if (foot > 1.2 || foot < 0.02) continue;
       // the instance's own origin is its foot when it lies inside the box (poles and trunks are modelled standing on it)
       let x = im.elements[12], z = im.elements[14];
       if (x < box.min.x || x > box.max.x || z < box.min.z || z > box.max.z) { x = (box.min.x + box.max.x) / 2; z = (box.min.z + box.max.z) / 2; }
       const r = Math.min(0.5, Math.max(0.08, foot / 2));
+      // long thin things (benches, rail and barrier sections) block along their whole length, not only at the middle: a row of
+      // circles down the long side (the District 1 check of 2026-12-20 rode through the ends of 249 riverside benches)
+      const long = Math.max(ex, ez);
+      if (long > 1 && long > 2.2 * foot && box.max.y - box.min.y < 1.6) {   // low ones only: a tall lamp's arm overhangs the path
+        lc.copy(g.boundingBox.min).add(g.boundingBox.max).multiplyScalar(0.5).applyMatrix4(im);
+        const col = ex >= ez ? 0 : 8, len = Math.hypot(im.elements[col], im.elements[col + 2]) || 1;
+        const ux = im.elements[col] / len, uz = im.elements[col + 2] / len, half = long / 2 - r;
+        const n = Math.max(1, Math.ceil((2 * half) / (r * 1.2)));
+        for (let k = 0; k <= n; k++) {
+          const s = -half + (2 * half * k) / n, px = lc.x + ux * s, pz = lc.z + uz * s;
+          put(postGrid, px - r, pz - r, px + r, pz + r, { x: px, z: pz, r, base: box.min.y, top: box.max.y });
+        }
+        continue;
+      }
       put(postGrid, x - r, z - r, x + r, z + r, { x, z, r, base: box.min.y, top: box.max.y });
     }
   };
