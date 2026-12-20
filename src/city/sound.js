@@ -144,6 +144,109 @@ export function chime(kind) {
     o.start(at); o.stop(at + 0.55);
   });
 }
+// ---- the delivery game's sounds (sfx): short, quiet, each with its own job, built from a few tones and some noise ----
+const now = () => ctx.currentTime;
+const LOUD = 1.5;   // all of them together, against the engine
+// one tone: a sine (or other wave) with a quick attack and an exponential fall, optionally sliding in pitch
+function tone(f, at, dur, vol, type = 'sine', slide = 0) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, at);
+  if (slide) o.frequency.exponentialRampToValueAtTime(f * slide, at + dur * 0.6);
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(vol * LOUD, at + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0008, at + dur);
+  o.connect(g).connect(master);
+  o.start(at); o.stop(at + dur + 0.02);
+}
+// a small bell: three inharmonic partials that die away at different speeds (notification, coins, the till)
+function bell(f, at, dur, vol) {
+  [[1, 1], [2.76, 0.45], [5.4, 0.22]].forEach(([k, v], i) => tone(f * k, at, dur / (1 + i * 0.8), vol * v));
+}
+let noiseBuf = null;
+// a puff of filtered noise: a rustle, a swoosh, the "ch" of the till
+function hiss(at, dur, vol, freq, q = 1, sweep = 0) {
+  if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = noiseBuf;
+  band.type = 'bandpass'; band.Q.value = q;
+  band.frequency.setValueAtTime(freq, at);
+  if (sweep) band.frequency.exponentialRampToValueAtTime(freq * sweep, at + dur);
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(vol * LOUD, at + Math.min(0.03, dur / 3));
+  g.gain.exponentialRampToValueAtTime(0.0008, at + dur);
+  src.connect(band).connect(g).connect(master);
+  src.start(at, Math.random() * 0.5); src.stop(at + dur + 0.02);
+}
+// a phone buzzing on a table: a low hum pulsed on and off
+function buzz(at, times = 2) {
+  const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+  o.type = 'square'; o.frequency.value = 150;
+  lp.type = 'lowpass'; lp.frequency.value = 420;
+  g.gain.value = 0;
+  for (let i = 0; i < times; i++) { g.gain.setValueAtTime(0.05, at + i * 0.42); g.gain.setValueAtTime(0, at + i * 0.42 + 0.26); }
+  o.connect(lp).connect(g).connect(master);
+  o.start(at); o.stop(at + times * 0.42 + 0.05);
+}
+const RING = [1319, 1568, 2093, 1568, 1319, 1760];   // a bright marimba-like phrase, played twice
+export function sfx(kind, n = 0) {
+  if (!ctx || ctx.state !== 'running') return;
+  const t = now();
+  switch (kind) {
+    case 'ring':   // an order comes in: the phone buzzes and rings
+      buzz(t, 2);
+      for (let r = 0; r < 2; r++) RING.forEach((f, i) => { tone(f, t + r * 0.78 + i * 0.1, 0.32, 0.09); tone(f * 4, t + r * 0.78 + i * 0.1, 0.06, 0.012); });
+      break;
+    case 'tap':    // a button on the phone
+      tone(2200, t, 0.035, 0.05); hiss(t, 0.02, 0.025, 4000, 2);
+      break;
+    case 'swoosh': // the phone slides up
+      hiss(t, 0.22, 0.08, 900, 1.2, 3.5);
+      break;
+    case 'accept': // taken: a rising double pop
+      tone(784, t, 0.12, 0.1, 'sine', 1.5); tone(1175, t + 0.09, 0.18, 0.09, 'sine', 1.33);
+      break;
+    case 'skip':   // let go: a soft fall
+      tone(880, t, 0.14, 0.06, 'triangle', 0.7);
+      break;
+    case 'pickup': // the bag goes on the rack: a rustle and a bright two-note bell
+      hiss(t, 0.2, 0.05, 2800, 0.8); hiss(t + 0.08, 0.12, 0.035, 3600, 0.8);
+      bell(1568, t + 0.12, 0.5, 0.07); bell(2349, t + 0.24, 0.6, 0.06);
+      break;
+    case 'cash':   // the till: a "ch" and two bells, then coins
+      hiss(t, 0.06, 0.08, 5200, 1.5);
+      bell(2093, t + 0.03, 0.9, 0.08); bell(2637, t + 0.1, 1.0, 0.07);
+      for (let i = 0; i < 5; i++) bell(3000 + Math.random() * 2600, t + 0.22 + i * 0.055 + Math.random() * 0.03, 0.18, 0.025);
+      break;
+    case 'star':   // each star as it lands (n: 0, 1, 2), a step higher
+      bell([1319, 1661, 1976][n] ?? 1976, t, 0.55, 0.06); tone(([1319, 1661, 1976][n] ?? 1976) * 2, t, 0.15, 0.02);
+      break;
+    case 'streak': // a quick climb
+      [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, t + i * 0.06, 0.2, 0.06, 'triangle'));
+      break;
+    case 'late':   // late: two soft falling notes, not harsh
+      tone(523, t, 0.3, 0.07, 'triangle'); tone(392, t + 0.18, 0.45, 0.07, 'triangle');
+      break;
+    case 'tick':   // a clock tick in the last seconds (n = 1: the last three, higher)
+      tone(n ? 1900 : 1500, t, 0.045, n ? 0.06 : 0.04); hiss(t, 0.015, 0.02, 3000, 3);
+      break;
+    case 'nope':   // too fast to stop: a short low double blip
+      tone(330, t, 0.08, 0.05, 'square'); tone(330, t + 0.11, 0.08, 0.05, 'square');
+      break;
+    case 'goal':   // the day's goal: a little fanfare and a chord
+      [523, 659, 784].forEach((f, i) => tone(f, t + i * 0.12, 0.25, 0.08, 'triangle'));
+      [1047, 1319, 1568].forEach((f) => tone(f, t + 0.38, 1.1, 0.05, 'triangle'));
+      bell(2093, t + 0.38, 1.2, 0.05);
+      break;
+    case 'online': // going online: a rising chime
+      bell(1047, t, 0.5, 0.06); bell(1568, t + 0.12, 0.7, 0.06);
+      break;
+    case 'offline':
+      bell(1568, t, 0.4, 0.05); bell(1047, t + 0.12, 0.6, 0.05);
+      break;
+    default: chime(kind);
+  }
+}
 // for tests: is the sound running, and what the engine is doing
 // for tests: how loud what is playing is now (RMS), and a recording of it (stop() gives a Blob)
 let tap = null;

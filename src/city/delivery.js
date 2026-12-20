@@ -6,7 +6,7 @@
 // The food places are ones built in the city; the drop-offs are its landmarks. No real delivery app's name or colours
 // are used: the app is a made-up "Hẻm Express".
 import * as THREE from 'three';
-import { chime } from './sound.js';
+import { sfx } from './sound.js';
 
 const PICKUPS = [
   { food: 'Bánh mì', from: 'the food truck by the market', at: [133.5, 206] },
@@ -134,7 +134,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   panel.id = 'order';
   panel.className = 'glass';
   panel.innerHTML = '<svg class="arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 L32 32 L20 25 L8 32 Z"/></svg>'
-    + '<div class="what"><small></small><b></b><span></span></div><div class="nums"><b class="dist"></b><span class="time"></span></div>';
+    + '<div class="what"><small></small><b></b><span></span></div><div class="nums"><b class="dist"></b><span class="time"></span></div><i class="bar"></i>';
   const toast = document.createElement('div');
   toast.id = 'order-toast';
   // ---- the phone ----
@@ -146,20 +146,58 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     <div class="goal"><i></i><span></span></div>
     <main class="screen"></main>
     <footer><kbd>O</kbd> phone <span class="hint"></span></footer></div>`;
-  document.body.append(panel, toast, phone);
+  // the marker over the stop: it sits on the stop while it is on screen, and on the edge of the screen pointing to it
+  // when it is not (or behind you); a pop of the pay or "picked up" in the upper middle; a glow round the screen's edge
+  const mark = document.createElement('div');
+  mark.id = 'waypoint';
+  mark.innerHTML = '<i class="edge"></i><span class="pin"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"></svg></span><span class="lbl"><small></small><b></b></span>';
+  const popEl = document.createElement('div');
+  popEl.id = 'paypop';
+  const glow = document.createElement('div');
+  glow.id = 'edgeglow';
+  document.body.append(panel, toast, phone, mark, popEl, glow);
+  const ICONS = { pick: '<path d="M6 8h12l-1 12H7L6 8zM9 8a3 3 0 0 1 6 0"/>', drop: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>' };
+  const pop = (html, kind) => { popEl.innerHTML = html; popEl.className = ''; void popEl.offsetWidth; popEl.className = 'show ' + kind; };
+  const flash = (kind) => { glow.className = ''; void glow.offsetWidth; glow.className = 'show ' + kind; };
+  const v3 = new THREE.Vector3();
+  const placeMark = (T, kindName, togo) => {
+    v3.set(T.x, T.y + 3.4, T.z).project(camera);
+    const W = innerWidth, H = innerHeight, behind = v3.z > 1;
+    let x = (v3.x * 0.5 + 0.5) * W, y = (-v3.y * 0.5 + 0.5) * H;
+    if (behind) { x = W - x; y = H - y; }
+    // the box it may sit in: clear of the top panel, the phone and the dock
+    const L = 46, R = W - 46, Tp = 168, B = H - 130;
+    const on = !behind && x > L && x < R && y > Tp && y < B;
+    let ang = 0;
+    if (!on) {   // pin it to the edge of that box, on the line from its middle toward the stop (behind you: at the bottom)
+      const cx = W / 2, cy = (Tp + B) / 2, dx = x - cx;
+      let dy = y - cy;
+      if (behind) dy = Math.abs(dy) + 1;
+      const k = Math.min((R - cx) / Math.abs(dx || 1e-6), (B - cy) / Math.abs(dy || 1e-6));
+      x = cx + dx * k; y = cy + dy * k;
+      ang = Math.atan2(dy, dx);
+    }
+    mark.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`;
+    mark.classList.toggle('off', !on);
+    mark.style.setProperty('--ang', ang + 'rad');
+    if (mark.dataset.kind !== kindName) { mark.dataset.kind = kindName; mark.querySelector('.ico').innerHTML = ICONS[kindName]; mark.querySelector('small').textContent = kindName === 'pick' ? 'Pick up' : 'Drop off'; }
+    mark.querySelector('b').textContent = togo < 1000 ? Math.round(togo) + ' m' : (togo / 1000).toFixed(1) + ' km';
+    mark.classList.toggle('near', togo < 14);
+  };
   const $ = (q, el = panel) => el.querySelector(q);
+  const bar = $('.bar');
   const arrow = $('.arrow'), kind = $('.what small'), food = $('.what b'), where = $('.what span'), dist = $('.dist'), time = $('.time');
   const screen = $('.screen', phone), pill = $('.pill', phone), line = $('.line', phone), goalBar = $('.goal i', phone), goalText = $('.goal span', phone);
   const clockEl = $('.clock', phone), hint = $('.hint', phone);
 
   // phase: 'off' (offline), 'wait' (online, an order is on its way), 'offer' (take it or skip it), 'pickup', 'drop', 'rated'
   let on = false, phase = 'off', stage = 'pickup', order = null, offer = null, left = 0, limit = 1, wait = 0, offerT = 0;
-  let earned = 0, done = 0, starSum = 0, streak = 0, best = 0, goalHit = false, lastPick = -1, toastT = 0, crashes = 0, rated = null, summary = null;
+  let lastTick = 0, earned = 0, done = 0, starSum = 0, streak = 0, best = 0, goalHit = false, lastPick = -1, toastT = 0, crashes = 0, rated = null, summary = null;
   let way = null, wayT = 0, crossed = false;   // the way by road to the stop you are going to; seconds since it was found
   let raised = false, raisedT = 0;               // the phone up (open) or tucked; raisedT: seconds until it tucks itself
   const plan = (w, T) => { way = nav?.route(w.x, w.z, T.x, T.z) ?? null; wayT = 0; };
   const say = (html, seconds = 2.6) => { toast.innerHTML = html; toast.classList.add('show'); toastT = seconds; };
-  const raise = (up, seconds = 0) => { raised = up; raisedT = seconds; phone.classList.toggle('up', up); document.body.classList.toggle('phone-up', up); };
+  const raise = (up, seconds = 0) => { if (up && !raised) sfx('swoosh'); raised = up; raisedT = seconds; phone.classList.toggle('up', up); document.body.classList.toggle('phone-up', up); };
 
   // ---- an order: a food place on your bank, a drop-off, both on the street, with its pay and time worked out ----
   const makeOffer = () => {
@@ -192,8 +230,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     if (!offer) { wait = 2; return; }
     phase = 'offer';
     offerT = OFFER_TIME;
-    chime('order');
-    setTimeout(() => phase === 'offer' && chime('order'), 260);
+    sfx('ring');
     phone.classList.remove('buzz'); void phone.offsetWidth; phone.classList.add('buzz');
     raise(true);
     paint();
@@ -212,14 +249,15 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     pick.visible = true;
     drop.visible = false;
     player.cargo = false;
-    chime('pickup');
+    sfx('accept');
     raise(false);
     paint();
     return true;
   };
-  const skip = () => { if (phase !== 'offer') return; offer = null; phase = 'wait'; wait = 3; streak = 0; raise(false); paint(); };
+  const skip = () => { if (phase !== 'offer') return; sfx('skip'); offer = null; phase = 'wait'; wait = 3; streak = 0; raise(false); paint(); };
   const cancel = () => {
     if (phase !== 'pickup' && phase !== 'drop') return;
+    sfx('skip');
     pick.visible = drop.visible = false; player.cargo = false; player.customer(null); way = null; order = null;
     streak = 0; phase = 'wait'; wait = 4; raise(false); paint();
   };
@@ -235,6 +273,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     phase = 'wait';
     wait = 1.6;
     document.body.classList.add('delivering');
+    sfx('online');
     raise(false);
     paint();
   };
@@ -246,6 +285,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     player.customer(null);
     way = null; order = offer = null;
     document.body.classList.remove('delivering');
+    sfx('offline');
     phase = 'off';
     summary = done ? { done, earned, stars: starSum / done, best } : null;
     raise(!!summary, summary ? 5 : 0);
@@ -257,7 +297,8 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   const route = (o) => `<ol class="route"><li><i></i><span><small>Pick up · ${km(o.there)}</small><b>${o.p.from}</b></span></li><li><i></i><span><small>Drop off · ${km(o.length)}${o.over ? ' · over the river' : ''}</small><b>${o.d.to}</b></span></li></ol>`;
   const paint = () => {
     phone.dataset.phase = phase;
-    document.body.classList.toggle('on-job', phase === 'pickup' || phase === 'drop');   // the top panel shows only on the way
+    document.body.classList.toggle('on-job', phase === 'pickup' || phase === 'drop');
+    lastTick = 0;   // the top panel shows only on the way
     pill.textContent = on ? 'Online' : 'Offline';
     pill.classList.toggle('live', on);
     let html = '', keys = '';
@@ -305,6 +346,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   };
   phone.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act) sfx('tap');
     if (act === 'online') begin();
     else if (act === 'offline') end();
     else if (act === 'accept') accept();
@@ -314,7 +356,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   });
   addEventListener('keydown', (e) => {
     if (!player.active || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.body.classList.contains('picking')) return;
-    if (e.code === 'KeyO') raise(!raised);
+    if (e.code === 'KeyO') { sfx('tap'); raise(!raised); }
     else if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       if (phase === 'offer') accept();
       else if (phase === 'off' && raised) begin();
@@ -374,11 +416,15 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
         const k = Math.max(0, offerT / OFFER_TIME), c = $('.timer .t', phone), secs = $('.secs', phone);
         if (c) c.style.strokeDashoffset = (106.8 * (1 - k)).toFixed(1);
         if (secs) secs.textContent = Math.ceil(Math.max(0, offerT)) + ' s';
+        const sec = Math.ceil(offerT);
+        if (sec !== lastTick && sec <= 5 && sec > 0) { lastTick = sec; sfx('tick', sec <= 3 ? 1 : 0); }
         if (offerT <= 0) skip();
         return;
       }
       if (player.down && order?.tag?.id === 'fragile' && !crashes) { crashes = 1; say('<small>Fragile</small><b>The soup spilled</b><span>no fragile bonus on this one</span>', 2.4); }
       left -= dt;
+      { const sec = Math.ceil(left); if (sec !== lastTick && sec <= 10 && sec > 0) { lastTick = sec; sfx('tick', sec <= 3 ? 1 : 0); } }
+      bar.style.transform = `scaleX(${Math.max(0, left / limit).toFixed(3)})`;
       const w = me, T = stage === 'pickup' ? order.P : order.D;
       const dx = T.x - w.x, dz = T.z - w.z, d = Math.hypot(dx, dz);
       const there = d < REACH && Math.abs(w.y - T.y) < 3;
@@ -398,7 +444,9 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
             const ex = order.D.x - prev[0], ez = order.D.z - prev[1], el = Math.hypot(ex, ez) || 1;
             player.customer(player.spotNear(order.D.x + (ex / el) * 2.5, order.D.z + (ez / el) * 2.5) ?? order.D, prev[0], prev[1]);
           }
-          chime('pickup');
+          sfx('pickup');
+          flash('pick');
+          pop(`<small>Picked up</small><b>${order.p.food}</b>`, 'pick');
           paint();
         } else {
           const share = left / limit, late = left <= 0;
@@ -427,13 +475,16 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
           order = null;
           phase = 'rated';
           wait = 4.5;
-          chime(late ? 'late' : 'done');
-          if (!goalHit && earned >= GOAL) { goalHit = true; setTimeout(() => chime('done'), 700); say(`<small>Goal reached</small><b>${money(GOAL)} today</b><span>keep riding for more</span>`, 3.4); }
+          if (late) sfx('late');
+          else { sfx('cash'); for (let k = 0; k < stars; k++) setTimeout(() => sfx('star', k), 380 + k * 170); if (streak > 1) setTimeout(() => sfx('streak'), 420 + stars * 170); }
+          flash(late ? 'late' : 'drop');
+          pop(`${starsHtml(stars)}<b>+${money(pay)}</b>${streak > 1 && !late ? `<small>Streak ×${streak}</small>` : ''}`, late ? 'late' : 'drop');
+          if (!goalHit && earned >= GOAL) { goalHit = true; setTimeout(() => sfx('goal'), 1100); say(`<small>Goal reached</small><b>${money(GOAL)} today</b><span>keep riding for more</span>`, 3.4); }
           raise(true, 4.2);
           paint();
           return;
         }
-      } else if (there) say('<small>Too fast</small><b>Slow down</b><span>under 30 km/h to stop here</span>', 0.6);
+      } else if (there) { if (toastT <= 0) sfx('nope'); say('<small>Too fast</small><b>Slow down</b><span>under 30 km/h to stop here</span>', 0.6); }
       if (!order) return;
       // the panel: what, where, how far, how long; the arrow turns, as seen from the camera, to a point about 30 m on
       // along the way by road (straight to the stop once it is close, or if there is no way)
@@ -448,7 +499,8 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       where.textContent = stage === 'pickup' ? order.p.from : order.d.to;
       dist.textContent = togo < 1000 ? Math.round(togo) + ' m' : (togo / 1000).toFixed(1) + ' km';
       time.textContent = left > 0 ? clock(left) : 'late';
-      panel.classList.toggle('hurry', left < 10);
+      panel.classList.toggle('hurry', left < 15);
+      placeMark(T, stage === 'pickup' ? 'pick' : 'drop', togo);
       const live = $('.job .live', phone);
       if (live) live.textContent = `${km(togo)} · ${left > 0 ? clock(left) + ' left' : 'late'}`;
       line.textContent = `${stage === 'pickup' ? 'Pick up' : 'Deliver'} · ${km(togo)} · ${left > 0 ? clock(left) : 'late'}`;

@@ -431,6 +431,8 @@ function playAs(bike) {
     for (const b of document.querySelectorAll('[data-view]')) if (b !== document.body) b.classList.remove('on');
     document.getElementById('keys').classList.add('gone');
     playKeys.classList.add('on');
+    clearTimeout(playKeys.fade);
+    playKeys.fade = setTimeout(() => playKeys.classList.remove('on'), 12000);   // the key help shows for a while, then gets out of the way
   }
   if (player.riding !== bike) player.toggleBike();
   showGame();

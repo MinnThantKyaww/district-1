@@ -3524,3 +3524,28 @@ that regretted not building a phone app). Sources are listed in the chat reply.
 ### D2 side main area — first outdoor fixes
 - far.js excludes false dead ends at the D2 landing. treefix.js clears thin lamp lenses attached to removed poles. bank.js, nature.js, carpet.js and main.js keep loose ground cover off the roadside paving. tallposts.js lowers the light pools overlapping the picnic park.
 - Vite compilation passed. 1280 x 720 captures and ray tests confirmed clear lanes, removal of the floating lens and ground-level light on the white mat. No browser console errors during checks. Buildings and D1 deferred. Still to inspect in detail: D-Joy grounds, Waterbus access, temple and sunflower paths, SKY LED waterfront and end-to-end gameplay collisions.
+
+## 2026-12-20: Delivery sounds and play-screen feedback
+Research: game "juice" is a small action with a big, well-timed response; frequent actions get quiet, short sounds and
+important moments cut through; failure sounds stay neutral, not harsh (Designing Sound, Audiokinetic UI audio, SFX Engine
+UI sound guide, Game Developer "feedback"). Waypoints show the distance and sit on the target on screen, or on the edge
+with an arrow when it is off screen or behind (Halo's nav points, WoW's navigation marker, Unity and Unreal waypoint tools).
+- Back, Next view, the view list and the caption are hidden whenever you play, also on the bike with Game off (`hud.css`).
+  The key help at the top left fades after 12 s (`main.js`).
+- `src/city/sound.js`: `sfx(kind)`, all made in code: a phone ringtone with a buzz (order in), a tap (phone buttons, O),
+  a swoosh (phone up), a rising pop (accept), a soft fall (skip, cancel), a rustle and bell (pick-up), a till "ka-ching"
+  with coins (paid), a bell per star as it lands, a quick climb (streak), clock ticks in the last 5 s of an offer and the
+  last 10 s of a delivery (higher in the last 3), a low double blip (too fast to stop), two soft falling notes (late), a
+  fanfare (day's goal), chimes for going online and offline.
+- `src/city/delivery.js` + `.css`: a marker over the stop (a pin with a bag or a house, "Pick up" / "Drop off" and the
+  distance), pinned to the screen's edge with an arrow when the stop is off screen or behind; it fades when you are close.
+  "Picked up" and "★★★ +36.000 ₫ (Streak ×2)" pop up in the upper middle, rise and fade; the screen's edge glows orange on
+  pick-up and lime on delivery. The top panel has a time bar along its bottom and turns red and pulses under 15 s.
+- Checked in the quick preview: every sound plays (loudness measured; the till, the ring and the goal loudest, the taps
+  quietest), recorded to `tmp/run/delivery-sounds.m4a` (not in git); the marker on screen, on the edge with its arrow, the
+  two pop-ups and the glows; 0 errors.
+- Checked in the full city (Day): sightseeing shows Back, Next, the list and the caption; on the bike with Game off and
+  with Game on all four are hidden (measured); the marker showed over the pick-up; a delivery paid +35.000 ₫ with the pop
+  "★★★ +35.000 ₫" and the phone's rating screen; 0 errors. Fixed after: the marker could slide up behind the top panel
+  (it now keeps below it, clear of the phone and the dock; rechecked in the preview).
+- Still weak: the sounds were measured and recorded here, not heard by a person; not checked at Evening or Night.
