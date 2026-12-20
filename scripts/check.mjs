@@ -15,10 +15,11 @@ const PORT = Number(arg('port', 5175));
 const SETTLE = Number(arg('wait', 4)) * 1000; // after each change of view or light
 const MIN_FPS = Number(arg('minfps', 0)); // headless Chrome is slower than a real window: off by default
 const OUT = 'tmp/check';
-const WIN = process.platform === 'win32';
+const WIN = process.platform === 'win32', LINUX = process.platform === 'linux';
+// Linux is the cloud container: Playwright's Chromium, no GPU (software WebGL), running as root (no sandbox)
 const CHROME_DEFAULT = WIN
   ? ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'].find(existsSync)
-  : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  : LINUX ? '/opt/pw-browsers/chromium' : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const CHROME = arg('chrome', CHROME_DEFAULT);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const problems = [];
@@ -49,7 +50,7 @@ if (!existsSync(CHROME)) throw new Error(`Chrome not found at ${CHROME} (pass --
 mkdirSync(OUT, { recursive: true });
 const profile = join(OUT, 'chrome-profile');
 const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=9339', `--user-data-dir=${profile}`, '--window-size=1280,800',
-  '--ignore-gpu-blocklist', '--enable-gpu', ...(WIN ? [] : ['--use-angle=metal']), '--no-first-run', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+  '--ignore-gpu-blocklist', '--enable-gpu', ...(WIN ? [] : LINUX ? ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=metal']), '--no-first-run', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
 let pageWs;
 for (let i = 0; i < 40 && !pageWs; i++) {
   await sleep(250);

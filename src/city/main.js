@@ -611,7 +611,8 @@ renderer.setAnimationLoop(() => {
 // warm-up: look at the main views once, hidden behind the loading screen, so the graphics card has already
 // prepared them (shaders, textures, shadows) and the first visit to each does not stutter
 {
-  const start = current;
+  // (on the bike `current` stays the view before it, so ?view=bike would otherwise end the warm-up off the bike)
+  const start = player.active ? (player.riding ? 'bike' : 'walk') : current;
   hold.on = true;
   // prepare every material in the world first, also ones no view below looks at
   await renderer.compileAsync(scene, camera).catch(() => {});

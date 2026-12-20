@@ -3691,3 +3691,12 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Heights from the same step-by-step arc the game uses (at 60 fps): bike standing still 1.54 m, 0.82 s in the air (was 0.93 m); bike at full speed 2.60 m, 1.05 s (was 1.66 m); on foot 1.06 m, 0.68 s (was 0.72 m). At a low frame rate (0.1 s steps) the jumps come out about 0.3 m lower.
 - Checked: `vite build` passes. A headless in-game measurement was tried in the cloud container but the software renderer was far too slow to finish; not checked in the browser, and not looked at.
 - Weak/open: higher jumps let you land on taller things (low walls, planters, car roofs) more often; landing still shakes the camera, capped as before.
+
+## 2026-12-20: Open bike and game checks finished in the cloud; ?view=bike start fixed
+- `scripts/check.mjs`: runs on Linux (the cloud container) too: Playwright's Chromium, no sandbox, software WebGL (SwiftShader). Very slow there (under 1 fps), but screenshots and console errors work.
+- `src/city/main.js`: opening `?view=bike` used to end the loading warm-up off the bike (the warm-up went back to the view before the bike). It now goes back to the bike (or on foot in Game). Checked: the rider leaves the bike during warm-up and is back on it after (`player.active` and `riding` true).
+- Checked in the game (cloud, headless Chromium, software WebGL), all with 0 console errors:
+  - A full delivery at Night: offer card (Bánh mì, Fragile tag, Accept 15 s), pickup, drop and the Delivered screen (3 stars, +51.000 ₫, the customer's thank-you). All readable at night.
+  - Santa and Cyborg on the new Vespa in Day; Cyborg riding and steering at Sunset (the front wheel turns with the bars). Night parked view.
+- Not checked: Minn and Tourist on the bike (their shots caught the loading screen); the jump in motion; the look of the higher jump.
+- Weak/open: the Delivered screen leaves an empty band under the thank-you, and its status line repeats the pay (+51.000 ₫). Not changed, because the owner asked for nothing extra on the phone.
