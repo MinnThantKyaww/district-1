@@ -3446,3 +3446,8 @@ Measured per frame after the graphics setting was merged with main (traffic stop
 - Light draws 36% fewer pixels and has lighter shadows; the screenshots look almost the same as Full. 0 console errors.
 - Still weak: the triangle count (17-27 million a frame, shadows and the river mirror included) hardly drops in Light. On a weak graphics chip that is the next wall. Next step: `npm run profile -- --view=drone` and cut the top costs in Light (far copies, fewer shadow casters, shorter mirror range).
 - Software GL frame times are only relative; real fps must be read on a real computer (? panel).
+
+### 2026-12-20 Performance guideline (docs/PERFORMANCE.md)
+- New `docs/PERFORMANCE.md`: the two owner rules (main area within about 600 m of Ba Son bridge keeps full quality in every mode, only far things may be simplified; desktop only, no phone version), what Full / Light / Auto change, allowed and forbidden speed tools, how to measure, targets, and a pre-merge checklist. Linked from `CLAUDE.md` (Read first, item 4).
+- Measured for it (headless, drone view, Full, 0 errors): 25.2 M triangles in visible meshes; 52% within 250 m of the bridge, 36% at 250-600 m, 12% beyond 600 m; 12.9 M inside the camera view; 11.3 M in shadow-casting meshes.
+- Still weak: far-only savings can reach at most the 12% beyond 600 m plus far shadows; most cost is inside the main area. Camera-distance far copies would keep the main area full whenever the camera is in it. Not built yet.

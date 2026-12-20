@@ -7,6 +7,7 @@ Three.js + Vite, plain JavaScript. Most code is in `src/city/`, one file per pla
 2. `PROGRESS.md`: "START HERE" at the top, then the newest notes at the end.
 3. For any polish or "make it real" request, use the `1-hifi-polish` skill (`.claude/skills/`).
    Also in `.claude/skills/` (from Meng To's MIT skills): `3d-harbour-water` for the river and quays, `3d-sky-rays` for sun shafts, `3d-modular-buildings` for facades.
+4. `docs/PERFORMANCE.md`: before any speed work. The main area (about 600 m around Ba Son bridge) keeps full quality in every mode; only far-away things may be simplified. Desktop only, no phone version.
 
 ## Working rules
 - **Beauty first, on every generation.** Use the `1-hifi-polish` skill (Part B, beauty first; Part C, planted places) for everything built or changed: keep it recognisable (place, shape, names), then make it prettier than real.
@@ -19,7 +20,7 @@ Three.js + Vite, plain JavaScript. Most code is in `src/city/`, one file per pla
 - Guard merges: `mergeGeometries([])` crashes the whole scene.
 - Heavy repeated models (over about 1,000 triangles, drawn many times) need a far copy: `farCopy(im)` for still ones, `lighterGeometry(geo)` for moving ones (both in `src/city/kit.js`).
 - Desktop only: no phone or touch layout is needed (the user's call, 2026-12-18).
-- Keep the frame rate. The drone view runs at about 30 fps; instance and merge repeats.
+- Keep the frame rate. The drone view runs at about 30 fps; instance and merge repeats. Speed work follows `docs/PERFORMANCE.md`.
 
 ## Check every change
 - After each code edit, a hook runs `vite build` and reports errors.
