@@ -3562,3 +3562,10 @@ with an arrow when it is off screen or behind (Halo's nav points, WoW's navigati
   1.5 m jump each cycle and 1.06 m when stopping; after, a 0.04 m range, no jumps, 0.01 m when stopping. Side-view frames
   before and after compared. The Tourist, Cyborg and Santa measured unchanged; 0 errors.
 - Still weak: Minn's standing pose is a mid-step frame from his file (feet apart); not checked in the full city.
+
+### 2026-12-20 Delivery: the dog sits sideways on a shift
+- Owner's request: in delivery mode the dog behind the rider should sit side-on.
+- `src/city/player.js`: new `player.delivering` switch. Out riding the dog still faces back down the road; on a delivery shift it turns a quarter round (eased, about half a second) and sits sideways looking out to the rider's right (the kerb side), clear of the box on the rack. The dog group now uses rotation order XZY so its lean and pitch stay in the bike's frame whichever way it faces (riding lean unchanged).
+- `src/city/delivery.js`: begin() sets `player.delivering = true`, end() sets it false.
+- Checked (headless, Day, riverside bike start): riding = dog faces back as before; delivering with the box on = dog side-on, between rider and box, no overlap; Stop delivering turns it back. 0 console errors. Screenshots in tmp/dog/.
+- Not checked: Evening and Night, the dog's sway while riding fast (headless runs too slowly), and no reference photos looked at for this pose change.

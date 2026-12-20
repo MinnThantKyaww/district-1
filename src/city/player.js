@@ -365,12 +365,20 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     DOG_AT[1] = 0.9; DOG_AT[2] = -0.66;   // its seat on the back of the saddle
     dogSeat.position.set(DOG_AT[0], DOG_AT[1], DOG_AT[2]);
   }, undefined, () => {});
-  // it is never quite still: it breathes and sways, turns its head a little, bobs with the road, and lurches in a crash
+  // it is never quite still: it breathes and sways, turns its head a little, bobs with the road, and lurches in a crash.
+  // Out riding it sits turned right round, facing back down the road. On a delivery shift (delivery.js) it turns a quarter round
+  // and sits sideways, looking out to your right (the kerb side), clear of the box on the rack; it turns there and back gently.
+  // Order XZY: the pitch (x) and the lean (z) stay in the bike's own frame whichever way the dog faces, its turn (y) is its own.
+  dogSeat.rotation.order = 'XZY';
+  let delivering = false, dogFace = Math.PI, dogT = null;
   const animateDog = (t, speed, leanNow) => {
     const go = Math.min(1, Math.abs(speed) / 8);
-    // it sits turned right round, facing back down the road; turned about y, so the lean in its own frame is reversed
-    dogSeat.rotation.z = Math.sin(t * 1.7) * 0.03 - leanNow * 0.5;
-    dogSeat.rotation.y = Math.PI + Math.sin(t * 0.7) * 0.18;
+    const want = delivering ? Math.PI * 1.5 : Math.PI;   // 1.5 pi, not -pi/2, so it turns the short way (a quarter turn)
+    const step = dogT === null ? 1 : Math.min(1, Math.max(0, t - dogT) * 2.5);
+    dogT = t;
+    dogFace += (want - dogFace) * step;
+    dogSeat.rotation.z = Math.sin(t * 1.7) * 0.03 + leanNow * 0.5;
+    dogSeat.rotation.y = dogFace + Math.sin(t * 0.7) * 0.18;
     dogSeat.rotation.x = Math.sin(t * 2.3) * 0.015 - go * 0.04 + (bounceT > 0 ? bounceT * 0.45 : 0);
     dogSeat.position.y = DOG_AT[1] + Math.sin(t * 9) * 0.005 * go + Math.sin(t * 1.3) * 0.003;
   };
@@ -753,6 +761,9 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     spotNear: (x, z) => (playing ? spotNear(x, z) : null),
     // the delivery box on the rack (delivery.js)
     set cargo(on) { cargo.visible = !!on; },
+    // on a delivery shift the dog sits sideways (delivery.js turns this on and off)
+    set delivering(on) { delivering = !!on; },
+    get delivering() { return delivering; },
     customer: (spot, fromX, fromZ) => customer(playing ? spot : null, fromX, fromZ),
     customerLeave,
     get guest() { return guest ? guest.model.position.toArray().map((n) => +n.toFixed(1)) : null; },

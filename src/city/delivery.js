@@ -273,6 +273,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     phase = 'wait';
     wait = 1.6;
     document.body.classList.add('delivering');
+    player.delivering = true;   // the dog sits sideways on a shift (player.js)
     sfx('online');
     raise(false);
     paint();
@@ -285,6 +286,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     player.customer(null);
     way = null; order = offer = null;
     document.body.classList.remove('delivering');
+    player.delivering = false;
     sfx('offline');
     phase = 'off';
     summary = done ? { done, earned, stars: starSum / done, best } : null;
