@@ -338,16 +338,28 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
       parts.push(soft(0.82, 0.15, 0.34, 0.07, 0x7f868d, s * 2.62, 11.17, 0, 0, 0, s * 0.06));
       parts.push(rod(v3(0, 9.9, 0), v3(s * 0.85, 10.9, 0), 0.022, 0.022, 0xaeb4ba, 6));
     }
+    // the deck's height along the line (its points are 4 m apart), for bending each lamp's pool to the road's slope and curve
+    const yAt = (s) => {
+      const k = THREE.MathUtils.clamp(line.findIndex((c) => c.s >= s), 1, line.length - 1), a = line[k - 1], b = line[k];
+      return THREE.MathUtils.lerp(a.y, b.y, THREE.MathUtils.clamp((s - a.s) / (b.s - a.s || 1), 0, 1));
+    };
+    const BEND = 13;   // metres either side: slope and curvature over the pool's bright part
     const spots = line.filter((c, i) => i % 8 === 4 && Math.abs(c.s - towerS) > 12)
-      .map((c) => ({ x: c.x, y: c.y + 0.7, z: c.z, ry: Math.atan2(c.tx, c.tz) }));
+      .map((c) => {
+        const lo = yAt(c.s - BEND), mid = yAt(c.s), hi = yAt(c.s + BEND);
+        return { x: c.x, y: c.y + 0.7, z: c.z, ry: Math.atan2(c.tx, c.tz), bend: [(hi - lo) / (2 * BEND), (hi - 2 * mid + lo) / (BEND * BEND)] };
+      });
     g.add(instances(merge(parts), solid, spots));
     const glow = new THREE.BoxGeometry(0.6, 0.08, 0.26);
     const heads = merge([-2.62, 2.62].map((x) => glow.clone().translate(x, 11.07, 0)));
     g.add(instances(heads, M.lamp, spots, false));
     // warm light on the lanes under each of the two heads (2.62 m out over the lanes, lamps about 32 m apart), with the
     // heads' glint on the asphalt toward the viewer (glow.js sheen)
-    const under = spots.flatMap((p) => [-2.62, 2.62].map((o) => ({ x: p.x + Math.cos(p.ry) * o, y: p.y - 0.5, z: p.z - Math.sin(p.ry) * o, r: 26, halo: 0.9, hy: p.y + 10.37 })));
-    g.add(lightPools(under, { power: 0.3, color: 0xfff1de, falloff: 1.8, sheen: 0.5 }));
+    const under = spots.flatMap((p) => [-2.62, 2.62].map((o) => ({ x: p.x + Math.cos(p.ry) * o, y: p.y - 0.5, z: p.z - Math.sin(p.ry) * o, r: 44, halo: 0.9, hy: p.y + 10.37, ry: p.ry, bend: p.bend })));
+    // 22 m across each way with a long soft fade, so the pools of lamps 32 m apart run into each other like real road
+    // lighting: brighter under each lamp, never dark between. (At 13 m with the fade in the last 6 m, there was a dark gap
+    // between lamps and each pool ended in what looked like a hard line from a rider's low eye.)
+    g.add(lightPools(under, { power: 0.42, color: 0xfff1de, falloff: 1.8, sheen: 0.5, fade: 0.12 }));
   }
   return g;
 }

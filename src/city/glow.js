@@ -6,11 +6,11 @@ import { MOOD } from './paint.js';
 // pools: [{x, y, z, r, color, power, ry?, stretch?: [along, across]}], halos at {x, y, z}
 // sheen (0 = off): on asphalt, the lamp's glint on the road surface: a soft streak from the lamp's foot toward the viewer,
 // the way street lights shine on a road at night; strongest looking along the road toward the lamps
-export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, halo = 1.1, haloHeight = 0, falloff = 2.2, sheen = 0 } = {}) {
+export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, halo = 1.1, haloHeight = 0, falloff = 2.2, sheen = 0, fade = 0.55 } = {}) {
   const group = new THREE.Group();
   if (!spots.length) return group;
   const col = new THREE.Color(color);
-  const uniforms = { uNight: MOOD.uNight, uColor: { value: col }, uPower: { value: power }, uFall: { value: falloff }, uSheen: { value: sheen } };
+  const uniforms = { uNight: MOOD.uNight, uColor: { value: col }, uPower: { value: power }, uFall: { value: falloff }, uSheen: { value: sheen }, uFade: { value: fade } };
   // The pool is light falling on the ground, not paint on it (polish 2026-12-20). Two layers share one shape:
   // - "lift" multiplies the ground by (1 + light): grass turns a lit green, pavers keep their joints, a bench seat shows its
   //   grain. Everything is lit in its own colour, the way a lamp shows the real surface at night.
@@ -18,30 +18,39 @@ export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, 
   //   road glint (sheen) lives here too.
   // The shape follows a real lamp over flat ground: brightest straight under it, a long soft tail (illuminance ~ cos³),
   // faded to nothing at the edge so no rim shows. aK is the lamp's height over the pool's radius (from hy when given).
-  const vertexShader = `attribute float aK; varying vec2 vUv; varying vec3 vW, vC; varying float vR, vK;
+  // aBend (slope, curvature) bends the pool along its own z axis to lie on a sloping, curving road (the bridge ramps): a flat
+  // disc on a 7 % ramp sank under the asphalt on the uphill side and the light ended in a hard straight line (2026-12-21)
+  const vertexShader = `attribute float aK; attribute vec2 aBend; varying vec2 vUv; varying vec3 vW, vC; varying float vR, vK;
     void main(){
       vUv = uv - 0.5; vK = aK;
       vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
-      vW = w.xyz; vC = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+      vC = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+      vec2 along = normalize((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xz);
+      float dz = dot(w.xz - vC.xz, along);
+      w.y += aBend.x * dz + 0.5 * aBend.y * dz * dz;
+      vW = w.xyz;
       vR = length(vec3(instanceMatrix[0][0], instanceMatrix[0][1], instanceMatrix[0][2])) * 0.5;
       gl_Position = projectionMatrix * viewMatrix * w;
     }`;
-  const shape = `uniform float uNight, uPower, uFall, uSheen; uniform vec3 uColor; varying vec2 vUv; varying vec3 vW, vC; varying float vR, vK;
+  const shape = `uniform float uNight, uPower, uFall, uSheen, uFade; uniform vec3 uColor; varying vec2 vUv; varying vec3 vW, vC; varying float vR, vK;
     float poolShape(){
       float d = length(vUv) * 2.0;
       float k = vK * (2.2 / uFall);                                // a steeper falloff setting: a tighter hot spot
       float q = d / k, e = 1.0 / pow(1.0 + q * q, 1.5);           // cos³ law of a lamp at height k over the ground
-      float edge = 1.0 - smoothstep(0.55, 1.0, d);                 // and gone by the edge of the disc
+      float edge = 1.0 - smoothstep(uFade, 1.0, d);                // and gone by the edge of the disc (fade: where that starts; lower is softer)
       return e * edge;
     }
     vec3 poolColor(float a){ return mix(uColor, vec3(1.0, 0.97, 0.9), 0.15 * a * a); }   // the hot centre a touch whiter (0.3 read as a white spot)`;
-  const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const ks = new Float32Array(spots.length);
+  const bent = spots.some((p) => p.bend);
+  const plane = new THREE.PlaneGeometry(1, 1, bent ? 2 : 1, bent ? 24 : 1).rotateX(-Math.PI / 2);   // rows to bend along
+  const ks = new Float32Array(spots.length), bend = new Float32Array(spots.length * 2);
   spots.forEach((p, i) => {
     const r = p.r ?? radius, h = p.hy !== undefined ? p.hy - (p.y ?? 0.12) : r * 0.45;
     ks[i] = THREE.MathUtils.clamp(h / r, 0.22, 0.9);
+    if (p.bend) bend.set(p.bend, i * 2);
   });
   plane.setAttribute('aK', new THREE.InstancedBufferAttribute(ks, 1));
+  plane.setAttribute('aBend', new THREE.InstancedBufferAttribute(bend, 2));
   const lift = new THREE.InstancedMesh(plane, new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor,

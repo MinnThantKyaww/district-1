@@ -3924,3 +3924,14 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Changed (`src/city/player.js`, ride): `crash()` reports whether it happened, and only then does the nose turn; blocked during a rebound just stops the bike. The turn side is chosen at the first hit (the move's gap, or a 1.5 m look to each side with `opens()`) and kept for 2 s; it turns to the first heading open for 1.5 m, in 25-degree steps up to 100 degrees (all the way round after a fall), eased in over about half a second (`swing`), not snapped. Scraping along a wall turns the nose to follow it and costs speed per second by the scrape angle.
 - Checked: 44 rides from a grid of starts across the map, W held, no steering, 12 s each. Pinned within 3 m for over 4 s: 9 before, 1 after (4.2 s or less in most runs, which includes the 1.6 s fall after a hard crash); worst 9.6 s before. Heading change per frame now at most 0.21 rad (was a 0.35 rad flip back and forth). Jumps, jump sounds, no console errors.
 - Still weak: the test rides blind; traffic changes each run, so the numbers move a little. Not tried by hand in a real window.
+
+## 2026-12-21: Bridge lamp light on the deck, no more hard cut
+- Owner's report: the bridge lamp posts' light on the ground "looks cut".
+- Found (screenshots at road level on the ramp, rays from the camera, the pools switched off and on):
+  - Each lamp's pool was a flat disc at the lamp's height. On the ramps (about 7 % grade) its uphill half sank under the asphalt and ended in a straight line.
+  - Each pool was 13 m in radius, fading only in its last 6 m, with lamps 32 m apart: a dark gap between lamps, and from a rider's low eye the short fade read as a hard edge.
+- Changed:
+  - `src/city/glow.js` `lightPools`: optional per-spot `bend: [slope, curvature]` bends a pool along its own axis to lie on a sloping, curving road (a finer plane only when bent); optional `fade` (where the edge fade starts, default 0.55 as before), so other lamps are unchanged.
+  - `src/city/bridge.js`: each lamp's slope and curvature measured from the deck 13 m either side; pools 22 m in radius, fading from 12 % of it, power 0.42 (was 0.3): one continuous warm glow, brighter under each lamp.
+- Checked: pool height against the deck by ray, 8 lamps at -20 to +20 m along: 0.19 to 0.21 m above everywhere (as designed). Night shots before and after at road level on the ramp, on the flat top, and from above (`tmp/lamp/`). `npm run check` bridge, street, bird at sunset and night (see the commit).
+- Still weak: the light is a decal: where it meets the median wall it only lights the wall's lower edge.
