@@ -26,7 +26,7 @@ body.quiet #order,body.quiet #phone{display:none!important}
 /* the "Loading people" note sits where the order panel goes: while delivering it drops to the bottom middle */
 body.delivering #peoplepill{top:auto!important;bottom:26px!important}
 
-/* The dial stays centred over the map, above the four mode buttons. */
+/* The dial shares the left edge of the map, above the four mode buttons. */
 :root{
   --map-left:18px;
   --map-bottom:108px;

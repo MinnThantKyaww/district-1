@@ -140,7 +140,6 @@ body.cycling:not(.quiet) #story{bottom:214px}
 #mode.glass button,#mode.glass button.on{border-radius:12px}
 #mode.glass button.on::before{transform:none;inset:0;border-radius:inherit;box-shadow:none}
 #mode.glass button:not(.on):hover{background:#ffffff20}
-#mode.glass button svg path{stroke-width:2.2}
 
 /* Morph only the navigation surfaces. Text and hit areas stay fixed. */
 #next.glass,#view-back{font-weight:800;height:43px}
