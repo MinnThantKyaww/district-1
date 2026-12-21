@@ -307,7 +307,7 @@ function setView(name, instant) {
   current = name;
   tell(name);
   for (const b of document.querySelectorAll('[data-view]')) if (b !== document.body) b.classList.toggle('on', b.dataset.view === name);
-  document.querySelector('#bar button.on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); // the bar is longer than a small window
+  updateTour(name);
   markMode();
 }
 function fly(dt) {
@@ -336,6 +336,38 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+const tour = document.getElementById('bar');
+const tourToggle = document.getElementById('tour-toggle');
+const stopList = document.getElementById('tour-stops');
+const stops = [...stopList.querySelectorAll('button[data-view]')];
+function showStops(open) {
+  stopList.hidden = !open;
+  tourToggle.setAttribute('aria-expanded', String(open));
+  if (open) {
+    const active = stopList.querySelector('.on') || stops[0];
+    active.focus({ preventScroll: true });
+    active.scrollIntoView({ block: 'center' });
+  } else if (stopList.contains(document.activeElement)) {
+    tourToggle.focus({ preventScroll: true });
+  }
+}
+tourToggle.onclick = () => showStops(stopList.hidden);
+document.addEventListener('pointerdown', e => {
+  if (!stopList.hidden && !tour.contains(e.target)) showStops(false);
+});
+tour.addEventListener('focusout', e => {
+  if (e.relatedTarget && !tour.contains(e.relatedTarget)) showStops(false);
+});
+tour.addEventListener('keydown', e => {
+  if (e.key === 'Escape') showStops(false);
+});
+function updateTour(name) {
+  const index = stops.findIndex(b => b.dataset.view === name);
+  stops.forEach((b, i) => b.setAttribute('aria-current', String(i === index)));
+  document.getElementById('tour-name').textContent = stops[index]?.querySelector('span').textContent ?? 'Choose a view';
+  document.getElementById('tour-count').textContent = index < 0 ? '' : (index + 1) + ' / ' + stops.length;
+  showStops(false);
+}
 const names = Object.keys(VIEWS);
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => setView(MODES[b.dataset.mode].go);
 markMode();   // light the right button at load, before any click

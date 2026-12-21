@@ -50,13 +50,6 @@
   #story p{margin:14px 0 0;font-size:clamp(12px,1.1vw,15px);line-height:1.65;opacity:.85;white-space:pre-line}
   #story.change{opacity:0;transition:none}
 
-  #bar{position:fixed;left:20px;bottom:20px;display:flex;gap:2px;padding:5px;max-width:calc(100% - 190px);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
-  #bar button{height:30px;min-width:26px;flex:none;border-radius:20px;display:flex;align-items:center;justify-content:center;transition:background .25s}
-  #bar button:hover{background:#ffffff26}
-  #bar b{font-weight:500;width:26px}
-  #bar span{display:none;padding-right:13px;margin-left:-4px}
-  #bar button.on{background:var(--cream);color:#18213a}
-  #bar button.on span{display:inline}
   #words{border-left:1px solid #ffffff2e;border-radius:0 20px 20px 0!important;padding:0 8px;font-family:var(--serif)!important}
   #next{position:fixed;right:20px;bottom:20px;padding:11px 20px}
   #next:hover{background:#1c2845d9}
@@ -87,6 +80,12 @@
 <div id="playkeys" class="glass">W A S D walk · Shift hurry · drag to look round · ← → swing the camera · Esc stop</div>
 <div id="keys" class="glass">W A S D move · E Q up / down · Shift faster · ← → turn · ↓ look behind · hold Ctrl to spin · drag to look around · [ ] Sky / Walk / River · Z day / sunset / night</div>
 <div id="bar" class="glass">
+  <button id="tour-toggle" aria-expanded="false" aria-controls="tour-stops">
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>
+    <span><small>City tour <output id="tour-count"></output></small><strong id="tour-name">Choose a view</strong></span>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg>
+  </button>
+  <div id="tour-stops" role="group" aria-label="City tour views" hidden>
   <button data-view="drone" title="Drone (1)"><b>1</b><span>Drone</span></button>
   <button data-view="postcard" title="Postcard (2)"><b>2</b><span>Postcard</span></button>
   <button data-view="bird" title="Bird (3)"><b>3</b><span>Bird</span></button>
@@ -119,6 +118,7 @@
   <button data-view="skyled" title="SKY LED Thủ Thiêm (Y)"><b>Y</b><span>Sky LED</span></button>
   <button data-view="djoy" title="D-Joy pickleball (F)"><b>F</b><span>Pickleball</span></button>
   <button data-view="funpark" title="D-Joy fun park (N)"><b>N</b><span>Fun park</span></button>
+  </div>
   <button id="words" title="Enter Clear Mode" aria-label="Enter Clear Mode">
   <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
     <g class="eye-open"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.4"/></g>
