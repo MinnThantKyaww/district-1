@@ -3901,3 +3901,4 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
   - **The bark is synthesised:** close to a big dog, but not a recording; a recorded CC0 bark would sound more real (needs the owner's OK to download).
   - **The beam is a light decal on the ground:** it doesn't light cars, kerbs or people it passes (a real spot light would, at a frame-rate cost).
   - **Not checked:** the beam on a city street outside the bridge.
+- Deployed (2026-12-21): commit 9564beb pushed to GitHub main, then `npx vite build` and `npx wrangler pages deploy dist --project-name saigon-riverside` (wrangler 4.176.0 from the npx cache, signed in by the owner): https://953a6379.saigon-riverside.pages.dev, main address https://saigon-riverside.pages.dev. Checked: the main address serves the new script file, which contains the bark and not the old "woo-hoo". Not opened in a browser.
