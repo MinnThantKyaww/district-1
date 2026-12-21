@@ -3876,3 +3876,28 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
   - **Perching is rare and untested in play:** only a slow, well-timed jump lands on the median top.
   - **Other fences:** jumpable where the jump clears them. Where a railing guards the river or a bridge edge it still stops you, on purpose.
   - **Not checked:** hover and click on the moving phone in a real window, and real desktop fps.
+
+## 2026-12-21: Headlight beam, jumps on the bridge ramps, the dog barks on a jump
+- Owner's report: the bike's light on the road looked bad (a pale box in front of the bike in their screenshot); at the start of the bridge Space did not jump; replace the "woo-hoo" jump voice with something nicer, "just dog bark or something".
+- References: Google Images "scooter headlight beam on road at night", opened large:
+  - EagleLights' "Motorcycle headlight beam bounce" photo: a warm pool on asphalt, brightest a few metres out, soft sides, dim right under the bars.
+  - Brightstar's E-Mark e-scooter passing/driving beam comparison: a wide fan with a soft far edge.
+  - A Reddit photo of a scooter's light on a dark road: narrow at the wheel, widening ahead.
+- Changed:
+  - `src/city/player.js`:
+    - **Headlight:** the beam texture is computed per pixel. The old one was a radial gradient that never reached zero at the edges, so it read as a rectangle. Now it's a fan opening from the front wheel, dim under the lamp, brightest 7 to 12 m out, with a soft cut-off about 17 m ahead, 4 m longer on the kerb (right) side. Warm halogen white; the patch is 11 × 25 m.
+    - **Headlight brightness:** 0.3 at night; at sunset (night 0.3) only a trace, so the beam no longer shows as a pale shape in daylight-ish light. It tilts with the road's slope and thins out the higher the bike jumps. (At full strength it bloomed into a halo behind the rider, because the chase camera looks straight down the beam.)
+    - **Jumps on slopes:** in the air, ground rising under the bike counted as a landing even on the way up. On the climb up either bridge ramp the slope "landed" every jump in the frame it took off, so Space did nothing from the deck end to the flat top (about 220 m each side). Now rising ground only lifts you with it; only coming down lands you. The same fix applies to slopes on foot.
+    - **Bark on a jump:** a riding jump calls `bark()` in place of the rider's `cheer()`, and the dog bobs up and shakes its head for 0.3 s. The per-rider `VOICE` pitches were removed.
+  - `src/city/sound.js`:
+    - The "woo-hoo" voice (`WOO`, `woohooSamples`, `cheer`) is replaced by `barkSamples`/`bark()`, a big dog's bark made in code with the same formant method: rough voice pulses around 250 to 480 Hz (jitter, shimmer, every other pulse weaker), a breath burst at the start, wide low resonances, the voices' room echo.
+    - Six takes, four single "woof"s and two "woof-woof"s, made on the first jump, with slight random speed.
+- Checked:
+  - **Jumps, headless Edge on a frozen build:** a jump tried every 0.45 s while riding up both ends of the bridge, in both lanes. Before the fix: no jump at all on either climb, from about 7 m to 220 m in. After: jumps of 1.5 to 2.5 m all the way up. The only misses are just after the test bike, ridden blind, crashed into traffic (a crash blocks jumping for a moment, on purpose). Standing jumps at the top were already fine.
+  - **Headlight:** shots on the bridge deck at night (full view and a 2× close-up) and at sunset, chase camera.
+  - **Bark:** takes generated in Node (0.23 s and 0.5 s, no bad samples, same loudness as the old voice); two saved as `tmp/bark/*.wav`. Not heard in game here (headless, muted).
+  - **Full `npm run check`:** started, then stopped part-way (the owner asked to ship). The build passes; the scripted tests above showed no console errors.
+- Still weak:
+  - **The bark is synthesised:** close to a big dog, but not a recording; a recorded CC0 bark would sound more real (needs the owner's OK to download).
+  - **The beam is a light decal on the ground:** it doesn't light cars, kerbs or people it passes (a real spot light would, at a frame-rate cost).
+  - **Not checked:** the beam on a city street outside the bridge.

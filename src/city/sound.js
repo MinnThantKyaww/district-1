@@ -188,45 +188,35 @@ function buzz(at, times = 2) {
   o.connect(lp).connect(g).connect(master);
   o.start(at); o.stop(at + times * 0.42 + 0.05);
 }
-// a rider's "woo-hoo!" on a bike jump, made in code like the rest, but sample by sample like a speech synthesiser
-// (after Klatt's formant synthesiser), so it sounds like a person rather than a buzzer:
-//   - the source is puffs of air from the vocal folds (a Rosenberg glottal pulse), not a sawtooth, with the tiny
-//     random wobble in pitch (jitter) and loudness (shimmer) every real voice has, a slow drift, and vibrato late on
-//   - breath is mixed in all through (stronger in each puff), and the "h" is breath alone going through the same
-//     mouth, as it is in real speech
-//   - the mouth is five resonances in a chain; the vowel is "oo" (Peterson & Barney: about 300, 870, 2240 Hz for a man),
-//     opened up as people do when they shout (the first two higher); the "w" starts them lower, lips rounded
-//   - a little room echo afterwards
-// `pitch` is the rider's voice (Santa lower); the mouth scales a little with it, as a bigger body has a longer throat.
-// Each rider gets three takes, made the first time they jump (a few milliseconds), and one is picked at random.
-const WOO = [   // t (s), pitch (Hz), F1, F2, F3, voice, breath
-  [0.00, 170, 280, 640, 2200, 0.00, 0.00],
-  [0.05, 195, 320, 720, 2250, 0.75, 0.03],
-  [0.14, 265, 410, 900, 2300, 1.00, 0.04],
-  [0.23, 300, 440, 960, 2350, 0.95, 0.04],
-  [0.275, 290, 430, 940, 2350, 0.10, 0.30],   // "h": the voice stops, breath through the same mouth
-  [0.32, 330, 440, 950, 2350, 0.20, 0.40],
-  [0.37, 385, 470, 990, 2400, 1.00, 0.06],    // "HOO", the big one
-  [0.62, 415, 480, 1000, 2400, 0.95, 0.05],
-  [0.86, 355, 445, 920, 2350, 0.55, 0.06],
-  [1.04, 255, 390, 840, 2300, 0.00, 0.04],    // trails off on a breath
-  [1.15, 235, 370, 820, 2300, 0.00, 0.00],
+// the dog on the back seat barks when the bike jumps ("woof!", now and then "woof-woof!"), in place of the rider's
+// "woo-hoo" (the owner did not like it). Made in code, sample by sample, like a voice (after Klatt's formant synthesiser),
+// shaped like a big dog's bark: a short, rough burst about 0.2 s long that leaps up in pitch and drops;
+//   - puffs of air from the voice box (a Rosenberg pulse) around 250 to 480 Hz, with big random wobble in timing and
+//     loudness and every other puff weaker (period doubling): the roughness that makes it a bark, not a note
+//   - a blast of breath at the start, and breath all through
+//   - a big dog's open mouth: wide, low resonances (about 670, 1320 and 2520 Hz at the top of the bark)
+//   - the room echo the voices use
+const BARK = [   // t (s), pitch (Hz), F1, F2, F3, voice, breath
+  [0.000, 290, 430, 980, 2300, 0.00, 0.55],    // the "w": a burst of breath
+  [0.014, 400, 600, 1220, 2450, 1.00, 0.30],
+  [0.050, 470, 670, 1320, 2520, 1.00, 0.22],   // the top
+  [0.105, 390, 610, 1180, 2420, 0.85, 0.20],
+  [0.165, 270, 500, 1020, 2330, 0.25, 0.16],   // the "f": it drops and runs out of breath
+  [0.205, 230, 460, 960, 2300, 0.00, 0.00],
 ];
-export function woohooSamples(sr, pitch = 1, seed = 1) {
-  const n = Math.floor(sr * 1.15), out = new Float32Array(n);
+export function barkSamples(sr, seed = 1, twice = false) {
+  const one = 0.21, gap = 0.27, n = Math.floor(sr * ((twice ? gap : 0) + one + 0.02)), out = new Float32Array(n);
   let s = (seed * 9301 + 49297) % 233280 || 1;
   const rand = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const gauss = () => (rand() + rand() + rand() + rand() - 2) * 0.87;
-  const tract = Math.pow(pitch, 0.3);            // formants scale a little with the voice
   const smooth = (u) => u * u * (3 - 2 * u);
-  const at = (t) => {                           // the keyframes, eased in between
+  const at = (t) => {
     let i = 0;
-    while (i < WOO.length - 2 && WOO[i + 1][0] <= t) i++;
-    const a = WOO[i], b = WOO[i + 1], u = smooth(Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))));
+    while (i < BARK.length - 2 && BARK[i + 1][0] <= t) i++;
+    const a = BARK[i], b = BARK[i + 1], u = smooth(Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))));
     return a.map((v, k) => v + (b[k] - v) * u);
   };
-  // five resonators in a chain (the mouth); the top two do not move
-  const F = [0, 0, 0, 3300 * tract, 3850 * tract], B = [75, 95, 110, 170, 230];
+  const F = [0, 0, 0, 3400, 4200], B = [150, 190, 260, 320, 380];
   const ry1 = new Float32Array(5), ry2 = new Float32Array(5), A = new Float32Array(5), Bc = new Float32Array(5), C = new Float32Array(5);
   const coef = () => {
     for (let k = 0; k < 5; k++) {
@@ -234,44 +224,30 @@ export function woohooSamples(sr, pitch = 1, seed = 1) {
       C[k] = -r * r; Bc[k] = 2 * r * Math.cos(2 * Math.PI * Math.min(F[k], sr * 0.45) / sr); A[k] = 1 - Bc[k] - C[k];
     }
   };
-  let phase = 0, f0 = WOO[0][1] * pitch, jit = 1, shim = 1, prevFlow = 0, drift = 0, driftV = 0, hp = 0, hpPrev = 0, lift = 0;
-  let key = at(0);
+  // each bark: when it starts, its pitch, how long it lasts (the second is a little lower and shorter, as a dog's is)
+  const barks = twice ? [[0, 1 + gauss() * 0.04, 1], [gap, 0.93 + gauss() * 0.04, 0.85]] : [[0, 1 + gauss() * 0.05, 1]];
+  let phase = 0, jit = 1, shim = 1, odd = false, prevFlow = 0, hp = 0, hpPrev = 0, key = at(0);
   for (let i = 0; i < n; i++) {
-    const t = i / sr;
-    if ((i & 15) === 0) {                         // every 16 samples: where the mouth and pitch are now
-      key = at(t);
-      F[0] = key[2] * tract; F[1] = key[3] * tract; F[2] = key[4] * tract;
-      coef();
-      driftV += (gauss() * 0.0009 - drift * 0.004); drift += driftV * 0.05;   // a slow wander in pitch
-    }
-    const vib = 1 + 0.022 * Math.sin(2 * Math.PI * 5.4 * t) * Math.min(1, Math.max(0, (t - 0.5) / 0.2));
-    f0 = key[1] * pitch * jit * (1 + drift) * vib;
+    const T = i / sr, cur = T >= barks[barks.length - 1][0] ? barks[barks.length - 1] : barks[0], t = (T - cur[0]) / cur[2];
+    if (t > BARK[BARK.length - 1][0]) { out[i] = 0; continue; }
+    if ((i & 15) === 0) { key = at(t); F[0] = key[2]; F[1] = key[3]; F[2] = key[4]; coef(); }
+    const f0 = key[1] * cur[1] * jit;
     phase += f0 / sr;
-    if (phase >= 1) {                             // a new puff: new jitter and shimmer
-      phase -= 1;
-      jit = 1 + gauss() * 0.009;
-      shim = 1 + gauss() * 0.07;
-    }
-    // Rosenberg glottal flow: opens over 40% of the cycle, snaps shut over 10% (a sharp close, as in a shout: brighter), closed for the rest
-    const flow = phase < 0.4 ? 0.5 * (1 - Math.cos(Math.PI * phase / 0.4)) : phase < 0.5 ? Math.cos(0.5 * Math.PI * (phase - 0.4) / 0.1) : 0;
-    const dflow = (flow - prevFlow) * sr / (f0 * 6);   // what leaves the lips is the change of flow
+    if (phase >= 1) { phase -= 1; jit = 1 + gauss() * 0.045; shim = 1 + gauss() * 0.25; odd = !odd; }
+    const flow = phase < 0.35 ? 0.5 * (1 - Math.cos(Math.PI * phase / 0.35)) : phase < 0.43 ? Math.cos(0.5 * Math.PI * (phase - 0.35) / 0.08) : 0;
+    const dflow = (flow - prevFlow) * sr / (f0 * 6);
     prevFlow = flow;
-    const noise = rand() * 2 - 1;
-    let x = key[5] * shim * dflow + noise * (key[6] + 0.09 * key[5] * flow);
-    for (let k = 0; k < 5; k++) {                 // through the mouth
-      const y = A[k] * x + Bc[k] * ry1[k] + C[k] * ry2[k];
-      ry2[k] = ry1[k]; ry1[k] = y; x = y;
-    }
-    hp = 0.995 * (hp + x - hpPrev); hpPrev = x;  // take off any slow offset
-    out[i] = hp + 0.8 * (hp - lift); lift = hp;   // a gentle lift of the highs: the edge of a shout
-
+    let x = key[5] * shim * (odd ? 0.55 : 1) * dflow + (rand() * 2 - 1) * (key[6] + 0.14 * key[5] * flow);
+    for (let k = 0; k < 5; k++) { const y = A[k] * x + Bc[k] * ry1[k] + C[k] * ry2[k]; ry2[k] = ry1[k]; ry1[k] = y; x = y; }
+    hp = 0.99 * (hp + x - hpPrev); hpPrev = x;   // no rumble below about 70 Hz
+    out[i] = hp;
   }
-  // even loudness for every rider: the loudest 50 ms brought to the same level, then a soft fade at both ends
-  const w = Math.floor(sr * 0.05);
+  // the same loudness every time: the loudest 30 ms brought to one level, soft edges
+  const w = Math.floor(sr * 0.03);
   let best = 0, sum = 0;
   for (let i = 0; i < n; i++) { sum += out[i] * out[i]; if (i >= w) sum -= out[i - w] * out[i - w]; if (i >= w) best = Math.max(best, sum / w); }
   const g = 0.25 / Math.sqrt(best || 1);
-  for (let i = 0; i < n; i++) out[i] *= g * Math.min(1, i / (sr * 0.01), (n - i) / (sr * 0.05));
+  for (let i = 0; i < n; i++) out[i] *= g * Math.min(1, i / (sr * 0.004), (n - i) / (sr * 0.02));
   return out;
 }
 const takes = new Map();
@@ -291,17 +267,18 @@ function roomEcho() {                             // a small, soft room: decayin
   room.connect(wet).connect(master);
   return room;
 }
-export function cheer(pitch = 1) {
+export function bark() {
   if (!ctx || ctx.state !== 'running') return;
-  if (!takes.has(pitch)) takes.set(pitch, [1, 2, 3].map((k) => {
-    const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.15), ctx.sampleRate);
-    b.copyToChannel(woohooSamples(ctx.sampleRate, pitch, k * 7 + Math.round(pitch * 100)), 0);
+  // six takes, made the first time the bike jumps (a few milliseconds): four single barks and two doubles
+  if (!takes.has('bark')) takes.set('bark', [1, 2, 3, 4, 5, 6].map((k) => {
+    const data = barkSamples(ctx.sampleRate, k * 11, k > 4), b = ctx.createBuffer(1, data.length, ctx.sampleRate);
+    b.copyToChannel(data, 0);
     return b;
   }));
-  const list = takes.get(pitch), src = ctx.createBufferSource(), g = ctx.createGain();
+  const list = takes.get('bark'), src = ctx.createBufferSource(), g = ctx.createGain();
   src.buffer = list[Math.floor(Math.random() * list.length)];
-  src.playbackRate.value = 0.97 + Math.random() * 0.06;   // never quite the same twice
-  g.gain.value = 0.17 * LOUD;   // about as loud as before (loudest 50 ms near 0.064 RMS dry)
+  src.playbackRate.value = 0.95 + Math.random() * 0.1;   // never quite the same twice
+  g.gain.value = 0.15 * LOUD;
   src.connect(g);
   g.connect(master);
   g.connect(roomEcho());
