@@ -3896,11 +3896,12 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
   - **Jumps, headless Edge on a frozen build:** a jump tried every 0.45 s while riding up both ends of the bridge, in both lanes. Before the fix: no jump at all on either climb, from about 7 m to 220 m in. After: jumps of 1.5 to 2.5 m all the way up. The only misses are just after the test bike, ridden blind, crashed into traffic (a crash blocks jumping for a moment, on purpose). Standing jumps at the top were already fine.
   - **Headlight:** shots on the bridge deck at night (full view and a 2× close-up) and at sunset, chase camera.
   - **Bark:** takes generated in Node (0.23 s and 0.5 s, no bad samples, same loudness as the old voice); two saved as `tmp/bark/*.wav`. Not heard in game here (headless, muted).
-  - **Full `npm run check`:** see below.
+  - **Full `npm run check`:** started, then stopped part-way (the owner asked to ship). The build passes; the scripted tests above showed no console errors.
 - Still weak:
   - **The bark is synthesised:** close to a big dog, but not a recording; a recorded CC0 bark would sound more real (needs the owner's OK to download).
   - **The beam is a light decal on the ground:** it doesn't light cars, kerbs or people it passes (a real spot light would, at a frame-rate cost).
   - **Not checked:** the beam on a city street outside the bridge.
+- Deployed (2026-12-21): commit 9564beb pushed to GitHub main, then `npx vite build` and `npx wrangler pages deploy dist --project-name saigon-riverside` (wrangler 4.176.0 from the npx cache, signed in by the owner): https://953a6379.saigon-riverside.pages.dev, main address https://saigon-riverside.pages.dev. Checked: the main address serves the new script file, which contains the bark and not the old "woo-hoo". Not opened in a browser.
 
 ## 2026-12-21 (later): The bike's jump sound
 - Owner asked for "the best suitable sound" for the bike jump.
