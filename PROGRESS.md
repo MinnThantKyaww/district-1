@@ -3942,3 +3942,17 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Changed: `src/city/roadwear.js` `roadSurface` takes `patches` (default true, so streets keep theirs); `src/city/bridge.js` asphalt and ramp surface pass `patches: false` (the Ba Son bridge opened in 2022: a new deck).
 - Checked: the owner's view at night, before and after (`tmp/lamp/bridge-band-before-after.png`), and the east ramp. Build passes.
 - Still there, on purpose: a thin joint line across the deck where the asphalt meets an expansion joint (a real bridge has these).
+
+## 2026-12-21: District 1 lamp light check; softer repair patches everywhere
+- Owner asked to check District 1 for the same "light cut off" problem as on the bridge.
+- Scan (headless, night): every light pool on the District 1 side (x -560 to -120, z -300 to 1060), 578 of them; the ground measured by ray at 8 points in each pool's bright part (big ground meshes only). 65 had something higher than the pool nearby: pools on the river by the quay wall (the wall is higher, correctly), pools passing under the bridge's District 1 ramp (hidden under it), and pools by raised planters and steps. No pool on a slope like the bridge ramps had been (the District 1 streets are flat).
+- Changed: `src/city/roadwear.js`: the older grey repair patches on every street are 1.14 times the road's tone (was 1.32) with the edge eased over 0.3 m (was hard): at night the pale, square-edged ones read as lamp light cut off in a straight line, as on the bridge. The fresh black patches and the dark seal outline are unchanged.
+- Checked: night shots at the District 1 promenade (d1walk), lawns by the river wall (d1bank), Pier 3 (d1north), the street beside the ramp wall and the riverside road (`tmp/lamp/district1-night-5-places.png`): no cut lines. `npm run check` d1walk, street, bridge in day and night (see the commit).
+- Still weak: the scan cannot tell a visible cut from a hidden one, so only the five places above were looked at by eye.
+
+## 2026-12-21 (later): Street lamp pools run into each other; milder black patches
+- Owner's screenshots (District 1 streets at night): "many light cutoff".
+- Found: the street lamps' pools (`roadlight.js`) had the bridge's old fault: the fade in the last 45 % of the pool, squeezed into a line across the lanes from a rider's eye, and pools only just meeting at 34 m apart.
+- Changed: `src/city/roadlight.js`: road pools 1.9 x 0.95 of their radius (was 1.45 x 0.8), fade from 15 % (`fade: 0.15`), power 0.38 (was 0.34); foot pools `fade: 0.2`. `src/city/roadwear.js`: fresh black repair patches 0.76 of the road's tone (was 0.6), which read as hard shadows.
+- Checked: the street beside the bridge ramp wall and the riverside road at night, before and after (`tmp/lamp/district1-streets-before-after.png`). Build passes; no console errors in the shots.
+- Not run: the full `npm run check` after this last change.

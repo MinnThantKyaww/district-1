@@ -108,9 +108,13 @@ export function roadSurface(material, { mode = 'street', total = 12.2, gutter = 
             float wob = (rwN(w * 2.3) - 0.5) * 0.06;
             float dU = min(along - u0, u0 + len - along) + wob;
             float dA = min(an - a0, a1 - an) * uRwHalf + wob;
-            float inside = step(0.0, dU) * step(0.0, dA) * step(0.0, n * (side * 2.0 - 1.0));
+            // (2026-12-21) the older grey ones were 1.32 times the road's tone with a hard edge: at night a pale square-edged
+            // patch read as lamp light cut off in a straight line, a black one (0.6) as a hard shadow. Now both milder (1.14, 0.76),
+            // the edge eased over 0.3 m (the
+            // dark seal line still draws the outline)
+            float inside = smoothstep(0.0, 0.3, dU) * smoothstep(0.0, 0.3, dA) * step(0.0, n * (side * 2.0 - 1.0));
             float fresh = step(h, 0.12);
-            c = mix(c, c * mix(1.32, 0.6, fresh) * (0.96 + 0.08 * rwN(w * 3.0)), inside);
+            c = mix(c, c * mix(1.14, 0.76, fresh) * (0.96 + 0.08 * rwN(w * 3.0)), inside);
             rough = mix(rough, rough - 0.08 * fresh, inside);
             seal = max(seal, rwLine(min(dU, dA), 0.035) * step(-0.05, min(dU, dA)) * step(0.0, n * (side * 2.0 - 1.0)) * (1.0 - fresh));
           }
