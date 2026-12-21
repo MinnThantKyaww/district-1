@@ -529,7 +529,13 @@ const LIGHTS = ['day', 'sunset', 'night'];
 let light = 'day', wantLight = 'day', fading = false;
 const fade = document.getElementById('fade');
 const FADE = { day: '#fff3d6', sunset: '#ff9a5a', night: '#070c26' };
-const markLight = (name) => { for (const b of document.querySelectorAll('[data-light]')) b.classList.toggle('on', b.dataset.light === name); };
+const markLight = (name) => {
+  for (const b of document.querySelectorAll('[data-light]')) {
+    const active = b.dataset.light === name;
+    b.classList.toggle('on', active);
+    b.setAttribute('aria-pressed', String(active));
+  }
+};
 function setLight(name) {   // instant: used at load and by the checks
   light = wantLight = name;
   sky.setMood(name);

@@ -1,6 +1,6 @@
 /* The bottom of the screen in the earlier game-style look (commit 94a1582): the slanted dock, the place keys,
    Back / Next and the round km/h dial. Loaded after actions.css and overrides only these; the top bar stays as it is. */
-:root{--lime:#e6f45c;--ink:#18213a}
+:root{--lime:#e6f45c;--ink:#18213a;--selected:#ffffff21;--selected-edge:inset 0 0 0 1px #ffffff29}
 
 /* the dock: Drone / Walk / Bike / River / Play */
 body #mode.glass{left:18px;bottom:18px;gap:4px;padding:6px;border-radius:16px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #ffffff1f;box-shadow:0 8px 30px #00000040}
@@ -9,16 +9,17 @@ body #mode.glass button>*{transform:skewX(10deg)}
 body #mode.glass button svg{width:26px;height:26px}
 body #mode.glass button span{font-size:10.5px;font-weight:600;font-style:italic;letter-spacing:.09em;text-transform:uppercase;line-height:1}
 body #mode.glass button:not(.on):hover{background:#ffffff22;color:#fff;transform:skewX(-10deg) translateY(-2px)}
-body #mode.glass button.on{background:var(--lime);color:var(--ink);box-shadow:0 0 20px #e6f45c55,inset 0 0 0 1px #ffffff90;isolation:auto}
+body #mode.glass button.on{background:var(--selected);color:white;box-shadow:var(--selected-edge);isolation:auto}
+body #mode.glass button[data-mode="walk"].on{background:var(--lime);color:var(--ink)}
 body #mode.glass button.on::before{display:none}
 body:not(.game-on) #mode.glass{display:none}
 /* Tour selector */
 body #bar.glass{position:fixed;left:18px;bottom:18px;max-width:none;padding:0;border-radius:16px;background:var(--glass);z-index:2}
 #tour-toggle{display:flex;align-items:center;gap:14px;padding:10px 16px;width:252px;text-align:left;color:var(--cream);border-radius:inherit}
 #tour-toggle:hover{background:#ffffff10}
-#tour-toggle svg:first-child{color:var(--lime)}
+#tour-toggle svg:first-child{color:#dae5f3}
 #tour-toggle span{flex:1;min-width:0}
-#tour-toggle small{display:flex;gap:10px;color:var(--lime);font:700 10px system-ui;text-transform:uppercase;letter-spacing:.13em}
+#tour-toggle small{display:flex;gap:10px;color:#c4cfd4;font:700 10px system-ui;text-transform:uppercase;letter-spacing:.13em}
 #tour-count{color:#c4cfd4;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 #tour-name{display:block;font:600 16px system-ui;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #tour-toggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
@@ -26,10 +27,10 @@ body #bar.glass{position:fixed;left:18px;bottom:18px;max-width:none;padding:0;bo
 #tour-stops button{display:flex;align-items:center;gap:10px;padding:9px;border-radius:9px;text-align:left;font:550 13px system-ui;transition:background .15s}
 #tour-stops b{display:grid;place-items:center;width:24px;height:24px;flex:none;background:#ffffff14;border-radius:6px;font:600 12px system-ui}
 #tour-stops button:hover{background:#ffffff1c}
-#tour-stops button.on{background:var(--lime);color:var(--ink)}
-#tour-stops button.on b{background:#18213a17}
+#tour-stops button.on{background:var(--selected);color:white;box-shadow:var(--selected-edge)}
+#tour-stops button.on b{background:#e5edf7;color:var(--ink)}
 #bar button:focus-visible{outline:2px solid white;outline-offset:-3px}
-#tour-stops button.on:focus-visible{outline-color:var(--ink)}
+
 /* Next view: the lime slanted button; Back: the same in glass */
 body #next.glass,body #view-back{font-weight:600;font-style:italic;letter-spacing:.03em;font-family:inherit;font-size:14px;bottom:22px}
 body #next.glass{right:24px;color:var(--ink)}
@@ -39,14 +40,14 @@ body #view-back::before{background:var(--glass);border-radius:5px;transform:skew
 body #next.glass:hover,body #view-back:enabled:hover{filter:brightness(1.07);transform:translateY(-1px)}
 
 /* the km/h dial, while riding (the bicycle, or the motorbike in Play); it takes the place of the ride panel's own dial */
-#speedo{position:fixed;left:18px;bottom:144px;width:104px;height:104px;display:none;pointer-events:none;border-radius:50%;place-items:center;z-index:4}
+#speedo{position:fixed;left:calc(var(--map-left) + var(--map-size)/2);bottom:calc(var(--map-bottom) + var(--map-size) + 10px);transform:translateX(-50%);width:var(--dial-size);height:var(--dial-size);box-sizing:border-box;display:none;pointer-events:none;border-radius:50%;place-items:center;z-index:4}
 body[data-speedo="1"] #speedo{display:grid}
 #speedo svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-linecap:round}
 #speedo .trk{stroke:#ffffff2e;stroke-width:6}
-#speedo .val{stroke:var(--lime);stroke-width:6;filter:drop-shadow(0 0 5px #e6f45c99);transition:stroke-dasharray .2s}
+#speedo .val{stroke:#e5edf7;stroke-width:6;transition:stroke-dasharray .2s}
 #speedo div{text-align:center;line-height:1}
-#speedo b{display:block;font:500 30px/1 var(--serif)}
-#speedo small{font-size:9.5px;letter-spacing:.16em;opacity:.75}
+#speedo b{display:block;font:650 calc(var(--dial-size)*.32)/1 system-ui;font-variant-numeric:tabular-nums}
+#speedo small{font-size:clamp(8px,calc(var(--dial-size)*.11),10px);letter-spacing:.13em;opacity:.75}
 body #ride .dial{display:none}
 body.quiet #speedo{opacity:0}
 
@@ -57,12 +58,12 @@ body:is(.game-on,.in-play,.playing) :is(#bar,#story,#next,#view-back){display:no
 #corner-tools #gfx{display:flex;align-items:center;gap:0;padding:3px;height:40px;box-sizing:border-box;border-radius:999px}
 #corner-tools #gfx button{width:auto;height:32px;padding:0 14px;border:0;border-radius:999px!important;background:none;color:#fdf6ecd0;font:600 13px system-ui;cursor:pointer;transition:background .2s,color .2s}
 #corner-tools #gfx button:not(.on):hover{background:#ffffff1c;color:#fff}
-#corner-tools #gfx button.on{background:var(--lime);color:var(--ink)}
+#corner-tools #gfx button.on{background:var(--selected);color:white;box-shadow:var(--selected-edge)}
 #corner-tools #gfx button:focus-visible{outline:2px solid #32cfff;outline-offset:1px}
 body.quiet #corner-tools #gfx{display:none}
 #gfx-toast{position:fixed;left:50%;top:66px;transform:translate(-50%,-8px);display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:999px;background:#101e33e8;border:1px solid #ffffff30;color:#fff;font:13px system-ui;z-index:50;box-shadow:0 8px 30px #00000040;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s}
 #gfx-toast.on{opacity:1;transform:translate(-50%,0)}
-#gfx-toast i{width:9px;height:9px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px #e6f45c40}
+#gfx-toast i{width:9px;height:9px;border-radius:50%;background:#dae5f3;box-shadow:0 0 0 3px #dae5f328}
 #gfx-toast u{text-decoration:none;opacity:.7}
 body.quiet #gfx-toast{display:none}
 
@@ -82,7 +83,46 @@ body.in-play #story { display: none; }
 
 /* Shared Graphics palette for the floating controls */
 #game-mode.glass, #light.glass, #corner-tools .glass{background:var(--glass);color:#fdf6ecd0}
-#game-mode[aria-checked=true] b, #light button.on{background:var(--lime);color:var(--ink)}
-#game-mode[aria-checked=true] svg{color:var(--lime)}
+#game-mode[aria-checked=true] b{background:#e5edf7;color:var(--ink)}
+#game-mode[aria-checked=true] svg{color:#fff}
 #light button:not(.on):hover, #tour-stops button:not(.on):hover{background:#ffffff1c;color:white}
 #tour-toggle, #tour-stops button:not(.on), body #view-back{color:#fdf6ecd0}
+
+/* Time of day is a setting. Only the active symbol takes on the sky colour. */
+#light.glass{
+  --segment:46px;--height:34px;
+  left:50%;transform:translateX(-50%);gap:0;padding:3px;
+  isolation:isolate;background:#10182ad4
+}
+#light::before{
+  content:"";position:absolute;left:3px;top:3px;z-index:-1;
+  width:var(--segment);height:var(--height);border-radius:99px;
+  background:var(--selected);box-shadow:var(--selected-edge)
+}
+#light:has([data-light=sunset].on)::before{transform:translateX(100%)}
+#light:has([data-light=night].on)::before{transform:translateX(200%)}
+#light.glass button{
+  width:var(--segment);height:var(--height);gap:0;
+  color:#ccd4df;font:500 12px system-ui;transition:color .18s
+}
+#light.glass button svg{width:18px;height:18px}
+#light.glass button.on{background:none;color:#fff;font-weight:650}
+#light [data-light=day].on svg{color:#ffdb95}
+#light [data-light=sunset].on svg{color:#ffad92}
+#light [data-light=night].on svg{color:#c0ceff}
+#light button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){
+  #light::before{transition:transform .24s cubic-bezier(.22,.85,.28,1)}
+}
+@media(max-width:820px){
+  #light.glass{--height:36px;left:calc(50% - 40px)}
+}
+@media(max-width:640px){
+  #light.glass{left:10px;top:64px;transform:none;--segment:42px}
+}
+@media(max-width:400px){
+  #corner-tools{gap:4px}
+  #corner-tools #gfx button{padding:0 8px}
+  #game-mode.glass{padding:7px;gap:4px}
+  #game-mode svg{display:none}
+}

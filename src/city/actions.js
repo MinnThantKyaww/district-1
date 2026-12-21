@@ -70,8 +70,9 @@ const icons = [
 ];
 [...lights.children].forEach((button,i)=>{
   const text=['Day','Evening','Night'][i];
+  button.setAttribute('aria-label', text);
   button.title=text+' (Z)';
-  button.innerHTML=`<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="${icons[i]}" stroke="currentColor" fill="none" stroke-width="1.35" stroke-linecap="round"/></svg>${text}`;
+  button.innerHTML=`<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="${icons[i]}" stroke="currentColor" fill="none" stroke-width="1.35" stroke-linecap="round"/></svg>`;
 });
 const tools=document.createElement('div');
 tools.id='corner-tools';

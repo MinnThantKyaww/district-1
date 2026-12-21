@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 126" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1">
+   <stop stop-color="#14213e"/><stop offset=".34" stop-color="#635d92"/><stop offset=".58" stop-color="#fd8973"/><stop offset=".75" stop-color="#ffbc69"/><stop offset="1" stop-color="#283255"/>
+  </linearGradient>
+  <linearGradient id="shade">
+   <stop stop-color="#0e182b"/><stop offset=".35" stop-color="#111d32" stop-opacity=".95"/><stop offset=".7" stop-color="#101a2c" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="river" x2="0" y2="1">
+   <stop stop-color="#635174"/><stop offset="1" stop-color="#0e182b"/>
+  </linearGradient>
+  <pattern id="light" patternUnits="userSpaceOnUse" width="5" height="6"><path stroke="#ffc990" d="M0 2h2m1 3h1"/></pattern>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h340v126H0z"/>
+ <circle fill="#ffdfa1" cx="254" cy="70" r="26"/>
+ <path fill="#ffdfa1" opacity=".32" d="m193 53 36-1 17 1-44 1zm70-10 49-2-6 2zm-33 20 42-1-9 2zm58-8 48-2-20 3z"/>
+ <path fill="#cb7790" d="M149 97V68h18v9h12V56h7v8h10v11h6v-8h9v14h8V69h7v13h23v-9h6v-4h4v8h11V65h12V51h10v16h14V48h12v22h13V54h9v45z"/>
+ <path fill="#574974" d="M142 99V71h13V58h10v26h8V73h17v6h7V57h10v19h6v-5h9V55h9v28h8v-9h5v10h14v-6h8v-8h9v-5h8v-8h8v22h5V66h16V50h8v-5h5v29h8V59h7v40z"/>
+ <path fill="#1a2844" d="M197 94V82h9v-6h11v10h13v-8h7v9h17v-4h9v-9h7v-6h7V54h4v-9h3v-8h2v8h3v9h3v29h6V70h7v-5h10V40h9v36h5V62h11v38H197z"/>
+ <path fill="#1a2844" d="M244 95c-2-19-4-37-2-48q2-9 12-12l-1 60z"/>
+ <path fill="#9585a6" d="m244 50 3-6 5-6-3 51z"/>
+ <path fill="url(#light)" d="M245 52h7v36h-7zm34 5h11v25h-11zm38-14h4v33h-4zm-12 25h6v16h-6z"/>
+ <ellipse cx="254" cy="55" rx="9" ry="2" fill="#181f3b"/>
+ <path fill="none" stroke="#202744" stroke-width="1" d="m110 90 99-60-29 58m-50 2 78-52-18 51m-39 1 56-45-6 44m7-56 29 57m-30-48 20 48m-20-40 12 39"/>
+ <path fill="#121e33" d="m193 98 15-70h3l-5 69zm-72-9 102-2 117 6v9H121z"/>
+ <path stroke="#ffca81" stroke-dasharray="2 5" d="m138 89 83-1 119 6"/>
+ <path fill="url(#river)" d="M0 99h340v27H0z"/>
+ <path stroke="#ffab7f" opacity=".75" d="M217 100h19m5 0h24m-37 3h18m5 0h8m-18 3h13m-24 4h6m13 1h10m-6 3h4m25-12h10m-13 5h7m29-6h10m-13 5h6m-141-4h26m-9 4h12m-20 4h8"/>
+ <path fill="url(#shade)" d="M0 0h340v126H0z"/>
+</svg>

@@ -1011,6 +1011,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       load: loadChar,   // -> a promise of { model, acts, floor } (null if it failed)
     },
     get riding() { return riding; },
+    get bikeLean() { return lean; },
+    get bikePitch() { return pitch; },
     get onPier() { return playing && pierFloor(me.x, me.z) !== null; },
     get kmh() { return Math.abs(me.speed) * 3.6; },
     get down() { return fallT > 0; },   // lying on its side after a hard crash
