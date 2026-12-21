@@ -363,6 +363,40 @@ export function flowerClump(seed, color) {
   });
 }
 
+// a climber trained over a frame, such as bougainvillea on a garden arch (Saigon gate arches: woody stems twisting up from a planter at
+// each foot, small leaves all along, the bracts massed at the crown and hanging in loose sprays, thin at the feet). `path` runs from one
+// foot over the frame to the other, in the plant's own space; returns a kind for plant()
+export function climber(path, seed, colors = GREENS, flowers = [0xd0287a]) {
+  const random = rng(seed);
+  const curve = new THREE.CatmullRomCurve3(path, false, 'centripetal');
+  const len = curve.getLength(), n = Math.max(8, Math.round(len / 0.14));
+  const frames = curve.computeFrenetFrames(n);
+  let y0 = Infinity, y1 = -Infinity;
+  for (const p of path) { y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const height = (p) => (p.y - y0) / Math.max(0.01, y1 - y0);
+  const trunk = [];
+  // two stems from each foot, winding round the frame and thinning to the crown
+  for (const [from, to] of [[0, 0.56], [1, 0.44]]) for (let s = 0; s < 2; s++) {
+    const pts = [], k = 14;
+    for (let i = 0; i <= k; i++) {
+      const u = from + (to - from) * (i / k), j = Math.round(u * n), a = u * len * 2.6 + s * 2.4 + from * 1.3;
+      pts.push(curve.getPointAt(u).addScaledVector(frames.binormals[j], Math.cos(a) * 0.11).addScaledVector(frames.normals[j], Math.sin(a) * 0.05));
+    }
+    trunk.push(tube(pts, s ? 0.03 : 0.045, 0.012, 5, seed + s + from * 7, 0, 3));
+  }
+  const leaves = { pos: [], uv: [], col: [], light: [] }, bloom = { pos: [], uv: [], col: [], light: [] };
+  for (let i = 0; i <= n; i++) {
+    const p = curve.getPointAt(i / n), h = height(p), out = frames.normals[i];
+    const c = p.clone().addScaledVector(out, random.range(-0.06, 0.12));
+    sprays(leaves, random, c, 0.3 + 0.12 * h, 0.22 + 0.1 * h, 0.3 + 0.12 * h, Math.round(4 + 4 * h), 0.34, colors, -0.12);   // a little shaded under the bracts
+    if (h > 0.3 || random() < 0.2) sprays(bloom, random, c.clone().addScaledVector(out, 0.06), 0.34, 0.22, 0.34, Math.round(1 + 8 * h * h), 0.3, flowers, 0.12);
+    // loose sprays hanging from the crown
+    if (h > 0.72 && i % 2 === 0) sprays(bloom, random, c.clone().add(v3(random.range(-0.15, 0.15), -random.range(0.28, 0.62), 0)), 0.16, 0.26, 0.16, 3, 0.26, flowers, 0.05);
+  }
+  const make = (o) => foliageGeometry((into) => Object.assign(into, o));
+  return { trunk: merge(trunk), foliage: make(leaves), material: treeLeaves, blooms: make(bloom) };
+}
+
 export function grassTuft(seed) {
   const random = rng(seed);
   const pos = [], tip = [];

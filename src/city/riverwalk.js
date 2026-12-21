@@ -67,25 +67,22 @@ export function riverWalk() {
     strip(grate, 0.55, 0.02, 0.345, 0xb2a574, 4.7, 0);     // the yellow-brown tactile strip down the middle of the path
     if (keep) for (let t = 0.2; t < len; t += 0.36) { const [x, z] = at(t, 4.7); grate.push(box(0.5, 0.025, 0.07, 0x7a6f4a, x, 0.352, z, ang)); }   // its raised ribs
     if (keep) for (let t = 1.2; t < len; t += 1.8) { const [x, z] = at(t, 4.7); path.push(box(3.2, 0.012, 0.05, 0x8d908c, x, 0.346, z, ang)); }   // slab joints across
-    // Leave one full three-metre fence bay open at the wharf. The slope
-    // meets the promenade at 0.34 m and the deck paving at 0.51 m.
+    // The fence stops for the wharf gate (t 17.4 to 22.0, centred on the deck's entrance axis): the gate itself, with its planter piers,
+    // bougainvillea arch and the ramp up to the deck, is built with the deck in tdtrow.js.
     const wharf = ax === -243 && az === 280 && bx === -226 && bz === 218;
-    const gate = (t) => wharf && t > 18.2 && t < 21.2;
-    if (wharf) {
-      const [x, z] = at(19.7, 1.55);
-      path.push(box(3.11, 0.14, 2.75, 0xbdb7ad, x, 0.355, z, ang, 0, -Math.atan(0.17 / 3.1)));
-    }
+    const gate = (t) => wharf && t > 17.4 && t < 22.0;
     const R = fenceOnly ? [] : rail;
     if (fenceOnly) {   // the closed end of the bank: a plain black steel fence, like the bike park's, instead of the grey scalloped balustrade
       for (let t = 0; t <= len; t += 2.0) { const [x, z] = at(Math.min(t, len), 0.25); pole.push(box(0.07, 1.25, 0.07, 0x23272a, x, 0.75, z, ang)); }
       const [mx, mz] = at(len / 2, 0.25); for (const y of [0.45, 0.85, 1.22]) pole.push(box(0.04, 0.04, len, 0x2f3438, mx, y + 0.12, mz, ang)); pole.push(box(0.07, 0.04, len, 0x23272a, mx, 1.4, mz, ang));
     }
     for (let t = 0.2; t < len - 0.2; t += 3.0) {                                                                                            // fence: square posts with pyramid caps
+      if (gate(t)) continue;
       const [x, z] = at(t, 0.25); R.push(box(0.2, 1.3, 0.2, 0x7d8f95, x, 0.95, z, ang), box(0.28, 0.1, 0.28, 0x8a9ca2, x, 1.65, z, ang), cyl(0.01, 0.15, 0.2, 0x8a9ca2, x, 1.78, z, 4, 0, 0, ang + Math.PI / 4));
     }
     for (let t = 0.2; t < len - 0.2; t += 0.22) { const [x, z] = at(t, 0.25); if (!gate(t) && Math.abs((t - 0.2) % 3.0) > 0.12) R.push(box(0.045, 0.85, 0.045, 0x7d8f95, x, 0.9, z, ang)); }   // close balusters
     for (let t = 0.2; t < len - 0.5; t += 0.44) { const [x, z] = at(t + 0.22, 0.25); if (!gate(t + 0.22)) { const g2 = new THREE.TorusGeometry(0.22, 0.02, 5, 10, Math.PI); g2.rotateY(Math.PI / 2); g2.rotateY(ang); g2.translate(x, 1.05, z); R.push(paint(g2, 0x7d8f95)); } }   // the scalloped arches under the top rail
-    for (const [start, end] of wharf ? [[0, 18.2], [21.2, len]] : [[0, len]]) {
+    for (const [start, end] of wharf ? [[0, 17.4], [22.0, len]] : [[0, len]]) {
       const [x, z] = at((start + end) / 2, 0.25);
       R.push(box(0.1, 0.1, end - start, 0x7d8f95, x, 1.4, z, ang),
         box(0.07, 0.07, end - start, 0x7d8f95, x, 0.58, z, ang));

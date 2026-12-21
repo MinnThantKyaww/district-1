@@ -3808,3 +3808,39 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Made prettier than real: the strings, the frangipani and the in-ground lights are added (not on Street View). Frangipani reuse `shadeTree` with cream-and-yellow flowers, a stand-in shape.
 - Checked: full city, day, sunset and night, eye height and from above, 0 console errors. Both places 5 → 6. Not measured: desktop fps (a few thousand triangles added).
 - Still weak: the wharf gate's foreground is still a wide plain paved entrance; the frangipani shape is a generic small tree.
+
+## 2026-12-21: Wharf gate rebuilt as a bougainvillea arch entrance (view `wharfgate`, the deck's landward entrance)
+- Skill: `1-hifi-polish` (Part B beauty first, Part C planting). Where it is: wharf B ("cầu bến B, C – Ba Son"), the deck on the river side of Tôn Đức Thắng opposite The Landmark, just south of the Lotte hotel (about 10.7777 N, 106.7073 E).
+- References (photos opened and looked at, used as reference only):
+  - Thanh Niên, 21 Feb 2026, wharves B and C reopening for Tết: https://thanhnien.vn/can-canh-2-cau-cang-tren-song-sai-gon-mo-cua-dip-tet-thanh-diem-check-in-moi-185260221124645263.htm (grey running-bond pavers in mixed tones, a terracotta field, silver tube rail on bowed fin posts, black triple-globe lamps, small white planters).
+  - Tuổi Trẻ, 5 Nov 2026, renovation and two planned footbridges: https://tuoitre.vn/ngam-phoi-canh-hai-cau-di-bo-qua-duong-ton-duc-thang-cung-canh-quan-cau-ben-bach-dang-100261105110951721.htm (deck on dark piles, dark rail, glass pavilions; the footbridges are not built yet, so none were added).
+  - Google Maps satellite and a Street View photosphere (Apr 2024): the deck position, the riverside fence, verge and big trees.
+  - Google Images, bougainvillea arch gates (Hoa Giấy Đẹp "Vòm Cổng Hoa Giấy C01", Hata Landscape, two afamily.vn photos): round steel hoop 2.6 to 3.2 m, woody stems from a planter at each foot, mostly magenta with some white and pale pink, dense at the crown and draping, thin at the feet.
+- Changed:
+  - `src/city/plants.js`: new exported `climber(path, seed, leafColors, bloomColors)`: two woody stems wind up each side of a curve (`tube`), leaf sprays all along it (a little shaded, light -0.12), bloom sprays that thicken toward the crown, and loose sprays hanging from the top. Returns the usual `{ trunk, foliage, material, blooms }` for `plant()`.
+  - `src/city/riverwalk.js`: the fence gap at the wharf entrance widened from t 18.2–21.2 to 17.4–22.0 (posts and rails skip it). The old plain 3.1 m grey ramp slab was removed; the entrance is now built in tdtrow.js.
+  - `src/city/tdtrow.js`, wharf deck:
+    - Paving canvas painted brick by brick on the shader's 0.44 × 0.22 running-bond grid, so colour and joints line up (grey mix of 8 tones like the photo; one more terracotta and one more dark tone).
+    - Slab material is `surfaced(glowAtNight(...), 'paver')`: real joints near the camera, warm light-pool map at night.
+    - The two landward planters moved to the gate (z 120 ± 5.2) and now carry red flowers; every planter got a pale coping ring.
+  - `src/city/tdtrow.js`, the gate itself (local frame, axis z = 120):
+    - A sloped paver ramp from the walk (0.34) up to the deck (0.51) between two granite kerbs.
+    - Two planter-piers at z 120 ± 1.85: plinth, reveal line, coping, magenta and white flowers.
+    - Two iron hoops 0.4 m apart, radius 1.85 m, crown at 3.4 m, with rungs every 0.4 m.
+    - The bougainvillea vine (`climber`, magenta, cerise, white and pale pink on deep greens).
+    - About 50 tiny warm bulbs along the hoops, and a lantern with a brass band hanging from the crown.
+    - Verge beds each side of the ramp: soil, granite edging, shrubs, white flower drifts, low green along the kerb.
+    - A 2.8 m terracotta herringbone runner, 15 m into the deck, with granite edge strips and an end band, plus a warm light pool at the gate at night.
+- Made prettier than real (guesses, not seen on the real deck): the arch, vine, piers, verge beds, fairy lights, lantern and herringbone runner. The real entrance is a plain opening in the rail. Its position was kept; the real gate's form is unknown.
+- Checked:
+  - `npm run check` on all 11 main views in day, sunset and night (33 shots), 0 console errors. Run against a frozen `vite preview` build, because files being edited elsewhere (delivery, hud, main, player) kept reloading the shared dev server.
+  - `wharfgate`, `wharfwalk` and `wharf` in day, sunset and night, before (`tmp/before-wharfgate/`) and after.
+  - Five close cameras in day and night: side, deck side, three-quarter, pier, ramp joint.
+  - Cost at `wharfgate` day: 5,384 → 5,428 draws, 33.49M → 33.60M tris, headless fps 12 → 11 to 12 (noise). Drone views unchanged.
+- Scores (scorecard, `wharfgate` view against the photos and the arch references): placement 7, silhouette 8, proportion 7, construction 7, materials 6, colour 7, lighting 7, life 6, integration 7, beauty 8, performance 8. Overall 6 → 7.
+- Still weak:
+  - In close-up direct sun the vine and verge-shrub leaves still read a little lime (the shared leaf shader brightens greens).
+  - The piers are plain painted render with no stone texture.
+  - The herringbone runner ends in the plain deck paving.
+  - No people stand at the gate in the view.
+  - Real desktop fps was not measured.

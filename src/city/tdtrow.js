@@ -6,10 +6,12 @@
 //   sunken rectangle, a rail, lamps and a band of trees on the bank.
 // Local frame: origin on the road centre at world (-230, 139), +x toward the river, +z south along the road (bearing -0.253 rad).
 import * as THREE from 'three';
-import { box, cyl, ball, merge, mesh, canvasTexture, instances, festoon, v3 } from './kit.js';
+import { box, cyl, ball, rod, paint, merge, mesh, canvasTexture, instances, festoon, v3 } from './kit.js';
 import { glassMaterial } from './marina.js';
-import { plant, shadeTree, palm, youngTree, shrub, flowerClump, leafMaterial } from './plants.js';
+import { plant, shadeTree, palm, youngTree, shrub, flowerClump, climber, leafMaterial } from './plants.js';
 import { glowAtNight } from './paint.js';
+import { surfaced } from './textures.js';
+import { lightPools } from './glow.js';
 
 export const ROW = { x: -230, z: 139, ry: -0.253 };
 // the motorbikes parked in a row on the footway in front of the cream café block (Street View: a packed row under the café); world spots
@@ -496,21 +498,26 @@ export function southRow() {
     const paving = canvasTexture(1024, 2048, (ctx, w, h) => {
       ctx.scale(w / W, h / L);
       ctx.translate(-X0, -Z0);
-      const field = (x, z, width, depth, colors, size) => {
+      // Brick by brick on the same 0.44 x 0.22 m running bond the paver shader cuts (surfaced 'paver' below), so each brick keeps one
+      // tone and the joints line up: warm pale grey with darker bricks mixed in, as on the real deck (Thanh Niên photos, Feb 2026).
+      const field = (x, z, width, depth, colors) => {
         ctx.save();
         ctx.beginPath(); ctx.rect(x, z, width, depth); ctx.clip();
         ctx.fillStyle = colors[0]; ctx.fillRect(x, z, width, depth);
-        for (let j = 0; j < depth / size; j++) for (let i = -1; i < width / (2 * size); i++) {
-          ctx.fillStyle = colors[1 + Math.floor(Math.abs(Math.sin(19 * i + j * 31.2) * 533)) % (colors.length - 1)];
-          ctx.fillRect(x + (i * 2 + j % 2) * size, z + j * size, size * 2 - 0.023, size - 0.023);
+        for (let r = Math.floor(z / 0.22); r * 0.22 < z + depth; r++) {
+          const s = 0.5 * (r % 2);
+          for (let k = Math.floor(x / 0.44) - 1; (k - s) * 0.44 < x + width; k++) {
+            ctx.fillStyle = colors[1 + Math.floor(Math.abs(Math.sin(k * 12.9898 + r * 78.233) * 43758.5453)) % (colors.length - 1)];
+            ctx.fillRect((k - s) * 0.44 + 0.008, r * 0.22 + 0.008, 0.424, 0.204);
+          }
         }
         ctx.restore();
       };
-      field(X0, Z0, W, L, ['#998f81','#d8cfc0','#cfc6b5','#d2c9bc','#d4cbba'], 0.65);
+      field(X0, Z0, W, L, ['#a39a8c', '#d8cfc0', '#cfc6b5', '#d2c9bc', '#d4cbba', '#d8cfc0', '#c2b9ab', '#bab2a5']);
       for (const [z, depth] of [[76, 12], [122, 14]]) {
-        field(41, z, 9, depth, ['#96674e','#d99a70','#c98560','#d79066'], 0.5);
+        field(41, z, 9, depth, ['#96674e', '#d99a70', '#c98560', '#d79066', '#c47a55']);
       }
-      field(38.5, 92, 9, 28, ['#414748','#687275','#616c70','#657073'], 0.7);
+      field(38.5, 92, 9, 28, ['#414748', '#687275', '#616c70', '#657073', '#5a6467']);
       ctx.lineWidth = 0.1; ctx.strokeStyle = '#dfbd86';
       ctx.strokeRect(38.84, 92.34, 8.32, 27.32);
       // Three sweeping lines recall the river, set into the dark stone.
@@ -531,9 +538,9 @@ export function southRow() {
       }
     }, { repeat: false });
     const slabs = new THREE.PlaneGeometry(W, L).rotateX(-Math.PI / 2).translate(CX, floor, CZ);
-    G.add(mesh(slabs, glowAtNight(new THREE.MeshStandardMaterial({
+    G.add(mesh(slabs, surfaced(glowAtNight(new THREE.MeshStandardMaterial({
       map: paving, roughness: 0.87, emissiveMap: pools,
-    }), 0xffcd91, 0.42), false));
+    }), 0xffcd91, 0.42), 'paver'), false));
     // Rail posts share the same spacing at both corners.
     const edge = (ax, az, bx, bz) => {
       const L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az) - Math.PI / 2, mx = (ax + bx) / 2, mz = (az + bz) / 2;
@@ -549,11 +556,16 @@ export function southRow() {
     G.add(plant(youngTree(35), dk));
     // dress the empty platform: planters of shrubs and flowers along both long sides, benches facing the water, lamps (glass house layering)
     const so = [], wood = [], post = [], lamp = [], green = [], reds = [], golds = [];
+    const GATE = 120;      // the entrance axis from the riverside walk (the fence opening in riverwalk.js)
     for (let z = Z0 + 5; z < Z1 - 3; z += 8) {
       for (const x of [X0 + 1.6, X1 - 1.6]) {
-        so.push(box(1.3, 0.55, 3.2, 0xd8d2c2, x, TOP + 0.33, z), box(1.1, 0.06, 3.0, 0x4a3626, x, TOP + 0.62, z));
-        for (const dz of [-0.9, 0.9]) green.push({ x, y: TOP + 0.55, z: z + dz, ry: z + dz, s: 0.75 });
-        for (let k = 0; k < 3; k++) (z % 16 < 8 ? reds : golds).push({ x, y: TOP + 0.6, z: z - 0.5 + k * 0.5, ry: k * 2 + z, s: 0.75 });
+        // the two landward planters next to the gate (z 117 and 125) stand evenly either side of it instead, both in red
+        const gate = x < CX && Math.abs(z - GATE) < 6, zz = gate ? GATE + Math.sign(z - GATE) * 5.2 : z;
+        so.push(box(1.3, 0.55, 3.2, 0xd8d2c2, x, TOP + 0.33, zz), box(1.1, 0.06, 3.0, 0x4a3626, x, TOP + 0.62, zz));
+        // a pale coping lip round the rim, so the planter reads as a built trough and not a box
+        for (const sx of [-1, 1]) so.push(box(0.16, 0.07, 3.32, 0xeee8da, x + sx * 0.63, TOP + 0.635, zz), box(1.42, 0.07, 0.16, 0xeee8da, x, TOP + 0.635, zz + sx * 1.58));
+        for (const dz of [-0.9, 0.9]) green.push({ x, y: TOP + 0.55, z: zz + dz, ry: zz + dz, s: 0.75 });
+        for (let k = 0; k < 3; k++) (gate || z % 16 < 8 ? reds : golds).push({ x, y: TOP + 0.6, z: zz - 0.5 + k * 0.5, ry: k * 2 + zz, s: 0.75 });
       }
     }
     // Raised tree beds leave the wharf entrance at z=120 unobstructed.
@@ -622,6 +634,83 @@ export function southRow() {
         const pz = u * u * u * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t * t * t * P[3][1];
         dots.push(cyl(0.055, 0.055, 0.02, 0xd8b878, px, floor + 0.01, pz, 8));
       }
+    }
+    // ---------- the wharf gate (beauty pass 2026-12-21, prettier than real) ----------
+    // Where the riverside walk meets the deck (axis z 120): a short paved ramp with pale granite kerbs up from the walk, two pale granite
+    // planter piers where the fence stops, a round-topped steel arch between them grown over with magenta bougainvillea (Saigon gate arches,
+    // photos on Hoa Giấy Đẹp, Hata Landscape and afamily), fairy lights wound through it, a lantern under the crown, white flower beds on the
+    // verge, and a terracotta herringbone runner with granite edges leading in. The arch, piers, beds, lights and runner are added (not on
+    // the real wharf B); the grey brick pavers and the terracotta follow the Thanh Niên photos (Feb 2026).
+    {
+      const FXL = 22.77, WALK = 19.92, H0 = 0.342, SP = 1.85, SPRING = 1.55, RW = 2.8, GOLD = 0xb99050, IRON = 0x1f2a26, GRANITE = 0xe6e0d4;
+      const stone = [], metal = [], glow = [], shrubs = [], whites = [], magentas = [], twinkle = [];
+      // the ramp from the walk (0.34 m) up to the deck paving (0.51 m), paved like the deck, with a pale granite kerb along each side
+      const rl = X0 + 0.01 - WALK, rise = floor - H0, slope = Math.atan2(rise, rl), rc = (WALK + X0 + 0.01) / 2, ry = (H0 + floor) / 2;
+      const ramp = box(Math.hypot(rl, rise), 0.16, RW, 0xd2c9bc, rc, ry - 0.08, GATE, 0, 0, slope);
+      for (const s of [-1, 1]) stone.push(box(Math.hypot(rl, rise) + 0.04, 0.2, 0.16, GRANITE, rc, ry - 0.07, GATE + s * (RW / 2 + 0.08), 0, 0, slope));
+      // the planter piers: a dark plinth, pale granite body with a reveal line, a coping ring, soil, and magenta and white flowers on top
+      for (const s of [-1, 1]) {
+        const zc = GATE + s * SP;
+        stone.push(box(0.96, 0.14, 0.96, 0x8f897d, FXL, 0.37, zc), box(0.9, 0.8, 0.9, 0xd9d2c4, FXL, 0.72, zc), box(0.92, 0.03, 0.92, 0xc2b9ab, FXL, 0.98, zc),
+          box(0.76, 0.05, 0.76, 0x4a3b2c, FXL, 1.12, zc));
+        for (const t of [-1, 1]) stone.push(box(1.04, 0.08, 0.16, 0xeee8dc, FXL, 1.16, zc + t * 0.44), box(0.16, 0.08, 0.72, 0xeee8dc, FXL + t * 0.44, 1.16, zc));
+        magentas.push({ x: FXL - 0.2, y: 1.14, z: zc - s * 0.2, s: 0.8, ry: zc }, { x: FXL + 0.22, y: 1.14, z: zc + s * 0.18, s: 0.7, ry: zc * 2 });
+        whites.push({ x: FXL + 0.2, y: 1.14, z: zc - s * 0.24, s: 0.6, ry: zc * 3 });
+        // the verge bed beside each pier: granite edging, dark soil, a low row of shrubs against the fence and a drift of white flowers
+        const b0 = GATE + s * (RW / 2 + 0.16), b1 = GATE + s * 5.2, bc = (b0 + b1) / 2, bl = Math.abs(b1 - b0);
+        stone.push(box(2.2, 0.1, bl, 0x5a4634, 21.25, 0.33, bc), box(0.12, 0.16, bl + 0.12, GRANITE, 20.09, 0.36, bc), box(2.3, 0.16, 0.12, GRANITE, 21.2, 0.36, b1));
+        for (let k = 0; k < 4; k++) shrubs.push({ x: 21.95, y: 0.36, z: GATE + s * (2.75 + k * 0.78), s: 0.72 + (k % 2) * 0.1, ry: k * 2.1 + s });
+        for (let k = 0; k < 4; k++) shrubs.push({ x: 20.4 + k * 0.55, y: 0.36, z: GATE + s * (1.82 + (k % 2) * 0.08), s: 0.42 + (k % 2) * 0.05, ry: k * 1.3 + s });   // low green along the ramp kerb
+        for (let k = 0; k < 14; k++) whites.push({ x: 20.45 + (k % 3) * 0.48 + ((k * 7) % 5) * 0.04, y: 0.36, z: GATE + s * (1.95 + Math.floor(k / 3) * 0.7 + (k % 3) * 0.2), s: 0.78 + (k % 4) * 0.06, ry: k * 1.7 });
+      }
+      // the arch: two round-topped steel hoops 0.4 m apart, legs set in the piers, tied by short rungs
+      const arch = (x) => {
+        const pts = [v3(x, 1.0, GATE - SP), v3(x, 1.45, GATE - SP)];
+        for (let k = 0; k <= 16; k++) { const a = Math.PI - (k / 16) * Math.PI; pts.push(v3(x, SPRING + SP * Math.sin(a), GATE + SP * Math.cos(a))); }
+        pts.push(v3(x, 1.45, GATE + SP), v3(x, 1.0, GATE + SP));
+        return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+      };
+      for (const x of [FXL - 0.2, FXL + 0.2]) metal.push(paint(new THREE.TubeGeometry(arch(x), 120, 0.024, 6), IRON));
+      const mid = arch(FXL), alen = mid.getLength();
+      for (let t = 0.03; t < 0.98; t += 0.4 / alen) { const p = mid.getPointAt(t); metal.push(rod(v3(FXL - 0.2, p.y, p.z), v3(FXL + 0.2, p.y, p.z), 0.013, 0.013, IRON, 5)); }
+      // fairy lights wound through the bougainvillea, front and back of the arch in turn
+      for (let i = 0, t = 0.06; t < 0.95; t += 0.22 / alen, i++) { const p = mid.getPointAt(t); twinkle.push({ x: FXL + (i % 2 ? 0.26 : -0.26), y: p.y + 0.06, z: p.z }); }
+      // a lantern hanging under the crown: chain, iron cap with a brass band, a warm glass globe and a finial
+      const cy = SPRING + SP;
+      metal.push(rod(v3(FXL, cy, GATE), v3(FXL, cy - 0.36, GATE), 0.008, 0.008, IRON, 4), cyl(0.05, 0.15, 0.1, IRON, FXL, cy - 0.41, GATE, 12),
+        cyl(0.155, 0.155, 0.025, GOLD, FXL, cy - 0.47, GATE, 14), cyl(0.04, 0.012, 0.09, IRON, FXL, cy - 0.83, GATE, 8));
+      glow.push(ball(0.15, 0xfff2d5, FXL, cy - 0.63, GATE, 2, 1, 1.12, 1));
+      // the bougainvillea: grown along the middle of the arch from both piers, magenta with some white and pale pink
+      const vine = [v3(FXL, 1.12, GATE - SP), v3(FXL, 1.5, GATE - SP)];
+      for (let k = 0; k <= 12; k++) { const a = Math.PI - (k / 12) * Math.PI; vine.push(v3(FXL, SPRING + SP * Math.sin(a), GATE + SP * Math.cos(a))); }
+      vine.push(v3(FXL, 1.5, GATE + SP), v3(FXL, 1.12, GATE + SP));
+      G.add(plant(climber(vine, 641, [0x2f6d24, 0x3a7a28, 0x46852a], [0xd0287a, 0xd0287a, 0xe0409a, 0xc41e6e, 0xf7eef2, 0xf2a6c8]), [{ x: 0, y: 0, z: 0 }], false));
+      // the runner: terracotta herringbone (the real deck's red brick, laid at 45 degrees) between two granite strips, ending in a granite band
+      const RX1 = 37.8, rx0 = X0 + 0.01, rx1 = RX1 - 0.3;
+      for (const s of [-1, 1]) stone.push(box(RX1 - rx0, 0.03, 0.14, GRANITE, (rx0 + RX1) / 2, floor + 0.005, GATE + s * (RW / 2 - 0.07)));
+      stone.push(box(0.3, 0.03, RW, GRANITE, RX1 - 0.15, floor + 0.005, GATE));
+      const herring = canvasTexture(256, 256, (c, w) => {
+        const u = w / 8;   // one brick width (0.1 m); the bond repeats every 8 x 8 widths, so the tile wraps without a seam
+        const tones = ['#c9774f', '#d28a5f', '#bf6c47', '#d9966a', '#c27d58', '#b5653f', '#cf8257'];
+        c.fillStyle = '#9a6a52'; c.fillRect(0, 0, w, w);
+        for (let a = -8; a <= 16; a++) for (let b = -6; b <= 8; b++) {
+          const ox = a + 2 * b, oy = a - 2 * b, key = (((ox % 8) + 8) % 8) * 8 + (((oy % 8) + 8) % 8);
+          [[ox, oy, 2, 1], [ox, oy + 1, 1, 2]].forEach(([x, y, bw, bh], j) => {
+            c.fillStyle = tones[(key * 5 + j * 3 + ((key * key) % 7)) % tones.length];
+            c.fillRect(x * u + 1, y * u + 1, bw * u - 2, bh * u - 2);
+          });
+        }
+      });
+      const rg = new THREE.PlaneGeometry(rx1 - rx0, RW - 0.28).rotateX(-Math.PI / 2).translate((rx0 + rx1) / 2, floor + 0.006, GATE);
+      const ruv = rg.attributes.uv, rpos = rg.attributes.position, c45 = Math.SQRT1_2;
+      for (let i = 0; i < ruv.count; i++) { const x = rpos.getX(i), z = rpos.getZ(i); ruv.setXY(i, (x + z) * c45 / 0.8, (z - x) * c45 / 0.8); }
+      G.add(mesh(rg, new THREE.MeshStandardMaterial({ map: herring, roughness: 0.82, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), false));
+      G.add(mesh(ramp, surfaced(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.87 }), 'paver')), mesh(merge(stone)),
+        mesh(merge(metal), std({ roughness: 0.45, metalness: 0.55 })), mesh(merge(glow), glowAtNight(std({ roughness: 0.3 }), 0xffd08a, 1.4), false),
+        instances(new THREE.IcosahedronGeometry(0.028, 1), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d2, roughness: 0.35 }), 0xffc777, 1.8), twinkle, false),
+        instances(shrub(642, [0x2f6d24, 0x3f8a2a]), leafMaterial, shrubs), instances(flowerClump(643, 0xf1e6d2), leafMaterial, whites, false),
+        instances(flowerClump(644, 0xd0287a), leafMaterial, magentas, false),
+        lightPools([{ x: FXL + 0.6, y: floor + 0.02, z: GATE, r: 5.5, hy: cy - 0.6, halo: 0 }], { power: 0.4, color: 0xffd9a0, falloff: 1.5 }));
     }
     G.add(mesh(merge(cables), undefined, false), mesh(merge(bowls), std({ roughness: 0.8 })),
       instances(new THREE.IcosahedronGeometry(0.055, 1), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d2, roughness: 0.35 }), 0xffc777, 1.6), beads, false),

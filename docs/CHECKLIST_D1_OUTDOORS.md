@@ -120,7 +120,7 @@ Outdoor only; buildings out of scope (the owner's call). Full city, headless Chr
 | D1 lawns by the promenade (d1bank) | night | 6 | |
 | Quay and river at the north end (d1north) | night | 6 | |
 | Mê Linh crossing (melinhcrossing) | night | 6 | a bus stood in the frame (traffic) |
-| Wharf gate promenade (wharfgate) | day, sunset, night | 6 | beauty pass 2026-12-21: string lights across the deck, frangipani bowls, glowing river lines; foreground still wide plain paving (the entrance) |
+| Wharf gate promenade (wharfgate) | day, sunset, night | 7 | gate rebuilt 2026-12-21: bougainvillea arch on planter-piers, paver ramp with granite kerbs, verge beds, herringbone runner, fairy lights and lantern at night (all added, not real); still: plain render piers, leaves a little lime in close sun |
 | Ferry walk (ferrywalk) | night | 7 | |
 | Along the quay to Khánh Hội (harbourstreet) | night | 6 | |
 | Timber walkway at the landing (quayfront) | night | 6 | |
