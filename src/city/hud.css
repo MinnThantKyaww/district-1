@@ -13,7 +13,7 @@ body #mode.glass button.on{background:var(--lime);color:var(--ink);box-shadow:0 
 body #mode.glass button.on::before{display:none}
 body:not(.game-on) #mode.glass{display:none}
 /* Tour selector */
-body #bar.glass{position:fixed;left:18px;bottom:18px;max-width:none;padding:0;border-radius:16px;background:#10202eed;z-index:2}
+body #bar.glass{position:fixed;left:18px;bottom:18px;max-width:none;padding:0;border-radius:16px;background:var(--glass);z-index:2}
 #tour-toggle{display:flex;align-items:center;gap:14px;padding:10px 16px;width:252px;text-align:left;color:var(--cream);border-radius:inherit}
 #tour-toggle:hover{background:#ffffff10}
 #tour-toggle svg:first-child{color:var(--lime)}
@@ -22,7 +22,7 @@ body #bar.glass{position:fixed;left:18px;bottom:18px;max-width:none;padding:0;bo
 #tour-count{color:#c4cfd4;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 #tour-name{display:block;font:600 16px system-ui;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #tour-toggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
-#tour-stops:not([hidden]){position:absolute;bottom:calc(100% + 10px);left:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:min(410px,calc(100vw - 36px));box-sizing:border-box;max-height:min(420px,55dvh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#82929a transparent;padding:8px;background:#10202ef7;border:1px solid #ffffff29;border-radius:16px;box-shadow:0 12px 36px #0005}
+#tour-stops:not([hidden]){position:absolute;bottom:calc(100% + 10px);left:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:min(410px,calc(100vw - 36px));box-sizing:border-box;max-height:min(420px,55dvh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#82929a transparent;padding:8px;background:color-mix(in srgb,var(--glass),var(--ink) 65%);border:1px solid #ffffff29;border-radius:16px;box-shadow:0 12px 36px #0005}
 #tour-stops button{display:flex;align-items:center;gap:10px;padding:9px;border-radius:9px;text-align:left;font:550 13px system-ui;transition:background .15s}
 #tour-stops b{display:grid;place-items:center;width:24px;height:24px;flex:none;background:#ffffff14;border-radius:6px;font:600 12px system-ui}
 #tour-stops button:hover{background:#ffffff1c}
@@ -79,3 +79,10 @@ body.in-play #story { display: none; }
   body #view-back::after{content:'←';font-size:16px}
 }
 @media(max-width:410px){#tour-stops:not([hidden]){grid-template-columns:1fr}}
+
+/* Shared Graphics palette for the floating controls */
+#game-mode.glass, #light.glass, #corner-tools .glass{background:var(--glass);color:#fdf6ecd0}
+#game-mode[aria-checked=true] b, #light button.on{background:var(--lime);color:var(--ink)}
+#game-mode[aria-checked=true] svg{color:var(--lime)}
+#light button:not(.on):hover, #tour-stops button:not(.on):hover{background:#ffffff1c;color:white}
+#tour-toggle, #tour-stops button:not(.on), body #view-back{color:#fdf6ecd0}

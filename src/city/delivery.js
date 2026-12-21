@@ -280,6 +280,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   let coachNow = '', moved = 0, shownAt = 0;
   const key = (k) => `<kbd>${k}</kbd>`;
   const STEPS = {
+    walk: [key('B'), 'Press B to get on the bike', 'W A S D to walk · Esc to leave the game'],
     ride: [key('W') + key('A') + key('D'), 'Hold W to ride, A and D to steer', 'Space jumps · Shift goes faster'],
     start: [key('O'), 'Press O to start delivering food', 'or click Start delivery on the phone'],
     wait: ['<i class="dots"><i></i><i></i><i></i></i>', 'Looking for an order…', 'one comes in a few seconds'],
@@ -289,8 +290,9 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   };
   function coachStep(dt) {
     let want = '';
-    if (!coached && player.active && player.riding && !document.getElementById('loading')) {
-      if (!on) { shownAt ||= performance.now(); if (player.kmh > 6) moved += dt; want = moved < 2.5 && performance.now() - shownAt < 8000 ? 'ride' : 'start'; }   // on to O after a short ride, or 8 s anyway (real seconds)
+    if (!coached && player.active && !document.getElementById('loading')) {
+      if (!player.riding) want = 'walk';
+      else if (!on) { shownAt ||= performance.now(); if (player.kmh > 6) moved += dt; want = moved < 2.5 && performance.now() - shownAt < 8000 ? 'ride' : 'start'; }   // on to O after a short ride, or 8 s anyway (real seconds)
       else if (phase === 'wait') want = done ? '' : 'wait';
       else if (phase === 'offer') want = 'offer';
       else if (phase === 'pickup' || phase === 'drop') want = stage;
