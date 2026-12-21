@@ -4,6 +4,7 @@
 // The hall's footprint is OpenStreetMap's, the rest follows the satellite view
 // and photos on Google Maps. Local frame: -x is the front, facing the river.
 import * as THREE from 'three';
+import { riverSurface } from './riverWaves.js';
 import { v3, box, cyl, ball, rod, paint, merge, mesh, instances, canvasTexture, rng } from './kit.js';
 import { soft, orb } from './shape3d.js';
 import { shrub, leafMaterial } from './plants.js';
@@ -296,7 +297,7 @@ function lotus(g) {
   g.add(new THREE.Mesh(merge(lanterns), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffb070, emissiveIntensity: 0.2 }), 0xffb070, 3.2)));
   g.add(lightPools(glowSpots, { power: 0.45, color: 0x6fd8ff }), lightPools(lights, { power: 0.4, color: 0xffa8c8 }));
   g.add(instances(new THREE.CylinderGeometry(0.018, 0.018, 1, 5).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0x4f8a3c }), stalks, false));
-  g.add(mesh(merge([...water, ...bank])));
+  g.add(mesh(merge(bank)), mesh(merge(water), riverSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18 }))));
 }
 
 export function temple(crowd) {

@@ -3,8 +3,9 @@
 // along the river and flying over it. These are added for beauty; they are not
 // taken from a survey of what lives there.
 import * as THREE from 'three';
+import { reflectingPond } from './riverWaves.js';
 import { butterflyMaterials, butterflyWing } from './butterfly.js';
-import { v3, box, rod, merge, mesh, instances, canvasTexture, rng, walkLine, inside, paint } from './kit.js';
+import { v3, box, rod, merge, mesh, instances, rng, walkLine, inside, paint } from './kit.js';
 import { orb } from './shape3d.js';
 import { shrub, flowerClump, shadeTree, plant, leafMaterial } from './plants.js';
 import { WILD } from './layout.js';
@@ -241,20 +242,9 @@ function meadow() {
     const a = (i / 72) * Math.PI * 2;
     return new THREE.Vector2(Math.cos(a) * pond.rx * wobble(a), Math.sin(a) * pond.rz * wobble(a));
   });
-  // small rings and ripples pressed into the surface
-  const ripple = canvasTexture(512, 512, (c) => {
-    c.fillStyle = '#808080';
-    c.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 900; i++) {
-      c.strokeStyle = `rgba(${random() < 0.5 ? '255,255,255' : '0,0,0'},${random.range(0.08, 0.22)})`;
-      c.lineWidth = random.range(2, 5);
-      c.beginPath();
-      c.ellipse(random() * 512, random() * 512, random.range(6, 34), random.range(3, 12), 0, 0, random.range(2, 6.3));
-      c.stroke();
-    }
-  }, { srgb: false });
-  ripple.repeat.set(1 / 7, 1 / 7);
-  const water = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(rim)).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x12c9ae, roughness: 0.1, metalness: 0.22, bumpMap: ripple, bumpScale: 2.2, side: THREE.DoubleSide, emissive: 0x04584a, envMapIntensity: 0.7 }));
+  // Preserve the seeded placement of stones, flowers and wildlife after retiring the bump texture.
+  for (let i = 0; i < 900 * 8; i++) random();
+  const water = reflectingPond(new THREE.ShapeGeometry(new THREE.Shape(rim)).rotateX(Math.PI), new THREE.MeshStandardMaterial({ color: 0x12c9ae, roughness: 0.1, metalness: 0.22, side: THREE.DoubleSide, emissive: 0x04584a, envMapIntensity: 0.7 }));
   water.position.set(pond.x, 0.12, pond.z);
   g.add(water);
   // river stones: rounded, then pushed about so no two are alike

@@ -2,37 +2,11 @@
 // reflects. Ripples at four scales fade out as they shrink below a pixel, and the
 // reflection bends by the real distance to what it shows (harbour-water method).
 import * as THREE from 'three';
+import { spectrum, waterTime, RIVER_WAVES } from './riverWaves.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { NOISE, HAZE_GLSL, SKY_SUN, MOOD } from './paint.js';
+import { HAZE_GLSL, SKY_SUN, MOOD } from './paint.js';
 
 export const WATER_Y = -2.5;
-
-// A small periodic slope field (x, z slopes and a height in b), tiled at several
-// scales. Integer frequencies keep it seamless, mipmaps keep it calm far away.
-// After the harbour-water skill by Meng To (MIT, .claude/skills/3d-harbour-water).
-function makeSpectrum() {
-  const size = 128, data = new Uint8Array(size * size * 4);
-  const modes = [[1, 2, .83], [2, -1, .71], [3, 2, .44], [2, 5, .39], [-4, 3, .33], [5, 7, .22],
-    [8, 3, .23], [-6, 7, .19], [11, -3, .16], [-5, 12, .12], [10, 9, .12], [17, 5, .08], [19, -7, .06]];
-  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-    let sx = 0, sz = 0, h = 0;
-    modes.forEach(([x, z, w], n) => {
-      const phase = 2 * Math.PI * (x * i + z * j) / size + n * n * 1.735;
-      const slope = w * Math.cos(phase) / Math.hypot(x, z);
-      sx += slope * x; sz += slope * z; h += w * Math.sin(phase);
-    });
-    const o = (j * size + i) * 4;
-    [sx, sz, h].forEach((v, k) => (data[o + k] = Math.round(127.5 + 124 * Math.tanh(v * 0.82))));
-    data[o + 3] = 255;
-  }
-  const map = new THREE.DataTexture(data, size, size);
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.magFilter = THREE.LinearFilter;
-  map.generateMipmaps = true;
-  map.needsUpdate = true;
-  return map;
-}
 
 // Mouse waves, after the hover in the user's reference reel (kabarza, Nov 2026: a clear pond whose surface rolls into smooth waves
 // under the cursor and bends the view of the bottom). A small height field simulated on the graphics card, after Evan Wallace's
@@ -147,12 +121,10 @@ const shader = {
       vW = (modelMatrix * vec4(position, 1.0)).xyz;
       gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
     }`,
-  fragmentShader: NOISE + HAZE_GLSL + `
-    uniform sampler2D tDiffuse, tDepth, spectrum; uniform mat4 reflectedVP, inverseVP;
+  fragmentShader: RIVER_WAVES + HAZE_GLSL + `
+    uniform sampler2D tDiffuse, tDepth; uniform mat4 reflectedVP, inverseVP;
     uniform float uTime; uniform float uNight; uniform vec3 uSun; uniform sampler2D uWaves; uniform vec4 uWaveBox;
     varying vec4 vUv; varying vec3 vW;
-    // each ripple size fades out once a pixel covers it, so the far river never boils into grain
-    float keep(float wave, float fp){ return 1.0 - smoothstep(0.08 * wave, 0.4 * wave, fp); }
     // sunlit caustic net: two domain-warped ridged layers make thin bright lines that wander and re-knit
     float riverCaustic(vec2 q, float t){
       vec2 w = vec2(noise2(q * 0.9 + t * 0.35), noise2(q * 0.9 + 5.2 - t * 0.3));
@@ -166,22 +138,9 @@ const shader = {
       vec3 view = normalize(cameraPosition - vW);
       float dist = length(cameraPosition - vW);
       float fp = max(length(dFdx(p)), length(dFdy(p))); // metres per pixel
-      // the current runs about north-south here; ripples drift with it and the wind
-      vec2 flow = vec2(0.6, 0.8), side = vec2(-0.8, 0.6);
-      mat2 turn = mat2(0.80, 0.60, -0.60, 0.80);
-      vec3 a = texture2D(spectrum, p / 34.0 + uTime * vec2(-0.011, -0.017)).rgb - 0.5;
-      vec3 b = texture2D(spectrum, turn * p / 15.0 + uTime * vec2(0.016, 0.009) + 0.39).rgb - 0.5;
-      vec3 cs = texture2D(spectrum, p / 5.6 + uTime * vec2(-0.03, 0.05) + 0.12).rgb - 0.5;
-      vec2 fine = texture2D(spectrum, turn * p / vec2(2.6, 7.0) - uTime * vec2(0.06, 0.01)).rg - 0.5;
-      vec2 g = a.xy * 0.30 * keep(34.0, fp)
-             + transpose(turn) * b.xy * 0.24 * keep(15.0, fp)
-             + cs.xy * 0.20 * keep(5.6, fp)
-             + transpose(turn) * fine * 0.12 * keep(2.6, fp);
-      // long streaks combed along the current: what makes a wide tidal river read as a river, not a lake
-      vec2 sp = vec2(dot(p, flow) * 0.03 + uTime * 0.10, dot(p, side) * 0.35);
-      float streak = noise2(sp) * 0.65 + noise2(sp * 2.3 + 7.0) * 0.35;
-      g += side * (streak - 0.5) * 0.09 * keep(9.0, fp);
-      g = clamp(g, -0.35, 0.35);
+      vec2 swell;
+      vec3 heights;
+      vec2 g = riverWaves(p, uTime, fp, swell, heights);
       // the mouse waves: slope from the simulated height field, faded at the patch edge
       vec2 wuv = (p - uWaveBox.xy) / uWaveBox.z + 0.5, wg = vec2(0.0);
       float wave = 0.0;
@@ -205,7 +164,6 @@ const shader = {
       vec3 ray = reflect(-view, n), ideal = reflect(-view, vec3(0.0, 1.0, 0.0));
       // Broad swells carry the image. The finer capillaries still catch direct light.
       float offshore = smoothstep(35.0, 420.0, dist);
-      vec2 swell = a.xy * 0.30 * keep(34.0, fp) + transpose(turn) * b.xy * 0.24 * keep(15.0, fp);
       vec2 slope = mix(g - wg, swell, 0.36 + 0.42 * offshore) + wg * 0.72;
       vec3 surface = normalize(vec3(-slope.x, 1.0, -slope.y));
       vec3 bounced = reflect(-view, surface);
@@ -232,13 +190,13 @@ const shader = {
       float fres = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
       float silt = noise2(p * 0.012 + uTime * 0.01);
       vec3 shallow = mix(vec3(0.06, 0.60, 0.56), vec3(0.13, 0.66, 0.48), silt);
-      vec3 near = shallow * (0.9 + 0.3 * a.z);
+      vec3 near = shallow * (0.9 + 0.3 * heights.x);
       vec3 body = mix(near, vec3(0.02, 0.25, 0.52), smoothstep(70.0, 520.0, dist));
       vec3 c = mix(body * uTint, refl, 0.105 + 0.735 * fres);
       // the silver sheen on wave backs turned toward the sky, broken up by the larger ripples
       vec2 along = normalize(view.xz + 1e-5);
-      float rolled = dot(g, along), broken = smoothstep(-0.16, 0.18, b.z * 0.79 + cs.z * 0.49);
-      float silver = smoothstep(0.02, 0.2, rolled + 0.22 * cs.z) * (0.15 + 0.85 * broken) * keep(4.0, fp);
+      float rolled = dot(g, along), broken = smoothstep(-0.16, 0.18, heights.y * 0.79 + heights.z * 0.49);
+      float silver = smoothstep(0.02, 0.2, rolled + 0.22 * heights.z) * (0.15 + 0.85 * broken) * keep(4.0, fp);
       c += uHaze * uTint * silver * 0.22 * exp(-abs(ray.y - 0.22) * 3.0) * (1.0 - uNight);
       // aesthetic light (all of it fades out at night and with distance, and blurs away when a pixel is wider than the pattern)
       float day = 1.0 - uNight;
@@ -257,7 +215,7 @@ const shader = {
       float spark = smoothstep(0.95, 1.12, tw) * smoothstep(0.45, 0.8, noise2(p * 1.1 - uTime * 0.3)) * keep(1.0, fp);
       c += vec3(1.0, 0.97, 0.86) * uTint * spark * 0.9 * day * reachFx;
       // 4. a gentle rainbow shimmer, like light through a bubble film, strongest where the light is
-      float hueT = dot(g, along) * 2.2 + dot(p, flow) * 0.012 + uTime * 0.03;
+      float hueT = dot(g, along) * 2.2 + dot(p, vec2(0.6, 0.8)) * 0.012 + uTime * 0.03;
       vec3 rainbow = 0.5 + 0.5 * cos(6.2831 * (hueT + vec3(0.0, 0.33, 0.67)));
       c += (rainbow - 0.5) * uTint * 0.07 * day * reachFx * (0.35 + 1.3 * cau + shaft);
       // crests of the mouse waves: bright streaks on the slopes that face you, and troughs a shade deeper
@@ -293,7 +251,8 @@ export function buildWater(size) {
   const waves = makeWaves();
   water.material.uniforms.uWaveBox.value = waves.box;
   const u = water.material.uniforms;
-  u.spectrum.value = makeSpectrum();
+  u.spectrum = spectrum;
+  u.uTime = waterTime;
   const target = water.getRenderTarget();
   target.depthTexture = new THREE.DepthTexture(1024, 1024);
   u.tDepth.value = target.depthTexture;

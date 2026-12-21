@@ -1,6 +1,7 @@
 // A lush riverside garden: an old banyan, a lotus pond, mossy boulders, a
 // stone path, ferns and flowers. (An artistic garden, not on the real map.)
 import * as THREE from 'three';
+import { RIVER_WAVES, spectrum } from './riverWaves.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { v3, rng, merge, mesh, instances, canvasTexture, speckle } from './kit.js';
 import { orb } from './shape3d.js';
@@ -86,11 +87,11 @@ function pond() {
       vertexShader: `
         uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW;
         void main(){ vUv = textureMatrix * vec4(position, 1.0); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `
+      fragmentShader: RIVER_WAVES + `
         uniform sampler2D tDiffuse; uniform float uTime; varying vec4 vUv; varying vec3 vW;
         void main(){
           vec2 p = vW.xz;
-          vec2 ripple = vec2(sin(p.x * 2.3 + uTime * 0.9) + sin(p.y * 3.7 - uTime * 1.3 + p.x), cos(p.y * 2.9 + uTime * 0.8) + sin((p.x + p.y) * 4.1 + uTime)) * 0.0022;
+          vec2 ripple = shelteredWaves(p, uTime) * 0.028;
           vec4 uv = vUv; uv.xy += ripple * uv.w;
           vec3 mirror = texture2DProj(tDiffuse, uv).rgb;
           vec3 view = normalize(cameraPosition - vW);
@@ -102,6 +103,7 @@ function pond() {
   });
   water.material.transparent = true;
   water.material.depthWrite = false; // the fish are drawn on top, so they stay bright
+  water.material.uniforms.spectrum = spectrum;
   water.rotation.x = -Math.PI / 2;
   water.position.y = 0.13;
   return water;

@@ -6,6 +6,7 @@ import { meadow, lotGround } from './textures.js';
 import { grainGround, texture } from './textures.js';
 import { facades, showNear } from './facades.js';
 import * as THREE from 'three';
+import { riverSurface } from './riverWaves.js';
 import { v3, rng, box, cyl, merge, mesh, solid, inside, distToLine, walkLine, canvasTexture, paint, instances } from './kit.js';
 import { flatPolygons, ribbons } from './shapes.js';
 import { heroTrees } from './herotrees.js';
@@ -174,7 +175,7 @@ export async function buildFar(map) {
   await breathe();
 
   g.add(flatPolygons(map.green.filter((r) => !r.every(detailed) && !outside(r[0][0], r[0][1]) && r[0][0] !== MELINH_LOT[0][0]), 0.03, flat(0x4c8226)));   // Glass House greens, not neon (was 0x52a62a)
-  g.add(flatPolygons(map.water.filter((r) => clear(r) && !r.some(([x, z]) => inNexusBlock(x, z) || inSouthRow(x, z)) && !inCentral(r[0][0], r[0][1]) && !r.some(([x, z]) => Math.hypot(x - STATUE.x, z - STATUE.z) < 52) && r.every(([x, z]) => inSlab(x, z))), 0.25, new THREE.MeshStandardMaterial({ color: 0x2f8f94, roughness: 0.3 })));
+  g.add(flatPolygons(map.water.filter((r) => clear(r) && !r.some(([x, z]) => inNexusBlock(x, z) || inSouthRow(x, z)) && !inCentral(r[0][0], r[0][1]) && !r.some(([x, z]) => Math.hypot(x - STATUE.x, z - STATUE.z) < 52) && r.every(([x, z]) => inSlab(x, z))), 0.25, riverSurface(new THREE.MeshStandardMaterial({ color: 0x2f8f94, roughness: 0.3 }))));
   const roads = [], paths = [], marked = [];
   for (const [ri, r] of map.roads.entries()) {
     for (let i = 1; i < r.pts.length; i++) {

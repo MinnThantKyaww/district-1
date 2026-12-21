@@ -8,6 +8,7 @@
 // satellite view, the footprint from OpenStreetMap, the floor count (24) from
 // sales pages. Exact curves, sizes and the planting are judged by eye.
 import * as THREE from 'three';
+import { riverSurface, waterTime } from './riverWaves.js';
 import { v3, box, cyl, rod, merge, mesh, instances, canvasTexture, rng, paint, inside } from './kit.js';
 import { soft, orb } from './shape3d.js';
 import { shadeTree, plant, shrub, flowerClump, leafMaterial } from './plants.js';
@@ -661,47 +662,13 @@ const PAVILION = { x: 6.2, z: 12 };
 const DECK_EDGE = [[-5.95, -38], [-5.95, -10], [-5.95, 15], [-5.95, 28.4], [10, 28.4], [18, 27.4], [25, 24], [27.4, 17], [25.4, 9], [27, 0], [24.6, -8], [26, -16], [22, -20], [14, -20.6], [7.2, -22], [6.6, -38]];
 
 // pool water: see-through, catching the sky, lit from below at night
-const ripples = canvasTexture(256, 256, (c) => {
-  c.fillStyle = 'rgb(128,128,255)';
-  c.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 1100; i++) {
-    const x = random() * 256, y = random() * 256, r = random.range(3, 13);
-    const g = c.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r);
-    g.addColorStop(0, 'rgba(150,150,255,0.5)');
-    g.addColorStop(1, 'rgba(108,108,255,0)');
-    c.fillStyle = g;
-    c.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-}, { srgb: false });
-ripples.repeat.set(1 / 3, 1 / 3);
+// Keep the same seeded layout after removing the old normal texture.
+for (let i = 0; i < 1100 * 3; i++) random();
 // ripples left by the pointer, in world x, z, start time and size (as in the river)
 const poolTrail = Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, -100, 1));
 const poolSurfaces = [];
-export const water = glowAtNight(std({ color: 0x2cb2c6, roughness: 0.03, metalness: 0.15, transparent: true, opacity: 0.66, normalMap: ripples, normalScale: new THREE.Vector2(2.3, 2.3), envMapIntensity: 3.0 }), 0x30d0ff, 0.07);
-// two ripple layers crossing at different scales, so the surface shows real chop that catches the sky
-const waveTime = { value: 0 };
-water.onBeforeCompile = (shader) => {
-  shader.uniforms.uWave = waveTime;
-  shader.uniforms.uTrail = { value: poolTrail };
-  shader.vertexShader = 'varying vec3 vPoolW;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPoolW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-  shader.fragmentShader = 'uniform float uWave; uniform vec4 uTrail[16]; varying vec3 vPoolW; float poolFoam = 0.0;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(0.75, 0.95, 1.0) * min(poolFoam, 1.0) * 0.5;\n#include <opaque_fragment>').replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', `vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
-    vec3 mapB = texture2D( normalMap, vNormalMapUv * 2.3 + vec2(-uWave * 0.021, uWave * 0.017) ).xyz * 2.0 - 1.0;
-    vec3 mapC = texture2D( normalMap, vNormalMapUv * 0.7 + vec2(uWave * 0.008, uWave * 0.012) ).xyz * 2.0 - 1.0;
-    vec2 gr = mapN.xy + mapB.xy * 1.15 + mapC.xy * 1.7;
-    poolFoam = 0.0;
-    for (int i = 0; i < 16; i++) {
-      vec4 r = uTrail[i];
-      float age = uWave - r.z;
-      if (age < 0.0 || age > 4.0) continue;
-      vec2 d = vPoolW.xz - r.xy;
-      float front = length(d) / r.w - 0.3 - age * 0.8;
-      float env = exp(-front * front * 0.9) * pow(1.0 - age / 4.0, 1.3) * smoothstep(0.0, 0.12, age);
-      gr += d / max(length(d), 0.001) * cos(front * 6.5) * env * 2.2;
-      poolFoam += pow(max(cos(front * 6.5), 0.0), 3.0) * env;
-    }
-    mapN = normalize(vec3(gr, 1.0));`);
-};
-water.customProgramCacheKey = () => 'pool-water-waves-hover';
+export const water = glowAtNight(std({ color: 0x2cb2c6, roughness: 0.03, metalness: 0.15, transparent: true, opacity: 0.66, envMapIntensity: 3.0 }), 0x30d0ff, 0.07);
+riverSurface(water, poolTrail);
 // the pointer stirs the pool like the river
 const poolRay = new THREE.Raycaster();
 let poolNext = 0;
@@ -713,7 +680,7 @@ export function stirPool(pointer, camera) {
   if (!hit || hit.distance > 160) return;
   if (poolLast.distanceTo(hit.point) < 0.45) return;
   poolLast.copy(hit.point);
-  poolTrail[poolNext++ % 16].set(hit.point.x, hit.point.z, performance.now() / 1000, THREE.MathUtils.clamp(hit.distance * 0.09, 1, 3.2));
+  poolTrail[poolNext++ % 16].set(hit.point.x, hit.point.z, waterTime.value, THREE.MathUtils.clamp(hit.distance * 0.09, 1, 3.2));
 }
 // small mosaic tiles for the pool sides, a dark band at the water line
 const mosaic = canvasTexture(128, 256, (c) => {
@@ -813,9 +780,7 @@ function poolDeck() {
   const movers = [];
   lapWater.onBeforeRender = () => {
     const t = performance.now() / 1000;
-    waveTime.value = t;
     for (const m of movers) m(t);
-    ripples.offset.set(t * 0.011, t * 0.007);
     caustic.offset.set(Math.sin(t * 0.3) * 0.08 + t * 0.006, Math.cos(t * 0.25) * 0.08 + t * 0.01);
   };
   // night: the skyline's lights stretch across the water towards the viewer, gold, pink and cyan (as in the TikTok)

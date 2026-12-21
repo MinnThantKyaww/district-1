@@ -5,6 +5,7 @@
 //   a copper-roofed top storey (the satellite shows copper roofs and a blue pool behind it).
 // Heights, colours and the facade rhythm are judged from the satellite and from pictures, not surveyed. Names are plain lettering, no logos.
 import * as THREE from 'three';
+import { riverSurface } from './riverWaves.js';
 import { box, cyl, merge, mesh, paint, canvasTexture, batch } from './kit.js';
 import { glowAtNight, lightWindows } from './paint.js';
 
@@ -83,7 +84,7 @@ export function mystHotel({ x, z }, ry) {
   g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.68 })), mesh(merge(wood.map(clean)), std({ roughness: 0.8 })),
     mesh(merge(glass.map(clean)), lightWindows(std({ roughness: 0.14, metalness: 0.6 }), 2.2, FL)),
     new THREE.Mesh(merge(lit.map(clean)), glowAtNight(std({ roughness: 0.5 }), 0xffc878, 1.0)),
-    new THREE.Mesh(merge(pool.map(clean)), glowAtNight(std({ roughness: 0.1, metalness: 0.2 }), 0x7fe0ea, 0.9)));
+    new THREE.Mesh(merge(pool.map(clean)), riverSurface(glowAtNight(std({ roughness: 0.1, metalness: 0.2 }), 0x7fe0ea, 0.9))));
   for (let k = 0; k < 4; k++) {
     const half = (k % 2 ? W : D) / 2 + 1.7, turn = k * Math.PI / 2;
     g.add(sign('THE MYST ĐỒNG KHỞI', 11, 1.1, '#f3e7cf', 'rgba(43,40,38,0.92)', Math.sin(turn) * half, 6.9, Math.cos(turn) * half, turn));
@@ -130,7 +131,7 @@ export function grandSaigon({ x, z }, ry) {
     mesh(merge(copper.map(clean)), std({ roughness: 0.38, metalness: 0.45 })),
     mesh(merge(glass.map(clean)), lightWindows(std({ roughness: 0.14, metalness: 0.6 }), 3.0, FL)),
     new THREE.Mesh(merge(lit.map(clean)), glowAtNight(std({ roughness: 0.5 }), 0xffc878, 1.0)),
-    new THREE.Mesh(merge(pool.map(clean)), glowAtNight(std({ roughness: 0.1, metalness: 0.2 }), 0x7fd8f0, 0.8)));
+    new THREE.Mesh(merge(pool.map(clean)), riverSurface(glowAtNight(std({ roughness: 0.1, metalness: 0.2 }), 0x7fd8f0, 0.8))));
   for (let k = 0; k < 2; k++) {
     const turn = k * Math.PI, half = D / 2 + 1.7;
     g.add(sign('HOTEL GRAND SAIGON', 14, 1.5, '#f3e7cf', 'rgba(70,46,30,0.92)', Math.sin(turn) * half, 10.6, Math.cos(turn) * half, turn));

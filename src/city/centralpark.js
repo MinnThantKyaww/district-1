@@ -3,6 +3,7 @@
 // (the LED screens are in skyled.js). Places from the satellite view and Google Maps, the river and
 // road lines from OpenStreetMap, the look from photos.
 import * as THREE from 'three';
+import { riverSurface } from './riverWaves.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { v3, box, cyl, rod, ball, paint, merge, mesh, solid, instances, rng, canvasTexture } from './kit.js';
 import { MAT } from './materials.js';
@@ -221,23 +222,11 @@ function fountain(g) {
   const waterLine = (tex) => new THREE.MeshStandardMaterial({ color: 0xeafcff, emissive: 0x8fd6e6, emissiveIntensity: 0.45, roughness: 0.08, metalness: 0.1, transparent: true, alphaMap: tex, depthWrite: false, side: THREE.DoubleSide });
 
   // the pool: rippled normals, teal tint
-  const ripple = canvasTexture(256, 256, (c, w, h) => {
-    const hgt = new Float32Array(w * h), img = c.createImageData(w, h);
-    const waves = [...Array(9)].map(() => ({ kx: Math.round(random.range(-6, 6)), kz: Math.round(random.range(-6, 6)), ph: random() * 6.28, amp: random.range(0.4, 1) }));
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      let v = 0; for (const q of waves) v += q.amp * Math.sin(((q.kx * i) / w + (q.kz * j) / h) * 6.2832 + q.ph);
-      hgt[j * w + i] = v;
-    }
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const dx = hgt[j * w + ((i + 1) % w)] - hgt[j * w + ((i + w - 1) % w)], dz = hgt[((j + 1) % h) * w + i] - hgt[((j + h - 1) % h) * w + i];
-      const n = new THREE.Vector3(-dx * 0.35, -dz * 0.35, 1).normalize(), o = (j * w + i) * 4;
-      img.data[o] = (n.x * 0.5 + 0.5) * 255; img.data[o + 1] = (n.y * 0.5 + 0.5) * 255; img.data[o + 2] = (n.z * 0.5 + 0.5) * 255; img.data[o + 3] = 255;
-    }
-    c.putImageData(img, 0, 0);
-  }, { srgb: false });
-  ripple.repeat.set(3, 3);
+  // Keep fountain decoration positions stable without baking the old normal map.
+  for (let i = 0; i < 9 * 4; i++) random();
   const poolMat = new THREE.MeshPhysicalMaterial({ color: 0x9fe6ee, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.1, clearcoat: 0, specularIntensity: 0.12, envMapIntensity: 0.25,   // (clear glass-like water: at a low angle the sky reflection used to cover the floor pattern, so it only showed when the camera came close and high)
-    normalMap: ripple, normalScale: new THREE.Vector2(0.35, 0.35), depthWrite: false });
+    depthWrite: false });
+  riverSurface(poolMat);
   poolMat.polygonOffset = true; poolMat.polygonOffsetFactor = -5; poolMat.polygonOffsetUnits = -5;
   const water = new THREE.Mesh(new THREE.RingGeometry(0.0, 4.8, 64, 1).rotateX(-Math.PI / 2), poolMat);
   water.position.set(x, waterY, z);
@@ -366,7 +355,6 @@ function fountain(g) {
   const flow = (t) => {
     jetTex.offset.x = -t * 1.6;
     sheetTex.offset.y = t * 0.9;
-    ripple.offset.set(t * 0.03, t * 0.02);
     caustic.offset.set(Math.sin(t * 0.21) * 0.12 + t * 0.012, Math.cos(t * 0.17) * 0.12);
     causticMat.opacity = 0.2 + 0.05 * Math.sin(t * 1.3);
     let n = 0;

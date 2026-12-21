@@ -8,6 +8,7 @@
 //    statues on plinths, a row of flagpoles, tall king palms clustered on both sides, clipped hedges and a pink stone fence.
 // Local frame (before the group is placed): +x runs toward the road, +z along it; the road fence stands at x = 38 and the podium face at x = -1.
 import * as THREE from 'three';
+import { riverSurface } from './riverWaves.js';
 import { box, cyl, ball, merge, mesh, canvasTexture, instances, paint } from './kit.js';
 import { glassMaterial } from './marina.js';
 import { plant, palm, shadeTree, shrub, flowerClump, leafMaterial } from './plants.js';
@@ -20,26 +21,9 @@ const letters = (text, size) => new THREE.MeshBasicMaterial({
   transparent: true, depthWrite: false, toneMapped: false,
 });
 
-// still water: a clear teal skin with drifting ripple normals, a bright sky sheen and tiny sun glints (all in the shader, one clock for every pool)
-const poolT = { value: 0 };
-if (typeof requestAnimationFrame === 'function') { const tick = (t) => { poolT.value = t / 1000; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 function poolWater(opacity = 0.82) {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.05, metalness: 0, transparent: true, opacity, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.4 });
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uPoolT = poolT;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform float uPoolT;')
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        vec2 q = vWp.xz; float t = uPoolT;
-        vec2 g = vec2(cos(q.x*2.9+t*1.3)+cos((q.x+q.y)*4.7-t*1.9)+cos(q.x*7.3-q.y*5.1+t*2.3), cos(q.y*3.3-t*1.1)+cos((q.x-q.y)*5.3+t*1.6)+cos(q.y*8.1+q.x*4.4-t*2.1)) * 0.03;
-        normal = normalize(normal + (viewMatrix * vec4(g.x, 0.0, g.y, 0.0)).xyz);`)
-      .replace('#include <opaque_fragment>', `float glint = pow(max(0.0, sin(q.x*31.0+t*2.2) * sin(q.y*27.0-t*1.9)), 28.0);
-        float fres = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
-        outgoingLight += vec3(0.85, 0.95, 1.0) * (fres * 0.35 + glint * 0.5);
-        #include <opaque_fragment>`);
-  };
-  m.customProgramCacheKey = () => 'lotte-pool-water';
-  return m;
+  return riverSurface(m);
 }
 
 export function lotteHotel() {

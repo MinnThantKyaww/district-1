@@ -6,6 +6,7 @@
 // stage, are my reading of the satellite view and the Maps photo (a big LED wall, side screens, a truss).
 // Local frame of the site: +x toward the river, +z along the bank toward the bridge, origin at the pin.
 import * as THREE from 'three';
+import { riverSurface } from './riverWaves.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { v3, box, cyl, ball, rod, merge, mesh, canvasTexture, rng, instances, paint } from './kit.js';
 import { glowAtNight, boostAtNight, lightWindows, MOOD } from './paint.js';
@@ -515,6 +516,7 @@ function front(g, lead) {
     f.add(new THREE.Mesh(merge(spots), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xcfd6d8 }), 0xd8a8ff, 2.0)));
     // water: outer pool, and a raised inner pool; both clear turquoise like the photos
     const wmat = new THREE.MeshStandardMaterial({ color: 0x1fb0c4, emissive: 0x0a5f6e, emissiveIntensity: 0.55, roughness: 0.05, metalness: 0.25, transparent: true, opacity: 0.97 });
+    riverSurface(wmat);
     const w1 = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.7, 0.04, 64), wmat); w1.position.set(FX, 0.585, 0);
     const w2 = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.62, 0.04, 40), wmat); w2.position.set(FX, 0.725, 0);
     f.add(w1, w2);

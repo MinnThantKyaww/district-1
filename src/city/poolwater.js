@@ -1,6 +1,7 @@
 // The half-round pool behind the Trần Hưng Đạo statue (user's Street View): clear olive water over curved dark bands, mirroring the square.
 // The mirror is a second render of the scene, so it only runs close to the pool; further off the water uses a painted sky tone.
 import * as THREE from 'three';
+import { RIVER_WAVES, spectrum } from './riverWaves.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { windTime } from './plants.js';
@@ -16,13 +17,12 @@ export function poolWater(radius, centre) {
       vertexShader: `
         uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW;
         void main(){ vUv = textureMatrix * vec4(position, 1.0); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `
+      fragmentShader: RIVER_WAVES + `
         uniform sampler2D tDiffuse; uniform float uTime, uLive, uDay, uNight; uniform vec2 uCentre; varying vec4 vUv; varying vec3 vW;
         float band(float r, float a, float w){ return smoothstep(a, a + 0.18, r) - smoothstep(a + w, a + w + 0.18, r); }
         void main(){
           vec2 p = vW.xz;
-          vec2 rip = vec2(sin(p.x * 1.7 + uTime * 0.9) + sin(p.y * 2.9 - uTime * 1.2 + p.x * 0.7) + 0.5 * sin((p.x - p.y) * 5.3 + uTime * 1.7),
-                          cos(p.y * 2.1 + uTime * 0.8) + sin((p.x + p.y) * 3.3 + uTime) + 0.5 * sin(p.x * 6.1 - uTime * 1.5));
+          vec2 rip = shelteredWaves(p, uTime) * 8.0;
           float r = length(p + rip * 0.035 - uCentre);                       // the bands lie on the floor, so ripples bend them
           float dark = band(r, 12.6, 1.3) + band(r, 16.0, 1.5) + band(r, 19.4, 1.3);
           vec3 bed = mix(vec3(0.210, 0.430, 0.300), vec3(0.012, 0.100, 0.115), clamp(dark, 0.0, 1.0));   // jade floor, deep teal rings
@@ -58,6 +58,7 @@ export function poolWater(radius, centre) {
     // rippled water hides a late reflection: redraw every 2nd frame beside the pool, every 4th from the road
     if (live && frame++ % (Math.hypot(camera.position.x - at.x, camera.position.z - at.z) < 25 ? 2 : 3) === 0) mirror.call(this, renderer, scene, camera, ...rest);
   };
+  water.material.uniforms.spectrum = spectrum;
   water.rotation.x = -Math.PI / 2;
   return water;
 }
