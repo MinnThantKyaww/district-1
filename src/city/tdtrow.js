@@ -6,7 +6,7 @@
 //   sunken rectangle, a rail, lamps and a band of trees on the bank.
 // Local frame: origin on the road centre at world (-230, 139), +x toward the river, +z south along the road (bearing -0.253 rad).
 import * as THREE from 'three';
-import { box, cyl, ball, merge, mesh, canvasTexture, instances } from './kit.js';
+import { box, cyl, ball, merge, mesh, canvasTexture, instances, festoon, v3 } from './kit.js';
 import { glassMaterial } from './marina.js';
 import { plant, shadeTree, palm, youngTree, shrub, flowerClump, leafMaterial } from './plants.js';
 import { glowAtNight } from './paint.js';
@@ -605,6 +605,28 @@ export function southRow() {
     }
     G.add(mesh(merge(so), std({ roughness: 0.8 })), mesh(merge(wood), std({ roughness: 0.7 })), mesh(merge(post), std({ roughness: 0.45, metalness: 0.5 })), mesh(merge(lamp), glowAtNight(std({ roughness: 0.4 }), 0xffe2a8, 0.82)),
       instances(shrub(58, [0x2f6d24, 0x4f9430]), leafMaterial, green), instances(flowerClump(33, 0xe8506a), leafMaterial, reds, false), instances(flowerClump(34, 0xf2c230), leafMaterial, golds, false));
+    // beauty pass (2026-12-21, prettier than the real deck): warm string lights across the deck from each landward lamp to its river
+    // twin, two frangipani in pale stone bowls on the terracotta fields (clear of the strings and the entrance at z 120), and brass
+    // in-ground lights along the three river lines in the dark stone, which glow at night. All three are added, not on Street View.
+    const cables = [], beads = [], dots = [], bowls = [], frang = [], cream = [];
+    for (const z of [81, 97, 113, 129]) festoon(cables, beads, v3(X0 + 3.1, floor + 3.25, z), v3(X1 - 1.35, floor + 3.25, z), 0.9, 0.75);
+    for (const z of [84.5, 133]) {
+      bowls.push(cyl(1.3, 1.02, 0.7, 0xdcd5c6, 45.5, floor + 0.35, z, 32), cyl(1.36, 1.36, 0.08, 0xeee7d8, 45.5, floor + 0.7, z, 32), cyl(1.2, 1.2, 0.05, 0x4a3b2c, 45.5, floor + 0.72, z, 28));
+      frang.push({ x: 45.5, y: floor + 0.72, z, s: 0.55, ry: z });
+      for (let i = 0; i < 6; i++) cream.push({ x: 45.5 + Math.cos(i * 1.05) * 0.85, y: floor + 0.72, z: z + Math.sin(i * 1.05) * 0.85, s: 0.75, ry: i });
+    }
+    for (let k = -1; k <= 1; k++) {
+      const x = 43 + k * 0.59, P = [[x, 94], [x - 6, 103], [x + 6, 109], [x, 118]];
+      for (let t = 0.02; t < 1; t += 0.036) {
+        const u = 1 - t, px = u * u * u * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t * t * t * P[3][0];
+        const pz = u * u * u * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t * t * t * P[3][1];
+        dots.push(cyl(0.055, 0.055, 0.02, 0xd8b878, px, floor + 0.01, pz, 8));
+      }
+    }
+    G.add(mesh(merge(cables), undefined, false), mesh(merge(bowls), std({ roughness: 0.8 })),
+      instances(new THREE.IcosahedronGeometry(0.055, 1), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d2, roughness: 0.35 }), 0xffc777, 1.6), beads, false),
+      mesh(merge(dots), glowAtNight(std({ roughness: 0.4, metalness: 0.4 }), 0xffd28a, 1.2), false),
+      plant(shadeTree(614, [0x5a9a28, 0x76aa2c], [0xfff4e2, 0xf6cf5e]), frang, false), instances(flowerClump(623, 0xfaf3e6), leafMaterial, cream));
   }
   return G;
 }

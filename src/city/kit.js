@@ -112,6 +112,17 @@ export function mesh(geo, material = solid, cast = true) {
 
 // ---- many copies of one geometry ----
 // items: { x, y, z, ry, s, sx, sy, sz, color }
+// a string of small bulbs hanging between two points: cable pieces go into `cables` (merge them), bulb spots into `bulbs` (instance them)
+export function festoon(cables, bulbs, a, b, sag = 0.5, step = 0.7) {
+  const n = Math.max(2, Math.round(a.distanceTo(b) / step));
+  const at = (t) => a.clone().lerp(b, t).add(v3(0, -4 * sag * t * (1 - t), 0));
+  for (let i = 0; i < n; i++) {
+    cables.push(rod(at(i / n), at((i + 1) / n), 0.012, 0.012, 0x2b2b30, 3));
+    const p = at((i + 0.5) / n);
+    bulbs.push({ x: p.x, y: p.y - 0.08, z: p.z });
+  }
+}
+
 export function instances(geo, material, items, cast = true) {
   const im = new THREE.InstancedMesh(geo, material, items.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();

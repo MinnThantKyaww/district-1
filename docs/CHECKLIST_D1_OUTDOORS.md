@@ -120,15 +120,15 @@ Outdoor only; buildings out of scope (the owner's call). Full city, headless Chr
 | D1 lawns by the promenade (d1bank) | night | 6 | |
 | Quay and river at the north end (d1north) | night | 6 | |
 | Mê Linh crossing (melinhcrossing) | night | 6 | a bus stood in the frame (traffic) |
-| Wharf gate promenade (wharfgate) | night | 5 | wide plain paving; real, but bare |
+| Wharf gate promenade (wharfgate) | day, sunset, night | 6 | beauty pass 2026-12-21: string lights across the deck, frangipani bowls, glowing river lines; foreground still wide plain paving (the entrance) |
 | Ferry walk (ferrywalk) | night | 7 | |
 | Along the quay to Khánh Hội (harbourstreet) | night | 6 | |
 | Timber walkway at the landing (quayfront) | night | 6 | |
 | Kim Ngân street (kimngan) | night | 6 | |
 | Mê Linh Square from above (melinhfront) | night | 6 | dim at night |
-| Bạch Đằng station wharf (stationLow) | day, night | 5 | better tents now; the deck is a wide bare grey plaza, as on Street View |
+| Bạch Đằng station wharf (stationLow) | day, sunset, night | 6 | beauty pass 2026-12-21: string lights tent to tent and to the river lamps, magenta bougainvillea in the flag planters, frangipani bowls |
 
-Rebuild list (under 6), worst first: station wharf deck (5), wharf gate promenade (5). Both are plain because the real places are plain; a beauty pass would add planting and light, not a rebuild.
+Rebuild list (under 6): none left after the beauty pass of 2026-12-21 (station wharf deck and wharf gate promenade, both 5 → 6).
 
 ### Not looked at in this pass
 Sunset (done in the third pass), moving traffic, desktop frame rate, the far drone views at full resolution for shimmer.

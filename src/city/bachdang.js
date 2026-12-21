@@ -10,7 +10,7 @@
 // the road-side hedge wall is at local x -26 (world -279).
 import { MAT } from './materials.js';
 import * as THREE from 'three';
-import { v3, box, cyl, rod, ball, merge, mesh, instances, canvasTexture, rng, paint, batch } from './kit.js';
+import { v3, box, cyl, rod, ball, merge, mesh, instances, canvasTexture, rng, paint, batch, festoon } from './kit.js';
 import { soft, orb } from './shape3d.js';
 import { shrub, shadeTree, palm, oilPalm, fanPalm, plant, leafMaterial, flowerClump } from './plants.js';
 import { glowAtNight, boostAtNight } from './paint.js';
@@ -127,6 +127,27 @@ function wharf(g) {
   [[-24, -26]].forEach(([x, z], i) => palms.push({ x, y: G, z, s: 0.5 + (i % 3) * 0.06, ry: i * 2 }));
   g.add(plant(palm(31), palms));
   g.add(instances(shrub(33, [0x58a522, 0x6cb424]), leafMaterial, bushes));
+  // beauty pass (2026-12-21, prettier than the real deck): magenta bougainvillea and white blooms round the three flag planters, frangipani
+  // in pale stone bowls along the land side (clear of the gate at z -24..-16 and the hall from z 10), and warm string lights from tent
+  // peak to tent peak and out to the flag poles and the river lamps. The strings and the frangipani are not on Street View: they are added.
+  const magenta = [], cream = [], frang = [], cables = [], beads = [];
+  for (const [x, z] of [[-5.5, -20], [-5.5, -9.5], [-5.5, 9.5]]) for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + z;
+    (i % 3 === 2 ? cream : magenta).push({ x: x + Math.cos(a) * 1.28, y: 0.6, z: z + Math.sin(a) * 1.28, s: 0.85 + (i % 2) * 0.15, ry: a });
+  }
+  for (const z of [-10, -2, 6]) {
+    parts.push(cyl(1.05, 0.82, 0.62, 0xdcd5c6, -21.5, 0.31, z, 28), cyl(1.1, 1.1, 0.07, 0xeee7d8, -21.5, 0.62, z, 28), cyl(0.95, 0.95, 0.05, 0x4a3b2c, -21.5, 0.64, z, 24));
+    frang.push({ x: -21.5, y: 0.64, z, s: 0.5, ry: z });
+    for (let i = 0; i < 4; i++) cream.push({ x: -21.5 + Math.cos(i * 1.6 + z) * 0.7, y: 0.64, z: z + Math.sin(i * 1.6 + z) * 0.7, s: 0.7, ry: i });
+  }
+  const peak = (x, z) => v3(x, 4.62, z), flagTop = (z) => v3(-5.9, 4.9, z + 0.6), river = (z) => v3(10.8, 4.35, z);
+  for (const [a, b, sag] of [[peak(-15.5, -21), peak(-8.5, -16), 0.35], [peak(-8.5, -16), peak(-15.5, -11.5), 0.35],
+    [peak(-8.5, -16), flagTop(-20), 0.25], [peak(-8.5, -16), flagTop(-9.5), 0.3], [flagTop(-20), river(-24), 0.6], [flagTop(-9.5), river(-8), 0.6]]) festoon(cables, beads, a, b, sag);
+  g.add(plant(shadeTree(613, [0x5a9a28, 0x76aa2c], [0xfff4e2, 0xf6cf5e]), frang, false));
+  g.add(instances(flowerClump(621, 0xd0287a), leafMaterial, magenta), instances(flowerClump(622, 0xfaf3e6), leafMaterial, cream));
+  g.add(mesh(merge(cables), undefined, false));
+  g.add(instances(new THREE.IcosahedronGeometry(0.055, 1), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d2, roughness: 0.35 }), 0xffc777, 1.6), beads, false));
+  g.add(lightPools([{ x: -9, y: 0.06, z: -16, r: 9, halo: 0 }, { x: 2, y: 0.06, z: -14, r: 7, halo: 0 }], { power: 0.35, color: 0xffd9a0, falloff: 1.5 }));
   g.add(mesh(merge(parts.map(clean))));
   g.add(new THREE.Mesh(merge(tentTop.map(clean)), new THREE.MeshStandardMaterial({ color: 0xf1f0ea, roughness: 0.8, side: THREE.DoubleSide, vertexColors: true })));
   g.add(new THREE.Mesh(merge(bulbs), new THREE.MeshStandardMaterial({ color: 0xfff3cf, emissive: 0xffd98a, emissiveIntensity: 0.6 })));
