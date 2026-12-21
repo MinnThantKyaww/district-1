@@ -11,11 +11,11 @@ body #mode.glass button span{font-size:10.5px;font-weight:600;font-style:italic;
 body #mode.glass button:not(.on):hover{background:#ffffff22;color:#fff;transform:skewX(-10deg) translateY(-2px)}
 body #mode.glass button.on{background:var(--lime);color:var(--ink);box-shadow:0 0 20px #e6f45c55,inset 0 0 0 1px #ffffff90;isolation:auto}
 body #mode.glass button.on::before{display:none}
-body:not(.game-on) #mode button[data-mode="bike"]{display:flex}   /* the bike is always on offer, not only in Game mode */
+body:not(.game-on) #mode.glass{display:none}
 /* the Drone / Walk / Bike / River dock shows with Game on and off (the owner's ask, 2026-12-20; it was hidden with Game off on 2026-12-19) */
 
 /* the place keys */
-body #bar.glass{left:18px;bottom:94px;gap:2px;padding:5px;max-width:min(520px,42vw)}
+body #bar.glass{left:18px;bottom:18px;gap:2px;padding:5px;max-width:min(520px,42vw)}
 
 /* Next view: the lime slanted button; Back: the same in glass */
 body #next.glass,body #view-back{font-weight:600;font-style:italic;letter-spacing:.03em;font-family:inherit;font-size:14px;bottom:22px}
