@@ -53,14 +53,15 @@ function chain(material, key, edit) {
 // mode 'ribbon': uv.x = metres along, uv.y = -1..1 across the asphalt (shapes.js ribbons)
 // mode 'metres': uv.x = metres across from the centre line, uv.y = metres along (bridge decks); uv.y below -50 marks a fan
 // lanes: centres of the lanes in metres from the centre line (one side; mirrored), for roads with more than one lane a side;
-//   wheel tracks then run 0.9 m either side of each centre. trench / joint: utility trenches and the sealed centre joint
+//   wheel tracks then run 0.9 m either side of each centre. trench / joint: utility trenches and the sealed centre joint;
+//   patches: the square repair patches
 //   (a bridge deck has neither).
-export function roadSurface(material, { mode = 'street', total = 12.2, gutter = 0.6, seed = 0, lanes = null, trench = true, joint = true } = {}) {
+export function roadSurface(material, { mode = 'street', total = 12.2, gutter = 0.6, seed = 0, lanes = null, trench = true, joint = true, patches = true } = {}) {
   const half = total / 2 - gutter;
   const laneK = lanes
     ? `float aa = abs(acrossM), k = 1e3;\n${lanes.map((l) => `        k = min(k, abs(aa - ${l.toFixed(3)}));`).join('\n')}`
     : 'float k = abs(an - 0.5) * uRwHalf;';
-  return chain(material, `road-${mode}-${total}-${seed}-${lanes}-${trench}-${joint}`, (shader) => {
+  return chain(material, `road-${mode}-${total}-${seed}-${lanes}-${trench}-${joint}-${patches}`, (shader) => {
     Object.assign(shader.uniforms, { uRwTotal: { value: total }, uRwHalf: { value: half }, uRwSeed: { value: seed } });
     shader.vertexShader = 'varying vec3 vRwW;\nvarying vec2 vRwUv;\n' + shader.vertexShader
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n' + WORLD + '\n vRwUv = uv;');
@@ -100,7 +101,7 @@ export function roadSurface(material, { mode = 'street', total = 12.2, gutter = 
         {
           float cellL = 13.0, ci = floor(along / cellL), side = step(0.0, n);
           float h = rwH(vec2(ci + uRwSeed * 7.0, side * 3.7 + 1.3));
-          if (h < 0.3 && lane > 0.5) {
+          if (h < ${patches ? '0.3' : '-1.0'} && lane > 0.5) {   // patches: false on a new deck (the bridge): a pale square-edged patch across the lanes read as lamp light cut off in a straight line
             float u0 = cellL * (ci + 0.08 + 0.45 * rwH(vec2(ci, side + 2.0)));
             float len = 1.4 + 5.0 * rwH(vec2(ci, side + 5.0));
             float a0 = 0.12 + 0.35 * rwH(vec2(ci, side + 8.0)), a1 = min(0.94, a0 + 0.22 + 0.4 * rwH(vec2(ci, side + 11.0)));

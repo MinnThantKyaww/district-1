@@ -3935,3 +3935,10 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
   - `src/city/bridge.js`: each lamp's slope and curvature measured from the deck 13 m either side; pools 22 m in radius, fading from 12 % of it, power 0.42 (was 0.3): one continuous warm glow, brighter under each lamp.
 - Checked: pool height against the deck by ray, 8 lamps at -20 to +20 m along: 0.19 to 0.21 m above everywhere (as designed). Night shots before and after at road level on the ramp, on the flat top, and from above (`tmp/lamp/`). `npm run check` bridge, street, bird at sunset and night (see the commit).
 - Still weak: the light is a decal: where it meets the median wall it only lights the wall's lower edge.
+
+## 2026-12-21: No repair patches on the bridge deck
+- Owner's report (their screenshot of the bridge at night): a straight line where the lamp light seems to stop, across the lanes.
+- Found: not the lamp light. Rays from the camera hit one asphalt mesh with the light pools 0.2 m above it all along, and the strip shows with the pools switched off. It is a pale "older" repair patch from `roadSurface` (square-edged, 1.32 times lighter), spanning the lanes; at night it read as light cut off.
+- Changed: `src/city/roadwear.js` `roadSurface` takes `patches` (default true, so streets keep theirs); `src/city/bridge.js` asphalt and ramp surface pass `patches: false` (the Ba Son bridge opened in 2022: a new deck).
+- Checked: the owner's view at night, before and after (`tmp/lamp/bridge-band-before-after.png`), and the east ramp. Build passes.
+- Still there, on purpose: a thin joint line across the deck where the asphalt meets an expansion joint (a real bridge has these).

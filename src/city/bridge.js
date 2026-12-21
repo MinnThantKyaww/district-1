@@ -41,8 +41,8 @@ function materials() {
     // both decks are the street asphalt colour (a lighter grey made grainGround read them as paving slabs), worn like
     // the streets (roadwear.js): wheel tracks in every lane, repairs, sealed cracks; no trenches or centre joint on a deck.
     // The lane lines are their own worn paint (roadWorks), no longer baked into a picture.
-    rampSurface: roadSurface(grainGround(std({ color: 0x55565a, roughness: 0.92 })), { mode: 'metres', total: 8.2, gutter: 0, seed: 23, lanes: [0], trench: false, joint: false }),
-    asphalt: roadSurface(grainGround(std({ color: 0x55565a, roughness: 0.82 })), { mode: 'metres', total: 24.8, gutter: 0, seed: 21, lanes: [2.1, 5.95, 9.55], trench: false, joint: false }),
+    rampSurface: roadSurface(grainGround(std({ color: 0x55565a, roughness: 0.92 })), { mode: 'metres', total: 8.2, gutter: 0, seed: 23, lanes: [0], trench: false, joint: false, patches: false }),
+    asphalt: roadSurface(grainGround(std({ color: 0x55565a, roughness: 0.82 })), { mode: 'metres', total: 24.8, gutter: 0, seed: 21, lanes: [2.1, 5.95, 9.55], trench: false, joint: false, patches: false }),   // a new deck (opened 2022): no repair patches
     pave: grainGround(std({ map: pave, roughness: 0.9 })),
     concrete: grain3d(std({ map: concrete, roughness: 0.78 }), 'mossy_rock', 5, 0.1),   // (0.28 laid a green mossy marbling on the ramp soffit panels; real Ba Son concrete is grey)
     fascia: grain3d(std({ color: 0xe4ded0, roughness: 0.7 }), 'mossy_rock', 6, 0.25),
