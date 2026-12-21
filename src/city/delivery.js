@@ -7,6 +7,7 @@
 // are used: the app is a made-up "Hẻm Express".
 import * as THREE from 'three';
 import { sfx } from './sound.js';
+import { mountMarkup, mountMotion } from './phonemount.js';
 
 const PICKUPS = [
   { food: 'Bánh mì', from: 'the food truck by the market', at: [133.5, 206] },
@@ -150,8 +151,8 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       <progress aria-label="Shift earnings"></progress>
       <button class="start" data-act="online" title="Start delivering food (O)">Start delivery<kbd>O</kbd><svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 9h15m-6-6 6 6-6 6"/></svg></button>
     </header>
-    <main id="delivery-screen" class="screen"></main></div>
-    <div class="cradle" aria-hidden="true"><i class="jaw"></i><i class="jaw"></i></div>`;
+    <main id="delivery-screen" class="screen"></main><i class="glare" aria-hidden="true"></i></div>
+    ${mountMarkup()}`;
   // the marker over the stop: it sits on the stop while it is on screen, and on the edge of the screen pointing to it
   // when it is not (or behind you); a pop of the pay or "picked up" in the upper middle; a glow round the screen's edge
   const mark = document.createElement('div');
@@ -204,38 +205,8 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   let raised = false, raisedT = 0;               // the phone up (open) or tucked; raisedT: seconds until it tucks itself
   const plan = (w, T) => { way = nav?.route(w.x, w.z, T.x, T.z) ?? null; wayT = 0; };
   const say = (html, seconds = 2.6) => { toast.innerHTML = html; toast.classList.add('show'); toastT = seconds; };
-  // Let the bracket follow the bike, damping the fast part of a bump.
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let mounted = false, bank = 0, rake = 0, travel = 0, previousLift = 0;
-  function updateMount(dt) {
-    const riding = player.active && player.riding;
-    if (mounted !== riding) {
-      mounted = riding;
-      phone.classList.toggle('mounted', mounted);
-      previousLift = player.lift;
-    }
-    if (!mounted || raised || reduceMotion.matches) {
-      if (bank || rake || travel) {
-        bank = rake = travel = 0;
-        for (const key of ['--bank', '--rake', '--travel']) phone.style.removeProperty(key);
-      }
-      return;
-    }
-    // Freeze the phone under the pointer so a moving button can't escape a tap.
-    const lift = player.lift ?? 0;
-    const touchdown = previousLift > 0 && lift === 0;
-    previousLift = lift;
-    if (phone.matches(':hover,:focus-visible,:has(:focus-visible)')) return;
-    const { clamp, damp } = THREE.MathUtils;
-    const step = Math.min(dt, 0.08);
-    bank = damp(bank, clamp((player.bikeLean ?? 0) * 4, -2.2, 2.2), 8, step);
-    rake = damp(rake, clamp((player.bikePitch ?? 0) * 19, -4, 4), 9, step);
-    if (touchdown) travel = 4;
-    travel = damp(travel, -Math.min(lift * 1.5, 3), 12, step);
-    phone.style.setProperty('--bank', bank.toFixed(2) + 'deg');
-    phone.style.setProperty('--rake', rake.toFixed(2) + 'deg');
-    phone.style.setProperty('--travel', travel.toFixed(2) + 'px');
-  }
+  // on the bike the phone sits in its handlebar mount and rides with the bike (phonemount.js)
+  const mount = mountMotion(phone, player);
   const raise = (up, seconds = 0) => {
     if (up && !raised) sfx('swoosh');
     const toggle = phone.querySelector('.dispatch');
@@ -285,6 +256,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     phase = 'offer';
     offerT = OFFER_TIME;
     sfx('ring');
+    mount.buzz();
     raise(true);
     paint();
   };
@@ -480,7 +452,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     begin, end, accept, skip, cancel, raise,
     update(dt, t) {
       document.body.classList.toggle('in-play', player.active);
-      updateMount(dt);
+      mount.update(dt, raised);
       if (toastT > 0 && (toastT -= dt) <= 0) toast.classList.remove('show');
       if (raisedT > 0 && (raisedT -= dt) <= 0) raise(false);
       // the round map while you play, turned to the camera, with the way and the stop when delivering

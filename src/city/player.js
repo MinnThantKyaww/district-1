@@ -35,6 +35,7 @@ const BIKE_RADIUS = 0.6;
 const BIKE_REACH = 1.0;           // the front wheel is this far ahead of the rider, so the bike keeps that far off the water
 const DECK_STEP = 0.8;            // the bridge ends sit a little above the road: rolled onto, not a wall
 const LOW = 2.2;                  // a deck lower than this overhead is a wall, not something to pass under
+const MEDIAN_TOP = 0.86;          // the main deck's concrete median (bridge.js): a wall at road level, jumped over or onto
 const DROP = 1.5;                 // no jumping off anything higher than this
 const EDGE = 3;                   // metres kept in from the edge of the map
 
@@ -327,11 +328,11 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   // climbing. While you are up, low kerbs, benches and bollards pass under you (feet() is the height the checks use), and
   // if the ground falls away you keep your height and drop. On the bike a hop goes higher the faster you ride.
   const GRAV = 19;
-  let lift = 0, vy = 0, jumpReq = false;
+  let lift = 0, vy = 0, jumpReq = false, perched = false;   // perched: standing on the bridge's median
   const airborne = () => lift > 0 || vy > 0;
   const feet = () => me.floor + lift;
   const hop = () => {
-    if (airborne() || fallT > 0 || bounceT > 0.4) return;
+    if ((airborne() && !perched) || fallT > 0 || bounceT > 0.4) return;
     // height = vy² / (2 · GRAV). On the bike: about 1.6 m standing still, up to about 2.7 m at full speed (was 1-1.7 m);
     // on foot about 1.1 m (was 0.77 m)
     vy = riding ? 7.8 + Math.min(2.3, Math.abs(me.speed) / 14 * 2.3) : 6.5;
@@ -343,6 +344,9 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     if (!airborne()) { lift = vy = 0; return; }
     vy -= GRAV * dt;
     lift += vy * dt;
+    // coming down on the bridge's median: its top holds you up; ride along it, or off it, or jump again
+    perched = vy <= 0 && lift < MEDIAN_TOP && decksAt(me.x, me.z, 0).some((d) => d.wall && Math.abs(d.y - me.floor) <= DECK_STEP);
+    if (perched) { lift = MEDIAN_TOP; vy = 0; return; }
     if (lift <= 0) {   // touched down
       const hit = -vy;
       lift = vy = 0;
@@ -792,7 +796,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     // on the bridge: the deck within reach of where you are now; a deck just overhead is too low to go under
     let deck = null, wall = false, low = false;
     for (const { y, wall: w } of decksAt(nx, nz, r)) {
-      if (Math.abs(y - me.floor) <= DECK_STEP) { if (deck === null || Math.abs(y - me.floor) < Math.abs(deck - me.floor)) { deck = y; wall = w; } }
+      // the median is a wall only to someone lower than its top: a jump carries you over it
+      if (Math.abs(y - me.floor) <= DECK_STEP) { if (deck === null || Math.abs(y - me.floor) < Math.abs(deck - me.floor)) { deck = y; wall = w && feet() < y + MEDIAN_TOP - 0.05; } }
       else if (y > me.floor && y < me.floor + LOW) low = true;
     }
     if (wall || (deck === null && low)) return false;
@@ -1033,6 +1038,15 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     where: () => ({ x: me.x, y: me.y, z: me.z, ry: me.ry }),
     // for tests: jump, the height above the ground, and the ground height the wheels are given at (x, z)
     jump: () => { jumpReq = true; },
+    // for tests: stand the player at (x, z) facing ry, on the bridge deck if one is there, else on the ground
+    place(x, z, ry = me.ry) {
+      if (!playing) return;
+      const d = decksAt(x, z, 0).find((k) => !k.wall);
+      Object.assign(me, { x, z, ry, speed: 0 });
+      me.floor = me.y = d ? d.y : floorAt(x, z, 2, near(x, z));
+      lift = vy = 0; perched = false;
+    },
+    get perched() { return perched; },
     get lift() { return lift; },
     groundAt: (x, z) => (playing ? floorAt(x, z, 0.9, near(x, z)) : null),
     // for tests: the posts and the traffic near you

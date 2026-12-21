@@ -3844,3 +3844,35 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
   - The herringbone runner ends in the plain deck paving.
   - No people stand at the gate in the view.
   - Real desktop fps was not measured.
+
+## 2026-12-21: Bike phone mount rebuilt (claw cradle, stand, spring motion) and jumping the bridge median
+- Owner's request: the phone UI with its bike stand looked cheap; better game UI and better motion. Owner's screenshot: on the Ba Son bridge deck the jump could not clear the concrete median ("these kinds of blocking things").
+- References (photos opened large, reference only):
+  - Google Images "bike phone stand" (the owner's link). Opened large:
+    - Lamicall handlebar holder (fado.vn listing): rubber corner hooks over the top corners, cups under the bottom ones, a rubber-lined bar clamp.
+    - Outdoor Gear Lab's "best bike phone mounts" test photo: three phones seen from the rider's seat, each on a short stem above the bar.
+  - Google Images "giá đỡ điện thoại xe máy shipper grab". Opened large: the Motowolf aluminium holder (bogia.vn): black anodised CNC arms, knurled knobs, a ball joint on a mirror-stem arm. Orange and silver aluminium versions are common in the results.
+- Changed:
+  - New `src/city/phonemount.js`:
+    - **Mount (`mountMarkup`):** inline SVG of four corner claws (gunmetal aluminium arm hugging each corner, rubber grips on the black glass border, a rubber liner, a screw; mirrored per corner by coordinates so the light stays top left). Under the phone: a ball joint in its socket, a knurled lock ring with a thin status light in the phone's phase colour (`--lamp`), a stem, a two-bolt bar clamp with rubber shims, and a short bar that fades out at both ends.
+    - **Motion (`mountMotion`):** springs that overshoot a little. Bank with the lean (±4.5°), tip back pulling away and forward braking (±3.5°), slide outward in a turn (±6 px), float up in a jump, kick down on landing and on kerbs. Road buzz grows with speed (a few tenths of a pixel), a 0.5 s vibration when an order rings, and the glass sheen slides with the tilt. It holds still under the pointer and calms to 30% while the phone is open.
+    - **Reduced motion:** this computer's system setting asks for it (prefers-reduced-motion: reduce, probably Windows "Show animations" off), which kept Codex's mount completely still. Now it keeps half the tilt and sway, without road buzz or vibration.
+  - `src/city/delivery.js`: uses the new mount: markup, a glare layer on the screen, `mount.update(dt, raised)` every frame, `mount.buzz()` when an order rings. The old `updateMount` was removed.
+  - `src/city/delivery.css`:
+    - **Phone body:** satin metal frame lit from the top left, side keys, 5 px black glass border, home bar, glass sheen, status dot in the phase colour in place of the dark badge. `user-select: none` (dragging to look round used to select the phone's text, the blue highlight in the owner's screenshot).
+    - **Mounted layout:** 300 px wide open or tucked (the stand stays centred), sitting 100 px up, so the bar clears the map credit, with a springy open animation. The old jaw and bracket rules were replaced; the coach and order-panel rules from that block were kept.
+  - `src/city/phone-bracket.svg`: deleted (replaced by the inline mount).
+  - `src/city/player.js`:
+    - **Median:** the main deck's concrete median (0.86 m, `MEDIAN_TOP`) was a wall at any height. Now it only blocks below its top: a jump carries you over it, and coming down on top of it holds you up there (`perched`) until you ride off or jump again.
+    - **Test hooks:** `place(x, z, ry)` and `perched`.
+- Checked:
+  - **Phone, headless Edge at 1280 × 800:** riding with the phone mounted in day (full motion), sunset (full) and night (reduced). Shots in `tmp/phone/` and `tmp/motion/`; motion logs in `tmp/motion/*.json`.
+  - **Motion measured:** pulling away, pitch −3.5°; turning, sway to −6.7 px and roll −4.9°; jump, y −5 to +7 px; braking, pitch up to 4°; an order ringing, a short shake. In reduced mode the shake and buzz are gone and tilt is halved.
+  - **Median test on the deck:** riding into it stops 1.3 m from its centre; jumping at riding speed lands on the far side; a jump from a crawl lands short beside it.
+  - **Full `npm run check`:** all 11 views in day, sunset and night (33 shots), 0 console errors, and 0 console errors in every scripted run.
+- Made up, not from the photos: the status light on the lock ring, and the bar fading out at its ends.
+- Still weak:
+  - **The bar is only suggested:** the third-person camera means a full handlebar would cross the screen.
+  - **Perching is rare and untested in play:** only a slow, well-timed jump lands on the median top.
+  - **Other fences:** jumpable where the jump clears them. Where a railing guards the river or a bridge edge it still stops you, on purpose.
+  - **Not checked:** hover and click on the moving phone in a real window, and real desktop fps.

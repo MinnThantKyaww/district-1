@@ -44,19 +44,32 @@ body.quiet #minimap{display:none}
 
 /* The phone keeps the shift and the next action visible while riding. */
 #phone{
-  --app:#ffb481;--ok:var(--lime);--ink:#fafaff;--mute:#b6c4d9;--card:#ffffff0c;
+  --app:#ffb481;--ok:var(--lime);--ink:#fafaff;--mute:#b6c4d9;--card:#ffffff0c;--lamp:#91a7bf;
   position:fixed;right:22px;bottom:20px;z-index:6;width:284px;display:none;
   color:var(--ink);font:13px/1.4 system-ui,sans-serif;
-  border-radius:32px;padding:2px;box-sizing:border-box;
-  background:linear-gradient(130deg,#eaf0fc,#5d697b 16%,#263441 48%,#98abc3 80%,#414d5e);
-  box-shadow:0 12px 34px #0b132761,0 2px 6px #0004
+  user-select:none;-webkit-user-select:none;   /* dragging to look round must not select the phone's text */
+  border-radius:42px;padding:3px;box-sizing:border-box;
+  /* a satin metal frame: lit from the top left, a bright chamfer on the top edge, darker round the bottom */
+  background:linear-gradient(142deg,#f5f7f9 0%,#a9b2bc 6%,#4d5660 19%,#262c34 45%,#353c45 68%,#aeb6bf 88%,#5a626c 100%);
+  box-shadow:0 0 0 1px #0a0e14,inset 0 1px 0 #ffffff70,inset 0 0 0 1px #ffffff1c,0 24px 46px -14px #030915c0,0 6px 14px #00000059;
+  will-change:transform
 }
+/* the side keys: volume on the left, power on the right */
+#phone::before,#phone::after{content:"";position:absolute;width:3px;border-radius:2px;pointer-events:none;
+  background:linear-gradient(90deg,#1b2027,#9aa3ad 45%,#2d333b)}
+#phone::before{left:-3px;top:78px;height:24px;box-shadow:0 32px 0 #626a74}
+#phone::after{right:-3px;top:94px;height:42px;background:linear-gradient(270deg,#1b2027,#9aa3ad 45%,#2d333b)}
 body.in-play #phone{display:block}
 #phone .bezel{
-  padding:0 15px 14px;border:4px solid #070d18;border-radius:30px;
+  position:relative;padding:0 15px 18px;border:5px solid #03060b;border-radius:39px;
   background:#0e182b url('./saigon-dusk.svg') center top/100% 102px no-repeat;
+  box-shadow:inset 0 0 0 1px #ffffff0d;
   max-height:calc(100dvh - 64px);display:flex;flex-direction:column
 }
+/* the home bar, and the glass: a soft sheen that slides as the phone tilts (--gx, phonemount.js) */
+#phone .bezel::after{content:"";position:absolute;left:50%;bottom:6px;width:96px;height:4px;margin-left:-48px;border-radius:3px;background:#ffffffc8;pointer-events:none}
+#phone .glare{position:absolute;inset:0;border-radius:34px;pointer-events:none;z-index:2;mix-blend-mode:screen;
+  background:linear-gradient(112deg,transparent 30%,#ffffff14 41%,#ffffff07 50%,transparent 59%) calc(50% + var(--gx,0px)) 0/260% 100% no-repeat}
 #phone.up{width:min(320px,calc(100vw - 28px))}
 #phone.up .bezel{animation:openPhone .2s ease-out}
 @keyframes openPhone{from{transform:translateY(6px);opacity:.8}}
@@ -76,9 +89,11 @@ body.in-play #phone{display:block}
 #phone .sig i:nth-child(3){height:8px}
 #phone button{border:0;border-radius:14px;padding:13px;font:600 14px system-ui;cursor:pointer;color:inherit;width:100%}
 #phone button.dispatch{display:flex;align-items:center;text-align:left;gap:8px;padding:0 0 9px;height:72px;background:none}
-#phone .brand{display:flex;flex:1;flex-direction:column;min-width:0;text-shadow:0 1px 6px #0a162f}
-#phone .brand b{font:750 21px/1.25 system-ui;letter-spacing:-.045em}
-#phone .line{width:fit-content;font:600 12px/1.6 system-ui;color:#ffdbb8;background:#101b3099;border-radius:5px;padding:0 4px;margin:3px 0 0 -3px}
+#phone .brand{display:flex;flex:1;flex-direction:column;min-width:0;text-shadow:0 1px 8px #0a162fcc}
+#phone .brand b{font:750 21px/1.25 system-ui;letter-spacing:-.04em}
+/* the status line, led by a dot in the phase colour (the same light as the mount's lock ring) */
+#phone .line{display:flex;align-items:center;gap:6px;width:fit-content;font:600 12px/1.6 system-ui;color:#ffe3c6;margin:3px 0 0}
+#phone .line::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 0 2px #0e182bb0,0 0 8px var(--lamp);transition:background .3s,box-shadow .3s}
 #phone .expand{width:18px;height:18px;padding:5px;border-radius:50%;background:#09172ed9;border:1px solid #ffffff45;flex:none}
 #phone.up .expand{transform:rotate(180deg)}
 #phone .dispatch:hover .expand{background:#e5edf7;color:#10182a}
@@ -291,76 +306,42 @@ body.quiet #coach{display:none}
 
 }
 
-/* Bike hardware sits outside the phone's interactive surface. */
+/* The handlebar mount (phonemount.js): corner claws round the phone and the stand under it, outside the phone's
+   interactive surface. Mounted, the phone keeps one width open or tucked so the stand stays centred under it. */
 #phone .cradle{display:none}
+#phone.mounted,#phone.mounted.up{width:300px}
 #phone.mounted{
-  --mount-height:62px;
-  --lamp:#91a7bf;
-  bottom:var(--mount-height);
-  right:28px;
-  transform-origin:50% calc(100% + 28px);
+  --mount-height:100px;
+  right:30px;bottom:var(--mount-height);
+  transform-origin:50% calc(100% + 65px)   /* it pivots round the bar clamp */
 }
-#phone.mounted .bezel{max-height:calc(100dvh - 118px)}
-#phone.mounted .cradle{
-  display:block;position:absolute;inset:0;pointer-events:none;
-}
-#phone.mounted .cradle::before{
-  content:"";position:absolute;top:calc(100% - 3px);left:50%;
-  width:300px;height:90px;transform:translateX(-50%);
-  background:center top/contain no-repeat url("./phone-bracket.svg");
-  filter:drop-shadow(0 3px 3px #0005)
-}
-#phone .jaw{
-  position:absolute;top:50%;left:-11px;width:20px;height:58px;
-  transform:translateY(-50%);border-radius:7px 4px 4px 7px;
-  background:linear-gradient(90deg,#131a24,#596574 17%,#263240 28%,#131c28 67%,#313947 73%,#0c1016 88%);
-  box-shadow:inset 0 1px #a2aeb9,0 0 0 1.5px #0d131d,3px 3px 6px #0005;
-}
-#phone .jaw:last-child{left:auto;right:-11px;transform:translateY(-50%) scaleX(-1)}
-#phone .jaw::before{
-  content:"";position:absolute;inset:6px 5px;
-  background:repeating-linear-gradient(#161b24 0 2px,#596572 2px 3px,#101620 3px 5px);
-  border-radius:3px
-}
-#phone .jaw::after{
-  content:"";position:absolute;left:7px;top:16px;width:4px;height:26px;
-  background:var(--lamp);border-radius:3px;
-  box-shadow:0 0 0 2px #101622,0 0 8px var(--lamp);
-  transition:background .28s,box-shadow .28s
-}
+#phone.mounted .bezel{max-height:calc(100dvh - 160px)}
+#phone.mounted .cradle{display:block;position:absolute;inset:0;pointer-events:none;z-index:3}
+#phone .claw{position:absolute;width:64px;height:64px;overflow:visible;filter:drop-shadow(0 1px 1.5px #0009)}
+#phone .claw.tl{left:-8px;top:-8px}#phone .claw.tr{right:-8px;top:-8px}
+#phone .claw.bl{left:-8px;bottom:-8px}#phone .claw.br{right:-8px;bottom:-8px}
+#phone .stand{position:absolute;left:50%;top:calc(100% - 1px);width:300px;height:88px;margin-left:-150px;z-index:-1;
+  filter:drop-shadow(0 7px 7px #00000070)}
+#phone .stand .lamp{fill:var(--lamp);filter:drop-shadow(0 0 2.5px var(--lamp));transition:fill .3s}
 #phone[data-phase=wait]{--lamp:#80ceff}
 #phone[data-phase=pickup]{--lamp:#ffa640}
 #phone:is([data-phase=offer],[data-phase=drop],[data-phase=rated]){--lamp:var(--ok)}
+/* opening and tucking: the phone rises out of its rest with a little spring */
+#phone.mounted.up .bezel{animation:mountOpen .34s cubic-bezier(.2,1.25,.35,1)}
+@keyframes mountOpen{from{transform:translateY(16px) scale(.975);opacity:.85}}
 @media(prefers-reduced-motion:no-preference){
-  #phone.mounted:not(.up){transform:perspective(950px) translateY(var(--travel,0px)) rotateZ(var(--bank,0deg)) rotateX(var(--rake,0deg))}
-  #phone.mounted[data-phase=offer] .jaw::after{animation:incomingOrder .6s ease-in-out 3}
-  @keyframes incomingOrder{50%{opacity:.35}}
+  #phone.mounted[data-phase=offer] .stand .lamp{animation:incomingOrder .6s ease-in-out 3}
+  #phone.mounted[data-phase=offer] .line::before{animation:incomingOrder .6s ease-in-out 3}
+  @keyframes incomingOrder{50%{opacity:.3}}
 }
 @media(prefers-reduced-motion:reduce){
   #phone *,#phone *::after{animation:none!important;transition:none!important}
 }
-@media(max-width:960px){
-  #phone.mounted{right:18px;--mount-height:48px}
-  #phone.mounted .cradle::before{width:248px;height:75px}
-  #coach{bottom:286px}
-}
+/* the guide and the order panel keep their small-screen places */
+@media(max-width:960px){#coach{bottom:286px}}
 @media(max-width:680px){
-  #phone.mounted{bottom:132px;right:15px;width:min(270px,calc(100vw - var(--map-size) - 42px))}
-  #phone.mounted.up{width:min(320px,calc(100vw - 34px));right:17px}
-  #phone.mounted .bezel{max-height:calc(100dvh - 182px)}
-  #phone.mounted .cradle::before{width:174px;height:52px;mask-image:linear-gradient(black 65%,transparent 90%)}
-  #phone .jaw{scale:.78;left:-9px}
-  #phone .jaw:last-child{left:auto;right:-9px}
   #coach{bottom:362px}
   body.on-job #order{top:128px;min-width:0;width:calc(100vw - 58px)}
-}
-@media(max-height:560px){
-  #phone.mounted{--mount-height:32px}
-  #phone.mounted .cradle::before{width:178px;height:54px}
-  #phone.mounted.up{right:16px;bottom:10px}
-  #phone.mounted.up .bezel{max-height:calc(100dvh - 56px)}
-  #phone.mounted.up .cradle{display:none}
-
 }
 
 /* Keep short-screen instructions between the controls, without a tower of keys. */
