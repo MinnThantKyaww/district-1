@@ -13,7 +13,7 @@ import { motorbikeWheel, MOTORBIKE_WHEELS } from './vehicles.js';
 import { vespa } from './vespa.js';
 import { dog } from './dog.js';
 import { MOOD } from './paint.js';
-import { engineSound, hornSound, knockSound, cheer } from './sound.js';
+import { engineSound, hornSound, knockSound, bark, jumpSound, landSound } from './sound.js';
 import { YOU } from './you.js';
 import { pierFloor, WATERBUS } from './layout.js';
 import { grassMaterial, leafMaterial } from './plants.js';
@@ -328,7 +328,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   // climbing. While you are up, low kerbs, benches and bollards pass under you (feet() is the height the checks use), and
   // if the ground falls away you keep your height and drop. On the bike a hop goes higher the faster you ride.
   const GRAV = 19;
-  let lift = 0, vy = 0, jumpReq = false, perched = false;   // perched: standing on the bridge's median
+  let lift = 0, vy = 0, jumpReq = false, perched = false, barkT = 0, barked = false;   // perched: standing on the bridge's median; barkT: the dog's bark, counting down; barked: on the last jump
   const airborne = () => lift > 0 || vy > 0;
   const feet = () => me.floor + lift;
   const hop = () => {
@@ -337,9 +337,13 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     // on foot about 1.1 m (was 0.77 m)
     vy = riding ? 7.8 + Math.min(2.3, Math.abs(me.speed) / 14 * 2.3) : 6.5;
     lift = 1e-3;
-    if (riding) cheer(VOICE[character] ?? 1);   // "woo-hoo!"
+    if (riding) {
+      jumpSound(2 * vy / GRAV, me.speed);   // the forks spring up, then the wind; the engine flares in the air (engineSound)
+      // the dog on the back seat barks now and then ("woof!"), never two jumps running: every jump got tiring fast
+      barked = !barked && Math.random() < 0.6;
+      if (barked) { bark(); barkT = 0.3; }
+    }
   };
-  const VOICE = { santa: 0.78, cyborg: 0.9, avatar: 1.06, hiker: 1 };   // each rider's voice, as a pitch
   const fly = (dt) => {
     if (!airborne()) { lift = vy = 0; return; }
     vy -= GRAV * dt;
@@ -350,7 +354,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     if (lift <= 0) {   // touched down
       const hit = -vy;
       lift = vy = 0;
-      if (hit > 3) { if (riding) shake = Math.max(shake, Math.min(0.45, hit / 18)); knockSound(Math.min(0.4, hit / 24)); }
+      if (riding && hit > 2) { shake = Math.max(shake, Math.min(0.45, hit / 18)); landSound((hit - 2) / 9); }   // tyres, forks, rattle
+      else if (hit > 3) knockSound(Math.min(0.4, hit / 24));
     }
   };
   addEventListener('keydown', (e) => {
@@ -508,21 +513,49 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     return w;
   });
   const front = wheels[MOTORBIKE_WHEELS.indexOf(Math.max(...MOTORBIKE_WHEELS))];
-  // lights: the tail lamp burns brighter under the brakes; after dark the headlamp throws a pool of light on the road ahead
+  // lights: the tail lamp burns brighter under the brakes; after dark the headlamp throws its beam on the road ahead.
+  // The beam is a dipped scooter beam as it lands on asphalt: a fan that opens from the front wheel, dim right under the
+  // lamp, brightest 7 to 12 m out, fading softly at the sides and ending in a soft cut-off line about 17 m ahead, a little
+  // further on the right (the kerb side: Vietnam drives on the right). Warm white, like the halogen lamp of an older scooter.
+  // (It was a rectangle whose gradient never reached zero at the edges, so it read as a pale box on the road.)
   let tail = null, tailBase = 1, steerPart = null;
+  const BEAM = { w: 11, l: 25, z0: 0.5 };   // the patch it is drawn on, in metres: width, length, how far ahead it starts
   const pool = (() => {
-    const c = document.createElement('canvas');
-    c.width = 64; c.height = 128;
-    const g = c.getContext('2d'), grad = g.createRadialGradient(32, 96, 4, 32, 70, 64);
-    grad.addColorStop(0, 'rgba(255,240,205,0.9)'); grad.addColorStop(0.5, 'rgba(255,232,190,0.35)'); grad.addColorStop(1, 'rgba(255,230,190,0)');
-    g.fillStyle = grad; g.fillRect(0, 0, 64, 128);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 9).rotateX(-Math.PI / 2).translate(0, 0.05, 5.4),
-      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    const W = 128, H = 256, c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d'), img = g.createImageData(W, H);
+    const ss = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+    const val = new Float32Array(W * H);
+    let top = 0;
+    for (let j = 0; j < H; j++) {
+      const d = BEAM.z0 + (j + 0.5) / H * BEAM.l;                  // metres ahead (row 0 is nearest the bike)
+      const hw = 0.35 + d * 0.21;                                  // the fan's half width there
+      for (let i = 0; i < W; i++) {
+        const x = ((i + 0.5) / W - 0.5) * BEAM.w;                  // metres across; the rider's right is -x
+        const across = Math.exp(-((x / hw) ** 2) * 2.4) * ss(BEAM.w / 2, BEAM.w / 2 - 0.8, Math.abs(x));
+        const cut = 17 + 4 * Math.min(1, Math.max(0, -x / hw));    // the cut-off: further on the kerb side
+        const along = ss(BEAM.z0, 6, d) * (1 - ss(cut - 4, cut + 1.2, d)) / (1 + (d / 15) ** 2);
+        const hot = 1 + 0.35 * Math.exp(-(((d - 10) / 3.5) ** 2)) * Math.exp(-((x / (hw * 0.55)) ** 2));
+        top = Math.max(top, val[j * W + i] = across * along * hot);
+      }
+    }
+    for (let k = 0; k < W * H; k++) {
+      const a = val[k] / top;
+      img.data.set([255, 222 + 14 * a, 176 + 26 * a, Math.round(255 * Math.pow(a, 1.15))], k * 4);   // warm, whiter in the middle
+    }
+    g.putImageData(img, 0, 0);
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(BEAM.w, BEAM.l).rotateX(-Math.PI / 2).translate(0, 0.04, BEAM.z0 + BEAM.l / 2),
+      new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     m.matrixAutoUpdate = false;
     m.renderOrder = 2;
     m.visible = false;
+    m.frustumCulled = false;
     return m;
   })();
+  const beamTilt = new THREE.Matrix4();
   // a little dog sits behind the rider on the back of the seat (dog.js); the group turns about the dog's own seat spot so it can sway there
   const DOG_AT = [0, 0.99, -0.62];
   const dogSeat = new THREE.Group();
@@ -569,13 +602,16 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   const animateDog = (t, speed, leanNow) => {
     const go = Math.min(1, Math.abs(speed) / 8);
     const want = delivering ? Math.PI * 1.5 : Math.PI;   // 1.5 pi, not -pi/2, so it turns the short way (a quarter turn)
-    const step = dogT === null ? 1 : Math.min(1, Math.max(0, t - dogT) * 2.5);
+    const gone = dogT === null ? 0 : Math.max(0, t - dogT), step = dogT === null ? 1 : Math.min(1, gone * 2.5);
+    barkT = Math.max(0, barkT - gone);
+    const pop = barkT > 0 ? Math.sin((1 - barkT / 0.3) * Math.PI) : 0;   // barking: it bobs up and shakes its head
     dogT = t;
     dogFace += (want - dogFace) * step;
     dogSeat.rotation.z = Math.sin(t * 1.7) * 0.03 + leanNow * 0.5;
     dogSeat.rotation.y = dogFace + Math.sin(t * 0.7) * 0.18;
     dogSeat.rotation.x = Math.sin(t * 2.3) * 0.015 - go * 0.04 + (bounceT > 0 ? bounceT * 0.45 : 0);
-    dogSeat.position.y = DOG_AT[1] + Math.sin(t * 9) * 0.005 * go + Math.sin(t * 1.3) * 0.003;
+    dogSeat.position.y = DOG_AT[1] + Math.sin(t * 9) * 0.005 * go + Math.sin(t * 1.3) * 0.003 + pop * 0.035;
+    dogSeat.rotation.z += pop * Math.sin(t * 40) * 0.05;
   };
   bike.matrixAutoUpdate = false;
   bike.visible = false;
@@ -819,7 +855,9 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     if (deck === null && fy > feet() + STEP_UP) return false;
     if (fy < me.floor - DROP) return false;   // off the side of the bridge
     // in the air the height above the sea stays as it is: a rise in the ground eats into the jump, a drop adds to it
-    if (airborne()) { const dy = fy - me.floor; lift -= dy; me.y += dy; if (lift <= 0) { lift = 0; vy = Math.min(vy, 0); } }
+    // Going up, the rising ground only lifts you with it: a jump taken on the climb up the bridge was "landed" by the slope
+    // in the very frame it left the road, so Space did nothing all the way up both ramps. Only coming down does it land you.
+    if (airborne()) { const dy = fy - me.floor; lift -= dy; me.y += dy; if (lift <= 0) { lift = 0; if (vy < 0) vy = 0; } }
     me.x = nx; me.z = nz; me.floor = fy;
     return true;
   };
@@ -1136,14 +1174,17 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       Object.assign(YOU, { on: true, x: me.x, y: me.floor, z: me.z });   // the traffic brakes for you (life.js)
       updateGuest(dt);
       throttle += ((riding && held.has('KeyW') && bounceT <= 0 ? 1 : 0) - throttle) * Math.min(1, dt * 6);
-      engineSound(riding, throttle, me.speed);
+      engineSound(riding, throttle, me.speed, riding && !perched && lift > 0.2);   // off the ground the engine flares
       hornSound(riding && held.has('KeyH'));
       const night = MOOD.uNight.value;
       if (tail) tail.emissiveIntensity = tailBase * (riding && braking ? 3.2 : 1) * (1 + night * 0.8);
-      pool.visible = riding && night > 0.05;
+      // the beam: barely there in the sunset light, full after dark; it lies along the slope of the road, and spreads thinner
+      // the higher the bike jumps
+      const beam = THREE.MathUtils.smoothstep(night, 0.1, 0.9) * 0.3 / (1 + lift * 0.7);
+      pool.visible = riding && beam > 0.01;
       if (pool.visible) {
-        pool.material.opacity = Math.min(1, night) * 0.5;
-        pool.matrix.makeRotationY(me.ry).setPosition(me.x, me.floor, me.z);
+        pool.material.opacity = beam;
+        pool.matrix.makeRotationY(me.ry).multiply(beamTilt.makeRotationX(-Math.atan(slope))).setPosition(me.x, me.floor, me.z);
       }
     },
     walk(dt, t) {
