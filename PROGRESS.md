@@ -3914,3 +3914,13 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
   - In game (bridge, night), the player stepped by hand: five jumps, the engine rises from about 69 to 100 Hz in the air and settles after landing; no console errors.
   - `npm run check` for bridge, street and drone in day, sunset and night (see the commit).
 - Still weak: all synthesised; not heard on real speakers here (the cloud machine has none).
+
+## 2026-12-21: The bike no longer spins or sticks at fences
+- Owner's report: hitting a fence on the bike, it spins and gets stuck.
+- Causes found (frame traces in headless Chromium, the player stepped by hand):
+  - After a head-on hit the nose turned 20 degrees left or right by the clock (`Math.sin(t * 7)`), and the "glide along it" test found a gap on alternating sides, so the bike rocked left-right-left at the fence and stayed there.
+  - The turn ran even when the crash was skipped (a rebound already under way), so backing into something during the rebound turned the bike on every blocked frame: a spin in place.
+  - Scraping along a wall lost 3 % speed on every small physics step, which held the bike to a 7 km/h crawl with its nose in the fence.
+- Changed (`src/city/player.js`, ride): `crash()` reports whether it happened, and only then does the nose turn; blocked during a rebound just stops the bike. The turn side is chosen at the first hit (the move's gap, or a 1.5 m look to each side with `opens()`) and kept for 2 s; it turns to the first heading open for 1.5 m, in 25-degree steps up to 100 degrees (all the way round after a fall), eased in over about half a second (`swing`), not snapped. Scraping along a wall turns the nose to follow it and costs speed per second by the scrape angle.
+- Checked: 44 rides from a grid of starts across the map, W held, no steering, 12 s each. Pinned within 3 m for over 4 s: 9 before, 1 after (4.2 s or less in most runs, which includes the 1.6 s fall after a hard crash); worst 9.6 s before. Heading change per frame now at most 0.21 rad (was a 0.35 rad flip back and forth). Jumps, jump sounds, no console errors.
+- Still weak: the test rides blind; traffic changes each run, so the numbers move a little. Not tried by hand in a real window.

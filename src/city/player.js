@@ -901,8 +901,16 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   };
   // a crash on the bike: a hard hit (over ~11 km/h) throws it back 2-4 m with the throttle dead for 0.8 s, a gentle touch just stops it
   // (any hit, any speed, either direction): hard ones throw it back 2-4 m, soft ones still give a clear push back
+  // is the way at angle a from the nose open for 1.5 m? Tried with tryMove and then put back exactly as it was
+  let turnSide = 1, lastHitT = -1e9, swing = 0;   // which way the last head-on hit swung the nose, when, and how much of that turn is still to come
+  const opens = (a) => {
+    const was = { x: me.x, z: me.z, y: me.y, floor: me.floor }, l = lift, v = vy;
+    const ok = tryMove(me.x + Math.sin(me.ry + a) * 1.5, me.z + Math.cos(me.ry + a) * 1.5);
+    Object.assign(me, was); lift = l; vy = v;
+    return ok;
+  };
   const crash = (hit) => {
-    if (bounceT > 0.25) return;   // a rebound is already under way: a car brushing the bike every frame must not re-trigger it and lock the throttle
+    if (bounceT > 0.25) return false;   // a rebound is already under way: a car brushing the bike every frame must not re-trigger it and lock the throttle
     const mag = Math.abs(hit), dir = hit < 0 ? 1 : -1;
     // a knock back of a metre or two and a shake of the camera, not a fling: the bike used to bounce off at up to 54 km/h
     me.speed = dir * Math.min(4, 1 + mag * 0.2); bounceT = mag > 3 ? 0.6 : 0.35;
@@ -911,6 +919,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     knockSound(Math.min(1, mag / 15));
     // a hard one (over about 32 km/h) puts the bike and the rider down on their side; up again in 1.6 s
     if (mag > 9 && riding) { fallT = 1.6; bounceT = 1.6; me.speed = 0; fallSide = lean ? Math.sign(lean) : 1; shake = 1; }
+    return true;
   };
   let stuck = 0;
   const watchStuck = (dt, pushing, still) => {
@@ -1081,6 +1090,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       if (!playing) return;
       const d = decksAt(x, z, 0).find((k) => !k.wall);
       Object.assign(me, { x, z, ry, speed: 0 });
+      swing = 0;   // no turn left over from a hit
       me.floor = me.y = d ? d.y : floorAt(x, z, 2, near(x, z));
       lift = vy = 0; perched = false;
     },
@@ -1263,6 +1273,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       steer += (s - steer) * Math.min(1, dt * 8);
       const v = Math.abs(me.speed), yaw = steer * Math.min(0.4 + 1.2 * Math.min(1, v / 3), LAT / Math.max(v, 0.1));
       me.ry -= yaw * dt * Math.sign(me.speed || 1);
+      if (swing) { const k = Math.abs(swing) < 0.005 ? swing : swing * Math.min(1, dt * 4); me.ry += k; swing -= k; }   // a hit's swing of the nose
       if (fallT > 0) {   // down after a hard crash: over in a third of a second, up again in the last half second
         fallT -= dt;
         lean += ((fallT > 0.45 ? fallSide * 1.3 : 0) - lean) * Math.min(1, dt * (fallT > 0.45 ? 9 : 5));
@@ -1281,11 +1292,32 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
           for (const a of [0.26, -0.26, 0.52, -0.52, 0.87, -0.87, 1.22, -1.22]) {
             if (tryMove(me.x + Math.sin(me.ry + a) * d * Math.cos(a), me.z + Math.cos(me.ry + a) * d * Math.cos(a))) { slid = true; steep = Math.abs(a) > 1; free = a; break; }
           }
-          // a head-on hit also swings the nose about 20 degrees toward the open side, so holding W does not drive it straight back into the same wall
-          const deflect = () => { me.ry += (free || (Math.sin(t * 7) > 0 ? 1 : -1)) * (free ? 0.3 : 0.35) * Math.sign(hit || 1); };
-          if (slid && !steep) me.speed *= 0.97;   // rubbing along a wall costs a little speed
-          else if (slid) { crash(hit); deflect(); }   // only a steep turn got free: that was head on
-          else if (!(tryMove(nx, me.z) || tryMove(me.x, nz)) || Math.hypot(me.x - x0, me.z - z0) < 0.6 * Math.abs(d)) { crash(hit); deflect(); }
+          // a head-on hit also swings the nose toward the open side, so holding W does not drive it straight back into the
+          // same wall. With no gap found in the move itself, look 1.5 m out to each side and turn toward the open one; if
+          // both or neither are open, keep turning the way the last hit turned. (It used to pick a side from the clock, so
+          // the bike rocked left-right-left against a fence and stayed there; and it turned on every blocked frame of a
+          // rebound too, spinning the bike in place when it backed into something.)
+          // The side is chosen at the first hit and kept for every hit that follows within 2 s, or the gap found on one
+          // side and then on the other flips the nose back and forth.
+          // It then turns to the first heading that is open for 1.5 m, looking round in 25-degree steps (up to 100 degrees;
+          // after a fall, all the way round), so one bump usually frees it; with nothing open, a 25-degree turn.
+          const deflect = () => {
+            if (t - lastHitT > 2) {
+              if (free) turnSide = Math.sign(free) * Math.sign(hit || 1);
+              else if (hit > 0) { const l = opens(0.9), r = opens(-0.9); if (l !== r) turnSide = l ? 1 : -1; }
+            }
+            lastHitT = t;
+            let turn = turnSide * 0.45;
+            if (hit > 0) for (let k = 1; k <= (fallT > 0 ? 7 : 4); k++) if (opens(turnSide * k * 0.45)) { turn = turnSide * k * 0.45; break; }
+            swing += turn;   // turned over about half a second (see below), not snapped round in one frame
+          };
+          // rubbing along a wall: the nose swings round to follow it, so the bike glides off along the fence instead of
+          // creeping with its nose in it; it costs speed by how steep the scrape is (per second: it was 3 % for every
+          // small step, which held the bike to a 7 km/h crawl against the wall)
+          if (slid && !steep) { me.ry += free * Math.min(1, dt * 7) * Math.sign(hit || 1); me.speed *= Math.max(0, 1 - dt * 2.5 * Math.abs(free)); }
+          else if (bounceT > 0) { if (!slid) me.speed = 0; }   // already knocked back and now backed into something: stop there
+          else if (slid) { if (crash(hit)) deflect(); }   // only a steep turn got free: that was head on
+          else if (!(tryMove(nx, me.z) || tryMove(me.x, nz)) || Math.hypot(me.x - x0, me.z - z0) < 0.6 * Math.abs(d)) { if (crash(hit)) deflect(); }
         }
         const rolled = Math.hypot(me.x - x0, me.z - z0) * Math.sign(d) / 0.305;
         for (const w of wheels) w.rotation.x += rolled;
