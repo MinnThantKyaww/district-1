@@ -4,7 +4,7 @@
 // fills; a lime beam then marks where it goes. An arrow at the top points along the way by road (minimap.js finds it
 // and draws it on the round map) with the distance and the time left. The customer waits at the door and takes the box.
 // The food places are ones built in the city; the drop-offs are its landmarks. No real delivery app's name or colours
-// are used: the app is a made-up "Hẻm Express".
+// are used: the app has no brand name, only its status line.
 import * as THREE from 'three';
 import { sfx } from './sound.js';
 import { mountMarkup, mountMotion } from './phonemount.js';
@@ -118,7 +118,7 @@ const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
 const km = (m) => (m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km');
 const starsHtml = (n) => `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
 
-// The delivery app on a phone at the bottom right while you play ("Hẻm Express": a made-up name, hẻm being Saigon's
+// The delivery app on a phone at the bottom right while you play (no brand name, only the status line; was "Hẻm Express", hẻm being Saigon's
 // alleys). It peeks up with one line of status and slides up when something needs you: an order coming in (a ring,
 // a 15 s timer, Accept or Skip), the rating after a hand-over, the shift's sum when you go offline. O opens or tucks it;
 // Enter is the green button, Backspace the other. Going online starts orders coming; each brings a customer's name and
@@ -144,7 +144,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   phone.innerHTML = `<div class="bezel"><div class="status"><span class="clock"></span><i class="notch"></i><span class="sig"><i></i><i></i><i></i><i></i></span></div>
     <header>
       <button class="dispatch" aria-controls="delivery-screen" aria-expanded="false">
-        <span class="brand"><b>Hẻm Express</b><small class="line"></small></span>
+        <span class="brand"><small class="line"></small></span>
         <span class="countdown"></span><svg class="expand" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 13l6-6 6 6"/></svg>
       </button>
       <div class="target"><span>Shift goal</span><span class="today"></span><span class="goal"></span></div>

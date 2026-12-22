@@ -40,9 +40,9 @@ export function glassMaterial(calm = false) {
   glazed.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.55, frameMask);')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= mix(1.0, 0.12, frameMask);');
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= mix(1.0, 0.12, frameMask) * darkGlass;');
     shader.vertexShader = 'varying vec3 vTall;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vTall = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    shader.fragmentShader = 'varying vec3 vTall;\n' + shader.fragmentShader.replace('#include <color_fragment>', `float frameMask = 0.0;
+    shader.fragmentShader = 'varying vec3 vTall;\n' + shader.fragmentShader.replace('#include <color_fragment>', `float frameMask = 0.0, darkGlass = 1.0;
       #include <color_fragment>
       {
         vec3 face = normalize(cross(dFdx(vTall), dFdy(vTall)));
@@ -62,6 +62,7 @@ export function glassMaterial(calm = false) {
         glassy = mix(glassy, sky, 0.06 + 0.12 * fres);   // the real reflection now comes from the mirror map; a little haze stays far off
         frameMask = max(mull * 0.9, spand) * wall * fade;
         // only blue glass mirrors: the cream slabs, planters, fins and roofs merged into the same mesh stay matte
+        darkGlass = mix(0.3, 1.0, smoothstep(0.05, 0.3, base.b));   // near-black residential glass reflects less than bright office glass
         frameMask = max(frameMask, max(1.0 - wall, 1.0 - step(base.r * 1.4 + 0.002, base.b)));   // glass = clearly bluer than red, dark navy included
         glassy = mix(glassy, base * 0.42, spand);
         glassy = mix(glassy, vec3(0.8, 0.83, 0.85), mull * 0.8);
@@ -614,7 +615,7 @@ export function marina() {
   ];
   const goldLines = [];
   iconTower(gl, leds, goldLines, sites[0]);
-  for (const s of sites.slice(1)) slab(gl, { ...s, glass: 0x4a6e98 });
+  for (const s of sites.slice(1)) slab(gl, { ...s, glass: 0x2f4560 });   // near-black blue glass, as in the aerial and night photos (was 0x4a6e98, read too light once mirrored)
   // the podium terraces are planted: leafy shrubs on the edge strips of the four cream slabs (same numbers as iconTower), a few in flower
   {
     const T = sites[0], R = new THREE.Matrix4().makeRotationY(MARINA.ry), tr = rng(808), shr = [], blm = [];

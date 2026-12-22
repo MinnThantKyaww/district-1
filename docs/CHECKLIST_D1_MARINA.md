@@ -9,14 +9,19 @@ Scores are for the glass look, judged from screenshots, not measured.
 | | Tower | Glass now | Seen (light) | Score |
 |---|---|---|---|---|
 | [x] | Marina Central Tower (lead, 55 floors) | mirror blue panes, matte mullions; cream sky-garden ledges and podium terraces stay matte; the LED skin comes on from sunset | day, sunset, night: from across the river, eye height on the plaza, drone, podium close | 7 |
-| [x] | Apartment tower 2 (47 floors) | mirror dark-blue panes between pale fins | day, sunset, night | 7 |
+| [x] | Apartment tower 2 (47 floors) | deep navy glass between pale fins (0x2f4560, was 0x4a6e98), a softer mirror (dark glass reflects less) | day, sunset, night, close from below and from the river | 7 |
 | [x] | Apartment tower 3 (52 floors) | same | day, sunset, night | 7 |
 | [~] | Apartment tower (36 floors) | same | seen only behind the others | 6 |
 
 ## Fixes in this pass
 - The Marina parts (cream slabs, planters, fins, crown, roofs) are merged into the same mesh as the glass. The mirror coating made them shiny, so now only blue vertical glass mirrors (a mask in the shader).
 
+## Second pass (2026-12-22, later)
+- Looked at six places in day, sunset and night: the stage and plaza, the podium terraces, the drone view of the site, the Waterfront corner, the road and quay north of the site, and the apartment towers from below (tmp/glass/marina-qa-6-views-day-sunset-night.png).
+- Number scan of the site (x -300 to -40, z -330 to -20): the only sunk items are the quay piles and river props at the water line (y about -2.4, which is correct) and four light pools at -0.5 under the quay. The floating hits are window panes, ledges and lamp heads on walls, not props in the air. Nothing to move.
+- Fixed: the apartment glass read pale grey-blue once mirrored. The photo notes in marina.js say near-black glass, so the panes are deep navy now, and dark glass gets a softer mirror (×0.3 to 1.0 by how blue it is). Before and after: tmp/glass/marina-apartment-glass-before-after.png.
+
 ## Known and left
 - The LED "VIỆT NAM" skin already shows faintly at sunset (night level 0.3). That's by design.
 - The glass reflects sky, skyline and land, not the towers next to it.
-- No real photos were viewed: compare with photos in the browser on the desktop when you can.
+- No real photos were viewed: the photo sites are blocked in this cloud session (the request to allow them was declined). Compare with photos on the desktop when you can.

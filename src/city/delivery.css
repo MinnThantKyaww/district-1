@@ -52,7 +52,8 @@ body.quiet #minimap{display:none}
   /* a satin metal frame: lit from the top left, a bright chamfer on the top edge, darker round the bottom */
   background:linear-gradient(142deg,#f5f7f9 0%,#a9b2bc 6%,#4d5660 19%,#262c34 45%,#353c45 68%,#aeb6bf 88%,#5a626c 100%);
   box-shadow:0 0 0 1px #0a0e14,inset 0 1px 0 #ffffff70,inset 0 0 0 1px #ffffff1c,0 24px 46px -14px #030915c0,0 6px 14px #00000059;
-  will-change:transform
+  will-change:transform;
+  scale:.86;transform-origin:100% 100%   /* 14% smaller on screen (user, 2026-12-22); the layout inside stays the same */
 }
 /* the side keys: volume on the left, power on the right */
 #phone::before,#phone::after{content:"";position:absolute;width:3px;border-radius:2px;pointer-events:none;
@@ -92,7 +93,7 @@ body.in-play #phone{display:block}
 #phone .brand{display:flex;flex:1;flex-direction:column;min-width:0;text-shadow:0 1px 8px #0a162fcc}
 #phone .brand b{font:750 21px/1.25 system-ui;letter-spacing:-.04em}
 /* the status line, led by a dot in the phase colour (the same light as the mount's lock ring) */
-#phone .line{display:flex;align-items:center;gap:6px;width:fit-content;font:600 12px/1.6 system-ui;color:#ffe3c6;margin:3px 0 0}
+#phone .line{display:flex;align-items:center;gap:6px;width:fit-content;font:650 15px/1.5 system-ui;color:#ffe3c6;margin:0}   /* the header title now: no brand name above it */
 #phone .line::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 0 2px #0e182bb0,0 0 8px var(--lamp);transition:background .3s,box-shadow .3s}
 #phone .expand{width:18px;height:18px;padding:5px;border-radius:50%;background:#09172ed9;border:1px solid #ffffff45;flex:none}
 #phone.up .expand{transform:rotate(180deg)}
@@ -100,14 +101,14 @@ body.in-play #phone{display:block}
 #phone .countdown:not(:empty){font:700 13px system-ui;font-variant-numeric:tabular-nums;background:var(--ok);color:#111c31;padding:4px 8px;border-radius:16px}
 #phone[data-phase=offer] :is(.target,progress){display:none}
 #phone .target{display:flex;gap:5px;align-items:center;margin:4px 0 7px;font:600 12px system-ui;font-variant-numeric:tabular-nums;color:var(--mute)}
-#phone .target span:first-child{margin-right:auto;text-transform:uppercase;letter-spacing:.11em;font-size:10px}
+#phone .target span:first-child{margin-right:auto;text-transform:uppercase;letter-spacing:.11em;font-size:12px}
 #phone .today{color:var(--ink)}
 #phone progress{display:block;width:100%;height:6px;border:0;border-radius:8px;overflow:hidden;appearance:none;background:#ffffff20;accent-color:#b9cfe8}
 #phone progress::-webkit-progress-bar{background:transparent}
 #phone progress::-webkit-progress-value{background:#b9cfe8}
 #phone progress::-moz-progress-bar{background:#b9cfe8}
 #phone[data-phase=off]:not(.up) button.start{display:flex;align-items:center;gap:8px;margin-top:13px;background:var(--ok);color:#121d30;height:46px;padding:0 16px;border-radius:16px;font:700 15px system-ui}
-#phone .start kbd{font:700 11px system-ui;border:1px solid #17223066;border-radius:5px;padding:1px 5px}
+#phone .start kbd{font:700 12px system-ui;border:1px solid #17223066;border-radius:5px;padding:1px 5px}
 #phone .start svg{margin-left:auto}
 #phone[data-phase=offer]{background:#cfdae9;box-shadow:0 8px 35px #08182e70}
 #phone[data-phase=offer] .line{color:#ffe0b8}
@@ -140,7 +141,7 @@ body.in-play #phone{display:block}
 #phone .card small{font:600 11.5px system-ui;color:var(--mute)}
 #phone .card>b{font:700 26px/1.15 system-ui}
 #phone .figs{display:flex;gap:22px;margin-top:10px;padding-top:10px;border-top:1px solid #ffffff14}
-#phone .figs span{display:flex;flex-direction:column;font-size:11px;color:var(--mute)}
+#phone .figs span{display:flex;flex-direction:column;font-size:12px;color:var(--mute)}
 #phone .figs b{font:700 15px/1.3 system-ui;color:var(--ink)}
 /* waiting: a quiet radar */
 #phone .radar{position:relative;width:88px;height:88px;margin:14px auto 0}
@@ -153,7 +154,7 @@ body.in-play #phone{display:block}
 #phone .offer{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;background:var(--card);animation:pop .3s ease-out}
 @keyframes pop{from{transform:scale(.92);opacity:0}}
 #phone .offer .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#phone .offer .top>small{font:700 11px system-ui;letter-spacing:.05em;text-transform:uppercase;color:var(--app)}
+#phone .offer .top>small{font:700 12px system-ui;letter-spacing:.05em;text-transform:uppercase;color:var(--app)}
 #phone .food{font:600 17px/1.2 system-ui}
 #phone .tag{align-self:flex-start;display:flex;gap:6px;align-items:baseline;padding:2px 8px;border-radius:7px;font:700 10.5px system-ui;background:#ffffff1a}
 #phone .tag small{font:500 10.5px system-ui;opacity:.85}
@@ -163,12 +164,12 @@ body.in-play #phone{display:block}
 #phone .route li{display:flex;gap:10px;align-items:flex-start}
 #phone .route li i{flex:none;width:10px;height:10px;margin-top:4px;border-radius:50%;background:var(--app)}
 #phone .route li+li i{border-radius:2px;background:var(--ok)}
-#phone .route span{display:flex;flex-direction:column;min-width:0}#phone .route small{font-size:11px;color:var(--mute)}
+#phone .route span{display:flex;flex-direction:column;min-width:0}#phone .route small{font-size:12px;color:var(--mute)}
 #phone .route b{font-weight:600;font-size:13px;line-height:1.3}#phone .route b::first-letter{text-transform:uppercase}
 #phone .pay{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid #ffffff24}
-#phone .pay small{font-size:11px;color:var(--mute)}#phone .pay b{font:700 24px system-ui;color:white}#phone .pay span{margin-left:auto;font-size:12px;color:var(--mute)}
+#phone .pay small{font-size:12px;color:var(--mute)}#phone .pay b{font:700 24px system-ui;color:white}#phone .pay span{margin-left:auto;font-size:12px;color:var(--mute)}
 /* on the way */
-#phone .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font:600 10px system-ui;color:var(--mute);text-align:center}
+#phone .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font:600 12px system-ui;color:var(--mute);text-align:center}
 #phone .steps li{padding-top:9px;position:relative}
 #phone .steps li::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;border-radius:2px;background:#ffffff26}
 #phone .steps li.done,#phone .steps li.now{color:var(--ink)}
@@ -176,7 +177,7 @@ body.in-play #phone{display:block}
 #phone .steps li.now::before{background:var(--app);animation:now 1.2s ease-in-out infinite alternate}
 @keyframes now{to{opacity:.4}}
 #phone .job{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:16px;background:var(--card)}
-#phone .job small{font:600 11px system-ui;color:var(--app)}
+#phone .job small{font:600 12px system-ui;color:var(--app)}
 #phone[data-phase="drop"] .job small{color:var(--ok)}
 #phone .job b{font:600 17px/1.25 system-ui}#phone .job b::first-letter{text-transform:uppercase}
 #phone .job .live{font:500 12px system-ui;color:var(--mute)}
@@ -189,8 +190,8 @@ body.in-play #phone{display:block}
 #phone .rated small{font:600 12px system-ui;color:var(--ok)}
 #phone .rated .stars{font-size:28px;animation:pop .45s ease-out}
 #phone .rated .cash{font:700 28px system-ui}
-#phone .rated .bonus{font-size:11px;color:var(--mute)}
-#phone .rated .streak{margin-top:4px;padding:2px 10px;border-radius:99px;font:700 11px system-ui;background:#ffffff14;color:var(--app)}
+#phone .rated .bonus{font-size:12px;color:var(--mute)}
+#phone .rated .streak{margin-top:4px;padding:2px 12px;border-radius:99px;font:700 11px system-ui;background:#ffffff14;color:var(--app)}
 
 /* the time left, as a bar along the bottom of the top panel */
 #order{overflow:hidden}
@@ -313,7 +314,8 @@ body.quiet #coach{display:none}
 #phone.mounted{
   --mount-height:100px;
   right:30px;bottom:var(--mount-height);
-  transform-origin:50% calc(100% + 65px)   /* it pivots round the bar clamp */
+  transform-origin:50% calc(100% + 65px);   /* it pivots round the bar clamp */
+  translate:0 calc(var(--mount-height) * .86 - var(--mount-height) + 14px)   /* scaled round the clamp, so keep the stand's foot near the screen edge */
 }
 #phone.mounted .bezel{max-height:calc(100dvh - 160px)}
 #phone.mounted .cradle{display:block;position:absolute;inset:0;pointer-events:none;z-index:3}

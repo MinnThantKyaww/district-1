@@ -4021,3 +4021,18 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
   - Close-ups of The Myst and Grand Saigon in day, sunset and night.
 - Checked: tmp/glass/d2-polish-expo-hallmark-cafes.png, expo-night-before-after.png, d1-hotels-streets-day-sunset-night.png; npm run check on expo, galleria, melinhfront and redroad × 3 lights.
 - Still weak: The Myst's arch glass shows the night window grid as big squares; The Landmark is a plain block; no real photos compared.
+
+## 2026-12-22 (later): Marina step 1 of D1, QA and glass tidy (1-area-qa + 1-hifi-polish)
+- Reference: the photo notes already in marina.js (TwoG aerial and night photo: near-black glass, pale fins) and the earlier web search. Real photos could not be opened (photo sites blocked; the user declined allowing them).
+- Looked at six Marina places in day, sunset and night; a number scan of the site found nothing sunk or floating that's wrong.
+- Changed `marina.js`: apartment slab glass 0x4a6e98 → 0x2f4560; `glassMaterial()` adds `darkGlass` (0.3 to 1.0 by base.b) to the specular, so near-black glass is a softer mirror than bright office glass.
+- Checked: tmp/glass/marina-qa-6-views-day-sunset-night.png, marina-apartment-glass-before-after.png; npm run check on bridge, rampview, wharf and drone × 3 lights.
+- Still weak: no real photo compared; the glass doesn't reflect the neighbouring towers.
+
+## 2026-12-22 (later): delivery phone without a brand name
+- The user asked for a minimal header. `delivery.js`: the "Hẻm Express" name is removed, so the status line ("Food delivery", "New order", "Pick up"…) with its lamp dot is the header title. `delivery.css`: `.line` 12 px → 15 px, no top margin.
+- Checked: the phone header screenshot (tmp/glass/phone-header-minimal.png), no page errors. Not checked: the mounted phone during a live order.
+
+## 2026-12-22 (later): smaller delivery phone
+- User: make the phone a little smaller, and better. `delivery.css`: `#phone` gets `scale:.86` (origin bottom right; mounted, it scales round the bar clamp, so the stand stays under it). The smallest labels (10 to 11 px) are now 12 px, so they stay readable after scaling.
+- Checked: on the bike stand, tucked and open, before and after (tmp/glass/phone-smaller-before-after.png); the stand stays centred under the phone; no page errors. Not checked: a live order on a real screen, and the hover and click targets by hand.
