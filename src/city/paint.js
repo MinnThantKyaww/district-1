@@ -23,6 +23,9 @@ vec3 farHaze(vec3 c, vec3 world){ return hazeOnly(c * uTint, world); }
 
 // materials that only light up after dark: [material, how bright at night]
 export const NIGHT_GLOW = [];
+// mirror glass: [material, strength]. look.js gives these their own reflection (sky, skyline and
+// ground) and sets envMapIntensity = strength x the mood's env level on every change of light
+export const MIRRORS = [];
 export function glowAtNight(material, color, strength) {
   material.emissive = new THREE.Color(color);
   material.emissiveIntensity = 0;

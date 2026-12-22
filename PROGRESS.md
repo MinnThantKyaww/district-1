@@ -3956,3 +3956,68 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Changed: `src/city/roadlight.js`: road pools 1.9 x 0.95 of their radius (was 1.45 x 0.8), fade from 15 % (`fade: 0.15`), power 0.38 (was 0.34); foot pools `fade: 0.2`. `src/city/roadwear.js`: fresh black repair patches 0.76 of the road's tone (was 0.6), which read as hard shadows.
 - Checked: the street beside the bridge ramp wall and the riverside road at night, before and after (`tmp/lamp/district1-streets-before-after.png`). Build passes; no console errors in the shots.
 - Not run: the full `npm run check` after this last change.
+
+## 2026-12-21: reflective glass on The Opera Residence and the Metropole towers
+- Reference: web search (BM Windows facade pages, VIR, Vietcetera, The Investor). The Opera Residence has blue unitized glass, about 20% reflective, with staggered panes that make the walls ripple. The Hallmark has blue glass cladding. The METT has aluminium fins. I couldn't look at photos in this cloud session (no browser pane), so the tint and how mirror-like the glass looks are guesses.
+- Cause: the glass was a tinted metal (metalness 0.55 over a dark blue map), so its reflection came out dark blue and almost the same as the tint. With the scene's env intensity (0.38 by day), the sky barely showed.
+- Changes:
+  - `materials.js` new `coatedGlass()`: MeshPhysicalMaterial, metalness 0, ior 2.333 with specularColor about 2.6 to 3.1, so F0 is about 0.45 with a slight blue (reflective low-e glass), plus Fresnel.
+  - `residence.js` `glazing()` uses it; pane roughness 0.02 to 0.09.
+  - `metropole.js` `curtainWall()` uses it, with weaker reflection on the podium glass; pane roughness 0.02 to 0.08, and a new per-pane tilt normal map from a hash (no extra random() calls).
+  - `look.js`: a skyline ring in the env scene, so reflections show a blue-grey city line at the horizon, with lit windows after dark.
+- Checked: screenshots of the Opera from below, the Hallmark from the street and the wide Metropole view, in day, sunset and night (tmp/glass/). Test boxes confirmed that plain F0 0.16 glass reads as a dark hole. npm run check on opera, drone and bridge × 3 lights.
+- Still weak: reflections show only the sky and the skyline ring, not the real buildings next door (that needs a per-building probe, costly). The mullions catch the coating too, so they read a bit light by day. Shop glass in the Opera podium uses the same coating.
+- Follow-up, same day (user asked to check the D2 side in mirror style, day and night):
+  - Found a three.js rule: for materials without their own envMap, it sets envMapIntensity to scene.environmentIntensity and ignores the material's value (WebGLRenderer, near line 2749). So every envMapIntensity in this project that relies on scene.environment has no effect.
+  - The mirror glass now carries its own map: `paint.js` MIRRORS registry, `coatedGlass({ mirror })` registers, and `look.js` builds a second PMREM (sky + skyline ring + ground hemisphere) on every mood change and sets envMapIntensity = mirror × mood.env.
+  - The ground hemisphere (dark land fading to haze at the horizon) means a tower seen from above mirrors land, not pale sky.
+  - The skyline ring is taller, drawn after the sky (renderOrder 1, writes depth). Before, it rendered as a thin black line, which made the black patches on the Opera's lower floors.
+  - Checked: chrome test balls (tmp/glass/mirror-reflection-test-balls.png); 4 D2 views (river skyline, drone over the Metropole, Hallmark from the street, Opera close) in day, sunset and night (tmp/glass/d2-mirror-day-sunset-night.png), no errors; all 19 mirror materials have the map.
+  - Still weak: the Hallmark's light-grey fins cover most of the glass from high angles. The shared scene env is unchanged, so other buildings' glass still can't be tuned with envMapIntensity.
+
+
+## 2026-12-21 (later): D2 glass QA (1-area-qa), mirror glass on the rest of the D2 glass buildings
+- Checklist: docs/CHECKLIST_D2_GLASS.md (scope, per-building glass score, later list).
+- Changes:
+  - `galleria.js`: towerWall uses coatedGlass with a specularColorMap, so only the panes are mirrored and slabs stay concrete. This wall is also The Crest's. The baseWall upper floors are coated; the shop fronts stay clear.
+  - `exhibition.js`: the dark cleft and lobby glass uses coatedGlass.
+  - Cafés (Highlands, KATINAT, LĀR) and the garden glass roof are left clear, because the real ones are see-through.
+- Checked: galleria (wide and eye height), expo and the Crest area in day, sunset and night (tmp/glass/d2-galleria-expo-crest-day-sunset-night.png). 41 of 41 mirror materials have their map. npm run check on opera, galleria, expo and drone × 3 lights passed with no console errors.
+- Still weak: no close shot of The Crest; the Exhibition Center's silver wings are very bright at night (their own metal); far towers and District 1 towers are not mirror style yet.
+
+## 2026-12-22: mirror glass on the District 1 towers, and the D2 leftovers
+- Changes:
+  - `marina.js` `glassMaterial()` (the shared curtain wall: Marina IFC towers, Nexus, Le Meridien, Waterfront, Vietcombank, Hilton, Lotte's dark glass, The Landmark, the far skyline's glass towers) is now built on `coatedGlass`.
+  - Its shader sets `frameMask` from the mullion and spandrel pattern, then raises roughness (0.55) and cuts the specular (×0.12) on the frames, so only the panes mirror. The painted fake-sky mix is cut from 0.22 + 0.5·fresnel to 0.06 + 0.12·fresnel, because the real reflection now comes from the mirror map. Cache key renamed to `curtain-wall-mirror`.
+- Checked:
+  - Marina towers from the river, Nexus from the street, Vietcombank from below, The Crest up close, Exhibition Center; day, sunset and night (tmp/glass/d1-mirror-day-sunset-night.png). 61 of 61 mirror materials have their map, no errors.
+  - npm run check on drone, rampview, melinhfront and pierfront × 3 lights.
+- Still weak:
+  - The Marina LED facade shows a faint star at sunset (its LED wall, not the glass).
+  - Vietcombank reads pale silver from below.
+  - The Exhibition Center's silver wings are bright under the night fill light. That's their own metal and was left alone.
+
+## 2026-12-22 (later): Saigon Marina IFC mirror glass (1-hifi-polish + 1-area-qa)
+- Reference: web search only (VnExpress, BM Windows, Skyscraper Center, the Saigon Marina IFC leasing page): 55 floors, about 240 m, double-layer low-E glass, a square facade with sky-garden levels, louvres on floors 54 and 55. The photo pages are blocked by this session's network, so the glass tint is a guess.
+- Fix in `marina.js` `glassMaterial()`: the mask now also mattes every face that isn't blue vertical glass (step(b - r, 0.07)) and every flat top. The Marina's merged mesh holds cream slabs, planters, fins and crowns along with the glass, and these had picked up the mirror coating.
+- Checked: four Marina views (from across the river, eye height on the plaza, drone, podium close) in day, sunset and night (tmp/glass/marina-mirror-day-sunset-night.png); npm run check on bridge, rampview and wharf × 3 lights passed, no console errors. Checklist: docs/CHECKLIST_D1_MARINA.md.
+- Still weak: no real photos compared; the LED skin shows faintly at sunset by design; no neighbouring towers in the reflections.
+
+## 2026-12-22 (later): D1 glass QA, Hilton and the Mê Linh buildings get mirror glass
+- Reference: web search text (Wikipedia/e-architect for Vietcombank Tower; BM Windows for Hilton's triple low-E and Nexus's Viracon unitized façade). Photo pages are blocked here.
+- Changes:
+  - `circletowers.js` (Hilton), `melinhhotels.js` (The Myst, Grand Saigon) and `melinhsquare.js` (Melinh Point, Renaissance): `lightWindows(std({ metalness 0.6x }))` becomes `lightWindows(coatedGlass({ vertexColors, roughness 0.05, color 0xd2d8de, mirror 1.6 }))`.
+  - `marina.js` glassMaterial: the "is glass" mask is now a ratio (b > 1.4 r) so dark navy glass passes.
+- Checked: Mê Linh square from the statue, Hilton close, Melinh crossing, the square from above, Vietcombank front; day, sunset and night (tmp/glass/d1-melinh-mirror-day-sunset-night.png). 66 of 66 mirror materials have their map, no errors. Checklist: docs/CHECKLIST_D1_GLASS.md.
+- Still weak: no real photos; The Myst and Grand Saigon not looked at closely; The Landmark is a plain block; facades.js shopfront glass is still the old material.
+
+## 2026-12-22 (later): D2 polish leftovers, then D1 hotels and street windows
+- D2:
+  - `metropole.js` Hallmark fins 0xa9bac4 → 0x7d8f9b, so they no longer wash the tower pale from above.
+  - `exhibition.js`: the silver skin goes into MIRRORS (strength 1.5, metalness 0.82) so it mirrors the sky; the night uplight wash is 1.0 → 0.6.
+  - The cafés were re-shot in day, sunset and night and stay clear glass.
+- D1:
+  - `facades.js` street window glass goes into MIRRORS (strength 2.0, roughness 0.06, metalness 0.45).
+  - Close-ups of The Myst and Grand Saigon in day, sunset and night.
+- Checked: tmp/glass/d2-polish-expo-hallmark-cafes.png, expo-night-before-after.png, d1-hotels-streets-day-sunset-night.png; npm run check on expo, galleria, melinhfront and redroad × 3 lights.
+- Still weak: The Myst's arch glass shows the night window grid as big squares; The Landmark is a plain block; no real photos compared.

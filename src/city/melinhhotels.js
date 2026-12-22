@@ -5,6 +5,7 @@
 //   a copper-roofed top storey (the satellite shows copper roofs and a blue pool behind it).
 // Heights, colours and the facade rhythm are judged from the satellite and from pictures, not surveyed. Names are plain lettering, no logos.
 import * as THREE from 'three';
+import { coatedGlass } from './materials.js';
 import { riverSurface } from './riverWaves.js';
 import { box, cyl, merge, mesh, paint, canvasTexture, batch } from './kit.js';
 import { glowAtNight, lightWindows } from './paint.js';
@@ -82,7 +83,7 @@ export function mystHotel({ x, z }, ry) {
     }
   });
   g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.68 })), mesh(merge(wood.map(clean)), std({ roughness: 0.8 })),
-    mesh(merge(glass.map(clean)), lightWindows(std({ roughness: 0.14, metalness: 0.6 }), 2.2, FL)),
+    mesh(merge(glass.map(clean)), lightWindows(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 2.2, FL)),
     new THREE.Mesh(merge(lit.map(clean)), glowAtNight(std({ roughness: 0.5 }), 0xffc878, 1.0)),
     new THREE.Mesh(merge(pool.map(clean)), riverSurface(glowAtNight(std({ roughness: 0.1, metalness: 0.2 }), 0x7fe0ea, 0.9))));
   for (let k = 0; k < 4; k++) {
@@ -129,7 +130,7 @@ export function grandSaigon({ x, z }, ry) {
   });
   g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.7 })),
     mesh(merge(copper.map(clean)), std({ roughness: 0.38, metalness: 0.45 })),
-    mesh(merge(glass.map(clean)), lightWindows(std({ roughness: 0.14, metalness: 0.6 }), 3.0, FL)),
+    mesh(merge(glass.map(clean)), lightWindows(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 3.0, FL)),
     new THREE.Mesh(merge(lit.map(clean)), glowAtNight(std({ roughness: 0.5 }), 0xffc878, 1.0)),
     new THREE.Mesh(merge(pool.map(clean)), riverSurface(glowAtNight(std({ roughness: 0.1, metalness: 0.2 }), 0x7fd8f0, 0.8))));
   for (let k = 0; k < 2; k++) {

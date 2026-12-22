@@ -1,7 +1,7 @@
 // Building fronts with real depth: framed windows, balconies with rails, glass
 // walls, shopfronts with awnings, air conditioners and rooftop water tanks.
 // Footprints come from the map; the fronts themselves are invented.
-import { lightWindows } from './paint.js';
+import { lightWindows, MIRRORS } from './paint.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, box, cyl, mesh, instances, canvasTexture, paint } from './kit.js';
@@ -13,7 +13,10 @@ const FLOOR = 3.3, SHOP = 3.8, TILE = 140, NEAR = 260;
 
 const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
 const wall = grain3d(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), 'mossy_rock', 1.6, 0.12);
-const glass = lightWindows(new THREE.MeshStandardMaterial({ roughness: 0.09, metalness: 0.3, envMapIntensity: 2.1 }));
+const glass = lightWindows(new THREE.MeshStandardMaterial({ roughness: 0.06, metalness: 0.45 }));
+// three ignores envMapIntensity when the material borrows scene.environment, so the window glass takes the mirror map
+// (sky, skyline, land) from look.js like the towers, at a softer strength
+MIRRORS.push([glass, 2.0]);
 const cloth = new THREE.MeshStandardMaterial({ roughness: 0.7 });
 // frames: painted steel on houses and shops, anodised aluminium on curtain walls; trims are cast concrete
 const FRAME = { window: MAT.paintedMetal(), balcony: MAT.paintedMetal(), curtain: MAT.brushedMetal({ roughness: 0.3, metalness: 0.9 }), shop: MAT.paintedMetal(), shutter: MAT.paintedMetal(), arch: MAT.paintedMetal(), ribbon: MAT.paintedMetal() };

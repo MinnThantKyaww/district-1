@@ -5,7 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { lensPass } from './lens.js';
-import { NOISE, SUN_DIR, SKY_SUN, HAZE_NEAR, HAZE_FAR, MOOD, NIGHT_GLOW } from './paint.js';
+import { NOISE, SUN_DIR, SKY_SUN, HAZE_NEAR, HAZE_FAR, MOOD, NIGHT_GLOW, MIRRORS } from './paint.js';
 
 // Exponential height fog (the Unreal Engine idea): haze sits thick over the river and streets and thins out up the towers,
 // so low distance melts away while skyline tops stay crisp. The linear near/far fog still sets how far the haze starts;
@@ -108,6 +108,52 @@ export function setupSky(renderer, scene) {
 
   const envScene = new THREE.Scene();
   envScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMaterial));
+  // a far skyline round the horizon, only for reflections: glass towers mirror a line of
+  // blue-grey city under the sky (lit windows after dark) instead of an endless sky
+  const skyline = new THREE.Mesh(new THREE.CylinderGeometry(90, 90, 24, 96, 1, true), new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    uniforms: { uHaze: MOOD.uHaze, uNight: MOOD.uNight, uLow: skyMaterial.uniforms.uLow },
+    vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uHaze, uLow; uniform float uNight; varying vec3 vP;
+      float h1(float n){ return fract(sin(n * 127.1) * 43758.5); }
+      void main(){
+        float a = atan(vP.z, vP.x) * 30.0;                // about 190 blocks round the horizon
+        float id = floor(a), f = fract(a);
+        float tall = mix(1.2, 6.5, pow(h1(id), 1.8)) + 6.0 * step(0.9, h1(id + 7.0)); // a few towers stand out
+        float y = vP.y + 10.0;                            // metres above the horizon line on the ring
+        float edge = step(0.06, f) * step(f, 0.96);       // thin gaps between blocks
+        float body = step(y, tall) * mix(1.0, edge, step(0.4, y));
+        if (body < 0.5) discard;
+        float far = h1(id + 3.0);                         // nearer blocks darker, far ones hazier
+        vec3 day = mix(mix(uHaze, uLow, 0.4) * 0.45, mix(uHaze, uLow, 0.6) * 0.75, far) * (0.85 + 0.15 * y / max(tall, 0.1));
+        vec3 c = mix(day, vec3(0.012, 0.016, 0.03), uNight);
+        float win = step(0.6, h1(floor(f * 6.0) + floor(y * 2.0) * 13.0 + id * 7.0)) * step(0.3, y);
+        c += vec3(1.0, 0.72, 0.4) * win * 0.35 * uNight;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  }));
+  skyline.position.y = 10;
+  skyline.renderOrder = 1;   // over the sky, which writes no depth
+  envScene.add(skyline);
+  // mirror glass gets its own reflection with the ground under the horizon: a tower seen from
+  // above mirrors dark land, not pale sky. (Kept out of the shared env, which lights everything.)
+  const mirrorScene = new THREE.Scene();
+  mirrorScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMaterial), skyline.clone());
+  const ground = new THREE.Mesh(new THREE.SphereGeometry(96, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    uniforms: { uHaze: MOOD.uHaze, uNight: MOOD.uNight },
+    vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uHaze; uniform float uNight; varying vec3 vD;
+      void main(){
+        float down = -normalize(vD).y;                       // 0 at the horizon, 1 straight down
+        vec3 land = mix(vec3(0.075, 0.09, 0.07), vec3(0.012, 0.014, 0.02), uNight);
+        vec3 far = uHaze * mix(0.4, 0.25, uNight);           // land fading into haze at the horizon
+        gl_FragColor = vec4(mix(far, land, smoothstep(0.0, 0.12, down)), 1.0);
+      }`,
+  }));
+  ground.renderOrder = 1;
+  mirrorScene.add(ground);
+  let mirrorEnv = null;
   const pmrem = new THREE.PMREMGenerator(renderer);
   let env = null;
   scene.fog = new THREE.Fog(MOODS.day.haze.clone(), HAZE_NEAR, HAZE_FAR);
@@ -137,6 +183,11 @@ export function setupSky(renderer, scene) {
     env = pmrem.fromScene(envScene);
     scene.environment = env.texture;
     scene.environmentIntensity = mood.env;
+    // three uses scene.environmentIntensity, not envMapIntensity, for materials without their own
+    // envMap, so the mirror glass carries its own map and strength
+    mirrorEnv?.dispose();
+    mirrorEnv = pmrem.fromScene(mirrorScene);
+    for (const [m, k] of MIRRORS) { m.envMap = mirrorEnv.texture; m.envMapIntensity = k * mood.env; m.needsUpdate = true; }
   }
   setMood('day');
   const lightTurn = new THREE.Matrix4(), lightBack = new THREE.Matrix4(), snapped = new THREE.Vector3();

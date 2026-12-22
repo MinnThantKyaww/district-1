@@ -12,6 +12,7 @@ import { box, cyl, canvasTexture, instances, rng, inside } from './kit.js';
 import { shadeTree, youngTree, plant, shrub, flowerClump, leafMaterial } from './plants.js';
 import { HALLMARK, METT, CREST } from './layout.js';
 import { glowAtNight } from './paint.js';
+import { coatedGlass } from './materials.js';
 import { pavers } from './residence.js';
 import { orient, sides, inset, walls, ribbon, floor, ringSlab, beside, shell, flat, slabMat, railMat, towerWall } from './galleria.js';
 
@@ -31,7 +32,7 @@ function curtainWall({ tints, frameColour, spandrel = 0.14, lit = 0.45, glow = 1
     let on = random() < lit, run = 0;
     for (let c = 0; c < COLS; c++) {
       if (run-- <= 0) { on = random() < lit; run = 1 + Math.floor(random() * 5); }
-      cells.push({ c, r, tint: random.pick(tints), l: random.range(-0.035, 0.035), blind: random() < 0.14 ? random.range(0.2, 0.6) : 0, on: on && random() < 0.9, warm: random.pick(['#ffe3b4', '#fff0d4', '#ffd79a', '#eaf1ff']), rough: random.range(0.04, 0.16) });
+      cells.push({ c, r, tint: random.pick(tints), l: random.range(-0.035, 0.035), blind: random() < 0.14 ? random.range(0.2, 0.6) : 0, on: on && random() < 0.9, warm: random.pick(['#ffe3b4', '#fff0d4', '#ffd79a', '#eaf1ff']), rough: random.range(0.02, 0.08) });
     }
   }
   const tone = (hex, l) => new THREE.Color(hex).offsetHSL(0, 0, l).getStyle();
@@ -59,7 +60,15 @@ function curtainWall({ tints, frameColour, spandrel = 0.14, lit = 0.45, glow = 1
     c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(x, y, W, H);
     c.fillStyle = 'rgb(120,120,120)'; c.fillRect(x, y + H - spH, W, spH);
   }), { srgb: false });
-  return glowAtNight(std({ map, emissiveMap, roughnessMap, roughness: 1, metalness, envMapIntensity: 1.5, vertexColors: true }), 0xffffff, glow);
+  // each pane sits a hair off true, so the mirrored sky breaks pane by pane like a real curtain wall
+  const hash = (n) => { const v = Math.sin(n * 91.7) * 43758.5; return v - Math.floor(v) - 0.5; };
+  const normalMap = canvasTexture(W * COLS, H * ROWS, (c) => each(c, (k, x, y) => {
+    const i = k.r * COLS + k.c;
+    c.fillStyle = 'rgb(128,128,255)'; c.fillRect(x, y, W, H);
+    c.fillStyle = `rgb(${Math.round(128 + hash(i) * 14)},${Math.round(128 + hash(i + 50) * 14)},252)`; c.fillRect(x + 2, y, W - 3, H - spH);
+  }), { srgb: false });
+  // real glass: a clear reflection that grows toward grazing angles (Fresnel), not a tinted metal
+  return glowAtNight(coatedGlass({ map, emissiveMap, roughnessMap, normalMap, vertexColors: true, ...(metalness < 0.5 ? { specularColor: new THREE.Color(1.8, 1.95, 2.1) } : {}) }), 0xffffff, glow);
 }
 const hallGlass = curtainWall({ tints: ['#5f9cc4', '#5894bc', '#69a6cc', '#528bb2'], frameColour: '#233b4c' });
 const mettGlass = curtainWall({ tints: ['#5c8f9f', '#6499a8', '#548594', '#6da2b0'], frameColour: '#24363c', spandrel: 0.2 });
@@ -229,7 +238,7 @@ export function metropole(onRoad = () => false) {
     const at = frame(466, 221), y1 = POD + 3.2 + 26 * 4.05;
     const plan = [[-23, -17], [2, -17], [2, -14.4], [5.5, -14.4], [5.5, -17], [23, -17], [23, 17], [5.5, 17], [5.5, 14.4], [2, 14.4], [2, 17], [-23, 17], [-23, 4.5], [-20.6, 4.5], [-20.6, 1], [-23, 1]].map(([a, b]) => at(a, b));
     podium(out, hall, inset(orient(plan), 1.7));
-    office(out, plan, { y1, glass: hallGlass, tileH: 4.05, finStep: 3, finOut: 0.45, finColour: 0xa9bac4 });
+    office(out, plan, { y1, glass: hallGlass, tileH: 4.05, finStep: 3, finOut: 0.45, finColour: 0x7d8f9b });
     plantDeck(out, at, y1);
     // a thin line of light down each slot
     for (const [a, b] of [[3.75, -14.5], [3.75, 14.5], [-20.7, 2.75]]) { const [x, z] = at(a, b); out.lines.push(strip(0.18, y1 - POD - 6, 0.18, x, (y1 + POD + 6) / 2, z)); }

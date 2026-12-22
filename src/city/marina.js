@@ -6,6 +6,7 @@
 // stage, are my reading of the satellite view and the Maps photo (a big LED wall, side screens, a truss).
 // Local frame of the site: +x toward the river, +z along the bank toward the bridge, origin at the pin.
 import * as THREE from 'three';
+import { coatedGlass } from './materials.js';
 import { riverSurface } from './riverWaves.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { v3, box, cyl, ball, rod, merge, mesh, canvasTexture, rng, instances, paint } from './kit.js';
@@ -33,10 +34,16 @@ const emissive = (color, glow, boost = 0) => {
 export function glassMaterial(calm = false) {
   // a curtain wall, not a mosaic: slim aluminium mullions every 1.3 m, a dark spandrel band at each floor slab,
   // calm glass that shifts tone a little floor by floor, and sky reflected more strongly at glancing angles
-  const glazed = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25 });
+  // coated mirror glass (materials.js): the real sky, skyline and land in the panes; mullions and spandrels are masked
+  // below to matte metal so only the glass mirrors
+  const glazed = coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xb4bac2, mirror: 1.8 });
   glazed.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.55, frameMask);')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= mix(1.0, 0.12, frameMask);');
     shader.vertexShader = 'varying vec3 vTall;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vTall = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    shader.fragmentShader = 'varying vec3 vTall;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    shader.fragmentShader = 'varying vec3 vTall;\n' + shader.fragmentShader.replace('#include <color_fragment>', `float frameMask = 0.0;
+      #include <color_fragment>
       {
         vec3 face = normalize(cross(dFdx(vTall), dFdy(vTall)));
         float along = abs(face.x) > abs(face.z) ? vTall.z : vTall.x;
@@ -52,13 +59,16 @@ export function glassMaterial(calm = false) {
         vec3 base = diffuseColor.rgb;
         vec3 sky = vec3(0.62, 0.74, 0.86) * (0.8 + 0.35 * smoothstep(0.0, 220.0, vTall.y));
         vec3 glassy = base * (0.8 + 0.08 * pane + 0.14 * storey);
-        glassy = mix(glassy, sky, 0.22 + 0.5 * fres);
+        glassy = mix(glassy, sky, 0.06 + 0.12 * fres);   // the real reflection now comes from the mirror map; a little haze stays far off
+        frameMask = max(mull * 0.9, spand) * wall * fade;
+        // only blue glass mirrors: the cream slabs, planters, fins and roofs merged into the same mesh stay matte
+        frameMask = max(frameMask, max(1.0 - wall, 1.0 - step(base.r * 1.4 + 0.002, base.b)));   // glass = clearly bluer than red, dark navy included
         glassy = mix(glassy, base * 0.42, spand);
         glassy = mix(glassy, vec3(0.8, 0.83, 0.85), mull * 0.8);
         diffuseColor.rgb = mix(base * mix(1.0, 0.86, 1.0 - fade), mix(base, glassy, fade), wall);
       }`);
   };
-  glazed.customProgramCacheKey = () => 'curtain-wall';
+  glazed.customProgramCacheKey = () => 'curtain-wall-mirror';
   return lightWindows(glazed, 2.6, 3.4, calm);   // calm: warm, softer window lights, no pink or blue tower tint (Nexus, Waterfront, Le Meridien)
 }
 

@@ -14,6 +14,7 @@ import { soft, orb } from './shape3d.js';
 import { shadeTree, plant, shrub, flowerClump, leafMaterial } from './plants.js';
 import { OPERA, DJOY } from './layout.js';
 import { glowAtNight } from './paint.js';
+import { coatedGlass } from './materials.js';
 import { lookFor } from './people.js';
 import { grainGround } from './textures.js';
 import { sedan, suv, taxi, motorbike } from './vehicles.js';
@@ -42,7 +43,7 @@ function glazing({ frame, tints, panes, mull = 3, spandrel = 18, lit, sheer = 0.
       cells.push({
         x0: x * cw + mull, y0: y * ch + mull, w: cw - mull * 2, h: ch - mull * 2 - spandrel, row: y,
         tint: random.pick(tints), shade: random.range(-0.08, 0.08), tilt: [random.range(-1, 1), random.range(-1, 1)],
-        rough: random.range(0.03, 0.2), blind: random() < sheer ? random.range(0.15, 0.75) : 0, room: random(), streak: random() < 0.3,
+        rough: random.range(0.02, 0.09), blind: random() < sheer ? random.range(0.15, 0.75) : 0, room: random(), streak: random() < 0.3,
         light: random() < lit ? random.pick(['#ffd08a', '#ffc26a', '#fff0d0', '#ffe2b0', '#b8d4ff']) : null,
       });
     }
@@ -117,7 +118,8 @@ function glazing({ frame, tints, panes, mull = 3, spandrel = 18, lit, sheer = 0.
       c.fillRect(k.x0, k.y0, k.w, k.h);
     }
   }, { srgb: false });
-  const m = std({ map, normalMap, roughnessMap, roughness: 1, metalness: 0.55, envMapIntensity: 1.5, emissiveMap: glow, side: THREE.DoubleSide });
+  // real glass: a clear reflection that grows toward grazing angles (Fresnel), not a tinted metal
+  const m = coatedGlass({ map, normalMap, roughnessMap, emissiveMap: glow, side: THREE.DoubleSide });
   return glowAtNight(m, 0xffffff, 1.7); // lit rooms read clearly from far, like the real tower photos
 }
 

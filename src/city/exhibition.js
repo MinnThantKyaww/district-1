@@ -4,6 +4,8 @@
 // 31 m) from the Vietnamese press, the look from photos on Google Maps. Which
 // side carries the screen is my reading of those photos.
 import * as THREE from 'three';
+import { coatedGlass } from './materials.js';
+import { MIRRORS } from './paint.js';
 import { v3, box, cyl, rod, merge, mesh, instances, canvasTexture, rng } from './kit.js';
 import { shrub, leafMaterial, shadeTree, plant, grassTuft, grassMaterial, flowerClump } from './plants.js';
 import { boostAtNight, glowAtNight } from './paint.js';
@@ -39,9 +41,12 @@ const panels = canvasTexture(512, 512, (c) => {
     c.fillRect(0, row * 64 + 58, 512, 6);
   }
 });
-const skin = new THREE.MeshStandardMaterial({ color: 0xe6e4e0, map: panels, bumpMap: panels, bumpScale: 3, roughness: 0.26, metalness: 0.45, side: THREE.DoubleSide, emissive: 0x11161b, emissiveMap: panels });
+const skin = new THREE.MeshStandardMaterial({ color: 0xe6e4e0, map: panels, bumpMap: panels, bumpScale: 3, roughness: 0.24, metalness: 0.82, side: THREE.DoubleSide, emissive: 0x0a0d10, emissiveMap: panels });
+// the silver skin mirrors the sky like the glass does (own reflection map from look.js), so it goes pink at sunset and
+// dims after dark instead of glowing under the night fill
+MIRRORS.push([skin, 1.5]);
 // the lobby glass shows a warm lit interior after dark (its photos only show daytime, so this is kept modest)
-const glass = glowAtNight(new THREE.MeshStandardMaterial({ color: 0x23384a, roughness: 0.08, metalness: 0.75, side: THREE.DoubleSide }), 0xffc880, 0.22);
+const glass = glowAtNight(coatedGlass({ color: 0x23384a, roughness: 0.06, side: THREE.DoubleSide, mirror: 1.8 }), 0xffc880, 0.22);
 
 // a surface from point(s, t), with its picture measured in metres
 function surface(cols, rows, point, material) {
@@ -313,7 +318,7 @@ export function exhibition() {
   g.add(lightPools([-12, -4, 4, 12].map((side) => { const p = put(side, 6, 0.35); return { x: p.x, y: p.y, z: p.z, r: 9 }; }), { power: 0.6, color: 0xffd9a0 }));
   // night: the panel skin is lit cold blue-white from below, the roof edges carry an LED line, and a row of uplights along
   // each base edge throws light up the slanted walls
-  boostAtNight(skin, 0.08, 1.0); // by day it keeps its old faint tint
+  boostAtNight(skin, 0.06, 0.6); // by day it keeps its old faint tint; 1.0 to 0.6 at night so the wash reads as uplight, not a glowing box
   skin.emissive.set(0x7fa0d8);
   const edge = glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xbfe0ff, emissiveIntensity: 0.3 }), 0xbfe0ff, 3.4);
   const tops = [NWt, NEt, SEt, SWt];

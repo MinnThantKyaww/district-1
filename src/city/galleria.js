@@ -19,6 +19,7 @@ import { water, tileMat, pavers } from './residence.js';
 
 const random = rng(116);
 const std = (o) => new THREE.MeshStandardMaterial(o);
+import { coatedGlass } from './materials.js';
 export const flat = (list) => merge(list.map((g) => (g.index ? g.toNonIndexed() : g)));
 const tone = (hex, l) => new THREE.Color(hex).offsetHSL(0, 0, l).getStyle();
 export const shell = (geo, mat, cast = true) => {
@@ -219,7 +220,14 @@ export function towerWall(kind, rows = 2, strength = 1.15) {
       c.fillRect(x + 8, y + 9, W - 16, H - 27);
     }
   }, { srgb: false });
-  const m = std({ map, normalMap, roughnessMap, roughness: 1, metalness: 0.3, envMapIntensity: 1.35, emissiveMap: glow });
+  // only the panes carry the mirror coating; slab edges and soffits stay plain concrete
+  const specularColorMap = canvasTexture(W * COLS, H * ROWS, (c) => {
+    c.fillStyle = 'rgb(40,40,40)';
+    c.fillRect(0, 0, W * COLS, H * ROWS);
+    c.fillStyle = '#fff';
+    for (const k of cells) { const { x, y } = box_(k); c.fillRect(x + 8, y + 9, W - 16, H - 27); }
+  });
+  const m = coatedGlass({ map, normalMap, roughnessMap, specularColorMap, emissiveMap: glow, color: 0xa0a6ae, mirror: 1.6 });
   return glowAtNight(m, 0xffffff, strength);
 }
 
@@ -281,7 +289,12 @@ function baseWall(kind) {
       c.fillRect(k.i * W + 5, 6, W - 10, H - 12);
     }
   }, { srgb: false });
-  const m = std({ map, normalMap, roughness: 0.2, metalness: 0.45, envMapIntensity: 1.4, emissiveMap: glow });
+  // the upper base floors are coated glass like the towers; the shop fronts stay clear so the shops show
+  const m = kind === 'shop' ? std({ map, normalMap, roughness: 0.2, metalness: 0.45, envMapIntensity: 1.4, emissiveMap: glow })
+    : coatedGlass({ map, normalMap, roughness: 0.08, emissiveMap: glow, color: 0xa0a6ae, mirror: 1.4, specularColorMap: canvasTexture(W * bays, H, (c) => {
+      c.fillStyle = 'rgb(40,40,40)'; c.fillRect(0, 0, W * bays, H);       // the rust-bronze frames stay metal-dull
+      c.fillStyle = '#fff'; for (const k of cells) { c.fillRect(k.i * W + 7, 6, W / 2 - 10, H - 14); c.fillRect(k.i * W + W / 2 + 3, 6, W / 2 - 10, H - 14); }
+    }) });
   return glowAtNight(m, 0xffffff, kind === 'shop' ? 0.9 : 0.65);
 }
 

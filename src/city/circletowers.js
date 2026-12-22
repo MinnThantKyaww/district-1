@@ -5,6 +5,7 @@
 //   The Trần Hưng Đạo statue in the oval park: a tan granite shaft on low steps inside a round pool, the figure facing the river.
 // None of the brand lettering is built.  Heights are judged from the photos (the tower from its published 206 m).
 import * as THREE from 'three';
+import { coatedGlass } from './materials.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, ball, rod, v3, merge, mesh, instances, rng, paint, canvasTexture, batch, farCopy } from './kit.js';
@@ -246,7 +247,7 @@ function hilton() {
   for (let u = -W / 2 + 2; u <= W / 2 - 2; u += 6) for (const sz of [-1, 1]) stone.push(box(0.3, u > W / 2 - 14 ? 8 : 13.5, 0.3, 0x8d9aa4, u, TOP + (u > W / 2 - 14 ? 4 : 6.75), sz * D / 2));
   // pale floor lines round the podium, as on the tower
   for (let y = 10; y < P; y += 4) stone.push(box(W + 3.2, 0.14, D + 3.2, SLAB, 0, y, 0));
-  g.add(mesh(merge(glass.map(clean)), lightWindows(std({ roughness: 0.12, metalness: 0.66 }), 2.5, FL)), mesh(merge(stone.map(clean)), std({ roughness: 0.6 })));
+  g.add(mesh(merge(glass.map(clean)), lightWindows(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 2.5, FL)), mesh(merge(stone.map(clean)), std({ roughness: 0.6 })));
   {   // the name in blue on the podium face that looks over the square (local -z, east)
     const map = canvasTexture(512, 160, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#e8f0ff'; c.font = 'italic 700 128px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Hilton', w / 2, h / 2); });
     const mat = glowAtNight(new THREE.MeshStandardMaterial({ map, transparent: true, alphaTest: 0.35, roughness: 0.4 }), 0x8fb4ff, 2.2);

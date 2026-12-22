@@ -2,6 +2,7 @@
 // Melinh Point (Art Deco: red-brown granite, pale arched portals, a clock, a curved glass bay and an arched crown).
 // Renaissance Riverside: a cream hotel slab with a tight grid of small windows on a rose-granite base. Sizes are judged from the photos.
 import * as THREE from 'three';
+import { coatedGlass } from './materials.js';
 import { box, cyl, ball, merge, mesh, paint, canvasTexture, batch } from './kit.js';
 import { glowAtNight, lightWindows } from './paint.js';
 
@@ -214,7 +215,7 @@ export function melinhPoint({ x, z }, ry) {
   dial.position.set(0, 14.7, D / 2 + 1.42);
 
   g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.62 })),
-    mesh(merge(glass.map(clean)), lightWindows(std({ roughness: 0.14, metalness: 0.65 }), 2.85, FL)),
+    mesh(merge(glass.map(clean)), lightWindows(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 2.85, FL)),
     new THREE.Mesh(merge(lit.map(clean)), glowAtNight(std({ roughness: 0.5, emissive: 0x000000 }), 0xffb860, 1.1)),
     dial, sign('MELINH POINT', 12, 1.8, '#f6dfa4', 0, TOP + 9.5, Z + (R + 0.5) * BOW + 0.3), ...frontSigns(D / 2 + 1.0));
   batch(g);
@@ -249,7 +250,7 @@ export function renaissance({ x, z }, ry) {
     for (let u = -(wide - 7) / 2 + 1.6; u <= (wide - 7) / 2 - 1.4; u += 2.6) gl.push(box(1.7, 3.6, 0.14, PANE, u, TOP + 3.2, half - 3.45));
   });
   g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.66 })),
-    mesh(merge(glass.map(clean)), lightWindows(std({ roughness: 0.14, metalness: 0.62 }), 2.48, FL)),
+    mesh(merge(glass.map(clean)), lightWindows(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 2.48, FL)),
     new THREE.Mesh(merge(lit.map(clean)), glowAtNight(std({ roughness: 0.5 }), 0xffc878, 1.0)));
   for (let k = 0; k < 4; k++) {
     const half = (k % 2 ? W : D) / 2 - 2.2, name = sign('RENAISSANCE', 15, 2.1, '#8a6427', 0, TOP + 5.2, 0), turn = k * Math.PI / 2;

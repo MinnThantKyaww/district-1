@@ -12,6 +12,7 @@
 //         MAT.paintedMetal({ color: 0x1d7a4c })                              // one flat colour
 import * as THREE from 'three';
 import { grain3d } from './textures.js';
+import { MIRRORS } from './paint.js';
 import { grassMaterial, leafMaterial } from './plants.js';
 
 const WEAR_VERTEX = `
@@ -76,6 +77,18 @@ const make = (key, build) => {
   return cache.get(key);
 };
 const k = (name, o) => name + ':' + JSON.stringify(o);
+
+// coated tower glass (curtain walls): a strong, slightly blue sky reflection that grows toward
+// grazing angles, over the rooms behind. F0 is about 0.45, like reflective low-e coated glass;
+// plain glass (0.04 to 0.16) reads as a dark hole when the rooms behind are dark.
+export function coatedGlass({ mirror = 2.0, ...o } = {}) {
+  const m = new THREE.MeshPhysicalMaterial({
+    metalness: 0, ior: 2.333, specularIntensity: 1, specularColor: new THREE.Color(2.6, 2.85, 3.1),
+    roughness: 1, color: 0x8a929c, ...o,
+  });
+  MIRRORS.push([m, mirror]);
+  return m;
+}
 
 export const MAT = {
   // quarried stone: honed, a little rough, dirt at the foot, chipped edges
