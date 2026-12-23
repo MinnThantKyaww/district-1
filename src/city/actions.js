@@ -56,12 +56,12 @@ document.addEventListener('click', event => {
   const button = event.target.closest('#mode button, #bar button, #light button, #next, #view-back, #corner-tools button, #ride button');
   if (button && !button.disabled && event.isTrusted) playButton();
 }, true);
-gameMode.onclick = () => {
-  const enabled = document.body.classList.toggle('game-on');
-  playButton(enabled);
+export function setGameMode(enabled, sound = false) {
+  document.body.classList.toggle('game-on', enabled);
+  if (sound) playButton(enabled);
   gameMode.setAttribute('aria-checked', String(enabled));
   gameMode.querySelector('b').textContent = enabled ? 'On' : 'Off';
-};
+}
 lights.classList.add('glass');
 const icons = [
   'M9 5a4 4 0 1 0 0 8a4 4 0 1 0 0-8M9 1v2M9 15v2M1 9h2M15 9h2M3 3l1.5 1.5M13.5 13.5L15 15M3 15l1.5-1.5M13.5 4.5L15 3',
@@ -84,7 +84,7 @@ const help=document.createElement('div');
 help.id='city-help';
 help.popover='auto';
 help.innerHTML=`<strong>Explore Ba Son</strong>
-<p><b>Game</b> puts you on the ground as a tourist: Walk goes on foot, Bike rides a motorbike, anywhere on land and over the bridge. Bike works with Game off too. Turn Game off, or press Esc, to return to sightseeing. The numbered shortcuts select views in either mode.</p><p>Drag to look around. Scroll to zoom.</p>
+<p><b>Game</b> puts you on the ground as a tourist: Walk goes on foot, Bike rides a motorbike, anywhere on land and over the bridge. Opening a Bike link turns Game on. Turn Game off, or press Esc, to return to sightseeing. Number keys select views while sightseeing.</p><p>Drag to look around. Scroll to zoom.</p>
 <p><b>Walk</b> · W A S D to move, Shift to hurry. Drag or use ← → to swing the camera. B gets on the motorbike.</p>
 <p><b>Bike</b> · W to go, S to brake, A and D to steer, Shift for speed. B gets off; the bike stays parked.</p>
 <p><b>Z</b> changes the light. The eye button hides or restores controls while keeping the scene caption.</p>`;

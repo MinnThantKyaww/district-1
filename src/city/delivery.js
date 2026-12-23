@@ -7,7 +7,7 @@
 // are used: the app has no brand name, only its status line.
 import * as THREE from 'three';
 import { sfx } from './sound.js';
-import { mountMarkup, mountMotion } from './phonemount.js';
+import { mountMotion } from './phonemount.js';
 
 const PICKUPS = [
   { food: 'Bánh mì', from: 'the food truck by the market', at: [133.5, 206] },
@@ -153,7 +153,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       <button class="stop" data-act="offline" title="Go offline (Shift + O)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 1.8v5.6"/><path d="M4.6 4.2a5 5 0 1 0 6.8 0"/></svg>Go offline<kbd>Shift O</kbd></button>
     </header>
     <main id="delivery-screen" class="screen"></main><i class="glare" aria-hidden="true"></i></div>
-    ${mountMarkup()}`;
+    <canvas class="cradle" aria-hidden="true"></canvas>`;
   // the marker over the stop: it sits on the stop while it is on screen, and on the edge of the screen pointing to it
   // when it is not (or behind you); a pop of the pay or "picked up" in the upper middle; a glow round the screen's edge
   const mark = document.createElement('div');
@@ -164,7 +164,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   const glow = document.createElement('div');
   glow.id = 'edgeglow';
   document.body.append(panel, toast, phone, mark, popEl, glow);
-  const ICONS = { pick: '<path d="M6 8h12l-1 12H7L6 8zM9 8a3 3 0 0 1 6 0"/>', drop: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>' };
+  const ICONS = { pick: '<path d="M5 8h14l1.4 11a1.6 1.6 0 0 1-1.6 1.8H5.2A1.6 1.6 0 0 1 3.6 19L5 8ZM8.5 11V6.5a3.5 3.5 0 0 1 7 0V11"/>', drop: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>' };
   const pop = (html, kind) => { popEl.innerHTML = html; popEl.className = ''; void popEl.offsetWidth; popEl.className = 'show ' + kind; };
   const flash = (kind) => { glow.className = ''; void glow.offsetWidth; glow.className = 'show ' + kind; };
   const v3 = new THREE.Vector3();
@@ -175,7 +175,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     if (behind) { x = W - x; y = H - y; }
     // the box it may sit in: clear of the top panel, the phone and the dock
     const L = 46, R = W - 46, Tp = 168, B = H - (coach.classList.contains('on') ? 172 : 130);   // above the first-ride guide while it shows
-    const on = !behind && x > L && x < R && y > Tp && y < B;
+    let on = !behind && x > L && x < R && y > Tp && y < B;
     let ang = 0;
     if (!on) {   // pin it to the edge of that box, on the line from its middle toward the stop (behind you: at the bottom)
       const cx = W / 2, cy = (Tp + B) / 2, dx = x - cx;
@@ -185,6 +185,27 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       x = cx + dx * k; y = cy + dy * k;
       ang = Math.atan2(dy, dx);
     }
+    // Keep the pin and its direction arrow outside the raised handset.
+    let right = W;
+    if (x > W - 460) {
+      const rect = phone.getBoundingClientRect();
+      if (y > rect.top - 48 && y < rect.bottom + 48) {
+        right = rect.left - 18;
+        if (x > right - 40) {
+          if (right > 182) {
+            x = right - 40;
+            if (on) ang = 0;
+          } else {
+            x = Math.min(x, W - 46);
+            y = Math.max(Tp, rect.top - 52);
+            if (on) ang = Math.PI/2;
+            right = W;
+          }
+          on = false;
+        }
+      }
+    }
+    mark.classList.toggle('inward', x > right - 118 && x >= 118);
     mark.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`;
     mark.classList.toggle('off', !on);
     mark.style.setProperty('--ang', ang + 'rad');
@@ -207,7 +228,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   const plan = (w, T) => { way = nav?.route(w.x, w.z, T.x, T.z) ?? null; wayT = 0; };
   const say = (html, seconds = 2.6) => { toast.innerHTML = html; toast.classList.add('show'); toastT = seconds; };
   // on the bike the phone sits in its handlebar mount and rides with the bike (phonemount.js)
-  const mount = mountMotion(phone, player);
+  const mount = mountMotion(phone, player, scene);
   const raise = (up, seconds = 0) => {
     if (up && !raised) sfx('swoosh');
     const toggle = phone.querySelector('.dispatch');
@@ -362,7 +383,8 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   };
 
   // ---- what the phone shows: drawn again when the phase changes; the live numbers are set every frame in tick() ----
-  const route = (o) => `<ol class="route"><li><i></i><span><small>Pick up · ${km(o.there)}</small><b>${o.p.from}</b></span></li><li><i></i><span><small>Drop off · ${km(o.length)}${o.over ? ' · over the river' : ''}</small><b>${o.d.to}</b></span></li></ol>`;
+  const stopIcon = kind => `<svg class="stop-icon ${kind}" aria-hidden="true" viewBox="0 0 24 24">${ICONS[kind]}</svg>`;
+  const route = (o) => `<ol class="route"><li>${stopIcon("pick")}<span><small>Pick up · ${km(o.there)}</small><b>${o.p.from}</b></span></li><li>${stopIcon("drop")}<span><small>Drop off · ${km(o.length)}${o.over ? ' · over the river' : ''}</small><b>${o.d.to}</b></span></li></ol>`;
   const paint = () => {
     phone.dataset.phase = phase;
     countdown.textContent = phase === 'offer' ? OFFER_TIME + 's' : '';
@@ -381,8 +403,8 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
         ? `<div class="card"><small>Shift earnings</small><b>${money(earned)}</b>
             <div class="figs"><span><b>${done}</b>${done === 1 ? 'order' : 'orders'}</span>
             <span><b>${starsHtml(Math.round(starSum / done))}</b>rating</span></div></div>`
-        : '<ol class="route card"><li><i></i><span><b>Pick up at the orange ring</b><small>Slow to 30 km/h or less inside the ring.</small></span></li>'
-          + '<li><i></i><span><b>Deliver to the green ring</b><small>Finish on time to build a tip streak.</small></span></li></ol>';
+        : `<ol class="route card"><li>${stopIcon("pick")}<span><b>Pick up at the orange ring</b><small>Slow to 30 km/h or less inside the ring.</small></span></li>`
+          + `<li>${stopIcon("drop")}<span><b>Deliver to the green ring</b><small>Finish on time to build a tip streak.</small></span></li></ol>`;
       html += '<button class="go" data-act="online">' + (summary ? 'Start new shift' : 'Start delivery') + '</button>';
       line.textContent = summary ? 'Shift complete' : 'Food delivery';
     } else if (phase === 'wait') {
@@ -390,7 +412,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
         + '';   // Go offline is the header button now (always shown on a shift)
       line.textContent = 'Finding orders…';
     } else if (phase === 'offer') {
-      // like the real offer cards: the dish, a two-dot route, the fare, a quiet Skip and a wide Accept that counts down inside itself
+      // like the real offer cards: the dish, a two-stop route, the fare, a quiet Skip and a wide Accept that counts down inside itself
       const o = offer;
       html = `<div class="offer"><div class="pay"><small>Up to</small><b>${money(o.top)}</b><span>${clock(o.limit)} to deliver</span></div>`
         + `<b class="food">${o.p.food}</b>${tagChip(o)}`
@@ -401,7 +423,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       const o = order, two = phase === 'drop';
       line.textContent = two ? 'Deliver' : 'Pick up';
       html = `<ol class="steps"><li class="done">Accepted</li><li class="${two ? 'done' : 'now'}">Picked up</li><li class="${two ? 'now' : ''}">Delivered</li></ol>`
-        + `<div class="job"><small>${two ? 'Deliver to' : 'Pick up at'}</small><b>${two ? o.d.to : o.p.from}</b><span class="live"></span></div>`
+        + `<div class="job">${stopIcon(two ? "drop" : "pick")}<small>${two ? 'Deliver to' : 'Pick up at'}</small><b>${two ? o.d.to : o.p.from}</b><span class="live"></span></div>`
         + `<div class="who"><span class="av">${o.who.split(' ').pop()[0]}</span><span><b>${o.who}</b><em>${o.note}</em></span></div>`
         + tagChip(o)
         + '<button class="cancel" data-act="cancel" title="Cancel this order (Backspace with the phone open)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg>Cancel order<kbd>⌫</kbd></button>';

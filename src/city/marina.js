@@ -1,7 +1,7 @@
 // Saigon Marina IFC and its riverfront fireworks stage, on the District 1 bank north of Ba Son bridge.
 // Place: Google Maps pins "Saigon Marina IFC Fireworks Stage" at 10.78139 N, 106.70830 E, which is
 // about (-132, -153) in this world: a strip of cleared lot between the bank and the riverside road.
-// The towers (three apartment towers of 47, 47 and 36 floors and a 60-floor commercial tower) are from
+// The towers (three apartment towers of 47, 47 and 36 floors and a 55-floor commercial tower) are from
 // the Grand Marina Saigon / Saigon Marina IFC press pieces; where exactly each stands, and the look of the
 // stage, are my reading of the satellite view and the Maps photo (a big LED wall, side screens, a truss).
 // Local frame of the site: +x toward the river, +z along the bank toward the bridge, origin at the pin.
@@ -148,46 +148,107 @@ function hip(w, d, h, rl, color, x = 0, y = 0, z = 0) {
 
 // the real tower (photos): a plain square shaft with a bronze edge column, a band of nine projecting gold ledges,
 // a slightly narrower upper block and a helipad roof. About 240 m, 55 floors, screens on all four faces.
-const ICON = { lower: 140, ledges: 26, upper: 62 };
+// BM Windows elevation and the Blue Oblong street photo. The five outer
+// terraces alternate with recessed decks. Dimensions below are visual estimates.
+const ICON = { lower: 151, ledges: 34, upper: 43 };
+const gardens = [1.16,1.04,1.22,1.07,1.25,1.08,1.21,1.05,1.12].map((scale,i)=>({
+  scale, y: 10 + ICON.lower + 1.15 + i * (ICON.ledges - 2.6) / 8,
+  dx: [0,0,-1,-.4,0,.6,1,0,0][i]
+}));
 function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
-  const base = 10, ry = MARINA.ry, out = [];
+  const base = 10, ry = MARINA.ry, out = [], metal = [], strips = [];
   const y1 = base + ICON.lower, y2 = y1 + ICON.ledges, y3 = y2 + ICON.upper;
   // the terraced podium (photos): it runs out along the SIDE of the tower, away from the bridge, in four cream slabs that get shorter as
   // they rise, each with a planting strip on its edge and columns under it. The river face has only the glass entrance.
-  out.push(box(w * 1.2, 2.6, d * 1.5, 0x3a3d44, 0, 1.3, -d * 0.2));
+  metal.push(box(w * 1.2, 2.6, d * 1.5, 0x3a3d44, 0, 1.3, -d * 0.2));
   for (let t = 0; t < 4; t++) {
     const ext = 26 - t * 6, y = 2.6 + t * 1.85 + 0.45, z0 = -(d / 2 + ext), z1 = d * 0.6, xw = w * 1.25 - t * 1.5, zc = (z0 + z1) / 2, zl = z1 - z0;
-    out.push(box(xw, 0.9, zl, 0xe6dfcd, 0, y, zc));
-    out.push(box(xw, 0.8, 1.5, 0x3f7a35, 0, y + 0.8, z0 + 0.75));
-    out.push(box(1.4, 0.7, zl - 2, 0x3f7a35, xw / 2 - 0.7, y + 0.75, zc), box(1.4, 0.7, zl - 2, 0x3f7a35, -xw / 2 + 0.7, y + 0.75, zc));
+    metal.push(box(xw, 0.9, zl, 0xe6dfcd, 0, y, zc));
+    metal.push(box(xw, 0.8, 1.5, 0x3f7a35, 0, y + 0.8, z0 + 0.75));
+    metal.push(box(1.4, 0.7, zl - 2, 0x3f7a35, xw / 2 - 0.7, y + 0.75, zc), box(1.4, 0.7, zl - 2, 0x3f7a35, -xw / 2 + 0.7, y + 0.75, zc));
     gold.push(box(xw + 0.2, 0.07, 0.1, 0xffffff, 0, y + 0.5, z0));
-    for (let x = -xw / 2 + 2; x <= xw / 2 - 1; x += 6) out.push(box(0.8, 1.85, 0.8, 0xd9d2c0, x, y - 1.4, z0 + 1.5));
+    for (let x = -xw / 2 + 2; x <= xw / 2 - 1; x += 6) metal.push(box(0.8, 1.85, 0.8, 0xd9d2c0, x, y - 1.4, z0 + 1.5));
   }
-  out.push(box(2, 5.4, d * 0.9, 0x6fb3b8, w / 2 + 0.6, 3.4, 0));                                  // teal glass entrance at the foot
-  out.push(box(10, 0.3, d * 0.9 + 1, 0x4d7a82, w / 2 + 5, 6.2, 0));
+  // Fountain-facing lobby. The old door sat inside the solid plinth.
+  // The bay spacing and bronze reveals are inferred from the available frontage.
+  const face = w * .6, lobby = [];
+  for (let bay = -6; bay <= 6; bay++) {
+    const z = bay * 2.8;
+    lobby.push(box(.12,2.32,2.68,0x294555,face+.08,1.39,z));
+    metal.push(
+      box(.18,2.4,.085,0xb69971,face+.18,1.4,z-1.36));
+    if (Math.abs(bay) <= 1) {
+      metal.push(box(.16,2.34,.07,0xb69971,face+.18,1.39,z));
+      for (const side of [-1,1]) metal.push(box(.08,.76,.045,0xe1c59a,face+.31,1.26,z+side*.16));
+    } else {
+      gold.push(box(.04,.10,2.57,0xffffff,face+.16,2.31,z));
+    }
+  }
+  metal.push(box(.18,2.4,.085,0xb69971,face+.18,1.4,18.2),
+    box(5.8,.28,13.8,0x455962,face+2.84,3.16,0),
+    box(.15,.32,13.95,0xb59a72,face+5.78,3.15,0));
+  for (const side of [-1,1]) {
+    metal.push(cyl(.15,.18,2.86,0x94765c,face+4.85,1.6,side*6.3,12));
+    gold.push(box(5.1,.08,.14,0xffffff,face+3.05,2.98,side*5.95));
+  }
+  gold.push(box(.18,.09,12.1,0xffffff,face+5.5,2.98,0));
   out.push(box(w, ICON.lower, d, glass, 0, base + ICON.lower / 2, 0));
-  out.push(box(w * 0.94, ICON.ledges, d * 0.94, 0x2c3138, 0, y1 + ICON.ledges / 2, 0));               // dark core behind the ledges
-  for (let i = 0; i < 9; i++) {
-    const y = y1 + 1.2 + i * (ICON.ledges - 2.4) / 8, k = 1.1 + (i % 2) * 0.09 - Math.abs(i - 4) * 0.012;
-    out.push(box(w * k, 1.5, d * k, 0xe6dfcd, 0, y, 0));
-    for (const sx of [-1, 1]) out.push(box(w * k + 0.4, 0.6, 1.2, 0x4a7f3a, 0, y + 1.0, sx * (d * k / 2 - 0.4)), box(1.2, 0.6, d * k + 0.4, 0x4a7f3a, sx * (w * k / 2 - 0.4), y + 1.0, 0));
-    gold.push(box(w * k + 0.2, 0.08, d * k + 0.2, 0xffffff, 0, y + 0.85, 0));
+  // Recessed curtain wall behind the sky gardens.
+  const core = w * .86, mid = y1 + ICON.ledges / 2;
+  lobby.push(box(core, ICON.ledges, core, 0x294555, 0, mid, 0));
+  for (const side of [-1,1]) for (let i = -7; i <= 7; i++) {
+    const a = core * i / 14, edge = side * core / 2;
+    metal.push(box(.11, ICON.ledges, .18, 0x25282a, a, mid, edge),
+      box(.18, ICON.ledges, .11, 0x25282a, edge, mid, a));
+  }
+
+  for (const {scale,y,dx} of gardens) {
+    const W=w*scale, D=d*scale;
+    metal.push(box(W,.56,D,0xe4dcc7,dx,y,0), box(W-.6,.18,D-.6,0x927457,dx,y-.37,0));
+    for (const side of [-1,1]) {
+      // Recess the planting so the champagne fascia and warm soffit remain visible.
+      metal.push(box(W-.8,.62,1.25,0xc6af89,dx,y+.58,side*(D/2-1)),
+        box(1.25,.62,D-3,0xc6af89,dx+side*(W/2-1),y+.58,0));
+      gold.push(box(W,.15,.14,0xffffff,dx,y-.12,side*(D/2+.02)),
+        box(.14,.15,D,0xffffff,dx+side*(W/2+.02),y-.12,0));
+    }
   }
   // the sky park on top of the podium (video: wood decking, railings, yellow edge light)
-  out.push(box(w * 1.2, 0.2, d * 1.2, 0x9a6f45, 0, 10.2, 0));
-  for (let i = -6; i <= 6; i++) for (const sx of [-1, 1]) out.push(box(0.08, 1.0, 0.08, 0xd9d9d9, i * w * 0.1, 10.8, sx * d * 0.6), box(0.08, 1.0, 0.08, 0xd9d9d9, sx * w * 0.6, 10.8, i * d * 0.1));
-  for (const sx of [-1, 1]) out.push(box(w * 1.2, 0.06, 0.06, 0xd9d9d9, 0, 11.3, sx * d * 0.6), box(0.06, 0.06, d * 1.2, 0xd9d9d9, sx * w * 0.6, 11.3, 0));
+  metal.push(box(w * 1.2, 0.2, d * 1.2, 0x9a6f45, 0, 10.2, 0));
+  for (let i = -6; i <= 6; i++) for (const sx of [-1, 1]) metal.push(box(0.08, 1.0, 0.08, 0xd9d9d9, i * w * 0.1, 10.8, sx * d * 0.6), box(0.08, 1.0, 0.08, 0xd9d9d9, sx * w * 0.6, 10.8, i * d * 0.1));
+  for (const sx of [-1, 1]) metal.push(box(w * 1.2, 0.06, 0.06, 0xd9d9d9, 0, 11.3, sx * d * 0.6), box(0.06, 0.06, d * 1.2, 0xd9d9d9, sx * w * 0.6, 11.3, 0));
   out.push(box(w * 0.98, ICON.upper, d * 0.98, glass, 0, y2 + ICON.upper / 2, 0));
-  // fine dark mullions on both shafts (photos: maisonoffice.vn and meoffice.vn day and render views show a deep blue curtain wall with a fine vertical grid, not a flat sheet)
-  for (const [yc, hh, ww, dd] of [[base + ICON.lower / 2, ICON.lower, w, d], [y2 + ICON.upper / 2, ICON.upper, w * 0.98, d * 0.98]]) {
-    const nx = Math.round(ww / 3), nz = Math.round(dd / 3);
-    for (let i = 0; i <= nx; i++) for (const sg of [-1, 1]) out.push(box(0.3, hh, 0.3, 0x1c2733, -ww / 2 + (i * ww) / nx, yc, sg * (dd / 2 + 0.1)));
-    for (let i = 1; i < nz; i++) for (const sg of [-1, 1]) out.push(box(0.3, hh, 0.3, 0x1c2733, sg * (ww / 2 + 0.1), yc, -dd / 2 + (i * dd) / nz));
+  // Vertical fins carry narrow blue-white light channels. The flag covers the fins at night.
+  const cap = w*.98, reveal = y3-14;
+  for (const [start, end, width] of [[base,y1,w],[y2,reveal-1.6,cap],[reveal+1.6,y3,cap]]) {
+    const h=end-start, centre=(start+end)/2;
+    for (const side of [-1,1]) for (let i=0;i<=20;i++) {
+      const a=width*(i/20-.5), r=side*(width/2+.15);
+      metal.push(box(.16,h,.38,0x858a8b,a,centre,r),box(.38,h,.16,0x858a8b,r,centre,a));
+      strips.push(box(.10,h,.06,0xffffff,a,centre,r+side*.21),box(.06,h,.10,0xffffff,r+side*.21,centre,a));
+    }
   }
-  out.push(box(w * 1.04, 1.4, d * 1.04, 0x6b4a3a, 0, y3 + 0.7, 0), box(w * 0.2, 1.1, d * 1.04, TRIM, w * 0.4, y3 + 1.0, 0));
-  out.push(cyl(7.5, 7.5, 0.5, 0xc9ccd0, 0, y3 + 1.6, 0, 20));                                          // helipad
-  out.push(box(7, 0.08, 1.2, 0xffffff, 0, y3 + 1.9, 0), box(1.2, 0.08, 7, 0xffffff, 0, y3 + 1.9, 0));
-  out.push(cyl(0.25, 0.4, 14, STEEL, w * 0.35, y3 + 8, d * 0.35, 6));
+  metal.push(box(cap+.44,3.2,cap+.44,0x18202a,0,reveal,0));
+  for (const side of [-1,1]) {
+    for (let i=0;i<40;i++) {
+      const a=cap*((i+.5)/40-.5), r=side*(cap/2+.22);
+      metal.push(box(.12,8.2,.52,0x858a8b,a,y3-4.1,r),box(.52,8.2,.12,0x858a8b,r,y3-4.1,a));
+    }
+    for (const level of [reveal-1.6,reveal+1.6,y3]) {
+      metal.push(box(cap+1,.28,.6,0x949490,0,level,side*(cap/2+.24)),
+        box(.6,.28,cap+1,0x949490,side*(cap/2+.24),level,0));
+    }
+  }
+  metal.push(box(cap+.9,1.4,cap+.9,0x414953,0,y3+.7,0));
+  gold.push(box(cap+1,.21,cap+1,0xffffff,0,y3+1.35,0));
+  const frame = new THREE.Matrix4().makeRotationY(ry).setPosition(x,0,z);
+  leds.band.push(merge(strips).applyMatrix4(frame));
+
+  metal.push(cyl(7.5, 7.5, 0.5, 0xc9ccd0, 0, y3 + 1.6, 0, 20));                                          // helipad
+  metal.push(box(7, 0.08, 1.2, 0xffffff, 0, y3 + 1.9, 0), box(1.2, 0.08, 7, 0xffffff, 0, y3 + 1.9, 0));
+  metal.push(cyl(0.25, 0.4, 14, STEEL, w * 0.35, y3 + 8, d * 0.35, 6));
+  leds.lobby = merge(lobby).applyMatrix4(frame);
+  leds.frame = merge(metal).applyMatrix4(frame);
   for (const g of out) parts.push(g.applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z)));
   leds.beacon.push(new THREE.SphereGeometry(0.9, 8, 6).translate(w * 0.35, y3 + 15.5, d * 0.35).applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z)));
   return { y1, y2, y3 };
@@ -215,6 +276,15 @@ function front(g, lead) {
   }
   for (const z of [-30, 30]) ground.push(box(34, 0.2, 3.2, 0xd8d0be, 56, 0.14, z));            // cross paths
   ground.push(box(3.6, 0.2, 100, 0xd8d0be, 38.5, 0.14, 0));                                  // path along the podium
+  // Connect the lobby threshold to the existing fountain walk at x=36.7.
+  const threshold = lead.w * .6, run = 36.7 - threshold;
+  ground.push(box(run,.15,13.8,0x88857e,threshold+run/2,.155,0));
+  for (let row=0;row<10;row++) for (let bay=-4;bay<=4;bay++) {
+    ground.push(box(run/10-.024,.02,1.47,Math.abs(bay)===4 ? 0x9d978b : (row+bay)%2 ? 0xded5c4 : 0xd3caba,
+      threshold+(row+.5)*run/10,.24,bay*1.5));
+  }
+  for (const side of [-1,1]) ground.push(box(run,.022,.1,0xeee7d4,threshold+run/2,.24,side*5.26));
+  f.add(lightPools([-4,0,4].map(z=>({x:24.8,y:.26,z,r:4.3,hy:2.9,halo:.08})),{power:.72,color:0xffd391}));
   // the three plain paths get the same banded granite as the quay walk: a pale border line each side, alternating panels 2.4 m long with fine joints. The border lines and panels stop
   // where the paths cross, so no two layers lie on the same height (that would flicker)
   {
@@ -439,7 +509,7 @@ function front(g, lead) {
       box(0.6, 0.28, z1 - z0, 0xdad7cf, x0 - 0.3, 0.14, (z0 + z1) / 2), box(0.6, 0.28, z1 - z0, 0xdad7cf, x1 + 0.3, 0.14, (z0 + z1) / 2));
     for (let i = 0; i < 5; i++) youngSpots.push({ x: x0 + 3 + ((i * 7.3) % (x1 - x0 - 6)), y: 0.2, z: z0 + 3 + ((i * 11.1) % (z1 - z0 - 6)), ry: i * 1.7, s: 0.9 + (i % 3) * 0.1 });
   };
-  lawnBed(-38, -14, 34, 62); lawnBed(-8, 12, 52, 90); lawnBed(-38, -14, 70, 92);
+  lawnBed(-38, -14, 34, 62); lawnBed(-8, 12, 57, 90); lawnBed(-38, -14, 70, 92);
   sg.push(box(10, 0.16, 28, 0xc4b99d, 12, 0.12, 40));                                                 // gravel bed
   sStone.push(box(10.8, 0.3, 0.5, 0xcfcac0, 12, 0.15, 25.7), box(10.8, 0.3, 0.5, 0xcfcac0, 12, 0.15, 54.3), box(0.5, 0.3, 28.6, 0xcfcac0, 6.6, 0.15, 40), box(0.5, 0.3, 28.6, 0xcfcac0, 17.4, 0.15, 40));
   {   // the gravel bed (lead x 7 to 17, z 26 to 54) was a plain grey slab: now a planted gravel garden, a meandering line of pale stepping stones, clipped shrub mounds and drifts of white, yellow and
@@ -453,10 +523,13 @@ function front(g, lead) {
     f.add(instances(shrub(826, [0x3a7a30, 0x4f9438]), leafMaterial, shr, false));
     for (const [col, sp] of dr) if (sp.length) f.add(instances(flowerClump(960 + dr.findIndex((d) => d[0] === col), col), leafMaterial, sp, false));
   }
-  for (const [ux, uz, uc] of [[-4, 36, 0xfbf8ef], [-4, 44, 0xf3f0e6], [2, 40, 0xfbf8ef], [-10, 40, 0xf3f0e6], [-2, 52, 0xfbf8ef]]) sPara.push(...parasol(ux, 0.12, uz, uc, { r: 1.5, rim: 2.2 }));
+  for (const [ux, uz, uc] of [[-4, 36, 0xfbf8ef], [-4, 44, 0xf3f0e6], [2, 40, 0xfbf8ef], [-10, 40, 0xf3f0e6], [-2, 52, 0xfbf8ef]]) sPara.push(...parasol(ux, 0.16, uz, uc, { r: 1.5, rim: 2.2 }));
   f.add(mesh(merge(sg), std({ roughness: 0.9 })), mesh(merge(sStone), std({ roughness: 0.8 })), mesh(merge(sPara), std({ roughness: 0.75, side: THREE.DoubleSide })), plant(youngTree(21), youngSpots.filter((_, k) => k % 2 === 0)), plant(youngTree(22), youngSpots.filter((_, k) => k % 2 === 1)));
   // the glass skirt: a canted wall of teal glass that slopes out from the shaft to the paving
-  const skirt = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.92, 0.3, 14).rotateX(0.9).translate(0, 8.5, lead.d / 2 + 4.3), new THREE.MeshStandardMaterial({ color: 0x7ec7cb, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.8 }));
+  // Land on the paving just before the gravel border.
+  const rise = 13.8, skirtRun = 7.2;
+  const skirt = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.92, 0.3, Math.hypot(rise, skirtRun))
+    .rotateX(Math.atan2(rise, skirtRun)).translate(0, 0.16 + rise / 2, lead.d / 2 + skirtRun / 2), new THREE.MeshStandardMaterial({ color: 0x7ec7cb, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.8 }));
   f.add(skirt);
   f.add(lightPools([{ x: -11, y: 0.3, z: 61, r: 34, halo: 0 }], { power: 0.4, color: 0xffe6c0 }));
 
@@ -636,21 +709,27 @@ export function marina() {
       soft.add(new THREE.Mesh(merge(warm), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d6 }), 0xffd89a, 1.5)));
       g.add(soft);
     }
-    // the sky gardens high on the shaft: the nine projecting ledges get a low planted edge too (same numbers as iconTower)
-    const sky = [], y1 = 10 + ICON.lower;
-    for (let i = 0; i < 9; i++) {
-      const y = y1 + 1.2 + i * (ICON.ledges - 2.4) / 8 + 1.3, k = 1.1 + (i % 2) * 0.09 - Math.abs(i - 4) * 0.012;
-      for (const side of [-1, 1]) {
-        for (let lx = -T.w * k / 2 + 1.2; lx <= T.w * k / 2 - 1.2; lx += 2.4) { const v = new THREE.Vector3(lx, 0, side * (T.d * k / 2 - 0.4)).applyMatrix4(R); sky.push({ x: T.x + v.x, y, z: T.z + v.z, ry: tr() * 6.3, s: tr.range(0.85, 1.2) }); }
-        for (let lz = -T.d * k / 2 + 3.6; lz <= T.d * k / 2 - 3.6; lz += 2.4) { const v = new THREE.Vector3(side * (T.w * k / 2 - 0.4), 0, lz).applyMatrix4(R); sky.push({ x: T.x + v.x, y, z: T.z + v.z, ry: tr() * 6.3, s: tr.range(0.85, 1.2) }); }
+    // the sky gardens high on the shaft: use the same offsets as the stepped slab edges
+    const sky = [];
+    for (const {scale,y,dx} of gardens) {
+      const half = T.w*scale/2-1;
+      const plantAt = (x,z) => {
+        const v = new THREE.Vector3(x+dx,0,z).applyMatrix4(R);
+        sky.push({x:T.x+v.x,y:y+.74,z:T.z+v.z,ry:tr()*6.28,s:tr.range(1.65,2.15),sy:.53});
+      };
+      for (const side of [-1,1]) {
+        for (let i=-half+.5;i<half;i+=1.85) plantAt(i,side*half);
+        for (let i=-half+2;i<half-1;i+=1.85) plantAt(side*half,i);
       }
     }
-    g.add(instances(shrub(813, [0x4a8f34, 0x64a83e, 0x3a7a2c]), leafMaterial, sky, false));
+    g.add(instances(shrub(813, [0x396531, 0x59803b, 0x31562a]), leafMaterial, sky, false));
     g.add(instances(shrub(811, [0x3f8a2e, 0x57a23a, 0x2f7a24]), leafMaterial, shr, false), instances(flowerClump(812, 0xe0407a), leafMaterial, blm.map((p) => ({ ...p, s: p.s * 1.1 })), false));
   }
   const goldMoved = goldLines.map((m) => m.applyMatrix4(new THREE.Matrix4().makeRotationY(MARINA.ry).setPosition(sites[0].x, 0, sites[0].z)));
   g.add(mesh(merge(gl), glass, false));
-  if (leds.band.length) g.add(new THREE.Mesh(merge(leds.band), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xdfeaff, roughness: 0.4 }), 0x7fa4e0, 0.9)));
+  g.add(mesh(leds.lobby, coatedGlass({color:0x263e4b, roughness:.17, mirror:1.1}), false));
+  g.add(mesh(leds.frame, std({roughness:.43,metalness:.32}), false));
+  if (leds.band.length) g.add(new THREE.Mesh(merge(leds.band), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x9ba6ab, roughness: 0.4 }), 0x77b4ff, 1.45)));
   // the lead tower wears an LED matrix on every face: a red field, and the yellow stars of National Day on the upper block
   const pix = (c, w, h) => { c.fillStyle = 'rgba(0,0,0,0.72)'; for (let y = 0; y < h; y += 4) c.fillRect(0, y + 3, w, 1); for (let x = 0; x < w; x += 4) c.fillRect(x + 3, 0, 1, h); };
   const star = (c, cx, cy, R) => { c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? R * 0.4 : R, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } c.closePath(); c.fill(); };
@@ -687,15 +766,15 @@ export function marina() {
   drawLower(0); drawUpper(0);
   let ledClock = 0;
   const lead = sites[0], skinMat = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const lowerSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w + 2.8, ICON.lower, lead.d + 2.8).translate(0, 10 + ICON.lower / 2, 0), skinMat(stripes));
-  const upperSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.98 + 2.4, ICON.upper, lead.d * 0.98 + 2.4).translate(0, 10 + ICON.lower + ICON.ledges + ICON.upper / 2, 0), skinMat(stars));
+  const lowerSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w + 1, ICON.lower, lead.d + 1).translate(0, 10 + ICON.lower / 2, 0), skinMat(stripes));
+  const upperSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.98 + 1.16, ICON.upper, lead.d * 0.98 + 1.16).translate(0, 10 + ICON.lower + ICON.ledges + ICON.upper / 2, 0), skinMat(stars));
   const ledSkin = new THREE.Group();
   ledSkin.add(lowerSkin, upperSkin);
   ledSkin.position.set(lead.x, 0, lead.z);
   ledSkin.rotation.y = MARINA.ry;
   ledSkin.visible = false;
   g.add(ledSkin);
-  g.add(mesh(merge(goldMoved), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffe2a0 }), 0xffb090, 0.45), false));
+  g.add(mesh(merge(goldMoved), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffe2a0 }), 0xffc472, 1.1), false));
   g.add(new THREE.Mesh(merge(leds.beacon), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff4040 }), 0xff2a2a, 3.6)));
 
   // ---------- the riverfront site ----------
@@ -1349,8 +1428,8 @@ export function marina() {
     b.r = 12 + Math.random() * 10; b.k = 1; b.life = 3.2;
     if (b.id >= 9) { // from the tower itself: sparks up from the roof, and flat rings of light out from the ledges
       const ring = b.id % 2 === 0;
-      b.from = [-35 + (Math.random() - 0.5) * 6, ring ? 168 : 243, -66 + (Math.random() - 0.5) * 6];
-      b.at = ring ? [b.from[0], 172, b.from[2]] : [b.from[0] + (Math.random() - 0.5) * 24, 262 + Math.random() * 30, b.from[2] + (Math.random() - 0.5) * 24];
+      b.from = [-35 + (Math.random() - 0.5) * 6, ring ? 175 : 243, -66 + (Math.random() - 0.5) * 6];
+      b.at = ring ? [b.from[0], 178, b.from[2]] : [b.from[0] + (Math.random() - 0.5) * 24, 262 + Math.random() * 30, b.from[2] + (Math.random() - 0.5) * 24];
       b.r = ring ? 62 : 48 + Math.random() * 24; b.flat = ring ? 0.12 : 1; b.up = ring ? 0.3 : 1.0; b.k = 2.3; b.life = 4.4;
     }
   };
@@ -1360,6 +1439,7 @@ export function marina() {
     const nowMs = performance.now(), dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; clock += dt;
     ledClock += dt;
     if (ledSkin.visible && ledClock > 0.08) { ledClock = 0; drawLower(clock); drawUpper(clock); }
+    // Keep both animated Vietnam screens fully lit throughout the night.
     const lit = Math.min(1, Math.max(0, MOOD.uNight.value - 0.2) * 1.4);
     lowerSkin.material.opacity = upperSkin.material.opacity = lit;
     ledSkin.visible = lit > 0.01;
