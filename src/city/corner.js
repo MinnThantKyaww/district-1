@@ -10,6 +10,7 @@ import { soft, orb } from './shape3d.js';
 import { shrub, shadeTree, plant, mangrove, leafMaterial } from './plants.js';
 import { surfaced } from './textures.js';
 import { storybook } from './storybook.js';
+import { riverParkPaved } from './riverPark.js';
 
 const STONE = 0xc9c2b2, GRANITE = 0x7c7a76, WHITE = 0xf1efe8, DARK = 0x2b3138;
 const WALL = [[74, 277], [70.5, 295], [66.5, 313]];                    // the river wall south of the notch
@@ -122,10 +123,11 @@ export function corner() {
   parts.push(box(3.6, 0.35, 3.6, 0xdad4c6, sx, 0.5, sz), soft(3.8, 0.22, 3.8, 0.04, WHITE, sx, 3.2, sz));
   for (const [dx, dz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) parts.push(box(0.18, 2.6, 0.18, WHITE, sx + dx, 1.85, sz + dz));
   parts.push(box(2.6, 0.16, 0.6, 0x9b6a3e, sx, 0.84, sz - 0.9), box(2.6, 0.16, 0.6, 0x9b6a3e, sx, 0.84, sz + 0.9));
-  for (const [x, z, s] of [[69, 236, 0.95], [81, 252, 1.0], [70.5, 224, 0.8], [84, 240, 0.9], [68, 254, 0.7]]) trees.push({ x, y: 0.32, z, s, ry: z });
+  for (const [x, z, s] of [[69, 236, 0.95], [81, 252, 1.0], [70.5, 224, 0.8], [86.4, 243.6, 0.9], [68, 254, 0.7]]) trees.push({ x, y: 0.32, z, s, ry: z });
   for (let i = 0; i < 40; i++) {
     const a = random() * 6.283, r = 3 + random() * 7;
-    bushes.push({ x: 79 + Math.cos(a) * r * 0.9, y: 0.32, z: 244 + Math.sin(a) * r, s: random.range(0.8, 1.5), ry: random() * 6 });
+    const bush = { x: 79 + Math.cos(a) * r * 0.9, y: 0.32, z: 244 + Math.sin(a) * r, s: random.range(0.8, 1.5), ry: random() * 6 };
+    if (!riverParkPaved(bush.x, bush.z, 1)) bushes.push(bush);   // off the sunflower plaza
   }
 
   // --- garden strip south of the plaza: one lawn, two paved paths that continue the plaza paving to the

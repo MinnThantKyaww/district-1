@@ -15,6 +15,7 @@ import { shadeTree, palm, plant, shrub, flowerClump, leafMaterial } from './plan
 import { OPERA, DJOY } from './layout.js';
 import { parasol } from './parasol.js';
 import { operaRiver } from './operaRiver.js';
+import { riverPark } from './riverPark.js';
 import { operaGarden, operaRoof, onPergola } from './operaGarden.js';
 import { operaFront, FRONT_GLASS } from './operaFront.js';
 import { glowAtNight } from './paint.js';
@@ -1247,7 +1248,7 @@ export function residence() {
   const near = (x, z, o, ry, x0, x1, z0, z1) => { const a = x - o.x, b = z - o.z, X = a * Math.cos(ry) - b * Math.sin(ry), Z = a * Math.sin(ry) + b * Math.cos(ry); return X > x0 && X < x1 && Z > z0 && Z < z1; };
   const busy = (x, z) => near(x, z, DECK, DECK.ry, -8, 30, -41, 31) || [[336.4, 241.4], [304, 316.7]].some(([a, b]) => near(x, z, { x: a, z: b }, DJOY.ry, -HALF - 2, HALF + 2, -DEEP - 3.2, DEEP + 3.2));
   const walkMap = pavers(0xd8d0c0, 32, 32, 0.05, '#a39b8c'); walkMap.repeat.set(1 / 4, 1 / 4);
-  g.add(operaGarden(), operaRoof({ sides: uSides, at: alongSide, inset: insetU, BASE, taken: busy, ringSlab, floor, paving: std({ map: walkMap, roughness: 0.8 }), flat }));
+  g.add(riverPark(), operaGarden(), operaRoof({ sides: uSides, at: alongSide, inset: insetU, BASE, taken: busy, ringSlab, floor, paving: std({ map: walkMap, roughness: 0.8 }), flat }));
   return g;
 }
 

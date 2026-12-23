@@ -8,7 +8,7 @@ import { soft } from './shape3d.js';
 import { sedan, suv, taxi, bus, truck, foodTruck, motorbikeWheelPair } from './vehicles.js';
 import { vespa } from './vespa.js';   // the traffic, parked and dog bikes are Vespas now, same shape as the one you ride (6.5k triangles, tinted per bike)
 import { doubleDecker, DECK_SEATS, DECK_FLOOR, GUIDE_SPOT } from './tourbus.js';
-import { WALK, ROAD, TENTS, MARKET, inCrescent, SUNDAY, ZONE, EDGE, DJOY, djoyAt, PIER, pierAt } from './layout.js';
+import { WALK, FOOTWAY, ROAD, TENTS, MARKET, inCrescent, SUNDAY, ZONE, EDGE, DJOY, djoyAt, PIER, pierAt } from './layout.js';
 import { shrub, leafMaterial, shadeTree, plant } from './plants.js';
 import { grabBike } from './grabbike.js';
 import { dog } from './dog.js';
@@ -265,7 +265,7 @@ function children(crowd) {
     });
   };
   // walking along the river, each beside a grown-up
-  const walkPath = path(walkLine(WALK, 3).map((p) => ({ x: p.x, y: 0.08, z: p.z })));
+  const walkPath = path(walkLine(FOOTWAY, 3).map((p) => ({ x: p.x, y: 0.08, z: p.z })));
   for (let i = 0; i < 9; i++) {
     const start = random() * walkPath.length, speed = random.range(0.7, 1.0) * (i % 2 ? 1 : -1), side = random.range(-1.2, 1.2);
     const along = (off) => (t) => {
@@ -431,7 +431,7 @@ function deckRiders(crowd, buses) {
 
 // people on foot, standing, sitting at the tables and on the grass
 function people(crowd, seats) {
-  const walkPath = path(walkLine(WALK, 3).map((p) => ({ x: p.x, y: 0.08, z: p.z })));
+  const walkPath = path(walkLine(FOOTWAY, 3).map((p) => ({ x: p.x, y: 0.08, z: p.z })));
   let seed = 1;
   for (let i = 0; i < 56; i++) {
     const start = random() * walkPath.length, speed = random.range(0.7, 1.35) * (i % 2 ? 1 : -1), side = random.range(-1.8, 1.8);

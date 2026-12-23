@@ -59,6 +59,8 @@ export function sandWork(random = rng(321)) {
     tufts.push({ x, y, z, s: random.range(0.45, 0.95), ry: random() * 6.3 });
     if (random() < 0.12) (random() < 0.5 ? daisies : yellow).push({ x: x + random.range(-0.3, 0.3), y, z: z + random.range(-0.3, 0.3), s: random.range(0.5, 0.8), ry: random() * 6 });
   }
+  // only against the kerb: further in they stood in the open paving
+  for (const list of [tufts, daisies, yellow]) for (let i = list.length - 1; i >= 0; i--) if (inLot(list[i].x, list[i].z, 0.9)) list.splice(i, 1);
   if (tufts.length) g.add(instances(grassTuft(77), grassMaterial, tufts, false));
   if (daisies.length) g.add(instances(flowerClump(81, 0xffffff), leafMaterial, daisies, false));
   if (yellow.length) g.add(instances(flowerClump(82, 0xf4d03a), leafMaterial, yellow, false));

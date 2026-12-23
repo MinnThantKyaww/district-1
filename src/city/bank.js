@@ -2,6 +2,7 @@ import { operaPaved } from './residence.js';
 import { picnicTest } from './picnicLayout.js';
 // The detailed Thủ Thiêm riverbank under the tower.
 import { parasol, tentRoof } from './parasol.js';
+import { foodTable, riverParkPaved } from './riverPark.js';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { farCopy, v3, rng, paint, box, cyl, ball, rod, merge, mesh, solid, instances, beams, inside, distToLine, walkLine, canvasTexture, speckle } from './kit.js';
@@ -12,7 +13,7 @@ import { marketSet, crateHeap } from './marketprops.js';
 import { sandWork } from './sandwork.js';
 import { glowAtNight } from './paint.js';
 import { MAT } from './materials.js';
-import { EDGE, ZONE, BOUNDS, WALK, ROAD, PARK_PATH, TENTS, YARD, RUIN, MARKET, LOT, PADS, padAt, inPads, CASTLE, inLot, isOpen, inDjoy, underBridge, BRIDGE_AT, SUNDAY, inCrescent } from './layout.js';
+import { EDGE, ZONE, BOUNDS, WALK, FOOTWAY, ROAD, PARK_PATH, TENTS, YARD, RUIN, MARKET, LOT, PADS, padAt, inPads, CASTLE, inLot, isOpen, inDjoy, underBridge, BRIDGE_AT, SUNDAY, inCrescent } from './layout.js';
 import { grainGround, grain3d } from './textures.js';
 import { youngTree, shadeTree, mangrove, shrub, grassTuft, flowerClump, plant, leafMaterial, grassMaterial } from './plants.js';
 
@@ -35,7 +36,7 @@ export function buildBank() {
   const outsidePicnics = ({ x, z }) => !hitsPicnic(x, z, 1.7);
   // Keep loose ground cover outside both 2.6 m paved verges. Trees and
   // their formal planting pits are laid out separately.
-  const openGround = p => outsidePicnics(p) && distToLine(ROAD, p.x, p.z) > 8.55 && !operaPaved(p.x, p.z);
+  const openGround = p => outsidePicnics(p) && distToLine(ROAD, p.x, p.z) > 8.55 && !operaPaved(p.x, p.z) && !riverParkPaved(p.x, p.z);
   for (const addPlants of planting) addPlants(openGround);
   const puffs = smokePuffs(smoke);
   g.add(puffs.mesh);
@@ -524,7 +525,7 @@ function streetDetails(random) {
   const benches = walkLine(WALK, 12, 12).map((p) => ({ x: p.x - p.nx * 1.9, z: p.z - p.nz * 1.9, ry: Math.atan2(p.nx, p.nz) + Math.PI }))
     .filter((b) => inside(ZONE, b.x, b.z));
   g.add(instances(Object.assign(bench, { isPlayBench: true }), TIMBER, benches));
-  g.add(instances(bin, PAINT, walkLine(WALK, 36, 18).map((p) => ({ x: p.x + p.nx * 2.9, z: p.z + p.nz * 2.9 }))));
+  g.add(instances(bin, PAINT, walkLine(FOOTWAY, 36, 18).map((p) => ({ x: p.x + p.nx * 2.9, z: p.z + p.nz * 2.9 }))));
 
   // bollards where the walk meets the crossings
   const bollard = merge([
@@ -658,6 +659,7 @@ function greenery(random, planting) {
     taken.push([x, z]);
     big[kindOf(0)].push(spot(x, z, 0.85, 1.25));
   }
+  for (const list of big) for (let i = list.length - 1; i >= 0; i--) if (riverParkPaved(list[i].x, list[i].z, 1)) list.splice(i, 1);   // the sunflower plaza (after the draws, so the rest stay put)
   g.add(plant(shadeTree(3), big[0]));
   g.add(plant(shadeTree(5, [0x58a522, 0x6cb424]), big[1]));
   g.add(plant(shadeTree(8, [0x3c8c1e, 0x4a9a20], [0xc4261a, 0xe0481a]), big[2])); // flame trees
@@ -898,20 +900,16 @@ function market(random, smoke, seats) {
   }
 
   // cafe umbrellas with low stools
-  const umbrella = (c) => merge([
-    ...parasol(0, 0, 0, c, { r: 1.9, pole: 0x8a8f94 }),
-    cyl(0.5, 0.5, 0.06, 0x3d6fa8, 0, 0.55, 0, 10), cyl(0.05, 0.05, 0.55, 0x555555, 0, 0.27, 0),
-    ...[0, 2.1, 4.2].flatMap((a) => [box(0.34, 0.34, 0.34, 0x2f6fc0, Math.cos(a) * 0.95, 0.2, Math.sin(a) * 0.95, a)]),
-  ]);
+  const umbrella = foodTable;   // red or blue plastic tables and stools, as on the food street (riverPark.js)
   [0xd8453a, 0x2f8f83, 0xe8b13c].forEach((c, i) => {
     const spots = Array.from({ length: 5 }, (_, k) => ({ x: 134 + k * 7.5 + i * 2.4, z: 246 + i * 5 - k * 1.2 })).filter((p) => !inPads(p.x, p.z, 2));
-    g.add(instances(umbrella(c), solid, spots));
+    g.add(instances(umbrella(c, i === 1 ? 0x2f6fc0 : 0xd5302a), solid, spots));
   });
   // the bazaar was a few umbrellas on a wide empty paved lot: two more loose rows of umbrellas toward the courts (kept off the pads), and warm festoon lights
   // across the stall aisle (a string every 7.5 m between the two rows, bulbs along a gentle sag) so the market reads as a night bazaar
   [0x2e6fb7, 0xd6382c, 0x2f8a5a].forEach((c, i) => {
     const spots = Array.from({ length: 6 }, (_, k) => ({ x: 150 + k * 8.2 + i * 2.7, z: 252.5 + i * 4.2 + (k % 2) * 1.1 })).filter((p) => !inPads(p.x, p.z, 2) && inside(MARKET, p.x, p.z));
-    if (spots.length) g.add(instances(umbrella(c), solid, spots));
+    if (spots.length) g.add(instances(umbrella(c, i === 1 ? 0x2f6fc0 : 0xd5302a), solid, spots));
   });
   {
     const wire = [], bulbs = [];
