@@ -4201,3 +4201,13 @@ Asked: publish the Marina work, then polish under the bridge, the Le Méridien t
 - **Tidied**: street lamps of lanes that are not drawn no longer stand in the hotel's gardens (`roadlight.js`).
 - **Checked**: own pictures: entrance, river view and island court in day, sunset and night; side and rear gardens, verge and Waterfront crown by day only. `npm run check` on marina and drone in three lights: no console errors, marina 11 to 15 fps and drone 9 to 12 fps headless. Marina by day 17.5M triangles (15.7M before), drone 29.1M (about the same). Not measured in a normal window.
 - **Still weak**: climbers on the piers are thin; the hotel forecourt has no cars or people; a strip of plain grass remains between the north garden and the Waterfront.
+
+## 2026-12-23: The Nexus front rebuilt; leftovers at Le Méridien, The Waterfront and under the bridge finished
+- **References** (Bing Images, seen in the browser pane): The Nexus: galaxyoffice.vn (day, from the road), vnstar (entrance), leafoffice (corners), maisonoffice.vn. Creepers: ivy-clad flyover piers (dreamstime, gettyimages) and creeping fig walls.
+- **The Nexus** (`nexusFront.js`, new; replaces the old lobby front and "Nexus Square" in `nexus.js`): stepped dark canopy with timber slats, beige granite columns, clear glass with a furnished lobby, drop-off lane, two front gardens with the corten sign wall and the steel ring, striped footway to the kerb with benches and lamps. The bare lawn and the asphalt stub in front are gone. Towers: mirror glass in a fine pane grid with pairs of dark fins (it was a painted texture).
+- **Le Méridien**: three waiting cars, staff, guests and walkers (`forecourtLife.js`, new, also serves The Nexus; called from `life.js`); the grass strip beside The Waterfront is a paved passage with stone pots.
+- **The Waterfront** (`nexus.js`): canopies, steps, planters, rail and paving are mitred round the curve, so the gaps between the pieces are closed.
+- **Under the bridge** (`underBridge.js`): dense creeping fig on the three planted piers (6,400 small leaves each over a dark mat); lights that stood on the carriageway are gone; smaller pier footings.
+- **Checked**: own pictures of the Nexus front, hotel drive, creepers and aerial in day, sunset and night; Waterfront corner by day and night; passage by day. `npm run check` marina and drone in three lights: no console errors; marina 17.1M and drone 28.4M triangles by day (about the same as before); 10 to 11 and 7 fps headless on a busy Mac, not measured in a normal window.
+- **Guesses**: lobby furniture, the lane, where the ring stands, the passage.
+- **Still weak**: big trees on Lotte's lawn hide part of the Nexus's south side.

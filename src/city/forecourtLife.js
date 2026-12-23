@@ -1,0 +1,47 @@
+// Cars waiting and people coming and going at the two hotel-and-office fronts on Ton Duc Thang: Le Meridien and The Nexus.
+import * as THREE from 'three';
+import { instances } from './kit.js';
+import { sedan, suv } from './cars.js';
+import { taxi } from './vehicles.js';
+import { lookFor } from './people.js';
+
+const RY = -0.3416, C = Math.cos(RY), S = Math.sin(RY);
+const frame = (X, Z) => (x, z) => [X + x * C + z * S, Z - x * S + z * C];
+const HOTEL = frame(-250.9, -12.5), NEXUS = frame(-259.5, 41.7);   // the same middles and turn as MER and NEXUS in nexus.js
+
+export function forecourtCars() {
+  const g = new THREE.Group(); g.name = 'forecourtCars';
+  const at = (f, x, z, y, turn, color) => { const [X, Z] = f(x, z); return { x: X, y, z: Z, ry: RY + turn, color }; };
+  for (const [parts, list] of [
+    [sedan(), [at(HOTEL, 21.6, 4.6, 0.47, Math.PI, 0x15171b), at(NEXUS, 30.2, 13.2, 0.42, Math.PI, 0xe9e9e6)]],
+    [suv(), [at(HOTEL, 21.6, -3.4, 0.47, Math.PI, 0xe6e4de), at(NEXUS, 30.2, -4.4, 0.42, Math.PI, 0x23272d)]],
+    [taxi(), [at(HOTEL, 25.8, -13.4, 0.47, Math.PI, 0x17b3a6)]],
+  ]) for (const { geo, mat, tinted } of parts) g.add(instances(geo, mat, tinted ? list : list.map(({ color, ...p }) => p)));
+  return g;
+}
+
+export function forecourtPeople(crowd) {
+  let seed = 15300;
+  const put = (f, x, z, y, face, pose, extra = {}) => { const [X, Z] = f(x, z), matrix = new THREE.Matrix4().makeRotationY(RY + face).setPosition(X, y, Z), phase = seed; crowd.add(lookFor(seed++, { pose, ...extra }), () => ({ matrix, phase })); };
+  const R = Math.PI / 2, plain = { hat: null, backpack: false };   // R faces the road
+  // the hotel: two staff at the doors, guests by the cars and in the lobby
+  put(HOTEL, 11.6, 3, 0.98, R, 'stand', plain); put(HOTEL, 11.6, -3, 0.98, R, 'stand', plain);
+  put(HOTEL, 16.4, 5.4, 0.98, R - 0.5, 'phone'); put(HOTEL, 19.8, -6.6, 0.47, 0.4, 'stand'); put(HOTEL, 19.9, -5.6, 0.47, Math.PI + 0.4, 'stand');
+  put(HOTEL, 7.6, -7.8, 0.98, -R, 'stand'); put(HOTEL, 7.8, -9, 0.98, -R, 'crossed');
+  // The Nexus: office people under the canopy, on the footway and in the lobby
+  put(NEXUS, 24.4, -2.4, 0.42, 0.5, 'stand'); put(NEXUS, 24.9, -1.2, 0.42, Math.PI + 0.5, 'crossed'); put(NEXUS, 22.6, 5.8, 0.42, R, 'phone');
+  put(NEXUS, 21.8, -12.6, 0.42, 0, 'stand'); put(NEXUS, 21.6, -11.4, 0.42, Math.PI, 'phone'); put(NEXUS, 15.8, 1.6, 0.58, -R, 'stand'); put(NEXUS, 39.6, 11.6, 0.42, 0.2, 'phone');
+  // walkers along the footway and to the doors: there and back
+  const walk = (f, pts, y, start) => {
+    const p = pts.map(([x, z]) => f(x, z)), seg = []; let total = 0;
+    for (let i = 1; i < p.length; i++) { const L = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); seg.push([p[i - 1], p[i], total, L]); total += L; }
+    const matrix = new THREE.Matrix4(), i = seed, speed = 1.15 + (seed % 5) * 0.05;
+    crowd.add(lookFor(seed++, { pose: 'walk' }), (t) => {
+      let d = (t * speed + start * total) % (2 * total); const back = d > total; if (back) d = 2 * total - d;
+      const [a, b, s0, L] = seg.find((q) => d <= q[2] + q[3]) ?? seg.at(-1), k = (d - s0) / L, dx = (b[0] - a[0]) * (back ? -1 : 1), dz = (b[1] - a[1]) * (back ? -1 : 1);
+      return { matrix: matrix.makeRotationY(Math.atan2(dx, dz)).setPosition(a[0] + (b[0] - a[0]) * k, y, a[1] + (b[1] - a[1]) * k), phase: t * speed * 4.6 + i };
+    });
+  };
+  walk(NEXUS, [[39.2, -20], [39.2, 19]], 0.42, 0.1); walk(NEXUS, [[39.8, 18], [39.5, -19]], 0.42, 0.9); walk(NEXUS, [[27.2, 6.2], [21.4, 2.2], [21.2, 1.9]], 0.42, 0.3);
+  walk(HOTEL, [[43.6, -15], [44, 30]], 0.45, 0.6); walk(HOTEL, [[27, 9.4], [18.6, 9.4]], 0.47, 1.2);
+}

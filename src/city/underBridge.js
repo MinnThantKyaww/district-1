@@ -140,19 +140,32 @@ export function underBridge() {
   }
 
   // the piers: climbing green on the legs that stand in planting, a granite foot and uplights; hazard bands on the legs that stand by traffic
-  const ivy = [];
+  const fig = [], mats = [];
   for (const [x, z, ry, green] of LEGS) {
     const c = Math.cos(ry), s = Math.sin(ry), at = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
     if (!green) { for (let k = 0; k < 6; k++) dark.push(box(3.2, 0.2, 2.6, k % 2 ? 0x23262a : 0xe9b51e, x, 0.75 + k * 0.2, z, ry)); continue; }
-    stone.push(box(3.7, 0.34, 3.1, 0x9d9586, x, Y + 0.12, z, ry), box(3.8, 0.06, 3.2, 0xd2cabb, x, Y + 0.31, z, ry));
-    for (const [face, half, out] of [[0, 1.5, 1.2], [1, 1.2, 1.5], [2, 1.5, 1.2], [3, 1.2, 1.5]]) {
-      for (let k = 0; k < 95; k++) { const u = r.range(-half, half), h = 0.2 + 5.6 * Math.pow(r(), 1.7) * (0.62 + 0.38 * Math.sin(u * 2.4 + face)); const o = out - 0.22, [lx, lz] = [[u, o], [o, u], [u, -o], [-o, u]][face], [wx, wz] = at(lx, lz); ivy.push({ x: wx, y: Y + h - 0.25, z: wz, ry: r() * 6.3, s: r.range(0.42, 0.62) }); }
-      const [ux, uz] = [[0, out + 0.75], [out + 0.75, 0], [0, -out - 0.75], [-out - 0.75, 0]][face], [wx, wz] = at(ux, uz);
+    stone.push(box(3.4, 0.2, 2.8, 0x9d9586, x, Y + 0.02, z, ry));
+    // creeping fig, as on the ivy-clad flyover piers in the photos: a dense coat of small flat leaves over a dark mat, ragged at the top
+    const wrap = (u, off) => { const hw = 1.5 + off, hd = 1.2 + off, k = 0.55 + off, a = 2 * (hw - k), b = 2 * (hd - k), q = Math.PI / 2 * k, P = 2 * (a + b) + 4 * q; let t = ((u % 1 + 1) % 1) * P;
+      for (const [L, sx, sz, dx, dz, cx, cz, a0] of [[a, -hw + k, hd, 1, 0, hw - k, hd - k, Math.PI / 2], [b, hw, hd - k, 0, -1, hw - k, -hd + k, 0], [a, hw - k, -hd, -1, 0, -hw + k, -hd + k, -Math.PI / 2], [b, -hw, -hd + k, 0, 1, -hw + k, hd - k, Math.PI]]) {
+        if (t < L) return [sx + dx * t, sz + dz * t, a0]; t -= L; if (t < q) { const n = a0 - t / k; return [cx + Math.cos(n) * k, cz + Math.sin(n) * k, n]; } t -= q; } return [-hw + k, hd, Math.PI / 2]; };
+    const tall = (u) => 3.5 + 1.3 * Math.sin(u * 12.57 + x) + 0.8 * Math.sin(u * 31.4 + z) + 0.45 * Math.sin(u * 75.4);
+    { const pos = [], idx = [], N = 150; for (let i = 0; i <= N; i++) { const u = i / N, [a, b] = wrap(u, 0.035), [wx, wz] = at(a, b); pos.push(wx, Y, wz, wx, Y + tall(u) - 0.12 - 0.3 * r(), wz); if (i < N) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
+      const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(0), 2)); m.setIndex(idx); m.computeVertexNormals(); mats.push(paint(m, 0x2c5423)); }
+    for (let k = 0; k < 6400; k++) {
+      const u = r(), stray = k % 16 === 0, h = stray ? tall(Math.round(u * 26) / 26) + 1.6 * r() * r() : tall(u) * r(), [a, b, n] = wrap(stray ? Math.round(u * 26) / 26 + r.range(-0.004, 0.004) : u, r.range(0.05, 0.13)), [wx, wz] = at(a, b);
+      fig.push({ x: wx, y: Y + h, z: wz, ry: ry + Math.PI / 2 - n + r.range(-0.5, 0.5), rx: r.range(-0.65, 0.1), rz: r.range(-0.7, 0.7), s: r.range(0.75, 1.3), color: [0x3f7d2c, 0x4d8f33, 0x376f2a, 0x629f3e, 0x7bb04a][Math.floor(r() * r() * 5)] });
+    }
+    for (let face = 0; face < 4; face++) {
+      const [ux, uz] = [[0, 1.95], [2.25, 0], [0, -1.95], [-2.25, 0]][face], [wx, wz] = at(ux, uz); if (!inside(island, wx, wz) && !inside(verge, wx, wz)) continue;   // none on the carriageway
       metal.push(cyl(0.11, 0.13, 0.12, 0x2f3337, wx, Y + 0.06, wz, 12)); lamp.push(cyl(0.085, 0.085, 0.03, 0xfff0d2, wx, Y + 0.13, wz, 12));
     }
     pools.push({ x, y: Y + 0.06, z, r: 5, halo: 0.5, hy: 2.2 });
   }
-  g.add(farCopy(instances(shrub(233, [0x2f7030, 0x3d8436, 0x4f9a3c]), leafMaterial, ivy, false)));
+  { const l = new THREE.BufferGeometry(); l.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.09, 0, -0.065, 0.02, 0.018, 0, -0.1, 0.03, 0.065, 0.02, 0.018], 3)); l.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0], 2)); l.setIndex([0, 1, 2, 0, 2, 3]); l.computeVertexNormals();
+    const im = instances(paint(l, 0xffffff), std({ roughness: 0.62, side: THREE.DoubleSide }), fig, false), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), V = new THREE.Vector3();
+    fig.forEach((o, i) => im.setMatrixAt(i, M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(e.set(o.rx, o.ry, o.rz)), V.setScalar(o.s))));
+    g.add(im, mesh(merge(mats), std({ roughness: 1, side: THREE.DoubleSide }), false)); }
   g.add(mesh(merge(stone.map((q) => (q.index ? q.toNonIndexed() : q))), MAT.stone()), mesh(merge(wood), MAT.agedWood()), mesh(merge(metal), std({ roughness: 0.45, metalness: 0.6 })), mesh(merge(dark), std({ roughness: 0.6 })), mesh(merge(lamp), glowAtNight(std({ roughness: 0.4 }), 0xffe0a8, 3), false));
   g.add(lightPools(pools, { power: 0.6, color: 0xffd9a0 }));
   return g;

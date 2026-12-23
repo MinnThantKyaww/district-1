@@ -26,6 +26,7 @@ const SOUTHG = [[-18, 21.8], [29.5, 21.8], [29.5, 32.4], [-18, 32.4]];
 const REAR = [[-15.8, -31], [-15.8, 32.4], [-20, 32.4], [-22, -26], [-27.4, -44], [-13.6, -72.4], [-7.6, -66.4], [4.6, -63], [1.4, -38], [1.4, -31.8]];
 const ISLAND = [[29, -11.6], [30.2, -12.8], [36.8, -12.8], [38, -11.6], [38, 11.6], [36.8, 12.8], [30.2, 12.8], [29, 11.6]];
 const LAWN = 0.3;
+const COURT = [[1.2, -31.2], [11.2, -31.2], [11.6, -30.5], [31, -30.7], [39.5, -29.4], [45.5, -32], [45.5, -40], [34, -43], [34, -34], [2.9, -39], [1.2, -38.6]];   // the paved passage between the hotel and the Waterfront
 const PATHS = [[[-17, 27.1], [-6, 26.2], [6, 28], [18, 26.4], [28.6, 27.1]], [[-18.6, 29], [-18.8, 10], [-19, -12], [-19.6, -30], [-16, -45], [-13.5, -60], [-13.6, -69]], [[-16, -45], [-8, -47.5], [-1, -46]], [[13, -26.2], [24, -26.8], [33, -25.6], [40.4, -25.2]]];
 const onPath = (x, z, pad) => PATHS.some((p) => distToLine(p, x, z) < 0.95 + pad);
 export function merLawn(wx, wz) {
@@ -33,6 +34,7 @@ export function merLawn(wx, wz) {
   if (x < -28 || x > 49 || z < -73 || z > 33) return null;
   if (x > -15.8 && z > -31.2 && x < 11.4 && z < 21.8) return false;
   if (x > 11.4 && Math.abs(z) < 21.4) return false;
+  if (inside(COURT, x, z)) return false;
   const p = [NORTHG, SOUTHG, REAR].find((q) => inside(q, x, z));
   return p ? (onPath(x, z, 0.1) || edgeDist(p, x, z) < 0.35 ? false : LAWN + 0.02) : null;
 }
@@ -173,6 +175,10 @@ export function leMeridien() {
   // ---- gardens beside and behind ----
   const free = (x, z) => !onPath(x, z, 0.25);
   [[NORTHG, 31, [CORAL, WHITE]], [SOUTHG, 32, [WHITE, MAGENTA]], [REAR, 33, [GOLD, WHITE, CORAL]]].forEach(([p, seed, colours]) => { g.add(turf(p, LAWN)); coping(p, LAWN, stone); g.add(beds(p, LAWN, { seed, free, colours, rim: 0.7, belt: 1.5, drift: 0.24, run: 17 })); });
+  { const c = turf(COURT, 0.13, 0xc9c0b0); c.material = MAT.concrete(); g.add(c);   // joints, and clipped green in round stone pots along the Waterfront's wall
+    for (let x = 2; x < 34; x += 1.5) { const z1 = Math.max(-38 + (x - 2) * 0.14, -38.4); sett.push(box(0.05, 0.02, -31.2 - z1, 0x9d9484, x, 0.14, (z1 - 31.2) / 2)); }
+    const pots = []; for (let i = 0; i < 6; i++) { const x = 5 + i * 2.7, z = -35.7 + i * 0.41; stone.push(cyl(0.52, 0.36, 0.62, i % 2 ? 0xcfc5b4 : 0xc4baa8, x, 0.44, z, 28), cyl(0.56, 0.56, 0.08, 0xdcd4c5, x, 0.76, z, 28)); pots.push({ x, y: 0.74, z, ry: i * 2, s: 0.85 }); }
+    g.add(instances(shrub(812, [0x2f7030, 0x4f9a3c]), leafMaterial, pots, false)); }
   PATHS.forEach((p, i) => slabPath(p, LAWN, stone, { seed: 40 + i, w: 1.6 }));
   for (const [x, z, ry] of [[-3, 24.9, -Math.PI / 2], [12, 25, -Math.PI / 2], [-17.4, -2, Math.PI], [-17.4, -20, Math.PI], [-12, -53, Math.PI], [22, -28.6, -Math.PI / 2], [30, -28.4, -Math.PI / 2]]) bench(x, LAWN, z, ry, wood, metal);
   for (const [x, z] of [[-9, 25], [6, 26], [21, 25], [-18, 18], [-18, 4], [-18, -12], [-18.4, -28], [-15, -51], [17, -25], [28, -25], [37, -24]]) { metal.push(cyl(0.07, 0.08, 0.72, 0x3a3e42, x, LAWN + 0.36, z, 12), cyl(0.12, 0.12, 0.05, 0x3a3e42, x, LAWN + 0.9, z, 14)); lamp.push(cyl(0.065, 0.065, 0.15, 0xffe9c4, x, LAWN + 0.8, z, 12)); pools.push({ x, y: LAWN + 0.05, z, r: 4, halo: 0.25, hy: 0.8 }); }
