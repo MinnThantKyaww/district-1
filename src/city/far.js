@@ -35,6 +35,7 @@ import { bdPark, inBdPark } from './bdpark.js';
 import { melinhSite, MELINH_LOT, inMelinhLot } from './melinhsite.js';
 import { riverWalk, inRiverWalk, inBankSouth } from './riverwalk.js';
 import { quayWall } from './quaywall.js';
+import { riverJetty } from './riverJetty.js';
 
 const LAND = 2200;
 export const ROAD_WIDTH = {
@@ -281,7 +282,7 @@ export async function buildFar(map) {
   const harbour = marina();
   g.add(harbour);
   g.userData.marina = harbour.userData.update;
-  g.add(nexus(), roadside(), waterfront(), southRow(), riverWalk(), quayWall(map.river), tdtCrossings());
+  g.add(nexus(), roadside(), waterfront(), southRow(), riverWalk(), riverJetty(), quayWall(map.river), tdtCrossings());
   await breathe();
   skyline(g, random, map);
   lots(g, map);

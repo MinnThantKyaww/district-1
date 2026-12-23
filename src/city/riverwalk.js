@@ -4,11 +4,19 @@
 import * as THREE from 'three';
 import { box, cyl, ball, paint, merge, mesh } from './kit.js';
 import { plant, youngTree, shrub, leafMaterial } from './plants.js';
-import { instances } from './kit.js';
-import { grain3d } from './textures.js';
+import { instances, farCopy } from './kit.js';
+import { grain3d, grainGround } from './textures.js';
+import { glowAtNight } from './paint.js';
+import { lightPools } from './glow.js';
+import { flowerClump } from './plants.js';
+import { lily } from './marinaRoad.js';
+import { bench, CORAL, WHITE, MAGENTA } from './underBridge.js';
 import { inBachDang } from './bachdang.js';
 
 export const BANK = [[-327, 1010], [-324, 980], [-316, 946], [-313, 927], [-311, 893], [-305, 869], [-300, 846], [-296, 813], [-294, 802], [-281, 719], [-278, 690], [-272, 647], [-271, 636], [-278, 627], [-278, 578], [-253, 577], [-254, 554], [-244, 500], [-244, 470], [-247, 458], [-278, 441], [-276, 420], [-276, 398], [-260, 342], [-251, 309], [-243, 280], [-226, 218], [-222, 207], [-205, 146], [-202, 135], [-181, 59], [-175, 38]];
+const NORTH = [[-172, 31], [-170, 21], [-153, -36]];   // on under the bridge ramp to the corner of the river wall
+const WALK = [...BANK, ...NORTH];
+const JETTY = [49.0, 52.6];   // the opening for riverJetty.js, along the segment from (-202, 135) to (-181, 59)
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, ...o });
 
 // the peninsula south of the old promenade end: the map's tan block stood here, but the street view shows an open grass bank with a floating restaurant
@@ -17,8 +25,8 @@ export const inBankSouth = (x, z) => x > -300 && x < -234 && z > 438 && z < 540;
 // true on the promenade corridor (water edge to the road kerb), so other planting keeps off it
 export function inRiverWalk(x, z) {
   if (inBankSouth(x, z)) return true;
-  for (let i = 0; i < BANK.length - 1; i++) {
-    const [ax, az] = BANK[i], [bx, bz] = BANK[i + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+  for (let i = 0; i < WALK.length - 1; i++) {
+    const [ax, az] = WALK[i], [bx, bz] = WALK[i + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), px = ax + dx * t, pz = az + dz * t;
     if (Math.hypot(x - px, z - pz) < 10 && x - px < 1.5) return true;
   }
@@ -29,13 +37,14 @@ export function riverWalk() {
   const g = new THREE.Group();
   const plinth = [], grass = [], path = [], kerb = [], rail = [], grate = [], pole = [], trees = [], tufts = [], lamp = [], lampG = [];
   let run = 0, prev = null;
-  // the wall's edge carries on north under the bridge ramp (the river ring runs (-175,38) to (-153,-36)): it gets the same balustrade on its granite plinth, but no new path, verge or lamps
+  const blooms = [[], [], []], lilies = [], pools = [], seat = [], legs = [], line = [];
+  // the whole walk carries on north under the bridge ramp to the corner (2026-12-23: the path used to stop dead in the grass at (-175, 38)); past the corner only the balustrade
   // Stop at the actual plaza ends. Endpoint tests previously dropped the
   // entire 83 m bank segment beside Pier 2, including the walk south of it.
   const quay = BANK.flatMap(([x, z]) => z === 802 ? [[x, z], [-289, 771]] : [[x, z]]);
-  const LINE = [...quay, [-172, 31], [-170, 21], [-153, -36], [-123, -36], [-106, -87]];
+  const LINE = [...quay, ...NORTH, [-123, -36], [-106, -87]];
   for (let i = 0; i < LINE.length - 1; i++) {
-    const north = i >= quay.length - 1 || (LINE[i][1] <= 980 && LINE[i+1][1] >= 927); // mast plaza provides the full paving
+    const north = i >= quay.length - 1 + NORTH.length || (LINE[i][1] <= 980 && LINE[i+1][1] >= 927); // mast plaza provides the full paving
     const [ax, az] = LINE[i], [bx, bz] = LINE[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
     const midZ = (az + bz) / 2;
     const pierZone = midZ > 660 && midZ < 927;
@@ -64,13 +73,21 @@ export function riverWalk() {
     strip(grass, 1.9, 0.4, 0.12, 0x6fa23c, 7.2);           // grass bank with shrubs and trees beside the road
     strip(kerb, 0.4, 0.52, 0.16, 0x5a5d61, 8.25);
     strip(plinth, 0.6, 0.5, 0.17, 0xc4bfb4, 0.25);         // the low granite plinth under the fence
+    if (i >= quay.length && i < quay.length + 3) { const [x, z] = at(len / 2, -0.5); plinth.push(box(1.1, 0.3, len + 0.3, 0xc4bfb4, x, 0.2, z, ang)); }   // coping out to the wall's face, where bare grass showed outside the balustrade
     strip(grate, 0.55, 0.02, 0.345, 0xb2a574, 4.7, 0);     // the yellow-brown tactile strip down the middle of the path
     if (keep) for (let t = 0.2; t < len; t += 0.36) { const [x, z] = at(t, 4.7); grate.push(box(0.5, 0.025, 0.07, 0x7a6f4a, x, 0.352, z, ang)); }   // its raised ribs
     if (keep) for (let t = 1.2; t < len; t += 1.8) { const [x, z] = at(t, 4.7); path.push(box(3.2, 0.012, 0.05, 0x8d908c, x, 0.346, z, ang)); }   // slab joints across
+    if (keep && az <= 135) { const [x, z] = at(len / 2, 9.0); line.push(box(0.15, 0.02, len + 0.2, 0xe8e6de, x, 0.312, z, ang)); }   // the road's white edge line
+    if (bx === -153 && bz === -36) {   // the last slabs, across to the sandstone path of the garden under the bridge
+      const [x, z] = at(len + 1.45, 4.7); path.push(box(3.2, 0.44, 3.1, 0xa7a9a6, x, 0.12, z, ang)); for (const o of [2.98, 6.42]) { const [X, Z] = at(len + 1.45, o); kerb.push(box(0.24, 0.5, 3.1, 0xa9a498, X, 0.13, Z, ang)); }
+    }
     // The fence stops for the wharf gate (t 17.4 to 22.0, centred on the deck's entrance axis): the gate itself, with its planter piers,
     // bougainvillea arch and the ramp up to the deck, is built with the deck in tdtrow.js.
     const wharf = ax === -243 && az === 280 && bx === -226 && bz === 218;
-    const gate = (t) => wharf && t > 17.4 && t < 22.0;
+    const jetty = ax === -202 && az === 135;
+    const gate = (t) => (wharf && t > 17.4 && t < 22.0) || (jetty && t > JETTY[0] && t < JETTY[1]);
+    const byGate = (t) => jetty && t > JETTY[0] - 2.4 && t < JETTY[1] + 2.4;
+    if (jetty) { const m = (JETTY[0] + JETTY[1]) / 2, [x, z] = at(m, 1.55); path.push(box(3.3, 0.34, JETTY[1] - JETTY[0], 0xcfc8ba, x, 0.27, z, ang)); for (const e of JETTY) { const [X, Z] = at(e, 1.9); kerb.push(box(2.5, 0.36, 0.18, 0xa9a498, X, 0.29, Z, ang)); } }
     const R = fenceOnly ? [] : rail;
     if (fenceOnly) {   // the closed end of the bank: a plain black steel fence, like the bike park's, instead of the grey scalloped balustrade
       for (let t = 0; t <= len; t += 2.0) { const [x, z] = at(Math.min(t, len), 0.25); pole.push(box(0.07, 1.25, 0.07, 0x23272a, x, 0.75, z, ang)); }
@@ -82,20 +99,28 @@ export function riverWalk() {
     }
     for (let t = 0.2; t < len - 0.2; t += 0.22) { const [x, z] = at(t, 0.25); if (!gate(t) && Math.abs((t - 0.2) % 3.0) > 0.12) R.push(box(0.045, 0.85, 0.045, 0x7d8f95, x, 0.9, z, ang)); }   // close balusters
     for (let t = 0.2; t < len - 0.5; t += 0.44) { const [x, z] = at(t + 0.22, 0.25); if (!gate(t + 0.22)) { const g2 = new THREE.TorusGeometry(0.22, 0.02, 5, 10, Math.PI); g2.rotateY(Math.PI / 2); g2.rotateY(ang); g2.translate(x, 1.05, z); R.push(paint(g2, 0x7d8f95)); } }   // the scalloped arches under the top rail
-    for (const [start, end] of wharf ? [[0, 17.4], [22.0, len]] : [[0, len]]) {
+    for (const [start, end] of wharf ? [[0, 17.4], [22.0, len]] : jetty ? [[0, JETTY[0]], [JETTY[1], len]] : [[0, len]]) {
       const [x, z] = at((start + end) / 2, 0.25);
       R.push(box(0.1, 0.1, end - start, 0x7d8f95, x, 1.4, z, ang),
         box(0.07, 0.07, end - start, 0x7d8f95, x, 0.58, z, ang));
     }
     if (keep) for (let t = 3; t < len - 1; t += 9) { const [x, z] = at(t + (run % 3), 7.4); if (opening(z)) continue; trees.push({ x, y: 0.32, z, ry: run + t, s: 0.85 + ((Math.round(run + t) % 4) * 0.05) }); }
-    if (keep) for (let t = 14; t < len - 6; t += 38) {   // slatted timber bench on the path edge, facing the water, with dark steel ends
-      const [x, z] = at(t, 3.4);
-      path.push(box(0.5, 0.08, 1.9, 0x9a7048, x, 0.82, z, ang), box(0.1, 0.5, 1.9, 0x9a7048, x - nx * 0.22, 1.1, z - nz * 0.22, ang));
-      for (const o of [-0.8, 0.8]) kerb.push(box(0.5, 0.6, 0.1, 0x3a3f44, x + ux * o, 0.62, z + uz * o, ang));
+    if (keep) for (let t = 14; t < len - 6; t += 38) {   // slatted hardwood bench on cast legs at the path edge, facing the water, on its own stone pad
+      const u = byGate(t) ? t + 7 : t, [x, z] = at(u, 2.7), [X, Z] = at(u, 2.75);
+      path.push(box(1.3, 0.3, 2.8, 0xbfb9ad, X, 0.195, Z, ang)); bench(x, 0.345, z, Math.atan2(nz, -nx), seat, legs, 2.2);
     }
-    if (keep) for (let t = 6; t < len - 1; t += 7) { const [x, z] = at(t, 6.9); if (opening(z)) continue; tufts.push({ x, y: 0.32, z, ry: run + t, s: 0.85 }); }
-    if (keep) for (let t = 20; t < len - 6; t += 70) { const [x, z] = at(t, 7.6); pole.push(box(0.18, 9, 0.18, 0x8d939a, x, 4.8, z, ang), box(2.2, 0.3, 0.5, 0xdfe5e8, x, 9.4, z, ang)); }
-    if (keep) for (let t = 8; t < len - 2; t += 28) { const [x, z] = at(t, 6.0);                                                                    // dark green double-globe lamp posts
+    // near the Marina and The Nexus: flowers in long runs of one colour along the road kerb, spider lilies between the trees, and a broken ribbon by the balustrade
+    if (keep && az <= 218) for (let t = 0.6; t < len - 0.4; t += 0.46) {
+      const s = run + t, k = Math.floor(s / 13) % 3, jig = Math.sin(s * 7.3), spot = (o, dt = 0) => { const [x, z] = at(t + dt, o); return { x, y: 0.3, z, ry: s * 2.4, s: 0.7 + 0.12 * jig }; };
+      if (opening(at(t, 7.4)[1])) continue;
+      blooms[k].push(spot(7.5 + jig * 0.05), spot(7.14 + jig * 0.06, 0.2));
+      if (Math.floor(s / 4.5) % 2 && Math.round(t / 0.46) % 2) lilies.push({ ...spot(6.7), s: 0.95 + 0.15 * jig });
+      if (s % 26 < 15 && !byGate(t)) blooms[(k + 1) % 3].push(spot(0.9 + jig * 0.06), spot(1.28 + 0.1 * jig, 0.2));
+    }
+    if (keep && az > 218) for (let t = 6; t < len - 1; t += 7) { const [x, z] = at(t, 6.9); if (opening(z)) continue; tufts.push({ x, y: 0.32, z, ry: run + t, s: 0.85 }); }
+    if (keep) for (let t = 20; t < len - 6; t += 70) { const [x, z] = at(t, 7.6); const [X, Z] = at(t, 6.2), [hx, hz] = at(t, 5.6);   // a tapered street-light mast with one slim arm over the path
+      pole.push(cyl(0.16, 0.2, 0.7, 0x7e858b, x, 0.65, z, 12), cyl(0.06, 0.12, 8.6, 0x8d939a, x, 4.9, z, 12), box(1.7, 0.08, 0.08, 0x8d939a, X + (x - X) * 0.4, 9.16, Z + (z - Z) * 0.4, ang), box(0.95, 0.1, 0.3, 0xc9d0d4, hx, 9.16, hz, ang)); lampG.push(box(0.7, 0.03, 0.22, 0xfff2d8, hx, 9.1, hz, ang)); }
+    if (keep) for (let t = 8; t < len - 2; t += 28) { const [x, z] = at(t, 6.0); if (az <= 218) pools.push({ x, y: 0.36, z, r: 5.6, halo: 0.6, hy: 3.9 });                                                                    // dark green double-globe lamp posts
       lamp.push(cyl(0.1, 0.14, 4.2, 0x2e4a3a, x, 2.4, z, 8), cyl(0.2, 0.2, 0.3, 0x2e4a3a, x, 0.45, z, 8), box(0.9, 0.08, 0.08, 0x2e4a3a, x, 4.35, z, ang + Math.PI / 2));
       for (const o of [-0.45, 0.45]) { const [gx, gz] = [x + Math.cos(ang) * o, z - Math.sin(ang) * o]; lampG.push(ball(0.24, 0xfff2d0, gx, 4.2, gz, 1), cyl(0.26, 0.04, 0.22, 0x2e4a3a, gx, 4.5, gz, 8)); } }
     // fill the wedge where this segment turns away from the last one: for every strip, a quad joining the previous segment's end edge to this segment's start edge at the shared vertex
@@ -116,7 +141,11 @@ export function riverWalk() {
   }
   // the floating restaurant that stood here was removed at the user's request
   if (plinth.length) g.add(mesh(merge(plinth), grain3d(std({ roughness: 0.8 }), 'granite_wall', 1.6, 0.85)));
-  g.add(mesh(merge(grass), std()), mesh(merge(path), std({ roughness: 0.9 })), mesh(merge(kerb), std()), mesh(merge(grate), std()), mesh(merge(rail), std({ roughness: 0.5, metalness: 0.3 })), mesh(merge(pole), std({ roughness: 0.5, metalness: 0.4 })));
-  g.add(mesh(merge(lamp), std({ roughness: 0.6, metalness: 0.3 })), mesh(merge(lampG), std({ roughness: 0.4 }))); g.add(plant(youngTree(73), trees), instances(shrub(77, [0x4f8c3a, 0x5f9f45, 0x6aab4e]), leafMaterial, tufts, false));
+  g.add(mesh(merge(grass), grainGround(std({ roughness: 1 }))), mesh(merge(path), std({ roughness: 0.9 })), mesh(merge(kerb), std()), mesh(merge(grate), std()), mesh(merge(rail), std({ roughness: 0.5, metalness: 0.3 })), mesh(merge(pole), std({ roughness: 0.5, metalness: 0.4 })));
+  g.add(mesh(merge(lamp), std({ roughness: 0.6, metalness: 0.3 })), mesh(merge(lampG), glowAtNight(std({ roughness: 0.4 }), 0xffd9a0, 1.2))); g.add(plant(youngTree(73), trees), instances(shrub(77, [0x4f8c3a, 0x5f9f45, 0x6aab4e]), leafMaterial, tufts, false));
+  g.add(mesh(merge(line), std({ roughness: 0.85 }), false));
+  g.add(mesh(merge(seat), std({ roughness: 0.7 })), mesh(merge(legs), std({ roughness: 0.5, metalness: 0.4 })), lightPools(pools, { power: 1.3, color: 0xffd9a0 }));
+  [CORAL, WHITE, MAGENTA].forEach((c, i) => { if (blooms[i].length) g.add(farCopy(instances(flowerClump(740 + i, c), leafMaterial, blooms[i], false))); });
+  if (lilies.length) g.add(farCopy(instances(lily(745), std({ roughness: 0.7, side: THREE.DoubleSide }), lilies, false)));
   return g;
 }

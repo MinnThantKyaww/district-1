@@ -674,6 +674,7 @@ renderer.setAnimationLoop(() => {
     { at: new THREE.Vector3(300, 45, 110), hide: [] },
     { at: new THREE.Vector3(160, 5, 368), hide: [], size: 1024 },   // the Riverstage plaza at eye level, for the hall, the cafés and the exhibition centre
     { at: new THREE.Vector3(-45, 50, -200), hide: [scene.getObjectByName('marina')].filter(Boolean) },
+    { at: new THREE.Vector3(-345, 34, 525), hide: [] },   // over Mê Linh Square, for the towers round it: the river and the far bank, not the Riverstage's sign
   ]);
   setView(start, true);
   await frames(2);

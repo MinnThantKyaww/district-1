@@ -1,7 +1,7 @@
 // Công trường Mê Linh and the towers around it, from the Street View photos at "1 Công trường Mê Linh" and "2 Tôn Đức Thắng":
 //   Vietcombank Tower (5 Công trường Mê Linh, about 206 m): a tapering glass shaft that steps in as it rises, a stone podium, a crown that
 //   narrows to a pyramid and a long mast; OSM puts it at world (-431, 475) and its mapped footprint is the wedge x -464..-403, z 449..500.
-//   Hilton Saigon (11 Công trường Mê Linh, OSM (-414, 547)): a glass slab with stepped terraces and a pale crown.
+//   Hilton Saigon (11 Công trường Mê Linh): built in hilton.js.
 //   The Trần Hưng Đạo statue in the oval park: a tan granite shaft on low steps inside a round pool, the figure facing the river.
 // None of the brand lettering is built.  Heights are judged from the photos (the tower from its published 206 m).
 import * as THREE from 'three';
@@ -15,12 +15,11 @@ import { glassMaterial } from './marina.js';
 import { glowAtNight, lightWindows } from './paint.js';
 import { poolWater, poolJets } from './poolwater.js';
 import { melinhPoint, renaissance } from './melinhsquare.js';
+import { hiltonSaigon } from './hilton.js';
 import { mystHotel, grandSaigon } from './melinhhotels.js';
 
 export const VCB = { x: -436, z: 478, ry: 1.18 };   // the front faces the statue; the wing and the yard stay inside the mapped plot, off the roads
-// fitted to the mapped Hilton outline (OSM building ring 297, x -428..-403, z 523..570): long side north-south, the broad glass face
-// looking east over the square, at least 3 m of pavement to every kerb (loop road 835, Thi Sách 1213, Tôn Đức Thắng 256)
-export const HILTON = { x: -417, z: 541, ry: -1.48 };
+export const HILTON = { x: -417, z: 541 };   // the middle of its mapped plot (OSM building ring 297); the hotel itself is in hilton.js
 export const STATUE = { x: -327, z: 520 };   // the statue stands on the flat river-side edge of a half-round plaza (satellite): radius ~45 m, opening west
 export const BITEXCO = { x: -551, z: 900 };      // Bitexco Financial Tower, 2 Hải Triều: OSM footprint x -589..-513, z 861..939
 // the other buildings round the square, from OSM names and positions (Overpass) and the mapped footprints' orientation
@@ -206,58 +205,6 @@ function vietcombank() {
   );
   g.position.set(VCB.x, 0, VCB.z);
   g.rotation.y = VCB.ry;
-  return g;
-}
-
-function hilton() {
-  const g = new THREE.Group();
-  const glass = [], stone = [];
-  const GL = 0x1f3448, GL2 = 0x28405a, SLAB = 0xaab5bf;
-  // Hilton Saigon, as the street photo shows it: a dark blue-grey glass slab whose every floor edge carries a pale projecting slab,
-  // the floors stepping sideways in staggered groups so the long faces read as a stack of shifted terraces, and at the top a deep crown
-  // of horizontal louvres wider than the shaft.
-  const W = 34, D = 16, P = 20, FL = 3.6, TOP = 140;
-  // the podium stands on the pavement: a stone plinth, a recessed glass lobby floor, then the banded podium above
-  stone.push(box(W + 3.4, 0.45, D + 3.4, 0xd8d0bf, 0, 0.12, 0));
-  glass.push(box(W + 0.6, 5.4, D + 0.6, 0x24323d, 0, 2.7, 0));
-  for (let u = -W / 2; u <= W / 2 + 0.01; u += W / 8) for (const sz of [-1, 1]) stone.push(box(0.7, 5.4, 0.7, 0xe6dfcf, u, 2.7, sz * (D / 2 + 0.75)));
-  for (const sx of [-1, 1]) for (let u = -D / 2; u <= D / 2 + 0.01; u += D / 4) stone.push(box(0.7, 5.4, 0.7, 0xe6dfcf, sx * (W / 2 + 0.75), 2.7, u));
-  glass.push(box(W + 1.5, P - 5.4, D + 1.5, 0x2c3d4a, 0, (P + 5.4) / 2, 0));
-  // the porte-cochère on the square side: a thin stone canopy on two slim posts over the doors
-  stone.push(box(14, 0.5, 5, 0xe6dfcf, 0, 5.6, -(D / 2 + 3.7)), box(14.4, 0.12, 5.4, 0x8d9aa4, 0, 5.3, -(D / 2 + 3.7)));
-  for (const sx of [-1, 1]) stone.push(box(0.35, 5.4, 0.35, 0x8d9aa4, sx * 6.2, 2.7, -(D / 2 + 5.8)));
-  for (let y = 8; y < P; y += 4) stone.push(box(W + 2.4, 0.4, D + 2.4, 0xe6dfcf, 0, y, 0));
-  stone.push(box(W + 2.4, 0.5, D + 2.4, 0xe6dfcf, 0, 5.6, 0));
-  stone.push(box(W + 3, 1.2, D + 3, 0xe6dfcf, 0, P + 0.2, 0));
-  let group = 0;
-  for (let y = P + 1; y < TOP - 0.1; y += FL * 4, group++) {
-    const h = Math.min(FL * 4, TOP - y), off = (group % 3 - 1) * 1.1, wd = W - (group > 4 ? 2 : 0) - (group > 6 ? 2 : 0);
-    glass.push(box(wd, h, D, group % 2 ? GL2 : GL, off, y + h / 2, 0));
-    for (let f = 0; f < 4; f++) { const yy = y + (f + 1) * FL - 0.1; if (yy < TOP) stone.push(box(wd + 1.2, 0.16, D + 1.2, SLAB, off, yy, 0)); }
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) stone.push(box(0.5, h, 0.5, 0x8d9aa4, off + sx * wd / 2, y + h / 2, sz * D / 2));
-      for (let u = -D / 2 + 2.6; u <= D / 2 - 2.5; u += 2.5) stone.push(box(0.14, h, 0.1, 0x8fa6b8, off + sx * (wd / 2 + 0.06), y + h / 2, u));
-    }
-  }
-  // fine mullions down every face, so the shaft reads as rooms of glass rather than grey bands
-  for (let u = -W / 2 + 2.6; u <= W / 2 - 2.5; u += 2.5) for (const sz of [-1, 1]) stone.push(box(0.1, TOP - P, 0.14, 0x8fa6b8, u * 0.94, (P + TOP) / 2, sz * (D / 2 + 0.07)));
-  // the crown (news photo): open louvres the same width as the shaft, folding up toward the statue side, over a dark core
-  glass.push(box(W - 7, 11, D - 3, 0x2c3d4a, -1, TOP + 5.5, 0));
-  for (let k = 0; k < 9; k++) { const y = TOP + 0.8 + k * 1.45, cut = k > 5 ? (k - 5) * 5 : 0; stone.push(box(W - 3 - cut, 0.3, D + 0.9, 0xc8d0d6, -cut / 2, y, 0)); }
-  for (let u = -W / 2 + 2; u <= W / 2 - 2; u += 6) for (const sz of [-1, 1]) stone.push(box(0.3, u > W / 2 - 14 ? 8 : 13.5, 0.3, 0x8d9aa4, u, TOP + (u > W / 2 - 14 ? 4 : 6.75), sz * D / 2));
-  // pale floor lines round the podium, as on the tower
-  for (let y = 10; y < P; y += 4) stone.push(box(W + 3.2, 0.14, D + 3.2, SLAB, 0, y, 0));
-  g.add(mesh(merge(glass.map(clean)), lightWindows(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 2.5, FL)), mesh(merge(stone.map(clean)), std({ roughness: 0.6 })));
-  {   // the name in blue on the podium face that looks over the square (local -z, east)
-    const map = canvasTexture(512, 160, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#e8f0ff'; c.font = 'italic 700 128px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Hilton', w / 2, h / 2); });
-    const mat = glowAtNight(new THREE.MeshStandardMaterial({ map, transparent: true, alphaTest: 0.35, roughness: 0.4 }), 0x8fb4ff, 2.2);
-    mat.emissiveMap = map;
-    const name = new THREE.Mesh(new THREE.PlaneGeometry(13, 4), mat);
-    name.position.set(0, P - 2.6, -(D / 2 + 1.75)); name.rotation.y = Math.PI;
-    g.add(mesh(merge([box(13.6, 4.4, 0.3, 0x16305c, 0, P - 2.6, -(D / 2 + 1.55))].map(clean)), std({ roughness: 0.4 })), name);
-  }
-  g.position.set(HILTON.x, 0, HILTON.z);
-  g.rotation.y = HILTON.ry;
   return g;
 }
 
@@ -678,7 +625,7 @@ function sunwahTower() {
 
 export function circleTowers() {
   const g = new THREE.Group();
-  g.add(vietcombank(), hilton(), statue(), bitexco(), sunwahTower());
+  g.add(vietcombank(), hiltonSaigon(), statue(), bitexco(), sunwahTower());
   // front faces: Melinh Point to the statue, the Renaissance to Tôn Đức Thắng and the river
   g.add(renaissance(OTHERS.renaissance, 1.11), melinhPoint(OTHERS.melinh, 2.25));
   g.add(mystHotel(OTHERS.myst, OTHERS.myst.ry), grandSaigon(OTHERS.grandsg, OTHERS.grandsg.ry));

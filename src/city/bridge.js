@@ -246,7 +246,7 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
     g.add(roadWorks(line, towerS, gapFlags));
   }
 
-  const rails = [], girders = [], posts = [], kerbs = [], pipes = [], fins = [], leds = [];
+  const rails = [], girders = [], posts = [], kerbs = [], pipes = [], fins = [], leds = [], walls = [], plinths = [];
   const span = (list, i, across, dy, w, h = w) => list.push({ a: at(line[i], across(line[i]), dy), b: at(line[i + 1], across(line[i + 1]), dy), w, h });
   for (let i = 0; i < line.length - 1; i++) {
     const c = line[i];
@@ -294,11 +294,16 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
         // 0.65 in (was 0.4): the block's outer face lay on the white edge beam's plane and the red flickered through it
         const a = at(c, s * (half(c) - 0.65)), b = at(line[i + 1], s * (half(line[i + 1]) - 0.65));
         const hgt = (c.y + line[i + 1].y) / 2;
-        girders.push({ a: v3(a.x, hgt / 2 - 0.4, a.z), b: v3(b.x, hgt / 2 - 0.4, b.z), w: 0.8, h: hgt });
+        // a cast concrete retaining wall (it was a flat red sheet, like a steel girder): panels between shallow pilasters and a pale stone foot
+        const L = Math.hypot(b.x - a.x, b.z - a.z) || 1, ex = (b.x - a.x) / L, ez = (b.z - a.z) / L, top = hgt - 0.4, foot = Math.min(0.75, top);
+        const run = (list, d0, d1, y, w, h) => list.push({ a: v3(a.x + ex * d0, y, a.z + ez * d0), b: v3(a.x + ex * d1, y, a.z + ez * d1), w, h });
+        run(walls, 0, L, hgt / 2 - 0.4, 0.8, hgt);
+        if (top > 0.5) run(plinths, 0, L, foot / 2, 1.04, foot);
+        if (top > 1.1) run(walls, 0, 0.36, top / 2, 0.98, top);
       }
     }
   }
-  g.add(beams(leds, M.led), beams(rails, M.rail), beams(kerbs, M.fascia), ...(fins.length ? [beams(fins, M.fascia)] : []), beams(girders, M.red), beams(pipes, M.sleeve, { round: true }));
+  g.add(beams(leds, M.led), beams(rails, M.rail), beams(kerbs, M.fascia), ...(fins.length ? [beams(fins, M.fascia)] : []), beams(girders, M.red), ...(walls.length ? [beams(walls, M.concrete)] : []), ...(plinths.length ? [beams(plinths, M.median)] : []), beams(pipes, M.sleeve, { round: true }));
   g.add(instances(new THREE.BoxGeometry(0.075, 1.15, 0.026), M.rail, posts, false));
 
   // piers

@@ -43,5 +43,10 @@ export function forecourtPeople(crowd) {
     });
   };
   walk(NEXUS, [[39.2, -20], [39.2, 19]], 0.42, 0.1); walk(NEXUS, [[39.8, 18], [39.5, -19]], 0.42, 0.9); walk(NEXUS, [[27.2, 6.2], [21.4, 2.2], [21.2, 1.9]], 0.42, 0.3);
+  // the river walk from the bridge garden past the jetty, both ways, and the jetty itself (world metres)
+  const WORLD = (x, z) => [x, z], OUT = [[-207.1, 133.5], [-186.1, 57.5], [-180.1, 36.6], [-177, 29.4], [-175.1, 19.4], [-158.1, -37.6]], IN = [[-205.8, 134], [-184.8, 58], [-178.8, 37], [-175.8, 30], [-173.8, 20], [-156.8, -37]];
+  for (const s of [0.08, 0.52, 1.3]) walk(WORLD, OUT, 0.35, s); for (const s of [0.27, 0.8, 1.7]) walk(WORLD, IN, 0.35, s);
+  walk(WORLD, [[-187.5, 86.4], [-145.4, 93.6]], 0.44, 0.35);
+  put(WORLD, -141, 94.6, 0.44, 1.742, 'stand'); put(WORLD, -140.8, 93.9, 0.44, 1.742, 'phone');
   walk(HOTEL, [[43.6, -15], [44, 30]], 0.45, 0.6); walk(HOTEL, [[27, 9.4], [18.6, 9.4]], 0.47, 1.2);
 }
