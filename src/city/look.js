@@ -154,6 +154,38 @@ export function setupSky(renderer, scene) {
   ground.renderOrder = 1;
   mirrorScene.add(ground);
   let mirrorEnv = null;
+  // Once the city is built the mirror glass reflects a real picture of it: six views taken from one spot on each bank, once per change of
+  // light (nothing per frame). The river stands in as a plain sheet, because its own shader needs the main camera.
+  let probes = null;
+  function takeMirrors() {
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.17, 0.33, 0.42).multiply(mood.tint).multiplyScalar(1 - 0.8 * mood.night) }));
+    sheet.position.y = -2.5;
+    const off = [];
+    scene.traverse((o) => { if (o.isReflector && o.visible) off.push(o); });
+    const home = sky.position.clone();
+    scene.add(sheet);
+    for (const o of off) o.visible = false;
+    for (const p of probes) {
+      const target = new THREE.WebGLCubeRenderTarget(p.size ?? 512, { type: THREE.HalfFloatType });
+      const eye = new THREE.CubeCamera(2, 6000, target);
+      eye.position.copy(p.at); sky.position.copy(p.at);
+      const hide = p.hide.filter((o) => o.visible);
+      for (const o of hide) o.visible = false;
+      scene.add(eye);
+      eye.update(renderer, scene);
+      scene.remove(eye);
+      for (const o of hide) o.visible = true;
+      const next = pmrem.fromCubemap(target.texture);
+      target.dispose();
+      for (const [m, k] of p.glass) { m.envMap = next.texture; m.envMapIntensity = k * mood.env; m.needsUpdate = true; }
+      p.env?.dispose();
+      p.env = next;
+    }
+    for (const o of off) o.visible = true;
+    sky.position.copy(home);
+    scene.remove(sheet);
+    sheet.geometry.dispose(); sheet.material.dispose();
+  }
   const pmrem = new THREE.PMREMGenerator(renderer);
   let env = null;
   scene.fog = new THREE.Fog(MOODS.day.haze.clone(), HAZE_NEAR, HAZE_FAR);
@@ -185,6 +217,7 @@ export function setupSky(renderer, scene) {
     scene.environmentIntensity = mood.env;
     // three uses scene.environmentIntensity, not envMapIntensity, for materials without their own
     // envMap, so the mirror glass carries its own map and strength
+    if (probes) { takeMirrors(); return; }
     mirrorEnv?.dispose();
     mirrorEnv = pmrem.fromScene(mirrorScene);
     for (const [m, k] of MIRRORS) { m.envMap = mirrorEnv.texture; m.envMapIntensity = k * mood.env; m.needsUpdate = true; }
@@ -196,6 +229,23 @@ export function setupSky(renderer, scene) {
 
   return {
     setMood,
+    // list: [{ at: Vector3, hide: [objects left out of that picture], size: pixels a side, 512 if left out }]; every mirror material takes the picture nearest to it
+    mirrorCity(list) {
+      const strength = new Map(MIRRORS), box = new THREE.Box3(), mid = new THREE.Vector3();
+      const sets = list.map((p) => ({ ...p, glass: [], env: null }));
+      scene.updateMatrixWorld(true);
+      scene.traverse((o) => {
+        if (!o.isMesh) return;
+        for (const m of [].concat(o.material)) {
+          if (!strength.has(m)) continue;
+          box.setFromObject(o).getCenter(mid);
+          sets.reduce((a, b) => (Math.hypot(b.at.x - mid.x, b.at.z - mid.z) < Math.hypot(a.at.x - mid.x, a.at.z - mid.z) ? b : a)).glass.push([m, strength.get(m)]);
+          strength.delete(m);
+        }
+      });
+      probes = sets;
+      takeMirrors();
+    },
     update(t, camera, target, golden = 0) {
       if (mood !== MOODS.day) golden = 0; // the garden's own glow is a daytime thing
       sun.color.set(mood.sun).lerp(gold.sun, golden);

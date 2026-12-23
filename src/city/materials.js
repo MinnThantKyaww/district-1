@@ -90,6 +90,12 @@ export function coatedGlass({ mirror = 2.0, ...o } = {}) {
   return m;
 }
 
+// polished metal or clear shop glass that should also show the real surroundings (the pictures taken in look.js)
+export function mirrored(material, mirror = 1) {
+  MIRRORS.push([material, mirror]);
+  return material;
+}
+
 export const MAT = {
   // quarried stone: honed, a little rough, dirt at the foot, chipped edges
   stone: (o = {}) => make(k('stone', o), () => weather(std({ roughness: 0.88, metalness: 0, ...o }), 'stone', { grime: 1.2, chip: 1.2, mottle: 1, rough: 0.25 })),

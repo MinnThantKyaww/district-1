@@ -206,7 +206,7 @@ const shader = {
       float reachFx = 1.0 - smoothstep(150.0, 600.0, dist);
       // 1. caustics: the bright net of sunlight that dances on a clear bottom
       // the waves bend the view of the bright net on the bottom, as the reel's pond bends its pebbles
-      float cau = riverCaustic(p * 0.55 + wg * 8.0, uTime * 0.6) * (1.0 - smoothstep(0.12, 0.6, fp));
+      float cau = riverCaustic(p * 0.55 + wg * 8.0, uTime * 0.95) * (1.0 - smoothstep(0.12, 0.6, fp));
       c += vec3(0.55, 1.0, 0.95) * uTint * cau * 0.42 * day * reachFx * (0.4 + 0.6 * facing);
       // 2. soft shafts of sunlight: broad pale bands lying along the sun direction
       vec2 sdir = normalize(uSun.xz + 1e-5);

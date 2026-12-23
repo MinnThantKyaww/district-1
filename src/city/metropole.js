@@ -65,10 +65,10 @@ function curtainWall({ tints, frameColour, spandrel = 0.14, lit = 0.45, glow = 1
   const normalMap = canvasTexture(W * COLS, H * ROWS, (c) => each(c, (k, x, y) => {
     const i = k.r * COLS + k.c;
     c.fillStyle = 'rgb(128,128,255)'; c.fillRect(x, y, W, H);
-    c.fillStyle = `rgb(${Math.round(128 + hash(i) * 14)},${Math.round(128 + hash(i + 50) * 14)},252)`; c.fillRect(x + 2, y, W - 3, H - spH);
+    c.fillStyle = `rgb(${Math.round(128 + hash(i) * 8)},${Math.round(128 + hash(i + 50) * 8)},252)`; c.fillRect(x + 2, y, W - 3, H - spH);
   }), { srgb: false });
   // real glass: a clear reflection that grows toward grazing angles (Fresnel), not a tinted metal
-  return glowAtNight(coatedGlass({ map, emissiveMap, roughnessMap, normalMap, vertexColors: true, ...(metalness < 0.5 ? { specularColor: new THREE.Color(1.8, 1.95, 2.1) } : {}) }), 0xffffff, glow);
+  return glowAtNight(coatedGlass({ map, emissiveMap, roughnessMap, normalMap, vertexColors: true, color: 0x868f9a, mirror: 2.4, ...(metalness < 0.5 ? { specularColor: new THREE.Color(1.8, 1.95, 2.1) } : {}) }), 0xffffff, glow);
 }
 const hallGlass = curtainWall({ tints: ['#5f9cc4', '#5894bc', '#69a6cc', '#528bb2'], frameColour: '#233b4c' });
 const mettGlass = curtainWall({ tints: ['#5c8f9f', '#6499a8', '#548594', '#6da2b0'], frameColour: '#24363c', spandrel: 0.2 });
@@ -107,7 +107,7 @@ function shopFront() {
 }
 const shopGlass = shopFront();
 const crestWall = towerWall('tower', 6, 0.65);   // its own sheet, six floors deep, so the lit flats do not repeat floor by floor
-const neckGlass = glowAtNight(std({ color: 0x4d5a5e, roughness: 0.15, metalness: 0.5, envMapIntensity: 1.3 }), 0xffc078, 0.35);
+const neckGlass = glowAtNight(coatedGlass({ color: 0x4d5a5e, roughness: 0.06, mirror: 2.0 }), 0xffc078, 0.35);
 const bronze = std({ vertexColors: true, roughness: 0.38, metalness: 0.65, envMapIntensity: 1.2 });
 const cream = std({ vertexColors: true, roughness: 0.62 });
 const warmLine = glowAtNight(std({ color: 0xe8d8b4, roughness: 0.35 }), 0xffc878, 1.5);
@@ -328,7 +328,7 @@ export function metropole(onRoad = () => false) {
         panes.push({ x: px, y: POD + f * F + 1.75, z: pz, ry: RY, sx: 0.08, sy: 2.3, sz: 1.7, lit: random() < 0.4 });
       }
     }
-    for (const on of [true, false]) g.add(instances(new THREE.BoxGeometry(1, 1, 1), on ? glowAtNight(std({ color: 0x4f7488, roughness: 0.1, metalness: 0.5, envMapIntensity: 1.4 }), 0xffd9a0, 0.9) : std({ color: 0x48697c, roughness: 0.1, metalness: 0.5, envMapIntensity: 1.4 }), panes.filter((q) => q.lit === on), false));
+    for (const on of [true, false]) g.add(instances(new THREE.BoxGeometry(1, 1, 1), on ? glowAtNight(coatedGlass({ color: 0x4f7488, roughness: 0.05, mirror: 2.4 }), 0xffd9a0, 0.9) : coatedGlass({ color: 0x48697c, roughness: 0.05, mirror: 2.4 }), panes.filter((q) => q.lit === on), false));
     for (let f = 1; f < floors; f++) {
       const y = POD + f * F, [x, z] = at(a0 - 0.5, 0), [rx, rz] = at(a0 - 1.25, 0);
       decks.push({ x, y: y + 0.1, z, ry: RY, sx: 1.6, sy: 0.26, sz: 7.2 });

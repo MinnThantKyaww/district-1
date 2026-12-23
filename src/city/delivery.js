@@ -9,24 +9,26 @@ import * as THREE from 'three';
 import { sfx } from './sound.js';
 import { mountMotion } from './phonemount.js';
 
+// stop: where the ring goes, for places with no street right in front (tested: open sky, no wall within 3 m, and the bike can ride there
+// from the street). Without it the ring goes on the nearest street. A ring must never land in a building, a fenced court or a pond.
 const PICKUPS = [
   { food: 'Bánh mì', from: 'the food truck by the market', at: [133.5, 206] },
   { food: 'Grilled skewers', from: 'the grill under the white umbrella', at: [158.3, 170] },
   { food: 'Cà phê sữa đá', from: 'the café on the riverside deck', at: [66, 331] },
-  { food: 'Coffee and cakes', from: 'the kiosk by the Riverstage park', at: [170, 352] },
+  { food: 'Coffee and cakes', from: 'the kiosk by the Riverstage park', at: [170, 352], stop: [157.8, 348] },
   // in District 1, at the Bạch Đằng waterbus station (bachdang.js: the tea house with its lawn, and the teal café joined to the hall)
   { food: 'Trà sữa', from: 'the tea house by the Bạch Đằng wharf', at: [-267, 569], d1: true },
   { food: 'Cà phê muối', from: 'the teal café by the waterbus station', at: [-272, 553], d1: true },
 ];
 const DROPS = [
-  { to: 'The Opera Residence', at: [312, 280] },
-  { to: 'The Galleria Residence', at: [430, 96] },
-  { to: 'The planning exhibition centre', at: [252, 452] },
+  { to: 'The Opera Residence', at: [312, 280], stop: [363, 300] },
+  { to: 'The Galleria Residence', at: [430, 96], stop: [404.1, 41.1] },
+  { to: 'The planning exhibition centre', at: [252, 452], stop: [252.1, 428.4] },
   { to: 'The old village temple', at: [108, 475.6] },
   { to: 'SKY LED Thủ Thiêm', at: [56, 628] },
-  { to: 'The pickleball courts', at: [235.6, 267.7] },
-  { to: 'The lotus pond garden', at: [219, -2.9] },
-  { to: 'The meadow with the deer', at: [335, -97] },
+  { to: 'The pickleball courts', at: [235.6, 267.7], stop: [237.8, 274.7] },
+  { to: 'The lotus pond garden', at: [219, -2.9], stop: [266, -3] },
+  { to: 'The meadow with the deer', at: [335, -97], stop: [347, -102] },
   // over the bridge, in District 1
   { to: 'Mê Linh Square', at: [-325, 522], d1: true },
   { to: 'The Hilton Saigon', at: [-397, 543], d1: true },
@@ -260,8 +262,9 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
           .sort((a, b) => a[1] - b[1]).slice(0, 2).map(([d]) => d);
       }
       const d = pickOne(drops);
-      const stop = (at) => player.spotNear(...(nav?.kerb(...at) ?? at));
-      const P = d && stop(p.at), D = d && stop(d.at);
+      // no street within reach and no tested spot: no order there, rather than a ring inside the place itself
+      const stop = (o) => { const s = o.stop ?? nav?.kerb(...o.at); return s ? player.spotNear(...s) : null; };
+      const P = d && stop(p), D = d && stop(d);
       if (!P || !D) continue;
       const leg = (a, b) => wayLength(nav?.route(a.x, a.z, b.x, b.z)) || Math.hypot(b.x - a.x, b.z - a.z) * 1.35;
       const there = leg(w, P), onward = leg(P, D);

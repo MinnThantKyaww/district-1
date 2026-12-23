@@ -21,7 +21,9 @@ import { galleria } from './galleria.js';
 import { metropole } from './metropole.js';
 import { streets, STREET_WAYS } from './streets.js';
 import { exhibition, EXHIBITION } from './exhibition.js';
-import { marina, glassMaterial, MARINA } from './marina.js';
+import { marina, glassMaterial, MARINA, onParkPath } from './marina.js';
+import { marinaRoad, marinaRoadDrawn } from './marinaRoad.js';
+import { marinaCourt } from './marinaCourt.js';
 import { nexus, inNexusBlock, roadside, waterfront, inWaterfront, merRoadClear, lotteRoadClear } from './nexus.js';
 import { southRow, inSouthRow } from './tdtrow.js';
 import { inBachDang } from './bachdang.js';
@@ -183,12 +185,15 @@ export async function buildFar(map) {
       if (merRoadClear((seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2) || lotteRoadClear((seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2) || detailed([(seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2]) || ri in STREET_WAYS || outside(seg[0][0], seg[0][1])) continue; // the main streets are drawn in streets.js
       if (SOFT.has(r.kind) && nearBank(seg[0]) && nearBank(seg[1])) continue;   // pale footway strips running alongside the riverwalk's kerb (they tapered into wedges); the walk has its own pavement
       if (SOFT.has(r.kind) && (seg[0][0] + seg[1][0]) / 2 > -300 && (seg[0][0] + seg[1][0]) / 2 < -268 && (seg[0][1] + seg[1][1]) / 2 > 388 && (seg[0][1] + seg[1][1]) / 2 < 452) continue;   // loose map footways beside the walk: bachdang.js lays one straight brick pavement along the road edge instead
+      if (marinaRoadDrawn(ri, (seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2)) continue;   // Tôn Đức Thắng beside the Marina: marinaRoad.js
+      if (ri === 2015 || ri === 2016 || ri === 2017 /* ran straight through the tower */ || ri === 961 || ri === 2020 || (ri === 959 && seg[0][1] < -45) || (ri === 1269 && seg[0][1] > -199)) continue;   // these map footways are the granite footway of marinaRoad.js now
       if (ri === 930 || ri === 931) continue; // southQuay builds the landing on piles
       if (ri === 954 || ri === 953 || ri === 897 || ri === 1104) continue;   // 897/1104: loose brick footway strips ending in the grass lot beside the red building   // the diagonal brick branches that zigzagged to the bank and into the lawn: only the straight footway along the road (937) stays
       if (SOFT.has(r.kind)) {   // the Marina forecourt, promenade and plazas have their own paving at the same height (0.2): a map footway lying there flickered against it, so footways stay out of that block
         const dx = (seg[0][0] + seg[1][0]) / 2 - MARINA.x, dz = (seg[0][1] + seg[1][1]) / 2 - MARINA.z, cs = Math.cos(MARINA.ry), sn = Math.sin(MARINA.ry);
         const sx = dx * cs - dz * sn, sz = dx * sn + dz * cs;
         if (sx > -32 && sx < 42 && sz > -62 && sz < 60) continue;
+        if (sx > 2 && sx < 44 && sz > -130 && sz < -50) continue;   // and off the Marina's front lawn, which has its own paths
       }
       // These map paths represent the former floating dock. The model
       // supplies a single ramp, pontoon and a shoreside promenade here.
@@ -271,6 +276,7 @@ export async function buildFar(map) {
   await breathe();
   g.add(exhibition(), skyled());
   await breathe();
+  g.add(marinaRoad(), marinaCourt());
   const harbour = marina();
   g.add(harbour);
   g.userData.marina = harbour.userData.update;
@@ -311,7 +317,32 @@ function facade(wall, glass, random) {
   });
 }
 
+// Blocks taken out because they stood in something else (a scan of every footprint, 2026-12-22): three ran into the Marina apartment towers,
+// one stood with its corner on a street and inside its two neighbours, and one came through the back wall of a hand-built Tôn Đức Thắng front. [x, z] is the middle of the block.
+const CLASH = [[-236, -314], [-138, -426], [-108, -485], [-436, -194], [-383, 686]];
+// The map draws some buildings twice, whole and in parts. A part that fills most of its building, or is only a small piece of it, is left out:
+// two blocks in one place made the roofs and walls flicker. A real tower on a podium stays, pulled in a little so its walls do not lie in the podium's.
+const ringArea = (r) => Math.abs(r.reduce((s, [x, z], i) => { const [u, v] = r[(i + 1) % r.length]; return s + x * v - u * z; }, 0) / 2);
+function doubled(rings) {
+  const box = rings.map((r) => [Math.min(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[0])), Math.max(...r.map((p) => p[1]))]);
+  const size = rings.map(ringArea), drop = new Set(), tower = new Set();
+  const order = rings.map((_, i) => i).sort((a, b) => size[b] - size[a] || a - b);
+  order.forEach((i, n) => {
+    const b = box[i], r = rings[i];
+    const cx = r.reduce((s, p) => s + p[0], 0) / r.length, cz = r.reduce((s, p) => s + p[1], 0) / r.length;
+    for (const j of order.slice(0, n)) {
+      const a = box[j];
+      if (drop.has(j) || b[0] < a[0] - 1 || b[1] < a[1] - 1 || b[2] > a[2] + 1 || b[3] > a[3] + 1) continue;
+      const within = r.filter(([x, z]) => inside(rings[j], x + (cx - x) * 0.06, z + (cz - z) * 0.06)).length;
+      if (within < r.length * 0.9) continue;
+      if (size[i] > size[j] * 0.7 || size[i] < 160 || tower.has(j)) drop.add(i); else tower.add(i);
+    }
+  });
+  return { drop, tower };
+}
+
 function buildings(g, map, random, clear) {
+  const { drop, tower } = doubled(map.buildings);
   const styles = [
     ['#fbeccb', '#3f7fa8'], ['#f3bc94', '#3d6f98'], ['#cfe6da', '#2f7a98'], ['#fff6e6', '#4f98c4'], ['#79bce0', '#1f6a9c'], ['#f6dc92', '#4a8290'],
   ].map(([wall, glass]) => {
@@ -333,8 +364,17 @@ function buildings(g, map, random, clear) {
   // The Hallmark, The METT and the strip beside it are built by hand (metropole.js). The generic block is still worked out and then taken back,
   // so the random heights and styles of every other building stay as they were.
   let undo = null;
-  const takeBack = () => { if (undo) { detailed3d.length = undo[0]; tops.length = undo[1]; clutter.length = undo[2]; undo = null; } };
-  for (const ring of map.buildings) {
+  const mark = (gone = false) => ({ from: detailed3d.length, tops: tops.length, clutter: clutter.length, trims: trims.length, style: byStyle.map((l) => l.length), gone });
+  const takeBack = () => {
+    if (!undo) return;
+    if (undo.gone) for (let i = undo.from; i < detailed3d.length; i++) detailed3d[i].gone = true;   // facades.js still draws its random numbers, so most other fronts stay as they were
+    else detailed3d.length = undo.from;
+    tops.length = undo.tops; clutter.length = undo.clutter; trims.length = undo.trims;
+    byStyle.forEach((l, i) => (l.length = undo.style[i]));
+    undo = null;
+  };
+  for (const [at, mapped] of map.buildings.entries()) {
+    let ring = mapped;
     takeBack();
     if (ring.length < 3 || !clear(ring)) continue;
     const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
@@ -351,9 +391,14 @@ function buildings(g, map, random, clear) {
       const dx = cx + 150, dz = cz + 225;
       if (Math.hypot(dx, dz) < 165 && dx * 0.971 + dz * 0.238 > -45) continue;
     }
-    if (Math.hypot(cx+345.45,cz-1120)<2 || inMetropole(cx, cz) || cx > 378 && cx < 385 && cz > 160 && cz < 170) undo = [detailed3d.length, tops.length, clutter.length];   // the second test: the Galleria's third building
+    if (Math.hypot(cx+345.45,cz-1120)<2 || inMetropole(cx, cz) || cx > 378 && cx < 385 && cz > 160 && cz < 170) undo = mark();   // the second test: the Galleria's third building
+    if (!undo && (drop.has(at) || CLASH.some(([x, z]) => Math.hypot(cx - x, cz - z) < 2))) undo = mark(true);
     if (!undo) SOLID.push(ring);
     const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
+    if (tower.has(at)) {   // 0.7 m in from the podium's walls
+      const mx = ring.reduce((s, p) => s + p[0], 0) / ring.length, mz = ring.reduce((s, p) => s + p[1], 0) / ring.length;
+      ring = ring.map(([x, z]) => { const d = Math.hypot(x - mx, z - mz) || 1; return [x + ((mx - x) / d) * 0.9, z + ((mz - z) / d) * 0.9]; });
+    }
     let height = random.range(7, 17);
     if (size > 900 && random() < 0.55) height = random.range(35, 95);
     else if (size > 350) height = random.range(14, 34);
@@ -466,7 +511,7 @@ function trees(g, map, random) {
     if (z > 1009 && z < 1166 && x > -386 && x < -317) return; // keep the canal walk clear
     if (inMelinhLot(x, z, 3) || inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inMetropole(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z) || inRiverWalk(x, z) || inBachDang(x, z) || inMeLinh(x, z)) return; // those places plant their own
     const spot = { x, z, ry: random() * 6, s: random.range(a, b) }, kind = random() < 0.5 ? 0 : 1;
-    if (!crowded(x, z)) spots[kind].push(spot);
+    if (!onParkPath(x, z) && !crowded(x, z)) spots[kind].push(spot);   // (after the random calls, so no other tree moves)
   };
   const nearCentre = (x, z) => Math.hypot(x - 60, z - 60) < 1100;
   for (const ring of map.green) {

@@ -136,14 +136,18 @@ const SHOPS = [0xb8231c, 0x14609c, 0x1d7a4c, 0xe8a014, 0x7a2a6e, 0xd85a18, 0x1f2
 
 export function facades(group, list) {
   const tiles = new Map();
+  let hidden = null;   // a block that is left out: it still uses its random numbers, but its parts go nowhere
   const tileAt = (x, z) => {
+    if (hidden) return hidden;
     const key = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
     if (!tiles.has(key)) tiles.set(key, { window: [], balcony: [], curtain: [], shop: [], arch: [], shutter: [], ribbon: [], unit: [], tank: [], centre: new THREE.Vector3((Math.floor(x / TILE) + 0.5) * TILE, 0, (Math.floor(z / TILE) + 0.5) * TILE) });
     return tiles.get(key);
   };
   const walls = [], trims = [];
 
-  for (const { ring, height, look } of list) {
+  for (const { ring, height, look, gone } of list) {
+    const kept = [walls.length, trims.length];
+    hidden = gone ? { window: [], balcony: [], curtain: [], shop: [], arch: [], shutter: [], ribbon: [], unit: [], tank: [] } : null;
     let area = 0;
     ring.forEach(([x, z], i) => {
       const [nx, nz] = ring[(i + 1) % ring.length];
@@ -205,6 +209,7 @@ export function facades(group, list) {
       const x = cx + random.range(-4, 4), z = cz + random.range(-4, 4);
       tileAt(x, z).tank.push({ x, y: height, z, ry: random() * 6.3 });
     }
+    if (gone) [walls.length, trims.length] = kept;
   }
 
   if (walls.length) group.add(mesh(mergeGeometries(walls), wall));

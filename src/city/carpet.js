@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { isOpen, ZONE } from './layout.js';
 import { inside } from './kit.js';
-import { grassTuft, grassMaterial } from './plants.js';
+import { grassTuft, lawnPatch, grassMaterial } from './plants.js';
 import { BANK, inRiverWalk } from './riverwalk.js';
 import { inBachDang, PIER2, PIER3 } from './bachdang.js';
 import { inMeLinh } from './circletowers.js';
@@ -12,6 +12,8 @@ import { inD1Paved } from './d1streets.js';
 import { inBdPark } from './bdpark.js';
 import { inMelinhLot } from './melinhsite.js';
 import { ROAD_WIDTH } from './far.js';
+import { marinaLawn } from './marina.js';
+import { courtLawn } from './marinaCourt.js';
 
 const CELL = 0.55;   // one tuft per cell
 const REACH = 30;   // metres of blades round the camera
@@ -79,8 +81,9 @@ export function buildCarpet(map, openGround = () => true) {
   const d1 = riversideLawn(map);
   const kinds = [grassTuft(611), grassTuft(612), grassTuft(613)];
   const most = Math.ceil(Math.PI * SPAN * SPAN / kinds.length * 1.25);
+  const MOWN = kinds.push(lawnPatch(614)) - 1;   // the Marina's mown lawn
   const meshes = kinds.map((g) => {
-    const im = new THREE.InstancedMesh(g, grassMaterial, most);
+    const im = new THREE.InstancedMesh(g, grassMaterial, g === kinds[MOWN] ? most * 3 : most);
     im.count = 0;
     im.frustumCulled = false;
     im.userData.noMirror = true;
@@ -96,7 +99,7 @@ export function buildCarpet(map, openGround = () => true) {
     let v = lawn.get(key);
     if (v === undefined) {
       const x = (i + 0.5) * CELL, z = (j + 0.5) * CELL;
-      v = (inside(ZONE, x, z) ? isOpen(x, z, -0.6) : d1(x, z)) && openGround({ x, z });
+      v = marinaLawn(x, z) ?? courtLawn(x, z) ?? ((inside(ZONE, x, z) ? isOpen(x, z, -0.6) : d1(x, z)) && openGround({ x, z }));   // a number: mown lawn at that height
       lawn.set(key, v);
     }
     return v;
@@ -112,14 +115,20 @@ export function buildCarpet(map, openGround = () => true) {
       for (let i = ci - SPAN; i <= ci + SPAN; i++) {
         const x = (i + hash(i, j, 1)) * CELL, z = (j + hash(i, j, 2)) * CELL;
         const d = Math.hypot(x - cx, z - cz);
-        if (d > REACH || !isLawn(i, j)) continue;
-        const k = Math.floor(hash(i, j, 3) * kinds.length), im = meshes[k];
-        if (counts[k] >= most) continue;
+        if (d > REACH) continue;
+        const on = isLawn(i, j);
+        if (on === false) continue;
+        const k = on === true ? Math.floor(hash(i, j, 3) * MOWN) : MOWN, im = meshes[k];
+        if (counts[k] >= im.instanceMatrix.count) continue;
         // fade out by shrinking toward the edge, so there is no line where the blades stop
         const fade = 1 - THREE.MathUtils.smoothstep(d, REACH * 0.6, REACH);
         const size = (0.35 + 0.65 * lush(x, z)) * (0.7 + 0.5 * hash(i, j, 4)) * fade;
         if (size < 0.06) continue;
         q.setFromAxisAngle(up, hash(i, j, 5) * 6.283);
+        if (on !== true) {   // the Marina's lawn: short, even and close, a carpet and not a meadow
+          im.setMatrixAt(counts[k]++, m.compose(p.set(x, on - 0.02, z), q, s.set(1, fade, 1)));
+          continue;
+        }
         im.setMatrixAt(counts[k]++, m.compose(p.set(x, 0.02, z), q, s.set(size * 1.1, size, size * 1.1)));
       }
     }

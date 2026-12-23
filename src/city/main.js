@@ -11,6 +11,7 @@ import { buildBank } from './bank.js';
 import { buildBridge, tintBridge } from './bridge.js';
 import { roadLights } from './roadlight.js';
 import { STREET_WAYS } from './streets.js';
+import { straightenMarinaRoads } from './marinaRoad.js';
 import { tallPosts } from './tallposts.js';
 import { buildLife } from './life.js';
 import { removeTreesUnderSlabs, clearUnderBridge } from './treefix.js';
@@ -49,11 +50,8 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI * 0.62; // lets you look up at the tower
 controls.minDistance = 1.2;
-// hold Control to spin a full turn round whatever you are looking at
-controls.autoRotateSpeed = 6; // about one turn a minute
-addEventListener('keydown', (e) => { if (e.key === 'Control') controls.autoRotate = true; });
-addEventListener('keyup', (e) => { if (e.key === 'Control') controls.autoRotate = false; });
-addEventListener('blur', () => { controls.autoRotate = false; });
+// Ctrl does nothing to the camera (the owner's ask, 2026-12-22): it used to spin the view, and Ctrl with a drag slid it. Right drag or Shift drag still slides
+addEventListener('pointerdown', (e) => { if (e.ctrlKey && e.target === renderer.domElement) e.stopImmediatePropagation(); }, true);
 controls.maxDistance = 1600;
 
 const sky = setupSky(renderer, scene);
@@ -107,6 +105,7 @@ await breathe();
 scene.add(zoo.group);
 await stage(0.95, 'Raising the city…');
 const far = await buildFar(map);
+straightenMarinaRoads(map); // from here on lamps, the small map and the delivery route follow the road as it is drawn
 { // the water only needs to cover the cropped ground, not a 4400 m square
   const b = far.userData.bounds, w = b.x1 - b.x0, d = b.z1 - b.z0;
   water.mesh.scale.set(w / 4400, d / 4400, 1);
@@ -567,7 +566,7 @@ function changeLight(name) {
   }, 340);
 }
 for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => changeLight(b.dataset.light);
-// [ and ] step back and forward through Sky, Walk and River (Ctrl is already the spin key, so no Ctrl combos)
+// [ and ] step back and forward through Sky, Walk and River (no Ctrl combos)
 addEventListener('keydown', (e) => {
   if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey) return;
   const order = Object.keys(MODES).filter(mode => gameOn() || mode !== "bike"), i = order.indexOf(modeOf(current));
@@ -670,6 +669,12 @@ renderer.setAnimationLoop(() => {
     setView(v, true);
     await frames(3);
   }
+  // the mirror glass on both banks reflects the real river, bridge and city (look.js). The Marina is left out of its own picture
+  sky.mirrorCity([
+    { at: new THREE.Vector3(300, 45, 110), hide: [] },
+    { at: new THREE.Vector3(160, 5, 368), hide: [], size: 1024 },   // the Riverstage plaza at eye level, for the hall, the cafés and the exhibition centre
+    { at: new THREE.Vector3(-45, 50, -200), hide: [scene.getObjectByName('marina')].filter(Boolean) },
+  ]);
   setView(start, true);
   await frames(2);
   hold.on = false;

@@ -2,6 +2,7 @@
 // a dark roof lit pink, red fringe curtains, a round bar under a mirror disc and
 // arcade machines on the deck. Position from Google Maps, looks from its photos.
 // (Maps listed it as temporarily closed in December 2026.)
+import { mirrored } from './materials.js';
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, paint, rng } from './kit.js';
 import { shrub, leafMaterial } from './plants.js';
@@ -16,7 +17,7 @@ const GROUND = 0.36, DECK = 0.7;
 const NIGHT = 0x26222e, PALE = 0xcfc5b0, RED = 0xa81f34, WOOD = 0x5a3826, BLACK = 0x17161b, ORANGE = 0xe0702a, STONE = 0xb5ab9a;
 
 const lit = (color, emissive, k) => new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, side: THREE.DoubleSide });
-const glass = new THREE.MeshStandardMaterial({ color: 0xc9b6e8, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
+const glass = mirrored(new THREE.MeshStandardMaterial({ color: 0xc9b6e8, roughness: 0.05, metalness: 0.75, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }), 2.4);   // clear enough to see in, with the plaza in it
 const pink = lit(0xff6fc4, 0xe0208f, 1);
 const violet = lit(0xb99aff, 0x6a3fe0, 0.9);
 const amber = lit(0xffb35c, 0xd9661c, 0.8);

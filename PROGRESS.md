@@ -4114,3 +4114,70 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Guesses: fountain position and jets, lobby layout, terrace and plant room sizes.
 - Still weak: the fountain mirror costs a second render within 48 m, faint speckle remains round the lobby arches, and the entrance paving looks blue in shade.
 - Checked: Marina stage, plaza, fountain and tour views in day, sunset and night; lobby, sound boxes and tower base in day and night. `npm run check` passed: build, 11 views in three lights, no console errors. Headless speed 8 to 22 fps (bird lowest). Marina views by day, before and after: stage 18.9 to 14.5, plaza 15.1 to 16.4, tour 15.2 to 13.2 fps; the Mac was busy, so these are rough. Not checked in a real window.
+
+### Delivery stops never inside a building (2026-12-23)
+- Min: do not mark a delivery point in a house or building you cannot enter.
+- Cause: with no street within 45 m, `delivery.js` put the ring on the place itself, and mapped service roads run under some blocks. 7 of 19 stops were bad: the Riverstage kiosk, Opera Residence, Galleria and exhibition centre (inside or under the building), the pickleball courts (inside the fence), the lotus dome and the meadow (in the pond).
+- `src/city/delivery.js`: those 7 have a tested `stop` outside. A place with neither a street nor a `stop` now gives no order.
+- Checked in the running game: all 19 rings have open sky and no wall within 3 m. The bike rode to all 7 moved stops (the last 100 m for the kiosk, lotus garden and meadow). One full delivery was played with the rider moved into each ring. The other 12 rings are on streets and were not ridden to.
+- Weak: the Opera Residence and Galleria rings are 55 to 61 m from the middle of the building, on the street side.
+
+## 2026-12-22: Marina tower with fewer lines, real mirror glass on both banks, moving river, mown lawn
+Asked: too many lines on the Marina building; every District 2 building and the Marina should have mirror glass; better water and lawn; the water should move.
+- **References** (Bing Images, looked at in the browser pane): Saigon Marina IFC, The Hallmark and The METT, The Galleria. The real Marina and Hallmark glass is dark blue-grey, with many fine fins. Fewer fins on ours is the owner's choice, not the real count. The Galleria's real base has thin copper frames.
+- **Marina towers** (`marina.js`): `glassMaterial(calm, quiet)`; `quiet` is only for the Marina: 3 m panes, no drawn mullions, a hairline at each floor, full mirror strength. Lead tower fins 21 to 7 a side, crown louvres 40 to 12, apartment fins about half as many and slimmer, ledges every 12 floors.
+- **Mirror glass** (`look.js` `mirrorCity`, called at the end of the warm-up in `main.js`): every `MIRRORS` material now reflects a real picture of the city, taken from one spot on each bank (the District 2 park, the river by the Marina), once per change of light, not per frame. The river is a plain blue sheet in it. Moving things are frozen in it.
+- **District 2 panes** (`residence.js`, `galleria.js`, `metropole.js`): blinds and curtains only a hint, more even tones, less pane tilt, darker backing, mirror 2.1 to 2.4. Cafés and shop fronts stay clear.
+- **River** (`riverWaves.js`, `water.js`): the ripple drift is about 2.4 times faster, wind wavelets travel across it, and the caustics move faster.
+- **Lawn** (`plants.js` `lawnPatch`, `carpet.js`, `marina.js` `marinaLawn`): short fine blades round the camera, kept off paths, beds and steps. A map footway that crossed the lawn is gone (`far.js`). Granite panels and a hedge on the terrace wall, toned granite blocks on the quay wall.
+- **Checked**: `npm run check`, 11 views in day, sunset and night, no console errors. Own captures of the Marina quay, lawn, tower and District 2 in all three lights. Old and new code run in turn, twice, by day: about the same fps (face 24/25, quay 21/26, quay low 20/20, District 2 river view 12/11, Galleria 17/19, tour 17/15). The Mac was busy, so single readings swing by several fps. Not measured in a normal browser window.
+- **Still weak**: the reflections are taken from one spot, so they are not exact for each building; from the drone, District 2 glass mirrors the ground and looks darker; The METT is the dullest.
+
+## 2026-12-22: broken background buildings removed
+Asked (with a tour screenshot of the Marina): remove the broken building behind the tower, and any others like it.
+- **Scan**: all 397 generic map blocks were tested by geometry against the hand-built places, each other and the roads. 369 are left.
+- **Removed, 5 that ran into something** (`CLASH` in `far.js`, middle of block x, z): three in the Marina apartment towers (-236,-314), (-138,-426), (-108,-485); one with its corner on a street and inside its neighbours (-436,-194); one behind the Tôn Đức Thắng front (-383,686).
+- **Removed, 23 doubled blocks** (`doubled` in `far.js`): the map lists some buildings whole and again in parts, and the two copies flickered. Real towers on a podium stay, set in from the podium's walls.
+- `facades.js` skips a block marked `gone`. Some other generic blocks changed window style, because the random order moved.
+- **Checked**: rescan; own pictures of the Marina from behind (day, sunset, night), the District 1 riverfront and west blocks (day); `npm run check` in day, sunset and night.
+- **Left on purpose**: (-355,659) overlaps the hotel beside it by a little, hidden inside the wall. A few blocks still stand over small service roads, and some stand at the edge of the road under the flyover.
+
+## 2026-12-22: Ctrl no longer moves the camera
+Asked: Ctrl moves the camera, turn it off. The hold-Ctrl spin is gone, a Ctrl drag no longer slides the view (`main.js`), and the on-screen key hint is updated (`index.html`). Tested with real key and mouse events in the Drone view: Ctrl alone, Ctrl click and Ctrl drag; plain, Shift and right drag still work. Not tested in Game mode.
+
+## 2026-12-22: real mirror glass at the Riverstage, and the last plain District 2 panes
+Asked: is the Marina's glass effect on District 2 too, not only the colour? Not noticed at Thủ Thiêm Riverstage.
+- **Cause**: a list of every glass material showed the Riverstage hall and pavilion, and the small side windows and podium necks in `metropole.js`, still had plain tinted glass.
+- **Reference**: photo search thumbnails of the real hall (about eight angles): dark reflecting glass at the ground floor, silver aluminium panels and bands above.
+- **Riverstage** (`stage.js`): `coatedGlass` in 1.3 m panes, each a little off true (`glazing`); the metal fins and bands reflect too (`mirrored` in `materials.js`). A third reflection picture is taken on the plaza at eye level, 1024 px a side (`main.js`, `size` in `look.js`); the cafés and the exhibition centre use it as well.
+- **Cafés** (Highlands, Katinat, LÁR): faint reflections; you can still see in.
+- **metropole.js**: side windows and necks now use `coatedGlass`.
+- **Checked**: own pictures in day, sunset and night; `npm run check` in all lights, no console errors, stage view 14 to 17 fps headless.
+- **Weak**: reflections are still pictures, so people and boats do not move in them, and they do not shift exactly with the viewer. From high up District 2 glass shows the ground, so it looks darker or green.
+
+## 2026-12-22 · Marina: roof lounge, the road beside it, the riverside park
+**References:** Google Maps satellite (10.7811, 106.7077): one road hugging the flyover's river side, a verge, trees and footway before the plaza. 24h.com.vn street photo of Tôn Đức Thắng (strap-leaf lilies massed along the kerb). Mực Tím / Tuổi Trẻ photo of the riverside park (white oval planters with a timber seat ring). mia.vn aerial for the lounge roof and fins. Photos were reference only.
+**Changed**
+- `marinaRoof.js` (new): the box on the podium roof is a rooftop lounge (roof and fins from the aerial; bar, sofas and deck are guesses). About 106,000 triangles, no far copy yet.
+- `marinaRoad.js` (new): map roads 865, 979, 1069, 216, 884 (part) and the drive 1789 were drawn 18 m wide on top of each other, over the plaza, trees and lamps. Now smooth carriageways of their real width with granite kerbs, a footway with a tactile line, lane paint, a planted island. `far.js` skips those pieces (`marinaRoadDrawn`) and the loose footways 959, 961, 1269, 2015, 2020 there. `straightenMarinaRoads` gives the map users (lamps, small map, delivery route) the new centre lines. Lane counts and island planting are estimates.
+- `roadlight.js`: lamps stand at the real kerb (`marinaRoadHalf`). `marina.js`: the lamp on the asphalt is gone, striped lawn, one smooth path (`PARK_WAY`), trees kept off path and road by rule (`onParkPath`, `onMarinaRoad`), two planter seats (positions guessed), bench legs turned with their seats.
+**Still weak:** the grass inside the towers' drive is plain meadow; the Marina apartment podiums are plain dark boxes.
+**Checked:** own pictures of the road, park and lounge in day, sunset and night (the planters and lilies in day and night only). `npm run check`: 33 views, no console errors. Its speeds were low (0 to 15 fps headless) while the Mac was very busy (load average up to 65), so they say nothing about this change; the plaza view from above read 19.5 fps with the first version of the road and 18.0 at the end. Not checked: riding the delivery route along the new road, speed in a normal browser window.
+
+## 2026-12-23: Marina stage front cleared (trees and white plate)
+- User: a white plate showed under the Marina stage front, and trees covered the stage; remove them.
+- Trees: the young riverside trees in front of the stage (marina.js quay row, now only where |z| > 20, with their fairy lights) and seven city trees standing in front of the LED wall (added to `SPOTS` in treefix.js) are gone. The edge trees beside the side columns stay.
+- White plate: the LED edge along the stage front used the shared pale strip material, so by day it read as a white plate. It is now its own mesh, dark by day and lit blue at night. The deck rim and the front step are dark too (marina.js).
+- Checked: before/after at eye height, from the river and the drone (tmp/glass/marina-stage-*.png); npm run check on marina and wharf in day, sunset and night.
+- Still weak: no real photo compared.
+
+## 2026-12-22: Marina tower at its real proportions, a garden court behind it, the river corner finished
+Asked: is the Marina too high; merge the cloud push; finish the tower, the ground round it and the riverfront (not the other buildings).
+- **References** (seen in the browser pane): skyscrapercenter.com (240 m, 55 floors); Masterise's standard floor of 1,843 m2 (search result text), about 43 m a side; Bing Images: markettimes.vn river panorama, saigonoffice.com.vn bridge view, a thuongtruong24h.vn render, vietcetera.com photo of the Grand Marina plaza, the Lake Tower entrance. Google Maps satellite stayed black in the pane, so the ground plan is not checked against it.
+- **Cloud merge**: 387bd1d (stage front cleared). Two overlaps, both sides kept: `SPOTS` in `treefix.js` and this log.
+- **Tower** (`marina.js`): plant roof 240 m, crane 244 m (was 247 and 251). The shaft is 43 x 41 m (was 36 x 36), stretched by `SHAFT`; it comes down to the ground at the back, with a lit garden door. Glass skirt, letters, LED skin, sky gardens and roof lounge refitted.
+- **Garden court** (`marinaCourt.js`, new): replaces bare meadow behind the tower. Boarded deck with three lotus-leaf timber canopies (from the photo), granite walks, striped lawn, an oval garden path, a round flower bed in the drive, a hedge and trees along the north edge. The layout is a guess.
+- **River corner**: lawn, path, bank hedge and a round lookout with a curved bench where the river bends. The old Ba Son brick house has windows on its three blank sides (their design follows its front, a guess). The quay light strip is stone grey by day (it read as a pale blue plate).
+- **Tidied**: map footways 2016 and 2017 are gone (2017 ran through the tower), and seven trees inside the glass skirt, under the terraces or on the new walk (`treefix.js`). `carpet.js` grows the mown grass on the new lawn.
+- **Checked**: own pictures of the court (day, sunset, night), drive garden (day, sunset), quay and river corner (day, night), lookout (day). `npm run check` on marina, drone and river in all three lights: no console errors. Marina view 9 to 14 fps headless, about 15.8M triangles by day (14.1M before the work). Speed in a normal browser window was not measured.
+- **Left on purpose** (other buildings): the apartment towers' blank podiums, the plain white houses north of the garden, the meadow beyond the hedge.

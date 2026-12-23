@@ -2,6 +2,7 @@
 // stone plinth, under a roof of golden lit rings with the name standing on top.
 // Position and size from OpenStreetMap and the satellite view, looks from photos
 // on Google Maps. The lettering is our own, a likeness of the real sign.
+import { mirrored } from './materials.js';
 import { parasol } from './parasol.js';
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, paint, rng } from './kit.js';
@@ -17,7 +18,7 @@ const FRONT = Math.PI - 0.35;        // the door looks over the plaza, west by s
 
 const CREAM = 0xefe6d2, GOLD = 0xc99a3e, STONE = 0xc2b6a0, DARK = 0x2a2620, NAVY = 0x1c3a4c, WOOD = 0xb07c45, ALU = 0xc9cdd1;
 
-const glass = new THREE.MeshStandardMaterial({ color: 0xffe9bd, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false });
+const glass = mirrored(new THREE.MeshStandardMaterial({ color: 0xffe9bd, roughness: 0.05, metalness: 0.75, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }), 2.4);   // clear enough to see in, with the plaza in it
 // the roof rings and lamps burn gold after dark, as in the night photos
 const warm = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xffe6a8, emissive: 0xffb43a, side: THREE.DoubleSide }), 1, 0.4);   // night boost 0.7 to 0.4: the roof bands and the name blew out into one glare
 const gilt = new THREE.MeshStandardMaterial({ color: GOLD, emissive: 0x8a5a10, emissiveIntensity: 0.55, roughness: 0.4, metalness: 0.35, side: THREE.DoubleSide });

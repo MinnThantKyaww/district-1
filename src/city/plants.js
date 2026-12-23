@@ -419,6 +419,21 @@ export function grassTuft(seed) {
   return g;
 }
 
+// mown lawn: a flat patch of many short fine blades, one triangle each
+export function lawnPatch(seed) {
+  const random = rng(seed), pos = [], tip = [];
+  for (let i = 0; i < 64; i++) {
+    const x = random.range(-0.36, 0.36), z = random.range(-0.36, 0.36), h = random.range(0.07, 0.14), w = random.range(0.007, 0.012);
+    const a = random() * 6.3, dx = Math.cos(a) * w, dz = Math.sin(a) * w, b = random() * 6.3, lean = random.range(0.01, 0.06);
+    pos.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + Math.cos(b) * lean, h, z + Math.sin(b) * lean);
+    tip.push(0.25, 0.25, 0.8);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aTip', new THREE.Float32BufferAttribute(tip, 1));
+  return g;
+}
+
 // a wide, flat-topped rain tree: a tall clean trunk, long near-level limbs, a broad umbrella of leaves
 export function rainTree(seed, colors = [0x4a9a20, 0x5aa824, 0x3c8c1e]) {
   const random = rng(seed);

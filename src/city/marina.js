@@ -10,12 +10,14 @@ import { coatedGlass } from './materials.js';
 import { riverSurface, reflectingPond } from './riverWaves.js';
 import { grainGround } from './textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { v3, box, cyl, ball, rod, merge, mesh, canvasTexture, rng, instances, paint } from './kit.js';
+import { v3, box, cyl, ball, rod, merge, mesh, canvasTexture, rng, instances, paint, distToLine } from './kit.js';
 import { glowAtNight, boostAtNight, lightWindows, MOOD } from './paint.js';
 import { lightPools } from './glow.js';
 import { lookFor, childLook } from './people.js';
+import { onMarinaRoad } from './marinaRoad.js';
 import { plant, youngTree, shadeTree, shrub, palm, flowerClump, grassTuft, grassMaterial, leafMaterial, windTime } from './plants.js';
 import { parasol } from './parasol.js';
+import { roofLounge } from './marinaRoof.js';
 import { treeRemoved } from './treefix.js';
 
 export const MARINA = { x: -132, z: -153, ry: -0.2403 }; // site origin and the turn that lines +x up with the river
@@ -32,7 +34,8 @@ const emissive = (color, glow, boost = 0) => {
 };
 
 // the same window-grid glass the far skyline uses, so the new towers sit in it
-export function glassMaterial(calm = false) {
+// quiet: for the Marina towers. Large calm panes with hairline joints and thin floor lines, each pane tilted a hair, so the mirror reads first
+export function glassMaterial(calm = false, quiet = false) {
   // a curtain wall, not a mosaic: slim aluminium mullions every 1.3 m, a dark spandrel band at each floor slab,
   // calm glass that shifts tone a little floor by floor, and sky reflected more strongly at glancing angles
   // coated mirror glass (materials.js): the real sky, skyline and land in the panes; mullions and spandrels are masked
@@ -43,16 +46,16 @@ export function glassMaterial(calm = false) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.55, frameMask);')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= mix(1.0, 0.12, frameMask) * darkGlass;');
     shader.vertexShader = 'varying vec3 vTall;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vTall = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    shader.fragmentShader = 'varying vec3 vTall;\n' + shader.fragmentShader.replace('#include <color_fragment>', `float frameMask = 0.0, darkGlass = 1.0;
+    shader.fragmentShader = 'varying vec3 vTall;\n' + shader.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + mat3(viewMatrix) * paneTilt);').replace('#include <color_fragment>', `float frameMask = 0.0, darkGlass = 1.0; vec3 paneTilt = vec3(0.0);
       #include <color_fragment>
       {
         vec3 face = normalize(cross(dFdx(vTall), dFdy(vTall)));
         float along = abs(face.x) > abs(face.z) ? vTall.z : vTall.x;
-        vec2 cell = vec2(along / 1.3, vTall.y / 3.4), f = fract(cell);
+        vec2 cell = vec2(along / ${quiet ? '3.0' : '1.3'}, vTall.y / 3.4), f = fract(cell);
         float wall = step(abs(face.y), 0.5);
         float fade = 1.0 - smoothstep(0.25, 0.9, max(fwidth(cell.x), fwidth(cell.y)));
-        float mull = 1.0 - smoothstep(0.035, 0.08, min(f.x, 1.0 - f.x));
-        float spand = 1.0 - smoothstep(0.15, 0.2, f.y);
+        float mull = ${quiet ? '0.0' : '1.0 - smoothstep(0.035, 0.08, min(f.x, 1.0 - f.x))'};
+        float spand = ${quiet ? '0.55 * (1.0 - smoothstep(0.035, 0.06, f.y))' : '1.0 - smoothstep(0.15, 0.2, f.y)'};
         float pane = fract(sin(dot(floor(cell), vec2(12.99, 78.23))) * 43758.5);
         float storey = fract(sin(floor(cell.y) * 91.7 + floor(cell.x / 5.0) * 7.3) * 43758.5);
         vec3 V = normalize(cameraPosition - vTall);
@@ -63,14 +66,15 @@ export function glassMaterial(calm = false) {
         glassy = mix(glassy, sky, 0.06 + 0.12 * fres);   // the real reflection now comes from the mirror map; a little haze stays far off
         frameMask = max(mull * 0.9, spand) * wall * fade;
         // only blue glass mirrors: the cream slabs, planters, fins and roofs merged into the same mesh stay matte
-        darkGlass = mix(0.3, 1.0, smoothstep(0.05, 0.3, base.b));   // near-black residential glass reflects less than bright office glass
+        darkGlass = mix(${quiet ? '1.0' : '0.3'}, 1.0, smoothstep(0.05, 0.3, base.b));   // near-black residential glass reflects less than bright office glass
         frameMask = max(frameMask, max(1.0 - wall, 1.0 - step(base.r * 1.4 + 0.002, base.b)));   // glass = clearly bluer than red, dark navy included
+        ${quiet ? 'paneTilt = wall * fade * 0.008 * (vec3(pane, fract(pane * 7.3), fract(pane * 13.7)) - 0.5);' : ''}
         glassy = mix(glassy, base * 0.42, spand);
         glassy = mix(glassy, vec3(0.8, 0.83, 0.85), mull * 0.8);
         diffuseColor.rgb = mix(base * mix(1.0, 0.86, 1.0 - fade), mix(base, glassy, fade), wall);
       }`);
   };
-  glazed.customProgramCacheKey = () => 'curtain-wall-mirror';
+  glazed.customProgramCacheKey = () => 'curtain-wall-mirror' + (quiet ? '-quiet' : '');
   return lightWindows(glazed, 2.6, 3.4, calm);   // calm: warm, softer window lights, no pink or blue tower tint (Nexus, Waterfront, Le Meridien)
 }
 
@@ -121,13 +125,13 @@ function slab(parts, { x, z, w, d, floors, glass }) {
   out.push(box(w * 1.14, base, d * 1.12, 0x4a4d52, 0, base / 2, 0), box(w * 1.2, 0.6, d * 1.18, FIN, 0, base + 0.3, 0));
   out.push(box(w, h, d, glass, 0, base + h / 2, 0));
   // vertical fins: pale, projecting, the main rhythm from far away
-  const nl = Math.max(3, Math.round(w / 3.9)), ns = Math.max(2, Math.round(d / 4.6));
-  for (let i = 0; i <= nl; i++) for (const sg of [-1, 1]) out.push(box(0.75, h, 1.0, FIN, -w / 2 + 1.6 + (i * (w - 3.2)) / nl, base + h / 2, sg * (d / 2 + 0.5)));
-  for (let i = 0; i <= ns; i++) for (const sg of [-1, 1]) out.push(box(1.0, h, 0.75, FIN, sg * (w / 2 + 0.5), base + h / 2, -d / 2 + 1.6 + (i * (d - 3.2)) / ns));
+  const nl = Math.max(3, Math.round(w / 8)), ns = Math.max(3, Math.round(d / 8));   // half the fins it had, and slimmer: calm glass between them
+  for (let i = 0; i <= nl; i++) for (const sg of [-1, 1]) out.push(box(0.5, h, 0.7, FIN, -w / 2 + 1.6 + (i * (w - 3.2)) / nl, base + h / 2, sg * (d / 2 + 0.5)));
+  for (let i = 0; i <= ns; i++) for (const sg of [-1, 1]) out.push(box(0.7, h, 0.5, FIN, sg * (w / 2 + 0.5), base + h / 2, -d / 2 + 1.6 + (i * (d - 3.2)) / ns));
   // dark corner columns
   for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) out.push(box(1.5, h, 1.5, DK, sx * (w / 2 - 0.2), base + h / 2, sz * (d / 2 - 0.2)));
   // terrace ledges every 8 floors
-  for (let f = 8; f < floors - 2; f += 8) out.push(box(w + 1.8, 0.5, d + 1.8, FIN, 0, base + f * 3.4, 0), box(w + 0.2, 0.9, d + 0.2, DK, 0, base + f * 3.4 - 0.7, 0));
+  for (let f = 12; f < floors - 4; f += 12) out.push(box(w + 1.8, 0.5, d + 1.8, FIN, 0, base + f * 3.4, 0), box(w + 0.2, 0.9, d + 0.2, DK, 0, base + f * 3.4 - 0.7, 0));
   // crown: a ledge, two set-back blocks and a dark cap
   const top = base + h;
   out.push(box(w * 1.04, 1.2, d * 1.04, 0x8b939b, 0, top + 0.6, 0));
@@ -151,7 +155,8 @@ function hip(w, d, h, rl, color, x = 0, y = 0, z = 0) {
 // a slightly narrower upper block and a helipad roof. About 240 m, 55 floors, screens on all four faces.
 // BM Windows elevation and the Blue Oblong street photo. The five outer
 // terraces alternate with recessed decks. Dimensions below are visual estimates.
-const ICON = { lower: 151, ledges: 34, upper: 43 };
+// CTBUH lists 240 m: the parapet is at 231 and the roof plant tops out at 240 (it was 7 m higher)
+const ICON = { lower: 144, ledges: 34, upper: 43 };
 const gardens = [1.16,1.04,1.22,1.07,1.25,1.08,1.21,1.05,1.12].map((scale,i)=>({
   scale, y: 10 + ICON.lower + 1.15 + i * (ICON.ledges - 2.6) / 8,
   dx: [0,0,-1,-.4,0,.6,1,0,0][i]
@@ -176,12 +181,12 @@ function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
   for (let i = 0; i < 4; i++) {
     const a = DECKS[i].y, b = DECKS[i + 1].y, h = b - a, z0 = wallEnd[i], zl = 17.9 - z0, zc = (17.9 + z0) / 2;
     lobby.push(box(WALL * 2, h, zl, 0x294555, 0, a + h / 2, zc));
-    for (const side of [-1, 1]) for (let z = z0; z <= 17.9; z += 1.75) metal.push(box(.09, h, .07, 0x2a2826, side * (WALL + .05), a + h / 2, z));
-    for (let x2 = -WALL; x2 <= WALL; x2 += 1.96) metal.push(box(.07, h, .09, 0x2a2826, x2, a + h / 2, z0 - .05));
+    for (const side of [-1, 1]) for (let z = z0; z <= 17.9; z += 3.5) metal.push(box(.09, h, .07, 0x2a2826, side * (WALL + .05), a + h / 2, z));
+    for (let x2 = -WALL; x2 <= WALL; x2 += 3.92) metal.push(box(.07, h, .09, 0x2a2826, x2, a + h / 2, z0 - .05));
   }
-  for (let z = -39; z < -17; z += 2.2) metal.push(box(.09, 6.4, .08, 0x8f7656, 21.62, 3.35, z));
-  for (let z = -39; z <= 17.9; z += 2.2) metal.push(box(.09, 6.4, .08, 0x8f7656, -WALL - .06, 3.35, z));
-  for (let x2 = -WALL; x2 <= 21.5; x2 += 2.2) metal.push(box(.08, 6.4, .09, 0x8f7656, x2, 3.35, -39.06));
+  for (let z = -39; z < -17; z += 4.4) metal.push(box(.09, 6.4, .08, 0x8f7656, 21.62, 3.35, z));
+  for (let z = -39; z <= 17.9; z += 4.4) metal.push(box(.09, 6.4, .08, 0x8f7656, -WALL - .06, 3.35, z));
+  for (let x2 = -WALL; x2 <= 21.5; x2 += 4.4) metal.push(box(.08, 6.4, .09, 0x8f7656, x2, 3.35, -39.06));
   metal.push(box(.1, .16, 22, 0x8f7656, 21.62, 3.2, -28), box(.1, .16, 56.9, 0x8f7656, -WALL - .06, 3.2, -10.55), box(41, .16, .1, 0x8f7656, 1, 3.2, -39.06));
   gold.push(box(.06, .12, 21.6, 0xffffff, 21.64, 5.9, -28), box(.06, .12, 56, 0xffffff, -WALL - .08, 5.9, -10.55), box(40.6, .12, .06, 0xffffff, 1, 5.9, -39.08));
   const pierZ = [-35.6, -28.6, -21.6, -14.6, -7.6, 0, 7.6, 14.6];
@@ -200,15 +205,11 @@ function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
     metal.push(box(W - .8, .1, 1.1, 0x40342a, cx, y + .52, z0 + .85));
     gold.push(box(.1, .09, D - .4, 0xffffff, x1 - .35, y - .56, cz), box(.1, .09, D - .4, 0xffffff, x0 + .35, y - .56, cz), box(W - .4, .09, .1, 0xffffff, cx, y - .56, z0 + .35));
   }
-  // the roof terrace at the far end: timber deck, rail, and the dark finned pavilion with a raking roof
+  // the roof terrace at the far end: its rail. The deck and the lounge under the raking roof are in marinaRoof.js
   const roofY = 24.3;
-  metal.push(box(38, .12, 17, 0x94683f, 0, roofY + .04, -27.6));
   for (let k = 0; k <= 16; k++) metal.push(box(.06, 1.05, .06, 0xc9c6be, -20 + k * 2.5, roofY + .55, -35.6));
   metal.push(box(40, .06, .08, 0xc9c6be, 0, roofY + 1.1, -35.6));
   for (const side of [-1, 1]) { metal.push(box(.08, .06, 52, 0xc9c6be, side * 20.6, roofY + 1.1, -9.6)); for (let z = -35.6; z <= 16.4; z += 2.6) metal.push(box(.06, 1.05, .06, 0xc9c6be, side * 20.6, roofY + .55, z)); }
-  lobby.push(box(23, 3.4, 9, 0x294555, 1, roofY + 1.75, -27.5));
-  for (let k = 0; k <= 46; k++) for (const sz of [-1, 1]) metal.push(box(.09, 3.7 + (k / 46) * 1.5, .34, 0x2b2623, -10.8 + k * .513, roofY + 1.85 + (k / 46) * .75, -27.5 + sz * 4.75));
-  metal.push(box(27.4, .22, 11.6, 0x332c28, 1.2, roofY + 4.75, -27.5, 0, 0, .064));
 
   // the double-height lobby on the fountain side: clear glass between bronze mullions, a lit travertine room behind it with the
   // building's gold arches (maisonoffice.vn, NAI interior photos), round columns, desks and seats
@@ -244,14 +245,26 @@ function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
     gold.push(box(5.1, .06, .14, 0xffffff, face + 3.05, 4.05, side * 5.95));
   }
   gold.push(box(.18, .07, 12.1, 0xffffff, face + 5.5, 4.05, 0));
+  room.push(box(.06, 4.7, 10.5, 0xd8c9ae, -24.95, 2.6, -1));   // the lit hall behind the garden door at the back
   leds.room = merge(room);
   leds.slabs = merge(slabs);
+  const from = [out, metal, gold, lobby].map((l) => l.length);     // from here on: the shaft
   out.push(box(w, ICON.lower, d, glass, 0, base + ICON.lower / 2, 0));
+  // the back of the shaft comes down to the ground behind the podium: glass, a stone plinth, the fins, and a lit garden door under a canopy
+  out.push(box(4.1, base - .02, d, glass, -w / 2 + 2.05, base / 2 + .01, 0));
+  metal.push(box(4.3, .7, d + .3, 0xb9b0a0, -w / 2 + 2.05, .35, 0));
+  for (let i = 0; i <= 6; i++) metal.push(box(.38, base, .16, 0x4d5256, -w / 2 - .15, base / 2, w * (i / 6 - .5)));
+  for (const s of [-1, 1]) metal.push(box(1.1, 5.4, .9, CREAM, -w / 2 - .35, 2.7, s * 5.2));
+  metal.push(box(4.6, .28, 12.4, 0x3d4a50, -w / 2 - 2.0, 5.3, 0), box(.14, .4, 12.5, 0xb59a72, -w / 2 - 4.3, 5.3, 0));
+  lobby.push(box(.12, 4.9, 9.4, 0x294555, -w / 2 - .3, 2.6, 0));
+  for (let k = -3; k <= 3; k++) metal.push(box(.16, 4.9, .09, 0xa98a5e, -w / 2 - .38, 2.6, k * 1.5));
+  metal.push(box(.16, .12, 9.4, 0xa98a5e, -w / 2 - .38, 3.0, 0));
+  gold.push(box(.06, .1, 9.2, 0xffffff, -w / 2 - .4, 4.95, 0), box(3.8, .05, .14, 0xffffff, -w / 2 - 2.1, 5.14, -4.6), box(3.8, .05, .14, 0xffffff, -w / 2 - 2.1, 5.14, 4.6));
   // Recessed curtain wall behind the sky gardens.
   const core = w * .86, mid = y1 + ICON.ledges / 2;
   lobby.push(box(core, ICON.ledges, core, 0x294555, 0, mid, 0));
-  for (const side of [-1,1]) for (let i = -7; i <= 7; i++) {
-    const a = core * i / 14, edge = side * core / 2;
+  for (const side of [-1,1]) for (let i = -3; i <= 3; i++) {
+    const a = core * i / 6, edge = side * core / 2;
     metal.push(box(.11, ICON.ledges, .18, 0x25282a, a, mid, edge),
       box(.18, ICON.ledges, .11, 0x25282a, edge, mid, a));
   }
@@ -272,16 +285,16 @@ function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
   const cap = w*.98, reveal = y3-14;
   for (const [start, end, width] of [[base,y1,w],[y2,reveal-1.6,cap],[reveal+1.6,y3,cap]]) {
     const h=end-start, centre=(start+end)/2;
-    for (const side of [-1,1]) for (let i=0;i<=20;i++) {
-      const a=width*(i/20-.5), r=side*(width/2+.15);
+    for (const side of [-1,1]) for (let i=0;i<=6;i++) {   // seven fins a side (there were 21, too many lines)
+      const a=width*(i/6-.5), r=side*(width/2+.15);
       metal.push(box(.16,h,.38,0x4d5256,a,centre,r),box(.38,h,.16,0x4d5256,r,centre,a));
       strips.push(box(.10,h,.06,0xffffff,a,centre,r+side*.21),box(.06,h,.10,0xffffff,r+side*.21,centre,a));
     }
   }
   metal.push(box(cap+.44,3.2,cap+.44,0x18202a,0,reveal,0));
   for (const side of [-1,1]) {
-    for (let i=0;i<40;i++) {
-      const a=cap*((i+.5)/40-.5), r=side*(cap/2+.22);
+    for (let i=0;i<12;i++) {
+      const a=cap*((i+.5)/12-.5), r=side*(cap/2+.22);
       metal.push(box(.12,8.2,.52,0x565b5f,a,y3-4.1,r),box(.52,8.2,.12,0x565b5f,r,y3-4.1,a));
     }
     for (const level of [reveal-1.6,reveal+1.6,y3]) {
@@ -292,7 +305,7 @@ function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
   metal.push(box(cap+.9,1.4,cap+.9,0x414953,0,y3+.7,0));
   gold.push(box(cap+1,.21,cap+1,0xffffff,0,y3+1.35,0));
   const frame = new THREE.Matrix4().makeRotationY(ry).setPosition(x,0,z);
-  leds.band.push(merge(strips).applyMatrix4(frame));
+  leds.band.push(merge(strips).applyMatrix4(shaftMatrix()).applyMatrix4(frame));
 
   // the roof (saigonoffice.com.vn aerial): two stepped plant rooms in pale louvres, a planted edge, and the window-cleaning crane
   for (const [pw, pd, ph, py, px2, pz2] of [[25, 23, 4.6, y3 + 1.4, 1, 0], [15, 13, 3.0, y3 + 6, 3, -1]]) {
@@ -300,12 +313,14 @@ function iconTower(parts, leds, gold, { x, z, w, d, glass }) {
     for (let y = py + .5; y < py + ph - .3; y += .55) metal.push(box(pw + .16, .12, pd + .16, 0x6c7376, px2, y, pz2));
   }
   metal.push(box(2.2, 1.6, 2.2, 0x5a6064, -2, y3 + 9.9, 2), cyl(.35, .4, 2.4, 0x5a6064, -2, y3 + 11.6, 2, 12), box(13, .5, .5, 0x71787c, 1.5, y3 + 12.6, 2, 0, 0, .06), box(1.8, .8, .9, 0x5a6064, -5.2, y3 + 12.2, 2));
+  const wide = shaftMatrix();
+  [out, metal, gold, lobby].forEach((l, i) => { for (const part of l.slice(from[i])) part.applyMatrix4(wide); });
   leds.lobby = merge(lobby).applyMatrix4(frame);
   leds.frame = merge(metal).applyMatrix4(frame);
   leds.room.applyMatrix4(frame);
   leds.slabs.applyMatrix4(frame);
   for (const g of out) parts.push(g.applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z)));
-  leds.beacon.push(new THREE.SphereGeometry(0.5, 10, 8).translate(8, y3 + 9.7, -6).applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z)));
+  leds.beacon.push(new THREE.SphereGeometry(0.5, 10, 8).translate(8, y3 + 9.7, -6).applyMatrix4(shaftMatrix()).applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z)));
   return { y1, y2, y3 };
 }
 
@@ -320,14 +335,11 @@ function front(g, lead) {
   // the lawn, from the podium path to the quay. It stops at z 29.8: it used to run on under the stage forecourt, the terraces and a sound tower.
   // Mown in 3 m stripes (the real lawn is striped), with grass grain and short tufts along its edges
   {
-    const turf = [], tufts = [], gr = rng(1212), X0 = 40.3, X1 = 71.9, Z0 = -59, Z1 = 29.8;
+    const turf = [], X0 = 40.3, X1 = 71.9, Z0 = -59, Z1 = 29.8;
     for (let z = Z0, k = 0; z < Z1 - 0.01; z += 3, k++) { const l = Math.min(3, Z1 - z); turf.push(box(X1 - X0, 0.16, l, k % 2 ? 0x5b8a36 : 0x6b9a40, (X0 + X1) / 2, 0.1, z + l / 2)); }
     const lawn = mesh(merge(turf), grainGround(std({ roughness: 1 })), false);
     f.add(lawn);
-    const bare = (x, z) => x > 46.6 && x < 58.6 && Math.abs(z) < 26.6 || x > 57 && Math.abs(z) < 6.4 || Math.hypot(x - 43.4, z) < 5.6 || Math.abs(z + 30) < 1.8 || z > 27.4 || x > 41.1 && x < 46.1 && z > -56 && z < 24.5 && [12.5, 20.5, -12.5, -20.5, -37, -44.5, -52].some((b) => Math.abs(z - b) < 3.5)
-      || x > 61.8 && z > 20 || x > 46 && x < 63 && z > -52 && z < -38 || x > 59 && x < 72 && z > -39 && z < -31.6 || x > 63 && x < 71 && z > -53.5 && z < -43.5;
-    for (let k = 0; k < 2600; k++) { const x = gr.range(X0 + 0.2, X1 - 0.2), z = gr.range(Z0 + 0.3, Z1 - 0.3); if (!bare(x, z)) tufts.push({ x, y: 0.17, z, ry: gr() * 6.3, s: gr.range(0.3, 0.55) }); }
-    f.add(instances(grassTuft(1213), grassMaterial, tufts, false));
+    // the blades are drawn round the camera by carpet.js, which asks marinaLawn() below where the grass is
   }
   // the quay walk: the river wall is at site x 41.0 along the south stretch, but north of site z -59 the bank is at x 40.0 and bends inland at z -112, so the walk is 3.4 m wide there and 2.7 m (ending on the wall) on the north stretch, and stops at site z -97, where the bank starts to turn away
   ground.push(box(3.4, 0.2, 52.4, 0xd8d0be, 73.6, 0.14, 32.8), box(2.4, 0.2, 33.6, 0xd8d0be, 73.0, 0.14, -10.2));   // the north part is 0.3 m narrower and 4.4 m shorter: its edge stuck out beyond the veneer coping as a pale ledge
@@ -403,6 +415,19 @@ function front(g, lead) {
   }
   f.add(mesh(merge(tile), std({ roughness: 0.75, side: THREE.DoubleSide })), mesh(merge(trim), std({ roughness: 0.7 })),
     new THREE.Mesh(merge(glass), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x2a3a4a, roughness: 0.2, metalness: 0.4 }), 0xffd890, 1.1)));
+  {   // the river end, the path end and the back were blank brick: the front's bays run on round them, tall arched windows below, small ones above
+    const panes = [], bay = (along, face, ry) => {
+      const put = (geo) => geo.applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(ry === Math.PI ? along : face, 0, ry === Math.PI ? face : along)), add = (...l) => brick.push(...l.map(put));
+      add(box(1.34, 2.3, 0.1, 0xefe8d9, 0, 2.2, 0.04), cyl(0.67, 0.67, 0.1, 0xefe8d9, 0, 3.35, 0.04, 28, Math.PI / 2), box(1.5, 0.14, 0.26, 0xefe8d9, 0, 1.05, 0.1), box(1.2, 1.24, 0.1, 0xefe8d9, 0, 5.35, 0.04), box(1.36, 0.12, 0.22, 0xefe8d9, 0, 4.7, 0.1), box(0.22, 0.34, 0.16, 0xefe8d9, 0, 4.1, 0.1));
+      panes.push(...[box(1.04, 2.2, 0.06, 0x2b3b45, 0, 2.24, 0.08), cyl(0.52, 0.52, 0.06, 0x2b3b45, 0, 3.34, 0.08, 28, Math.PI / 2), box(0.92, 0.96, 0.06, 0x2b3b45, 0, 5.35, 0.08)].map(put));
+      add(box(0.05, 2.7, 0.03, 0xefe8d9, 0, 2.5, 0.12), box(1.04, 0.05, 0.03, 0xefe8d9, 0, 2.5, 0.12), box(1.04, 0.05, 0.03, 0xefe8d9, 0, 3.32, 0.12), box(0.05, 0.96, 0.03, 0xefe8d9, 0, 5.35, 0.12), box(0.92, 0.05, 0.03, 0xefe8d9, 0, 5.35, 0.12));
+    };
+    for (let i = 0; i < 6; i++) bay(47.35 + i * 2.66, -48.5, Math.PI);
+    for (const [face, ry] of [[62.5, Math.PI / 2], [45.5, -Math.PI / 2]]) for (const z of [-46.6, -44, -41.4]) bay(z, face, ry);
+    for (let i = 0; i <= 6; i++) brick.push(box(0.42, 6.4, 0.26, 0xdfd0bb, 46.02 + i * 2.66, 3.4, -48.56));
+    for (const face of [45.44, 62.56]) for (const z of [-48.1, -45.3, -42.7, -39.9]) brick.push(box(0.26, 6.4, 0.42, 0xdfd0bb, face, 3.4, z));
+    f.add(new THREE.Mesh(merge(panes), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.4 }), 0xffc98a, 0.7)));
+  }
   for (let i = 0; i < 9; i++) if (i !== 4) brick.push(box(0.5, 6.4, 0.4, 0xdfd0bb, 46.6 + i * 1.85, 3.4, -39.3));   // (none in front of the door)
   // a second low pavilion with a blue roof, and wide granite steps up to the podium
   {   // the garden pavilion: a glazed room on a stone plinth under a blue hipped roof with a lantern, a counter inside, planters at both ends
@@ -476,7 +501,11 @@ function front(g, lead) {
       for (let q = -1; q <= 1; q++) stairShrubs.push({ x: 54.6, y: th + 0.58, z: z + q * 1.0, ry: q * 2 + sz, s: 0.75 });
     }
   }
-  brick.push(box(0.4, 1.6, 52.6, 0xcfc8b8, 58.1, 0.8, 0), box(0.5, 0.1, 52.8, 0xe9e3d4, 58.1, 1.62, 0));  // the back wall of the top terrace, with a coping
+  brick.push(box(0.4, 1.6, 52.6, 0xcfc8b8, 58.1, 0.8, 0), box(0.5, 0.1, 52.8, 0xe9e3d4, 58.1, 1.62, 0));
+  // its river side: honed granite panels in three tones with open joints, on a dark plinth, and a clipped hedge at the foot
+  for (let z = -26.3, k = 0; z < 26; z += 2.63, k++) brick.push(box(0.05, 1.22, 2.59, [0xd8d0bf, 0xc9c0ae, 0xd1c8b7][(k * 2 + (k >> 2)) % 3], 58.31, 0.94, z + 1.315));
+  brick.push(box(0.06, 0.3, 52.6, 0x7f7869, 58.32, 0.16, 0));
+  for (let z = -25.6; z <= 25.6; z += 0.8) if (Math.abs(z) > 7.4) stairShrubs.push({ x: 58.95, y: 0.16, z, ry: z * 5, s: 0.7 });  // the back wall of the top terrace, with a coping
   for (const zr of [-8.7, 8.7]) {
     steel.push(rod(v3(47.5, 1.2, zr), v3(54.3, 2.4, zr), 0.035, 0.035, 0xc9d0d4, 8));
     for (let i = 0; i < 5; i++) steel.push(rod(v3(47.5 + i * 1.7, 0.3 + i * 0.3, zr), v3(47.5 + i * 1.7, 1.2 + i * 0.3, zr), 0.03, 0.03, 0xaeb6bb, 6));
@@ -596,9 +625,9 @@ function front(g, lead) {
   f.add(mesh(merge(sTurf), grainGround(std({ roughness: 1 })), false), mesh(merge(sg), std({ roughness: 0.9 })), mesh(merge(sStone), std({ roughness: 0.8 })), mesh(merge(sPara), std({ roughness: 0.75, side: THREE.DoubleSide })), plant(youngTree(21), youngSpots.filter((_, k) => k % 2 === 0)), plant(youngTree(22), youngSpots.filter((_, k) => k % 2 === 1)));
   // the glass skirt: a canted wall of teal glass that slopes out from the shaft to the paving
   // Land on the paving just before the gravel border.
-  const rise = 13.8, skirtRun = 7.2;
-  const skirt = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.92, 0.3, Math.hypot(rise, skirtRun))
-    .rotateX(Math.atan2(rise, skirtRun)).translate(0, 0.16 + rise / 2, lead.d / 2 + skirtRun / 2), new THREE.MeshStandardMaterial({ color: 0x7ec7cb, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.8 }));
+  const rise = 13.8, faceZ = SHAFT.z + lead.d * SHAFT.sz / 2, skirtRun = 25.2 - faceZ, skirtW = lead.w * SHAFT.sx * 0.92;
+  const skirt = new THREE.Mesh(new THREE.BoxGeometry(skirtW, 0.3, Math.hypot(rise, skirtRun))
+    .rotateX(Math.atan2(rise, skirtRun)).translate(SHAFT.x, 0.16 + rise / 2, faceZ + skirtRun / 2), new THREE.MeshStandardMaterial({ color: 0x7ec7cb, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.8 }));
   f.add(skirt);
   f.add(lightPools([{ x: -11, y: 0.3, z: 61, r: 34, halo: 0 }], { power: 0.4, color: 0xffe6c0 }));
 
@@ -749,9 +778,9 @@ function front(g, lead) {
 
   // ---- the glass skirt gets a steel frame: edge rails and mullions, so it reads as a glazed canopy and not a loose plank
   {
-    const sk = new THREE.Group(), W = lead.w * 0.92, fr = [];
+    const sk = new THREE.Group(), W = skirtW, fr = [];
     // the same slope as the glass (the frame had stayed at the glass's old, steeper pose)
-    sk.position.set(0, 0.16 + rise / 2, lead.d / 2 + skirtRun / 2);
+    sk.position.set(SHAFT.x, 0.16 + rise / 2, faceZ + skirtRun / 2);
     sk.rotation.x = Math.atan2(rise, skirtRun);
     sk.scale.z = Math.hypot(rise, skirtRun) / 14;
     for (const z of [-7, 7]) fr.push(box(W + 0.3, 0.34, 0.3, 0xdfe6e8, 0, 0.05, z));
@@ -763,12 +792,40 @@ function front(g, lead) {
   }
 }
 
+// is this world spot mown Marina lawn? Gives the height of the turf there, or null (carpet.js grows short blades on it)
+export function marinaLawn(wx, wz) {
+  const c = Math.cos(MARINA.ry), s = Math.sin(MARINA.ry), dx = wx + 150, dz = wz + 225;
+  const x = dx * c - dz * s, z = dx * s + dz * c;                                  // the lead tower's own frame
+  for (const [x0, x1, z0, z1] of [[-38, -14, 34, 62], [-8, 12, 57, 90], [-38, -14, 70, 92]]) if (x > x0 + 0.15 && x < x1 - 0.15 && z > z0 + 0.15 && z < z1 - 0.15) return 0.23;
+  if (x < 40.5 || x > 71.7 || z < -58.8 || z > 27.4) return null;
+  if (x > 46.2 && x < 59.4 && Math.abs(z) < 26.9) return null;                       // the granite steps
+  if (x > 56.6 && Math.abs(z) < 7) return null;                                    // the parterre and its hedge
+  if (Math.hypot(x - 43.4, z) < 6.5 || Math.abs(z + 30) < 1.75) return null;       // the fountain, the cross path
+  if (x < 46.1 && [12.5, 20.5, -12.5, -20.5, -37, -44.5, -52].some((b) => Math.abs(z - b) < 3.5)) return null;   // flower beds
+  if (x > 61.8 && z > 20) return null;                                             // the café floor
+  if (x > 45.6 && x < 63.4 && z > -52.6 && z < -37.4) return null;                 // the brick house
+  if (x > 59.4 && x < 72 && z > -39.6 && z < -31.2 || x > 63 && x < 71 && z > -53.4 && z < -43.4) return null;     // the blue pavilion, the lavender
+  return 0.18;
+}
+
+// the riverside park's path (Marina site frame), and whether a world spot is on it: no tree is planted there
+const PARK_WAY = [[-19, 50], [-9, 57.5], [-3, 65.5], [8, 72], [20, 78.5], [BANK - 12, 81.5], [BANK - 7.6, 81.5]];
+export function onParkPath(wx, wz, pad = 2.6) {
+  const c = Math.cos(MARINA.ry), s = Math.sin(MARINA.ry), dx = wx - MARINA.x, dz = wz - MARINA.z;
+  return distToLine(PARK_WAY, dx * c - dz * s, dx * s + dz * c) < pad;
+}
+
+// The shaft above the podium. Masterise gives a standard floor of 1,843 m2, so the real tower is about 43 m a side; it was modelled 36 m square,
+// which made it look too tall and thin. Everything on the shaft is built 36 m square and stretched here to 43 x 41 m. It stands flush with the
+// lobby on the river side and the glass skirt on the bridge side, and grows toward the back, where it comes down to the ground.
+const SHAFT = { sx: 43 / 36, sz: 41 / 36, x: -3, z: -1 };
+const shaftMatrix = () => new THREE.Matrix4().makeScale(SHAFT.sx, 1, SHAFT.sz).setPosition(SHAFT.x, 0, SHAFT.z);
 export function marina() {
   const g = new THREE.Group(), random = rng(77);
   g.name = 'marina';
 
   // ---------- the towers ----------
-  const glass = glassMaterial(true);
+  const glass = glassMaterial(true, true);
   const gl = [], leds = { band: [], beacon: [] };
   const blue = 0x7a9fb8, teal = 0x6e9aa0, slate = 0x8296aa, silver = 0x93aab8;
   const sites = [
@@ -797,7 +854,7 @@ export function marina() {
     for (const {scale,y,dx} of gardens) {
       const half = T.w*scale/2-1;
       const plantAt = (x,z) => {
-        const v = new THREE.Vector3(x+dx,0,z).applyMatrix4(R);
+        const v = new THREE.Vector3(x+dx,0,z).applyMatrix4(shaftMatrix()).applyMatrix4(R);
         sky.push({x:T.x+v.x,y:y+.74,z:T.z+v.z,ry:tr()*6.28,s:tr.range(1.65,2.15),sy:.53});
       };
       for (const side of [-1,1]) {
@@ -808,7 +865,7 @@ export function marina() {
     {   // and round the edge of the roof
       const top = 10 + ICON.lower + ICON.ledges + ICON.upper + 1.35;
       for (let a = -15.5; a <= 15.5; a += 1.7) for (const side of [-1, 1]) for (const [lx, lz] of [[a, side * 15.6], [side * 15.6, a]]) {
-        const v = new THREE.Vector3(lx, 0, lz).applyMatrix4(R);
+        const v = new THREE.Vector3(lx, 0, lz).applyMatrix4(shaftMatrix()).applyMatrix4(R);
         sky.push({ x: T.x + v.x, y: top, z: T.z + v.z, ry: tr() * 6.3, s: tr.range(1.2, 1.9), sy: .8 });
       }
     }
@@ -826,13 +883,14 @@ export function marina() {
     const T = sites[0], own = new THREE.Group();
     own.position.set(T.x, 0, T.z); own.rotation.y = MARINA.ry; g.add(own);
     const pane = new THREE.Mesh(new THREE.BoxGeometry(0.05, 6.3, 33.8).translate(T.w * 0.6, 3.35, 0), new THREE.MeshStandardMaterial({ color: 0x9fc0c4, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.12, depthWrite: false }));
-    own.add(pane);
+    const lounge = roofLounge(); lounge.position.z = -1;       // clear of the wider shaft
+    own.add(pane, lounge);
     // MARINA CENTRAL in white letters near the top of the river and bridge faces, as in the aerial photos
     const map = canvasTexture(1024, 400, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '500 150px "Helvetica Neue", Arial, sans-serif'; c.letterSpacing = '26px'; c.fillText('MARINA', w / 2 + 13, h * 0.28); c.fillText('CENTRAL', w / 2 + 13, h * 0.74); }, { repeat: false });
     const letters = glowAtNight(new THREE.MeshStandardMaterial({ map, transparent: true, alphaTest: 0.3, roughness: 0.4 }), 0xf4f8ff, 1.5);
     letters.emissiveMap = map;
     const yN = 10 + ICON.lower + ICON.ledges + ICON.upper - 6.4, out = T.w * 0.49 + 0.72;
-    for (const a of [0, Math.PI / 2]) { const n = new THREE.Mesh(new THREE.PlaneGeometry(17, 6.64), letters); n.position.set(Math.sin(a) * out, yN, Math.cos(a) * out); n.rotation.y = a; own.add(n); }
+    for (const a of [0, Math.PI / 2]) { const n = new THREE.Mesh(new THREE.PlaneGeometry(17, 6.64), letters); n.position.set(SHAFT.x + Math.sin(a) * (out * SHAFT.sx + 0.1), yN, SHAFT.z + Math.cos(a) * (out * SHAFT.sz + 0.1)); n.scale.setScalar(1.15); n.rotation.y = a; own.add(n); }
   }
   if (leds.band.length) g.add(new THREE.Mesh(merge(leds.band), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x5c656b, roughness: 0.4 }), 0x77b4ff, 1.45)));
   // the lead tower wears an LED matrix on every face: a red field, and the yellow stars of National Day on the upper block
@@ -871,8 +929,8 @@ export function marina() {
   drawLower(0); drawUpper(0);
   let ledClock = 0;
   const lead = sites[0], skinMat = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const lowerSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w + 1, ICON.lower, lead.d + 1).translate(0, 10 + ICON.lower / 2, 0), skinMat(stripes));
-  const upperSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.98 + 1.16, ICON.upper, lead.d * 0.98 + 1.16).translate(0, 10 + ICON.lower + ICON.ledges + ICON.upper / 2, 0), skinMat(stars));
+  const lowerSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w + 1, ICON.lower, lead.d + 1).translate(0, 10 + ICON.lower / 2, 0).applyMatrix4(shaftMatrix()), skinMat(stripes));
+  const upperSkin = new THREE.Mesh(new THREE.BoxGeometry(lead.w * 0.98 + 1.16, ICON.upper, lead.d * 0.98 + 1.16).translate(0, 10 + ICON.lower + ICON.ledges + ICON.upper / 2, 0).applyMatrix4(shaftMatrix()), skinMat(stars));
   const ledSkin = new THREE.Group();
   ledSkin.add(lowerSkin, upperSkin);
   ledSkin.position.set(lead.x, 0, lead.z);
@@ -898,6 +956,8 @@ export function marina() {
   // the quay face is coursed granite, not a bare slab: a joint every 0.55 m up the wall, staggered vertical joints, a dark wet band at the waterline, iron mooring rings
   for (let y = -2.3; y <= -0.1; y += 0.55) ground.push(box(0.05, 0.035, 118, 0x6f695e, BANK + 1.08, y, 0));
   for (let row = 0; row < 5; row++) for (let z = -57 + (row % 2) * 1.6; z < 58; z += 3.2) ground.push(box(0.05, 0.5, 0.035, 0x6f695e, BANK + 1.08, -2.0 + row * 0.55, z));
+  // every block has its own warm granite tone and stands a little proud, so the joints read as cut lines; the lowest course is wet and darker
+  for (let row = 0; row < 4; row++) for (let z = -57 + (row % 2) * 1.6, k = 0; z < 55; z += 3.2, k++) ground.push(box(0.06, 0.505, 3.15, [[0x8d877a, 0x857f73, 0x938d80], [0xb9b0a0, 0xaca393, 0xc4bbab]][row ? 1 : 0][(k * 7 + row * 5) % 3], BANK + 1.09, -2.025 + row * 0.55, z + 1.6));
   ground.push(box(0.06, 0.5, 118, 0x5f6a63, BANK + 1.08, -2.25, 0), box(0.3, 0.12, 118, 0xd2ccbd, BANK + 0.85, 0.26, 0));
   for (let z = -54; z <= 54; z += 12) ground.push(cyl(0.2, 0.2, 0.08, 0x2f3238, BANK + 1.11, -0.7, z, 10, 0, Math.PI / 2));
   // (the quay wall faces are at x BANK+1.08: the city's own river wall mesh had its face at x 41.01 to 41.02 between site z 53 and 58, 1 to 2 cm in front of this wall's old face at 41.00, so its weathered blue-grey texture showed through as a patch)
@@ -916,6 +976,8 @@ export function marina() {
       ground.push(box(1.8, 0.33, L + ex, 0xbdb6a6, mx + nx * 1.1, 0.145, mz + nz * 1.1, ry), box(0.3, 0.12, L + ex, 0xd2ccbd, mx + nx * 0.15, 0.26, mz + nz * 0.15, ry));
       for (let y = -2.3; y <= -0.1; y += 0.55) ground.push(box(0.05, 0.035, L + ex, 0x6f695e, mx - nx * 0.01, y, mz - nz * 0.01, ry));
       ground.push(box(0.06, 0.5, L + ex, 0x5f6a63, mx - nx * 0.01, -2.25, mz - nz * 0.01, ry));
+      const dx = (tx - fx) / L, dz = (tz - fz) / L, n = Math.max(1, Math.round(L / 3.2)), bl = L / n;   // the same toned granite blocks as the Marina wall
+      for (let row = 0; row < 4; row++) for (let q = 0; q < n; q++) { const s = (q + 0.5) * bl; ground.push(box(0.06, 0.505, bl - 0.05, [[0x8d877a, 0x857f73, 0x938d80], [0xb9b0a0, 0xaca393, 0xc4bbab]][row ? 1 : 0][(q * 7 + i * 4 + row * 5) % 3], fx + dx * s - nx * 0.02, -2.025 + row * 0.55, fz + dz * s - nz * 0.02, ry)); }
     }
   }
   // the event forecourt in front of the stage was one flat beige slab: now a granite pattern, wide tone bands along the stage, fine joints every 2.4 m each way, and a darker
@@ -979,8 +1041,8 @@ export function marina() {
 
   // the stage: deck, apron, LED wall, side screens, truss and roof
   const SX = -4, SW = 22, SD = 34, SH = 1.5;
-  ground.push(box(SW, SH, SD, DARK, SX, SH / 2, 0), box(SW + 0.6, 0.3, SD + 0.6, STEEL, SX, SH + 0.05, 0));
-  ground.push(box(2, 1.1, SD - 6, 0x3a3d46, SX + SW / 2 + 1.6, 0.55, 0));                   // front step
+  ground.push(box(SW, SH, SD, DARK, SX, SH / 2, 0), box(SW + 0.6, 0.3, SD + 0.6, 0x24272d, SX, SH + 0.05, 0));   // the deck edge is dark like the deck (a pale steel rim read as a white plate under the stage)
+  ground.push(box(2, 1.1, SD - 6, 0x202328, SX + SW / 2 + 1.6, 0.55, 0));                   // front step
   trim.push(box(SW - 2, 0.12, SD - 2, 0x3b3e47, SX, SH + 0.28, 0));
   // back truss frame: aluminium box truss (four chords with zigzag diagonals), as in the Google Images photos of outdoor concert stages
   // (Guangzhou Meile aluminium LED-screen truss, Made-in-China outdoor concert line array stage, Shutterstock stage truss banner)
@@ -1121,7 +1183,7 @@ export function marina() {
   for (let z = -54; z <= 54; z += 18) steel.push(box(0.6, 0.45, 2.2, 0x7a6248, BANK - 8, 0.3, z + 8), box(0.12, 0.8, 2.2, 0x7a6248, BANK - 8.3, 0.8, z + 8));   // benches run along the walk and face the river, backrest on the lawn side
   const quayLamps = [];
   for (let z = -90; z <= 54; z += 12) quayLamps.push([z < -58 ? BANK - 2.6 : BANK - 5, z === -90 ? -93.5 : z]);   // the northmost lamp moves 3.5 m north: a river-bank tree stands 0.6 m from its spot
-  quayLamps.push([-4.4, -49], [-4.4, -29], [-4.4, 29], [-4.4, 49], [-28.5, -50], [-28.5, -30], [-28.5, 30], [-28.5, 50]);   // and on the west edge of the plazas, where the speaker shadows leave the paving dark in the evening   // and four on the east edge of the two plazas, which were dark at night
+  quayLamps.push([-4.4, -49], [-4.4, -29], [-4.4, 29], [-4.4, 49], [-28.5, -50], [-28.5, -30], [-28.5, 30]);   // (none at -28.5, 50: that is the road)   // and on the west edge of the plazas, where the speaker shadows leave the paving dark in the evening   // and four on the east edge of the two plazas, which were dark at night
   for (const [LX, z] of quayLamps) {   // big double lamps every 12 m instead of 18, replacing the rows of small bollards
     if (LX > 0 && Math.abs(z + 42) < 1) continue;   // that spot is inside the white café pavilion (lead 69,24): no lamp post through its floor
     const DK = 0x2b2f35;   // on the north stretch the paving is only 2 m wide, so the lamps stand on its inner edge                                                              // dark iron lamp post, after the Singapore river-quay lamps (Coleman Bridge, Boat Quay)
@@ -1152,7 +1214,7 @@ export function marina() {
   // trees on the lawn strips and a few along the promenade
   const crowns = [], trunks = [], lawnTrees = [], quayTrees = [];
   for (const s of [-1, 1]) for (let i = 0; i < 6; i++) lawnTrees.push({ x: i * 5.2, y: 0.1, z: s * (33 + random.range(-1.2, 1.2)), ry: random() * 6.3, s: random.range(0.85, 1.1) });
-  for (let z = -48; z <= 48; z += 24) quayTrees.push({ x: BANK - 11, y: 0.1, z, ry: random() * 6.3, s: 0.75 });
+  for (let z = -48; z <= 48; z += 24) if (Math.abs(z) > 20) quayTrees.push({ x: BANK - 11, y: 0.1, z, ry: random() * 6.3, s: 0.75 });   // none in front of the stage (z -17..17): it hid the LED wall from the steps and the river
   site.add(plant(shadeTree(31, [0x4a9a20, 0x5aa824]), lawnTrees), plant(youngTree(33), quayTrees), plant(youngTree(34), plazaTrees));
 
   // ---------- night decoration: fairy lights in the trees, LED edges, light arches ----------
@@ -1160,12 +1222,14 @@ export function marina() {
   const siteWorld = (x, z) => [MARINA.x + x * Math.cos(MARINA.ry) + z * Math.sin(MARINA.ry), MARINA.z - x * Math.sin(MARINA.ry) + z * Math.cos(MARINA.ry)];
   const wrap = (x, y, z, r) => { if (treeRemoved(...siteWorld(x, z))) return; for (let k = 0; k < 16; k++) { const a = k * 2.4, e = (k % 5) / 5; fairy.push(new THREE.SphereGeometry(0.05, 5, 4).translate(x + Math.cos(a) * r * (0.55 + 0.4 * e), y + (e - 0.3) * r, z + Math.sin(a) * r * (0.55 + 0.4 * e))); } };
   // (the fairy-light wraps over the two lawn strips are gone: no tree stood there, so the bulbs hung in mid-air)
-  for (let z = -48; z <= 48; z += 24) wrap(BANK - 11, 3.2, z, 1.2);   // bulbs: tiny and dark by day (they were 18 cm cream balls that read as floating balls round the young trees), glowing at night, kept inside the crown (radius 1.5)
+  for (let z = -48; z <= 48; z += 24) if (Math.abs(z) > 20) wrap(BANK - 11, 3.2, z, 1.2);   // bulbs: tiny and dark by day (they were 18 cm cream balls that read as floating balls round the young trees), glowing at night, kept inside the crown (radius 1.5)
   // (the short LED tabs at the ends of the four terraces are gone: they read as loose floating bars)
-  strips.push(box(0.34, 0.1, 118, 0xffffff, BANK + 0.9, 0.28, 0), box(0.26, 0.1, SD + 0.6, 0xffffff, SX + SW / 2 + 0.4, SH + 0.38, 0));   // (5 to 20 cm strips shimmered and crawled when the camera moved; now 26 to 34 cm wide)
+  strips.push(box(0.34, 0.1, 118, 0xffffff, BANK + 0.9, 0.28, 0));
+  // the LED edge along the stage front is its own mesh: dark like the deck by day (the shared pale strip material read as a white plate under the stage), lit at night
+  site.add(new THREE.Mesh(box(0.26, 0.1, SD + 0.6, 0xffffff, SX + SW / 2 + 0.4, SH + 0.38, 0), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.6 }), 0x7ec0ff, 1.5)));   // (5 to 20 cm strips shimmered and crawled when the camera moved; now 26 to 34 cm wide)
   // (the three white light arches over the promenade are removed at the user's request: thick white tubes by day whose legs ran into the paving)
   site.add(new THREE.Mesh(merge(fairy), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x6a8f2e }), 0xffd9a0, 3.2)));
-  site.add(new THREE.Mesh(merge(strips), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xcfe6ff, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 0x7ec0ff, 1.5)));
+  site.add(new THREE.Mesh(merge(strips), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xa39e93, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 0x7ec0ff, 1.5)   /* stone grey by day: pale blue read as a plastic strip */));
 
   for (const [list, mat] of [[ground, std({ roughness: 0.9 })], [steel, std({ roughness: 0.6, metalness: 0.2 })], [black, std({ roughness: 0.5 })], [trim, std({ roughness: 0.6 })], [crowns, std({ roughness: 0.95 })], [trunks, std({ roughness: 1 })]]) {
     if (list.length) site.add(mesh(merge(list), mat));
@@ -1300,16 +1364,43 @@ export function marina() {
     site.parent.add(pk);
     const rnd = rng(55), pg = [], stone = [], lamps = [], wood = [], trees = [], youngs = [], shrubs = [];
     const Z0 = 58, Z1 = 96;
-    pg.push(box(48, 0.2, Z1 - Z0, 0x62a042, 14, 0.09, (Z0 + Z1) / 2));                                  // the lawn wedge
+    {   // the lawn wedge, mown in stripes like the Marina lawns (it was one flat bright green)
+      const turf = [];
+      for (let k = 0; k < 12; k++) turf.push(box(4, 0.2, Z1 - Z0, k % 2 ? 0x4f7f2c : 0x5f9038, -8 + k * 4, 0.09, (Z0 + Z1) / 2));
+      pk.add(mesh(merge(turf), grainGround(std({ roughness: 1 })), false));
+    }
     pg.push(box(8, 0.2, Z1 - Z0, 0xe3dccb, BANK - 3.5, 0.11, (Z0 + Z1) / 2));                          // river-edge promenade
     pg.push(box(1.28, 3.3, Z1 - Z0, 0x9b9488, BANK + 0.44, -1.55, (Z0 + Z1) / 2));                        // quay wall
     stone.push(box(1.8, 0.33, Z1 - Z0, 0xbdb6a6, BANK - 0.1, 0.145, (Z0 + Z1) / 2));                      // coping
     // the winding path from gate 2 (local -25, 41) through the lawn to the river edge
-    const way = [[-25, 46], [-18, 58], [-6, 66], [8, 72], [22, 78], [BANK - 7, 82]];
-    for (let i = 0; i < way.length - 1; i++) {
-      const [ax, az] = way[i], [bx, bz] = way[i + 1], L = Math.hypot(bx - ax, bz - az);
-      stone.push(box(2.6, 0.16, L + 0.5, 0xd9d4c8, (ax + bx) / 2, 0.19, (az + bz) / 2, Math.atan2(bx - ax, bz - az)));
-      stone.push(box(0.14, 0.2, L + 0.5, 0xb9b3a6, (ax + bx) / 2 + 1.35 * Math.cos(Math.atan2(bx - ax, bz - az)), 0.2, (az + bz) / 2 - 1.35 * Math.sin(Math.atan2(bx - ax, bz - az)), Math.atan2(bx - ax, bz - az)));
+    const way = PARK_WAY;
+    {   // one smooth curve of pale paving with a joint every 1.3 m and a stone edge on both sides (it was straight strips with notched corners)
+      const line = new THREE.CatmullRomCurve3(way.map(([x, z]) => v3(x, 0, z)), false, 'centripetal').getSpacedPoints(50);
+      for (let i = 0; i < line.length - 1; i++) {
+        const a = line[i], b = line[i + 1], L = a.distanceTo(b), ry = Math.atan2(b.x - a.x, b.z - a.z), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, cx = Math.cos(ry), cz = -Math.sin(ry);
+        stone.push(box(2.6, 0.16, L + 0.35, i % 6 === 5 ? 0xb9ab92 : 0xd9d4c8, mx, 0.19, mz, ry), box(2.5, 0.01, 0.035, 0xa39c8c, a.x, 0.274, a.z, ry));
+        for (const sd of [-1.36, 1.36]) stone.push(box(0.16, 0.22, L + 0.12, 0xb0a999, mx + cx * sd, 0.2, mz + cz * sd, ry));
+      }
+    }
+    // Curved white planters with a timber seat round them, as in the new Tôn Đức Thắng riverside park (Mực Tím / Tuổi Trẻ photo): an oval
+    // white bowl, a ring of radial timber boards at seat height, a low clipped bed inside. Their places here are a guess.
+    {
+      const bowl = [], seat = [], green = [], bloom = [], glow = [];
+      const oval = (cx, cz, a, b, turn, k) => { const u = Math.cos(k) * a, w = Math.sin(k) * b; return [cx + u * Math.cos(turn) + w * Math.sin(turn), cz - u * Math.sin(turn) + w * Math.cos(turn)]; };
+      const ring = (cx, cz, turn, prof) => {   // prof: [half length, half width, height] from the outside in
+        const pos = [], idx = [], N = 48;
+        for (const [a, b, y] of prof) for (let i = 0; i <= N; i++) { const [x, z] = oval(cx, cz, a, b, turn, i / N * Math.PI * 2); pos.push(x, y, z); }
+        for (let r = 0; r < prof.length - 1; r++) for (let i = 0; i < N; i++) { const p = r * (N + 1) + i, q = p + N + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+      };
+      for (const [cx, cz, turn] of [[BANK - 5.4, 70, 1.5], [BANK - 5.4, 77.2, 1.64]]) {
+        bowl.push(ring(cx, cz, turn, [[2.3, 1.45, 0.1], [2.62, 1.78, 0.4], [2.62, 1.78, 0.45], [1.95, 1.12, 0.45], [1.84, 1.02, 0.86], [1.74, 0.92, 0.9], [1.62, 0.8, 0.9], [1.6, 0.78, 0.74]]));
+        for (let i = 0; i < 44; i++) { const k = i / 44 * Math.PI * 2, [x0, z0] = oval(cx, cz, 2.0, 1.17, turn, k), [x1, z1] = oval(cx, cz, 2.66, 1.82, turn, k); seat.push(box(0.24, 0.05, Math.hypot(x1 - x0, z1 - z0), i % 3 ? 0xa8663a : 0x98592f, (x0 + x1) / 2, 0.485, (z0 + z1) / 2, Math.atan2(x1 - x0, z1 - z0))); }
+        for (let i = 0; i < 34; i++) { const [x, z] = oval(cx, cz, 1.4 * Math.sqrt(rnd()), 0.62 * Math.sqrt(rnd()), turn, rnd() * 6.3); (i % 6 ? green : bloom).push({ x, y: 0.72, z, ry: rnd() * 6.3, s: 0.42 + rnd() * 0.12 }); }
+        glow.push({ x: cx, y: 0.24, z: cz, r: 3.6, halo: 0 });
+      }
+      const white = new THREE.Mesh(merge(bowl), new THREE.MeshStandardMaterial({ color: 0xefece4, roughness: 0.55, side: THREE.DoubleSide })); white.castShadow = white.receiveShadow = true;
+      pk.add(white, mesh(merge(seat), std({ roughness: 0.65 })), instances(shrub(971, [0x3a7a30, 0x4f8f3a, 0x2f6a28]), leafMaterial, green, false), instances(flowerClump(972, 0xf0a6b8), leafMaterial, bloom, false), lightPools(glow, { power: 0.5, color: 0xffd9a0 }));
     }
     // steel railing and bollards along the river edge, with a gap and granite steps down to the water
     // (the park's own thin steel rail is gone: the city's grey-blue balustrade along the whole bank stands within 1 m of it, so the park had two fences side by side)
@@ -1332,9 +1423,9 @@ export function marina() {
     // benches, lamps and a low welcome stone
     for (const [bx, bz, br] of [[10, 62, 0.2], [BANK - 6.2, 66, Math.PI / 2], [BANK - 6.2, 90, Math.PI / 2], [18, 88, -0.5], [-2, 78, 0.9]]) {
       wood.push(box(0.5, 0.08, 2.0, 0x9a6b3e, bx, 0.52, bz, br), box(0.08, 0.5, 2.0, 0x8a5c32, bx - 0.25 * Math.cos(br), 0.8, bz + 0.25 * Math.sin(br), br));
-      stone.push(box(0.12, 0.5, 0.12, 0x2f3238, bx, 0.28, bz - 0.8, br), box(0.12, 0.5, 0.12, 0x2f3238, bx, 0.28, bz + 0.8, br));
+      for (const e of [-0.8, 0.8]) stone.push(box(0.42, 0.42, 0.08, 0x2f3238, bx + Math.sin(br) * e, 0.29, bz + Math.cos(br) * e, br));   // legs under the ends of the seat, turned with it
     }
-    const lampPts = [[-18, 56], [-3, 63], [14, 73], [BANK - 5, 62], [BANK - 5, 74], [BANK - 5, 90]];
+    const lampPts = [[-7.5, 54.5], [-8, 66], [14, 73], [BANK - 5, 62], [BANK - 5, 74], [BANK - 5, 90]];
     // the park lamps are now the same black double lantern as the Marina quay (they were a plain pole with a ball): base, collar, tall pole, two curved arms with lanterns
     for (const [lx, lz] of lampPts) {
       const DK = 0x2b2f35;
@@ -1345,8 +1436,17 @@ export function marina() {
       }
     }
     // trees: shade trees on the lawn, young staked trees along the path, shrubs at the edges
-    for (let i = 0; i < 9; i++) trees.push({ x: -6 + rnd() * 36, y: 0.15, z: Z0 + 4 + rnd() * (Z1 - Z0 - 8), ry: rnd() * 6.3, s: 0.85 + rnd() * 0.35 });
-    for (let i = 0; i < way.length; i++) youngs.push({ x: way[i][0] + 3.5, y: 0.2, z: way[i][1] - 1, ry: i, s: 0.95 });
+    // (a trunk keeps 3 m from the path and 5.5 m from the next trunk; they were dropped anywhere, one stood on the path)
+    for (let k = 0; k < 200 && trees.length < 9; k++) {
+      const x = -6 + rnd() * 36, z = Z0 + 4 + rnd() * (Z1 - Z0 - 8);
+      const cr = Math.cos(MARINA.ry), sr = Math.sin(MARINA.ry);
+      if (onMarinaRoad(MARINA.x + x * cr + z * sr, MARINA.z - x * sr + z * cr) || distToLine(way, x, z) < 3 || trees.some((t) => Math.hypot(t.x - x, t.z - z) < 5.5) || lampPts.some(([a, b]) => Math.hypot(a - x, b - z) < 2.5)) continue;
+      trees.push({ x, y: 0.15, z, ry: rnd() * 6.3, s: 0.85 + rnd() * 0.35 });
+    }
+    for (let i = 0; i < 5; i++) if (i !== 2) {   // on the river side of the path, 2.6 m from its middle
+      const [ax, az] = way[i], [bx, bz] = way[i + 1], l = Math.hypot(bx - ax, bz - az);
+      youngs.push({ x: (ax + bx) / 2 + (bz - az) / l * 2.6, y: 0.2, z: (az + bz) / 2 - (bx - ax) / l * 2.6, ry: i, s: 0.95 });
+    }
     for (let i = 0; i < 12; i++) shrubs.push({ x: -10 + rnd() * 44, y: 0.15, z: Z0 + 2 + rnd() * (Z1 - Z0 - 4), ry: rnd() * 6.3, s: 0.7 + rnd() * 0.5 });
     pk.add(mesh(merge(pg), std({ roughness: 0.95 })), mesh(merge(stone), std({ roughness: 0.8 })), mesh(merge(wood), std({ roughness: 0.8 })));
     pk.add(new THREE.Mesh(merge(lamps), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d6 }), 0xfff0d0, 2.4)));
@@ -1359,10 +1459,10 @@ export function marina() {
       c.font = '500 22px "Helvetica Neue", Arial, sans-serif'; c.fillStyle = '#cfe8c8'; c.fillText('Saigon Riverfront Park', 256, 76);
     }, { repeat: false });
     const nameSign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.86), boostAtNight(new THREE.MeshStandardMaterial({ map: nameTex, emissiveMap: nameTex, emissive: new THREE.Color(0xffffff), roughness: 0.6 }), 0.1, 0.5));
-    nameSign.position.set(-14, 1.1, 60.6);
+    nameSign.position.set(-12, 1.1, 51.4);
     nameSign.rotation.y = -0.5;
     pk.add(nameSign);
-    pk.add(mesh(merge([box(5, 0.5, 0.7, 0x9b9488, -14, 0.35, 60.2, -0.5)]), std({ roughness: 0.8 })));
+    pk.add(mesh(merge([box(5, 0.5, 0.7, 0x9b9488, -12, 0.35, 51, -0.5)]), std({ roughness: 0.8 })));
   }
 
   // ---------- the spiral concrete stair from the park up to the bridge approach (user's photo of the stair under Cầu Ba Son) ----------
@@ -1695,6 +1795,11 @@ export function marinaPeople(crowd) {
   stroll([[38.5, 36.5], [38.5, 46]], 1);
   stroll([[41, 28.75], [72.4, 28.75]], 2, 0.4);                              // the cross paths over the lawn
   stroll([[41, -30], [72.4, -30]], 2, 0.6);
+  // guests at the roof lounge: at the bar, between the sofas and by the river rail (marinaRoof.js)
+  for (const [lx, lz, y, ry, pose] of [[-4.6, -27.0, 24.58, -1.6, 'stand'], [-4.5, -30.2, 24.58, -1.4, 'phone'], [2.6, -27.4, 24.58, 0.6, 'stand'], [3.4, -26.9, 24.58, -2.4, 'crossed'], [17.2, -27.4, 24.42, 1.6, 'stand'], [-5.0, -21.2, 24.42, 0.4, 'phone']]) {
+    const matrix = new THREE.Matrix4().makeRotationY(MARINA.ry + ry).setPosition(lead.x + lx * c + lz * sn, y, lead.z - lx * sn + lz * c);
+    crowd.add(lookFor(11900 + Math.round(lx * 7 + lz), { pose }), () => ({ matrix, phase: lx }));
+  }
   stroll([[-30, 28], [-11, 28], [-11, 94]], 3, 1.0);                 // across the striped paving, along the 6 m open channel between the lawn beds (it used to cut across a bed)
 
 }

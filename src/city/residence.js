@@ -42,7 +42,7 @@ function glazing({ frame, tints, panes, mull = 3, spandrel = 18, lit, sheer = 0.
     for (let x = 0; x < panes; x++) {
       cells.push({
         x0: x * cw + mull, y0: y * ch + mull, w: cw - mull * 2, h: ch - mull * 2 - spandrel, row: y,
-        tint: random.pick(tints), shade: random.range(-0.08, 0.08), tilt: [random.range(-1, 1), random.range(-1, 1)],
+        tint: random.pick(tints), shade: random.range(-0.03, 0.03), tilt: [random.range(-1, 1), random.range(-1, 1)],
         rough: random.range(0.02, 0.09), blind: random() < sheer ? random.range(0.15, 0.75) : 0, room: random(), streak: random() < 0.3,
         light: random() < lit ? random.pick(['#ffd08a', '#ffc26a', '#fff0d0', '#ffe2b0', '#b8d4ff']) : null,
       });
@@ -66,10 +66,10 @@ function glazing({ frame, tints, panes, mull = 3, spandrel = 18, lit, sheer = 0.
       c.fillStyle = 'rgba(220,228,236,0.1)';
       c.fillRect(k.x0, k.y0, k.w, k.h * 0.08);
       if (k.blind) {
-        c.fillStyle = 'rgba(226,218,200,0.6)';
+        c.fillStyle = 'rgba(226,218,200,0.14)';
         c.fillRect(k.x0, k.y0, k.w, k.h * k.blind);
       } else if (k.room > 0.8) { // curtains drawn to the sides
-        c.fillStyle = 'rgba(236,230,214,0.5)';
+        c.fillStyle = 'rgba(236,230,214,0.12)';
         c.fillRect(k.x0, k.y0, k.w * 0.16, k.h);
         c.fillRect(k.x0 + k.w * 0.84, k.y0, k.w * 0.16, k.h);
       }
@@ -105,7 +105,7 @@ function glazing({ frame, tints, panes, mull = 3, spandrel = 18, lit, sheer = 0.
     c.fillStyle = 'rgb(128,128,255)';
     c.fillRect(0, 0, S, S);
     for (const k of cells) {
-      c.fillStyle = `rgb(${Math.round(128 + k.tilt[0] * 16)},${Math.round(128 + k.tilt[1] * 16)},250)`;
+      c.fillStyle = `rgb(${Math.round(128 + k.tilt[0] * 7)},${Math.round(128 + k.tilt[1] * 7)},250)`;
       c.fillRect(k.x0, k.y0, k.w, k.h);
     }
   }, { srgb: false });
@@ -119,7 +119,7 @@ function glazing({ frame, tints, panes, mull = 3, spandrel = 18, lit, sheer = 0.
     }
   }, { srgb: false });
   // real glass: a clear reflection that grows toward grazing angles (Fresnel), not a tinted metal
-  const m = coatedGlass({ map, normalMap, roughnessMap, emissiveMap: glow, side: THREE.DoubleSide });
+  const m = coatedGlass({ map, normalMap, roughnessMap, emissiveMap: glow, side: THREE.DoubleSide, color: 0x6c7682, mirror: 2.1 });
   return glowAtNight(m, 0xffffff, 1.7); // lit rooms read clearly from far, like the real tower photos
 }
 

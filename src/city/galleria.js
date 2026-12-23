@@ -127,8 +127,8 @@ export function towerWall(kind, rows = 2, strength = 1.15) {
   const tints = ['#5f87a8', '#4a7596', '#7ba0bd', '#3c607e', '#6c8aa0', '#557b99'];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     cells.push({
-      c, r, tint: random.pick(tints), shade: random.range(-0.07, 0.07), tilt: [random.range(-1, 1), random.range(-1, 1)],
-      rough: random.range(0.05, 0.22), curtain: random() < 0.2, blind: random() < 0.16 ? random.range(0.2, 0.7) : 0, room: random(),
+      c, r, tint: random.pick(tints), shade: random.range(-0.03, 0.03), tilt: [random.range(-1, 1), random.range(-1, 1)],
+      rough: random.range(0.03, 0.09), curtain: random() < 0.2, blind: random() < 0.16 ? random.range(0.2, 0.7) : 0, room: random(),
       panel: !tall && random() < 0.08, light: random() < 0.38 ? random.pick(['#ffd08a', '#ffc26a', '#fff0d0', '#ffe2b0', '#b8d4ff']) : null,
     });
   }
@@ -166,10 +166,10 @@ export function towerWall(kind, rows = 2, strength = 1.15) {
           c.fillRect(px + pw * k.room, y + bottom - 24, pw * 0.5, 20);
         }
         if (k.blind) {
-          c.fillStyle = 'rgba(228,220,204,0.62)';
+          c.fillStyle = 'rgba(228,220,204,0.14)';
           c.fillRect(px, y + top + 2, pw, (bottom - top) * k.blind);
         } else if (k.curtain) {
-          c.fillStyle = 'rgba(238,232,216,0.5)';
+          c.fillStyle = 'rgba(238,232,216,0.12)';
           c.fillRect(px, y + top + 2, pw * 0.3, bottom - top - 4);
           c.fillRect(px + pw * 0.72, y + top + 2, pw * 0.28, bottom - top - 4);
         }
@@ -207,7 +207,7 @@ export function towerWall(kind, rows = 2, strength = 1.15) {
     c.fillRect(0, 0, W * COLS, H * ROWS);
     for (const k of cells) {
       const { x, y } = box_(k);
-      c.fillStyle = `rgb(${Math.round(128 + k.tilt[0] * 15)},${Math.round(128 + k.tilt[1] * 15)},250)`;
+      c.fillStyle = `rgb(${Math.round(128 + k.tilt[0] * 7)},${Math.round(128 + k.tilt[1] * 7)},250)`;
       c.fillRect(x + 8, y + 9, W - 16, H - 27);
     }
   }, { srgb: false });
@@ -227,7 +227,7 @@ export function towerWall(kind, rows = 2, strength = 1.15) {
     c.fillStyle = '#fff';
     for (const k of cells) { const { x, y } = box_(k); c.fillRect(x + 8, y + 9, W - 16, H - 27); }
   });
-  const m = coatedGlass({ map, normalMap, roughnessMap, specularColorMap, emissiveMap: glow, color: 0xa0a6ae, mirror: 1.6 });
+  const m = coatedGlass({ map, normalMap, roughnessMap, specularColorMap, emissiveMap: glow, color: 0x7c8691, mirror: 2.1 });
   return glowAtNight(m, 0xffffff, strength);
 }
 
@@ -285,13 +285,13 @@ function baseWall(kind) {
     c.fillStyle = 'rgb(128,128,255)';
     c.fillRect(0, 0, W * bays, H);
     for (const k of cells) {
-      c.fillStyle = `rgb(${Math.round(128 + k.tilt[0] * 15)},${Math.round(128 + k.tilt[1] * 15)},250)`;
+      c.fillStyle = `rgb(${Math.round(128 + k.tilt[0] * 7)},${Math.round(128 + k.tilt[1] * 7)},250)`;
       c.fillRect(k.i * W + 5, 6, W - 10, H - 12);
     }
   }, { srgb: false });
   // the upper base floors are coated glass like the towers; the shop fronts stay clear so the shops show
   const m = kind === 'shop' ? std({ map, normalMap, roughness: 0.2, metalness: 0.45, envMapIntensity: 1.4, emissiveMap: glow })
-    : coatedGlass({ map, normalMap, roughness: 0.08, emissiveMap: glow, color: 0xa0a6ae, mirror: 1.4, specularColorMap: canvasTexture(W * bays, H, (c) => {
+    : coatedGlass({ map, normalMap, roughness: 0.08, emissiveMap: glow, color: 0x7c8691, mirror: 2.1, specularColorMap: canvasTexture(W * bays, H, (c) => {
       c.fillStyle = 'rgb(40,40,40)'; c.fillRect(0, 0, W * bays, H);       // the rust-bronze frames stay metal-dull
       c.fillStyle = '#fff'; for (const k of cells) { c.fillRect(k.i * W + 7, 6, W / 2 - 10, H - 14); c.fillRect(k.i * W + W / 2 + 3, 6, W / 2 - 10, H - 14); }
     }) });

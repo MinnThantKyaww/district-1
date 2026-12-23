@@ -14,10 +14,12 @@ import { inStage } from './layout.js';
 import { lightPools } from './glow.js';
 import { glowAtNight } from './paint.js';
 import { surfaced } from './textures.js';
+import { coatedGlass, mirrored } from './materials.js';
 
 const WHITE = 0xf3f1ea, DARK = 0x2b3138, STONE = 0xbdb6a8;
 // at night the glass drum is lit from inside with a cool blue-cyan glow, as in the Google and TikTok night photos
-const glass = glowAtNight(new THREE.MeshStandardMaterial({ color: 0x4d7894, roughness: 0.08, metalness: 0.6, side: THREE.DoubleSide }), 0x3b8fe6, 0.6);
+// by day it is dark reflecting glass, as in the photos: the plaza, cafés and sky show in it, broken pane by pane
+const glass = glowAtNight(coatedGlass({ color: 0x24343f, roughness: 0.02, side: THREE.DoubleSide, mirror: 3.0 }), 0x3b8fe6, 0.35);
 const warm = new THREE.MeshStandardMaterial({ color: 0xffe2a6, emissive: 0xffb54d, emissiveIntensity: 0.9 });
 
 const middle = (ring) => ring.reduce(([a, b], [x, z]) => [a + x / ring.length, b + z / ring.length], [0, 0]);
@@ -42,6 +44,17 @@ function wall(ring, y0, y1) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
+  return g;
+}
+// the same wall in panes about `wide` metres across, each a hair off true, so the reflection breaks from pane to pane
+function glazing(ring, y0, y1, wide = 1.3) {
+  const g = wall(split(ring, wide), y0, y1), n = g.attributes.normal, random = rng(29), v = new THREE.Vector3();
+  for (let i = 0; i < n.count; i += 4) {
+    v.fromBufferAttribute(n, i);
+    v.x += random.range(-0.03, 0.03); v.y += random.range(-0.02, 0.02); v.z += random.range(-0.03, 0.03);
+    v.normalize();
+    for (let k = 0; k < 4; k++) n.setXYZ(i + k, v.x, v.y, v.z);
+  }
   return g;
 }
 const flatShape = (ring, y) => new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, z)))).rotateX(Math.PI / 2).translate(0, y, 0);
@@ -123,7 +136,7 @@ function lettering(ring, y, h, text) {
 function hall(g, ring) {
   const parts = [], lit = [], random = rng(71);
   const fine = split(ring, 2.2), outer = grow(fine, 0.55), [cx, cz] = middle(ring);
-  g.add(new THREE.Mesh(wall(ring, 0.3, 12.6), glass), floor(ring, 12.6, 0xc9c6bd));
+  g.add(new THREE.Mesh(glazing(ring, 0.3, 12.6), glass), floor(ring, 12.6, 0xc9c6bd));
   // ground floor: slim dark frames and a warm strip over the doors
   split(ring, 2.6).forEach(([x, z]) => parts.push(box(0.14, 4.2, 0.14, DARK, x, 2.4, z)));
   band(lit, grow(fine, 0.12), 4.35, 0.18, 0.12, 0xffd08a);
@@ -147,7 +160,7 @@ function hall(g, ring) {
     for (const y of [5.9, 6.9, 9.2, 11.4]) (((i * 7 + Math.round(y * 3)) % 5) ? panes : paneHot).push(box(0.35, 0.8, 0.05, 0xffd9a0, x + nx * 0.28, y, z + nz * 0.28, Math.atan2(-nz, nx) + Math.PI / 2));
   });
   g.add(new THREE.Mesh(merge(panes), new THREE.MeshStandardMaterial({ color: 0xffe2b0, emissive: 0xffa84a, emissiveIntensity: 0.35 })), new THREE.Mesh(merge(paneHot), new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffc070, emissiveIntensity: 0.9 })));
-  g.add(mesh(merge(fins), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.3 })), mesh(merge(polish), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.85, roughness: 0.12 })));
+  g.add(mesh(merge(fins), mirrored(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.8, roughness: 0.14 }), 2.1)), mesh(merge(polish), mirrored(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.92, roughness: 0.06 }), 2.1)));
   band(parts, outer, 12.75, 0.7, 1.2, 0x59616a);
   // roof: a raised inner oval with ribs
   const crown = grow(ring, -5);
@@ -183,7 +196,7 @@ function hall(g, ring) {
 // a round pavilion with a stepped roof of rings
 function drum(g, ring, height, steps, trim) {
   const parts = [], lit = [], fine = split(ring, 2);
-  g.add(new THREE.Mesh(wall(ring, 0.3, height), glass), floor(ring, height, 0xc4c0b6));
+  g.add(new THREE.Mesh(glazing(ring, 0.3, height), glass), floor(ring, height, 0xc4c0b6));
   split(ring, 1.8).forEach(([x, z]) => parts.push(box(0.12, height - 0.3, 0.12, WHITE, x, height / 2 + 0.15, z)));
   band(parts, grow(fine, 0.9), height, 0.5, 1.9, WHITE);
   band(lit, grow(fine, 1.75), height - 0.15, 0.2, 0.15, 0xffd08a);

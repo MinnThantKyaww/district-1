@@ -2,6 +2,7 @@
 // with its thick lit roof, sign and street tables. Position and size from the
 // satellite view, looks from photos on Google Maps. The sign is drawn by us, a
 // simple likeness of the real one.
+import { mirrored } from './materials.js';
 import { parasol, furled } from './parasol.js';
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, paint, rng } from './kit.js';
@@ -16,7 +17,7 @@ const OVER = 1.3;   // how far the roof reaches past the glass
 
 const CREAM = 0xf1e4cc, BROWN = 0x6e3f27, RED = 0xb22830, DARK = 0x24262b, WOOD = 0xa8713f;
 
-const glass = new THREE.MeshStandardMaterial({ color: 0xbfe0ea, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false });
+const glass = mirrored(new THREE.MeshStandardMaterial({ color: 0xbfe0ea, roughness: 0.05, metalness: 0.75, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }), 2.4);   // clear enough to see in, with the plaza in it
 const glow = (color, emissive, strength) => new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: strength, side: THREE.DoubleSide });
 const warm = boostAtNight(glow(0xffe0a8, 0xffab45, 1), 1, 1.2); // lamps and ring lights burn brighter after dark
 const amber = glow(0xf08a3c, 0xd9601c, 0.55);

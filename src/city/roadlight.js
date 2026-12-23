@@ -7,6 +7,7 @@ import { glowAtNight } from './paint.js';
 import { ROAD } from './layout.js';
 import { ROAD_WIDTH } from './far.js';
 import { STREET_WAYS } from './streets.js';
+import { marinaRoadHalf } from './marinaRoad.js';
 
 const WIDE = { trunk: 20, primary: 19, secondary: 15, tertiary: 12, trunk_link: 12, primary_link: 11, secondary_link: 10, tertiary_link: 9, residential: 9, unclassified: 9 };   // (residential and unclassified added: a dark road at the edge of the drone view)
 const GAP = 34;
@@ -32,7 +33,7 @@ export function roadLights(map) {
   map.roads.forEach((r, id) => {
     if (!(ROAD_WIDTH[r.kind] >= 7)) return;
     const hw = reach(id, r.kind);
-    for (let i = 1; i < r.pts.length; i++) asphalt.push([r.pts[i - 1], r.pts[i], hw]);
+    for (let i = 1; i < r.pts.length; i++) asphalt.push([r.pts[i - 1], r.pts[i], marinaRoadHalf(id, (r.pts[i - 1][0] + r.pts[i][0]) / 2, (r.pts[i - 1][1] + r.pts[i][1]) / 2) ?? hw]);
   });
   const onAsphalt = (x, z, pad) => asphalt.some(([[ax, az], [bx, bz], hw]) => {
     const m = hw + pad;
@@ -68,12 +69,12 @@ export function roadLights(map) {
     }
   };
   for (const r of map.roads) {
-    const w = WIDE[r.kind], hwOwn = reach(map.roads.indexOf(r), r.kind);
+    const w = WIDE[r.kind], rid = map.roads.indexOf(r), hwOwn = reach(rid, r.kind);
     if (!w) continue;
     let carry = GAP / 2, n = 0;
     for (let i = 1; i < r.pts.length; i++) {
       const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], L = Math.hypot(bx - ax, bz - az);
-      for (let d = carry; d < L; d += GAP) { const t = d / L, sx = ax + (bx - ax) * t, sz = az + (bz - az) * t; if (!underDeck(sx, sz)) spots.push({ x: sx, z: sz, y: 0.335, r: w * 1.3, halo: 0.9, hy: 10.7, ry: Math.atan2(-(bz - az), bx - ax), stretch: ALONG }); post(ax, az, bx, bz, t, hwOwn, n++); carry = d + GAP - L; }
+      for (let d = carry; d < L; d += GAP) { const t = d / L, sx = ax + (bx - ax) * t, sz = az + (bz - az) * t; if (!underDeck(sx, sz)) spots.push({ x: sx, z: sz, y: 0.335, r: w * 1.3, halo: 0.9, hy: 10.7, ry: Math.atan2(-(bz - az), bx - ax), stretch: ALONG }); post(ax, az, bx, bz, t, marinaRoadHalf(rid, sx, sz) ?? hwOwn, n++); carry = d + GAP - L; }
       if (L < carry) carry -= L;
     }
   }

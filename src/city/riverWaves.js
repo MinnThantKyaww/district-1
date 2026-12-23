@@ -40,10 +40,10 @@ export const RIVER_WAVES = NOISE + `
       // the current runs about north-south here; ripples drift with it and the wind
       vec2 flow = vec2(0.6, 0.8), side = vec2(-0.8, 0.6);
       mat2 turn = mat2(0.80, 0.60, -0.60, 0.80);
-      vec3 a = texture2D(spectrum, p / 34.0 + time * vec2(-0.011, -0.017)).rgb - 0.5;
-      vec3 b = texture2D(spectrum, turn * p / 15.0 + time * vec2(0.016, 0.009) + 0.39).rgb - 0.5;
-      vec3 cs = texture2D(spectrum, p / 5.6 + time * vec2(-0.03, 0.05) + 0.12).rgb - 0.5;
-      vec2 fine = texture2D(spectrum, turn * p / vec2(2.6, 7.0) - time * vec2(0.06, 0.01)).rg - 0.5;
+      vec3 a = texture2D(spectrum, p / 34.0 + time * vec2(-0.026, -0.040)).rgb - 0.5;
+      vec3 b = texture2D(spectrum, turn * p / 15.0 + time * vec2(0.040, 0.022) + 0.39).rgb - 0.5;
+      vec3 cs = texture2D(spectrum, p / 5.6 + time * vec2(-0.07, 0.11) + 0.12).rgb - 0.5;
+      vec2 fine = texture2D(spectrum, turn * p / vec2(2.6, 7.0) - time * vec2(0.13, 0.02)).rg - 0.5;
       swell = a.xy * 0.30 * keep(34.0, fp) + transpose(turn) * b.xy * 0.24 * keep(15.0, fp);
       heights = vec3(a.z, b.z, cs.z);
       vec2 g = swell + cs.xy * 0.20 * keep(5.6, fp)
@@ -52,6 +52,12 @@ export const RIVER_WAVES = NOISE + `
       vec2 sp = vec2(dot(p, flow) * 0.03 + time * 0.10, dot(p, side) * 0.35);
       float streak = noise2(sp) * 0.65 + noise2(sp * 2.3 + 7.0) * 0.35;
       g += side * (streak - 0.5) * 0.09 * keep(9.0, fp);
+      // wavelets that travel with the wind in drifting patches: the eye follows their crests, so the river clearly moves
+      vec2 wind = vec2(-0.94, 0.34);
+      float gust = smoothstep(0.35, 0.75, noise2(p * 0.045 - time * wind * 0.10));
+      float wob = noise2(p * 0.21 + time * 0.15) * 3.2;
+      g -= wind * cos(dot(p, wind) * 1.45 + wob - time * 3.1) * 0.050 * gust * keep(4.3, fp);
+      g -= flow * cos(dot(p, flow) * 0.80 - wob * 1.3 - time * 2.2) * 0.034 * (1.0 - 0.6 * gust) * keep(7.8, fp);
       return clamp(g, -0.35, 0.35);
     }
 
@@ -61,7 +67,7 @@ export const RIVER_WAVES = NOISE + `
       float fp = max(length(dFdx(p)), length(dFdy(p)));
       vec2 swell;
       vec3 heights;
-      vec2 slope = riverWaves(p, time * 0.65, fp, swell, heights);
+      vec2 slope = riverWaves(p, time * 0.4, fp, swell, heights);
       return mix(slope, swell, 0.24);
     }
 `;
