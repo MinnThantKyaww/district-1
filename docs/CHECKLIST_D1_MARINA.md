@@ -25,4 +25,5 @@ Scores are for the glass look, judged from screenshots, not measured.
 - [x] Checked the [BM Windows elevation](https://bmwindows.vn/en/saigon-marina-ifc) and [night street photo](https://commons.wikimedia.org/wiki/File:Blue_Oblong.jpg). The first shows planted projecting terraces, the second shows five strong gold lines and blue vertical lighting around a dark upper band.
 - [x] Restored a full-height tour composition. Split the metalwork, podium and door glazing away from the illuminated window shader. Checked the terrace profile, crown louvers and fountain approach.
 - [x] Captured tour, river, crown, lobby and ground views in three moods, plus the festival sequence, under tmp/marina.
-- Remaining limits: the lobby is a visual approximation with no interior. The glass uses skyline reflections without individual neighbouring towers. The red Vietnam display stays on throughout the night.
+- [x] 2026-12-23: near-black glass, deep planted terraces, a lit lobby interior (layout guessed), roof plant room, sound towers standing on the ground, mirrored fountain, mown lawn. See the last PROGRESS.md entry.
+- Remaining limits: the lobby layout is a guess. The glass uses skyline reflections without individual neighbouring towers. The red Vietnam display stays on throughout the night.

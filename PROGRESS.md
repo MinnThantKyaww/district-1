@@ -4102,3 +4102,15 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Visual scores out of 10: placement 8 (unchanged site), silhouette 9 (whole crown visible), proportion 8 (shorter cap), construction 8 (fins and stepped slabs), materials 7 (doors still dark), colour 8 and lighting 8 (cool shaft and warm edges), life 8 (fountain and fireworks), integration 8 (approach connects), beauty 8 (bridge and river frame the tower). Performance unscored.
 - Extended the Vietnam display to the roofline and kept it lit throughout the night. Added recessed reflective glazing and denser planting to the sky gardens using the supplied reference.
 - Grounded the bridge-side glass skirt and separated the lawn from the gravel garden. Captured the sky gardens, plaza, Ba Son approach, tour, river, crown and ground views in daylight and at night. Production build and diff checks passed.
+
+### District 1 • Marina tower base, stage sound towers, fountain and lawn (2026-12-23)
+- Why: Min saw an untidy ground, a sound box beside the stage hanging in the air, and low-quality water and lawn in front of the Marina, and asked for water that reflects like the river.
+- References (looked at, not used as textures): saigonoffice.com.vn aerial, mia.vn river-front podium photo, baodautu.vn street view, maisonoffice.vn and NAI interior photos. Names shown: Marina Central, Saigon Marina IFC.
+- `src/city/marina.js`, stage: the line arrays hang from lattice towers with ballast, stays and chains, the box stacks stand on the paving, and the LED columns are clear of the stage.
+- `src/city/marina.js`, ground: mown striped lawn with grass tufts, paths that meet, the pavilion, beds and trees moved off the stage forecourt.
+- `src/city/marina.js`, fountain: the outer pool is a real mirror with the river's waves. Soft moving splashes replace flat white rings.
+- `src/city/marina.js`, tower: near-black glass, five deep cream planted terraces, a double-height lit lobby with gold arches, a roof plant room in place of the helipad, MARINA CENTRAL letters, and a glass entrance whose frame follows the slope.
+- `src/city/riverWaves.js`: `reflectingPond` takes a mirror strength (the park ponds keep 1). `src/city/water.js`: the river averages its reflection where waves squeeze it, so tower fins no longer break into scribbled lines. `src/city/treefix.js`: six city trees inside the podium switched off.
+- Guesses: fountain position and jets, lobby layout, terrace and plant room sizes.
+- Still weak: the fountain mirror costs a second render within 48 m, faint speckle remains round the lobby arches, and the entrance paving looks blue in shade.
+- Checked: Marina stage, plaza, fountain and tour views in day, sunset and night; lobby, sound boxes and tower base in day and night. `npm run check` passed: build, 11 views in three lights, no console errors. Headless speed 8 to 22 fps (bird lowest). Marina views by day, before and after: stage 18.9 to 14.5, plaza 15.1 to 16.4, tour 15.2 to 13.2 fps; the Mac was busy, so these are rough. Not checked in a real window.
