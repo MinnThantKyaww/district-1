@@ -12,13 +12,15 @@ const HOTEL = frame(-250.9, -12.5), NEXUS = frame(-259.5, 41.7);   // the same m
 
 const LOTTE = (x, z) => { const c = Math.cos(0.0633), s = Math.sin(0.0633), X = 26 - (29 * c + 70 * s), Z = 70 - (-29 * s + 70 * c); return NEXUS(X + x * c + z * s, Z - x * s + z * c); };   // lotte.js
 
+const ROWF = (x, z) => { const c = Math.cos(-0.253), s = Math.sin(-0.253); return [-230 + x * c + z * s, 139 - x * s + z * c]; };   // tdtrow.js
+
 export function forecourtCars() {
-  const g = new THREE.Group(); g.name = 'forecourtCars';
+  const g = new THREE.Group(), BAY = 0.06; g.name = 'forecourtCars';
   const at = (f, x, z, y, turn, color) => { const [X, Z] = f(x, z); return { x: X, y, z: Z, ry: RY + turn, color }; };
   const court = (x, z, turn, color) => { const c = Math.cos(-0.35), s = Math.sin(-0.35); return { x: 320 + x * c + z * s, y: 0.21, z: 279 - x * s + z * c, ry: -0.35 + turn, color }; };   // the Opera Residence court
   for (const [parts, list] of [
-    [sedan(), [at(HOTEL, 21.6, 4.6, 0.47, Math.PI, 0x15171b), at(NEXUS, 30.2, 13.2, 0.42, Math.PI, 0xe9e9e6), at(LOTTE, 5.4, 74.6, 0.23, 0.063, 0x1b1d22), court(12, -17.4, -Math.PI / 2, 0xf1efe8)]],
-    [suv(), [at(HOTEL, 21.6, -3.4, 0.47, Math.PI, 0xe6e4de), at(NEXUS, 30.2, -4.4, 0.42, Math.PI, 0x23272d), at(LOTTE, 5.4, 63.6, 0.23, 0.063, 0xf1f0ec), court(9, 17.4, Math.PI / 2, 0x22252b)]],
+    [sedan(), [at(HOTEL, 21.6, 4.6, 0.47, Math.PI, 0x15171b), at(NEXUS, 30.2, 13.2, 0.42, Math.PI, 0xe9e9e6), at(LOTTE, 5.4, 74.6, 0.23, 0.063, 0x1b1d22), court(12, -17.4, -Math.PI / 2, 0xf1efe8), at(ROWF, 11.3, 80.6, BAY, 0.089, 0x8c1f24), at(ROWF, 11.1, 61.4, BAY, 0.089, 0xdfe1e2)]],
+    [suv(), [at(HOTEL, 21.6, -3.4, 0.47, Math.PI, 0xe6e4de), at(NEXUS, 30.2, -4.4, 0.42, Math.PI, 0x23272d), at(LOTTE, 5.4, 63.6, 0.23, 0.063, 0xf1f0ec), court(9, 17.4, Math.PI / 2, 0x22252b), at(ROWF, 11.3, 74.2, BAY, 0.089, 0xf0efeb), at(ROWF, 10.9, 49.6, BAY, 0.089, 0x2a3038)]],
     [taxi(), [at(HOTEL, 25.8, -13.4, 0.47, Math.PI, 0x17b3a6), court(22.4, 9.5, 0)]],
   ]) for (const { geo, mat, tinted } of parts) g.add(instances(geo, mat, tinted ? list : list.map(({ color, ...p }) => p)));
   return g;
@@ -65,5 +67,12 @@ export function forecourtPeople(crowd) {
   walk(OPERA, [[-48.6, -30], [-52, 10], [-54.6, 46]], 0.2, 0.35); walk(OPERA, [[-54.8, 44], [-52.4, 12], [-49, -26]], 0.2, 0.7); put(OPERA, -50.2, 6.2, 0.2, R, 'phone', plain); put(OPERA, -51.6, 25, 0.2, -R, 'stand');   // the river pavement
   walk(OPERA, [[-57, 40.4], [-64.4, 42.4], [-66, 47.2], [-63.5, 53], [-56, 62]], 0.2, 0.5); put(OPERA, -71.4, 41.2, 0.23, R, 'phone', plain); put(OPERA, -70.6, 40.6, 0.23, -0.4, 'stand'); put(OPERA, -78.4, 49, 0.2, R, 'stand', plain);   // the garden by the courts
   walk(OPERA, [[-44, 1], [-9, 1], [2.6, 4.4], [6, 18], [9.4, 23.4]], 0.24, 0.2); walk(OPERA, [[50, -6.6], [25, -6.6], [21, -17], [11, -23.6]], 0.24, 0.6);
+  // The Landmark, the bank and the museum: a doorman, people under the portico and at the stop, visitors in the museum garden, walkers both ways
+  put(ROWF, -23.4, 113.4, 0.44, R, 'stand', plain); put(ROWF, -20.6, 117.6, 0.4, 0.5, 'phone', plain); put(ROWF, -19.8, 118.5, 0.4, Math.PI + 0.5, 'stand'); put(ROWF, -19.8, 72, 0.38, -R, 'phone');
+  put(ROWF, -18.6, 154.2, 0.38, R, 'stand'); put(ROWF, -18.5, 157, 0.38, R, 'phone', plain); put(ROWF, -34.0, 169.6, 0.37, -R, 'stand'); put(ROWF, -33.8, 171, 0.37, -R, 'crossed', plain); put(ROWF, -27.4, 172.8, 0.15, 0.3, 'phone', plain);
+  walk(ROWF, [[-18.9, 44], [-18.9, 142], [-20.1, 149], [-20.1, 188]], 0.38, 0.15); walk(ROWF, [[-20.0, 186], [-20.0, 150], [-18.7, 141], [-18.7, 46]], 0.38, 0.62); walk(ROWF, [[-19.4, 168.6], [-31.4, 168.6]], 0.16, 0.4); walk(ROWF, [[-19.8, 212], [-19.8, 280]], 0.38, 0.8);
+  // 3T: guests on the low chairs (they face each other along the pavement), two people at the door, one looking at the menu
+  for (const [z, s] of [[262.9, -1], [262.9, 1], [265.6, 1], [268.3, -1], [268.3, 1]]) put(ROWF, -20.5, z + s * 0.82, 0.38, s > 0 ? Math.PI : 0, 'sit', plain);
+  put(ROWF, -21.9, 271.6, 0.36, -R, 'phone', plain); put(ROWF, -21.6, 270.2, 0.36, -R, 'stand'); walk(ROWF, [[-18.9, 284], [-18.9, 214]], 0.38, 0.3);
   walk(HOTEL, [[43.6, -15], [44, 30]], 0.45, 0.6); walk(HOTEL, [[27, 9.4], [18.6, 9.4]], 0.47, 1.2);
 }

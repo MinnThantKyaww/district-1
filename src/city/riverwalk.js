@@ -3,7 +3,7 @@
 // trees and shrubs, and a dark grey kerb against the road. It follows the map's river bank, from the Lotte reach southward.
 import * as THREE from 'three';
 import { box, cyl, ball, paint, merge, mesh } from './kit.js';
-import { plant, youngTree, shrub, leafMaterial } from './plants.js';
+import { plant, shadeTree, youngTree, shrub, leafMaterial } from './plants.js';
 import { instances, farCopy } from './kit.js';
 import { grain3d, grainGround } from './textures.js';
 import { glowAtNight } from './paint.js';
@@ -35,7 +35,7 @@ export function inRiverWalk(x, z) {
 
 export function riverWalk() {
   const g = new THREE.Group();
-  const plinth = [], grass = [], path = [], kerb = [], rail = [], grate = [], pole = [], trees = [], tufts = [], lamp = [], lampG = [];
+  const plinth = [], grass = [], path = [], kerb = [], rail = [], grate = [], pole = [], old = [], trees = [], tufts = [], lamp = [], lampG = [];
   let run = 0, prev = null;
   const blooms = [[], [], []], lilies = [], pools = [], seat = [], legs = [], line = [];
   // the whole walk carries on north under the bridge ramp to the corner (2026-12-23: the path used to stop dead in the grass at (-175, 38)); past the corner only the balustrade
@@ -89,6 +89,10 @@ export function riverWalk() {
     const gate = (t) => (wharf && t > 17.4 && t < 22.0) || (jetty && t > JETTY[0] && t < JETTY[1]);
     const byGate = (t) => jetty && t > JETTY[0] - 2.4 && t < JETTY[1] + 2.4;
     if (jetty) { const m = (JETTY[0] + JETTY[1]) / 2, [x, z] = at(m, 1.55); path.push(box(3.3, 0.34, JETTY[1] - JETTY[0], 0xcfc8ba, x, 0.27, z, ang)); for (const e of JETTY) { const [X, Z] = at(e, 1.9); kerb.push(box(2.5, 0.36, 0.18, 0xa9a498, X, 0.29, Z, ang)); } }
+    // opposite the old barracks: a small paved bay on the river side, a bench each side of a bowl of flowers
+    const bay = keep && az > 345 && az <= 460 && len > 26 ? 27 : -99;
+    if (bay > 0) { const [x, z] = at(bay, 1.85); path.push(box(2.55, 0.36, 8.2, 0xd6cebf, x, 0.165, z, ang)); for (const q of [-2.6, 2.6]) { const [X, Z] = at(bay + q, 2.0); bench(X, 0.345, Z, Math.atan2(nz, -nx), seat, legs, 2.2); }
+      const [X, Z] = at(bay, 1.9); kerb.push(cyl(0.72, 0.5, 0.55, 0xcabfa9, X, 0.6, Z, 28), cyl(0.78, 0.78, 0.08, 0xe6dcc8, X, 0.88, Z, 28), cyl(0.68, 0.68, 0.03, 0x4a3524, X, 0.92, Z, 24)); for (let k = 0; k < 9; k++) blooms[k % 2 ? 1 : 2].push({ x: X + Math.cos(k * 0.7) * (k ? 0.45 : 0), y: 0.9, z: Z + Math.sin(k * 0.7) * (k ? 0.45 : 0), ry: k, s: 0.75 }); }
     const R = fenceOnly ? [] : rail;
     if (fenceOnly) {   // the closed end of the bank: a plain black steel fence, like the bike park's, instead of the grey scalloped balustrade
       for (let t = 0; t <= len; t += 2.0) { const [x, z] = at(Math.min(t, len), 0.25); pole.push(box(0.07, 1.25, 0.07, 0x23272a, x, 0.75, z, ang)); }
@@ -105,23 +109,23 @@ export function riverWalk() {
       R.push(box(0.1, 0.1, end - start, 0x7d8f95, x, 1.4, z, ang),
         box(0.07, 0.07, end - start, 0x7d8f95, x, 0.58, z, ang));
     }
-    if (keep) for (let t = 3; t < len - 1; t += 9) { const [x, z] = at(t + (run % 3), 7.4); if (opening(z)) continue; trees.push({ x, y: 0.32, z, ry: run + t, s: 0.85 + ((Math.round(run + t) % 4) * 0.05) }); }
+    if (keep) for (let t = 3; t < len - 1; t += 9) { const [x, z] = at(t + (run % 3), 7.4); if (opening(z)) continue; if (z > 215 && z < 425) { if (Math.round((t - 3) / 9) % 2 === 0 && !byGate(t)) old.push({ x, y: 0.32, z, ry: run + t, s: 0.98 + ((Math.round(run + t) % 4) * 0.05) }); continue; } trees.push({ x, y: 0.32, z, ry: run + t, s: 0.85 + ((Math.round(run + t) % 4) * 0.05) }); }   // opposite The Landmark the real bank has big old shade trees (satellite), wider apart
     if (keep) for (let t = 14; t < len - 6; t += 38) {   // slatted hardwood bench on cast legs at the path edge, facing the water, on its own stone pad
       const u = byGate(t) ? t + 7 : t, [x, z] = at(u, 2.7), [X, Z] = at(u, 2.75);
       path.push(box(1.3, 0.3, 2.8, 0xbfb9ad, X, 0.195, Z, ang)); bench(x, 0.345, z, Math.atan2(nz, -nx), seat, legs, 2.2);
     }
     // near the Marina and The Nexus: flowers in long runs of one colour along the road kerb, spider lilies between the trees, and a broken ribbon by the balustrade
-    if (keep && az <= 218) for (let t = 0.6; t < len - 0.4; t += 0.46) {
+    if (keep && az <= 460) for (let t = 0.6; t < len - 0.4; t += 0.46) {
       const s = run + t, k = Math.floor(s / 13) % 3, jig = Math.sin(s * 7.3), spot = (o, dt = 0) => { const [x, z] = at(t + dt, o); return { x, y: 0.3, z, ry: s * 2.4, s: 0.7 + 0.12 * jig }; };
       if (opening(at(t, 7.4)[1])) continue;
       blooms[k].push(spot(7.5 + jig * 0.05), spot(7.14 + jig * 0.06, 0.2));
       if (Math.floor(s / 4.5) % 2 && Math.round(t / 0.46) % 2) lilies.push({ ...spot(6.7), s: 0.95 + 0.15 * jig });
-      if (s % 26 < 15 && !byGate(t)) blooms[(k + 1) % 3].push(spot(0.9 + jig * 0.06), spot(1.28 + 0.1 * jig, 0.2));
+      if (s % 26 < 15 && !byGate(t) && Math.abs(t - bay) > 4.4) blooms[(k + 1) % 3].push(spot(0.9 + jig * 0.06), spot(1.28 + 0.1 * jig, 0.2));
     }
-    if (keep && az > 218) for (let t = 6; t < len - 1; t += 7) { const [x, z] = at(t, 6.9); if (opening(z)) continue; tufts.push({ x, y: 0.32, z, ry: run + t, s: 0.85 }); }
+    if (keep && az > 460) for (let t = 6; t < len - 1; t += 7) { const [x, z] = at(t, 6.9); if (opening(z)) continue; tufts.push({ x, y: 0.32, z, ry: run + t, s: 0.85 }); }
     if (keep) for (let t = 20; t < len - 6; t += 70) { const [x, z] = at(t, 7.6); const [X, Z] = at(t, 6.2), [hx, hz] = at(t, 5.6);   // a tapered street-light mast with one slim arm over the path
       pole.push(cyl(0.16, 0.2, 0.7, 0x7e858b, x, 0.65, z, 12), cyl(0.06, 0.12, 8.6, 0x8d939a, x, 4.9, z, 12), box(1.7, 0.08, 0.08, 0x8d939a, X + (x - X) * 0.4, 9.16, Z + (z - Z) * 0.4, ang), box(0.95, 0.1, 0.3, 0xc9d0d4, hx, 9.16, hz, ang)); lampG.push(box(0.7, 0.03, 0.22, 0xfff2d8, hx, 9.1, hz, ang)); }
-    if (keep) for (let t = 8; t < len - 2; t += 28) { const [x, z] = at(t, 6.0); if (az <= 218) pools.push({ x, y: 0.36, z, r: 5.6, halo: 0.6, hy: 3.9 });                                                                    // dark green double-globe lamp posts
+    if (keep) for (let t = 8; t < len - 2; t += 28) { const [x, z] = at(t, 6.0); if (az <= 460) pools.push({ x, y: 0.36, z, r: 5.6, halo: 0.6, hy: 3.9 });                                                                    // dark green double-globe lamp posts
       lamp.push(cyl(0.1, 0.14, 4.2, 0x2e4a3a, x, 2.4, z, 8), cyl(0.2, 0.2, 0.3, 0x2e4a3a, x, 0.45, z, 8), box(0.9, 0.08, 0.08, 0x2e4a3a, x, 4.35, z, ang + Math.PI / 2));
       for (const o of [-0.45, 0.45]) { const [gx, gz] = [x + Math.cos(ang) * o, z - Math.sin(ang) * o]; lampG.push(ball(0.24, 0xfff2d0, gx, 4.2, gz, 1), cyl(0.26, 0.04, 0.22, 0x2e4a3a, gx, 4.5, gz, 8)); } }
     // fill the wedge where this segment turns away from the last one: for every strip, a quad joining the previous segment's end edge to this segment's start edge at the shared vertex
@@ -143,7 +147,7 @@ export function riverWalk() {
   // the floating restaurant that stood here was removed at the user's request
   if (plinth.length) g.add(mesh(merge(plinth), grain3d(std({ roughness: 0.8 }), 'granite_wall', 1.6, 0.85)));
   g.add(mesh(merge(grass), grainGround(std({ roughness: 1 }))), mesh(merge(path), std({ roughness: 0.9 })), mesh(merge(kerb), std()), mesh(merge(grate), std()), mesh(merge(rail), std({ roughness: 0.5, metalness: 0.3 })), mesh(merge(pole), std({ roughness: 0.5, metalness: 0.4 })));
-  g.add(mesh(merge(lamp), std({ roughness: 0.6, metalness: 0.3 })), mesh(merge(lampG), glowAtNight(std({ roughness: 0.4 }), 0xffd9a0, 1.2))); g.add(plant(youngTree(73), trees), instances(shrub(77, [0x4f8c3a, 0x5f9f45, 0x6aab4e]), leafMaterial, tufts, false));
+  g.add(mesh(merge(lamp), std({ roughness: 0.6, metalness: 0.3 })), mesh(merge(lampG), glowAtNight(std({ roughness: 0.4 }), 0xffd9a0, 1.2))); g.add(plant(shadeTree(74, [0x3f7f28, 0x4f9030]), old), plant(youngTree(73), trees), instances(shrub(77, [0x4f8c3a, 0x5f9f45, 0x6aab4e]), leafMaterial, tufts, false));
   g.add(mesh(merge(line), std({ roughness: 0.85 }), false));
   g.add(mesh(merge(seat), std({ roughness: 0.7 })), mesh(merge(legs), std({ roughness: 0.5, metalness: 0.4 })), lightPools(pools, { power: 1.3, color: 0xffd9a0 }));
   [CORAL, WHITE, MAGENTA].forEach((c, i) => { if (blooms[i].length) g.add(farCopy(instances(flowerClump(740 + i, c), leafMaterial, blooms[i], false))); });

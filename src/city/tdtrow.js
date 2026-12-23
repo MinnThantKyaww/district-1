@@ -1,13 +1,16 @@
 // The Ton Duc Thang frontage south of Lotte Hotel, from the Google satellite view and Maps pins:
 //   west side (city), going south: Every Half Coffee Roasters (a low cafe), the 4B office building with a motorbike-rescue shopfront,
-//   The Landmark (5B, 16 floors, tiered tan block with dark window bands; Hyundai Merchant Marine has offices in it), a bus stop and
-//   a plaza, then the Ton Duc Thang museum (a low modern white block with fins and a lawn);
+//   The Landmark (5B, 16 floors, tiered tan block with dark window bands; Hyundai Merchant Marine has offices in it), a bus stop,
+//   then the Ton Duc Thang museum behind its garden (all three in landmark.js);
 //   east side (river): a long concrete riverside platform (the EDULaR / Bach Dang wharf deck) with orange paving patches, a dark
 //   sunken rectangle, a rail, lamps and a band of trees on the bank.
 // Local frame: origin on the road centre at world (-230, 139), +x toward the river, +z south along the road (bearing -0.253 rad).
 import * as THREE from 'three';
 import { box, cyl, ball, rod, paint, merge, mesh, canvasTexture, instances, festoon, v3 } from './kit.js';
 import { glassMaterial } from './marina.js';
+import { riversideOffice, landmark, museum, sunflowers } from './landmark.js';
+import { busStop } from './busStop.js';
+import { barracks, eggCafe } from './barracks.js';
 import { plant, shadeTree, palm, youngTree, shrub, flowerClump, climber, leafMaterial } from './plants.js';
 import { glowAtNight } from './paint.js';
 import { surfaced } from './textures.js';
@@ -159,114 +162,13 @@ export function southRow() {
     G.add(logo);
   }
 
-  // ---------- Saigon Riverside Office Center (4B), the building between Lotte's wing and The Landmark (Street View, Jun 2024):
-  // 14 floors in a grey stone-panel frame with teal-green glass ribbons, vertical louvres at the south end, an arched glass bay at the top
-  // north corner, a blue bank band over the ground floor and a brown site board at the kerb ----------
+  // the office, The Landmark and the museum with its garden: landmark.js
+  riversideOffice(G); landmark(G); museum(G);
   {
-    const z0 = 54, z1 = 92, d = 26, NF = 14, fl = 3.5, y0 = 5.5, H = y0 + fl * NF, zc = (z0 + z1) / 2, L = z1 - z0;
-    P.wall.push(box(d, H, L, 0xaea99e, FX - d / 2, H / 2, zc));
-    P.trim.push(box(d + 0.6, 0.6, L + 0.6, 0x8d887d, FX - d / 2, H + 0.3, zc));
-    for (let k = 0; k < NF; k++) {
-      const y = y0 + fl * k + fl * 0.52;
-      P.win.push(box(0.14, 2.2, L - 6.4, 0x4f9a98, FX + 0.05, y, zc - 1.4));                                          // teal glass ribbon
-      P.sill.push(box(0.5, 0.34, L - 5.6, 0xd8d3c8, FX + 0.14, y - 1.28, zc - 1.4), box(0.4, 0.2, L - 5.6, 0xc4beb2, FX + 0.12, y + 1.2, zc - 1.4));
-      P.dark.push(box(0.2, 1.7, 3.6, 0x4a4947, FX + 0.08, y, z1 - 2.2));                                              // louvre panels at the south end
-    }
-    for (let z = z0 + 1.5; z < z1 - 4; z += 3.2) P.trim.push(box(0.3, H - 5, 0.22, 0xe4dfd4, FX + 0.2, 5 + (H - 5) / 2, z));   // mullions
-    // the end wall toward Lotte: it was one blank grey sheet; floor bands and four window bays carry the front round the corner (a guess, the photos do not show it)
-    for (let k = 0; k < NF; k++) {
-      const y = y0 + fl * k + fl * 0.52; P.trim.push(box(d, 0.3, 0.3, 0xc4beb2, FX - d / 2, y - 1.75, z0 - 0.1));
-      for (let j = 0; j < 4; j++) { const x = FX - 4.2 - j * 5.8; ((k * 7 + j * 5) % 9 < 4 ? P.win : P.dark).push(box(3.6, 1.9, 0.12, 0x4f9a98, x, y, z0 - 0.05)); P.sill.push(box(4, 0.18, 0.36, 0xd8d3c8, x, y - 1.05, z0 - 0.14)); for (const e of [-0.6, 0.6]) P.trim.push(box(0.08, 1.9, 0.18, 0xe4dfd4, x + e, y, z0 - 0.06)); }
-    }
-    // the curved glass bay at the top north corner
-    for (let k = NF - 5; k < NF; k++) P.dark.push(box(0.5, fl - 0.4, 5.2, 0x2f7f86, FX + 0.35, y0 + fl * k + fl * 0.5, z0 + 3.2));
-    P.dark.push(cyl(2.6, 2.6, 0.5, 0x2f7f86, FX + 0.35, H - 0.4, z0 + 3.2, 16, 0, Math.PI / 2));
-    P.trim.push(box(12, 3.4, 10, 0xa8a398, FX - 14, H + 2.0, zc), box(0.5, 4.0, 0.5, 0x8a8a8a, FX - 16, H + 4.5, zc + 3));
-    // ground floor: grey stone piers, dark glass, a blue bank band and its canopy
-    P.dark.push(box(0.14, 3.6, L - 4, 0x2d3a42, FX + 0.05, 2.5, zc));
-    for (let z = z0 + 1; z < z1; z += 6.2) P.trim.push(box(1.0, 5.2, 1.0, 0x9a948a, FX + 0.4, 2.6, z));
-    P.trim.push(box(0.4, 1.7, 17, 0x1f5fb4, FX + 0.3, 4.8, z1 - 11), box(3.4, 0.3, 17, 0x9a948a, FX + 1.6, 3.9, z1 - 11));
-    P.trim.push(box(0.3, 3.2, 14, 0x5a3c30, FX + 2.2, 1.9, z0 + 14));                                                   // the site board at the kerb
-    G.add(sign('SAIGON RIVERSIDE OFFICE CENTER', 13, 1.1, 34, 0xf2eadf)); const sb = G.children.at(-1); sb.position.set(FX + 2.4, 2.4, z0 + 14);
-  }
-
-  // ---------- The Landmark (2-4 Ton Duc Thang, 16 floors; Street View Jun 2024): a white concrete frame with deep glazed bays, upper floors on the
-  // south half opening to cantilevered balconies with tan rails and round columns, an open pergola frame on the roof, three storeys of big square
-  // columns at the base with a dark fascia sign, the Vesper bar and a car-park opening ----------
-  {
-    const z0 = 92, z1 = 138, d = 34, NF = 16, fl = 3.5, y0 = 6.0, H = y0 + fl * NF, zc = (z0 + z1) / 2, L = z1 - z0, nb = 12, step = (L - 1.2) / nb;
-    P.wall.push(box(d - 1.8, H, L - 0.4, 0x6f818c, FX - 1.8 - (d - 1.8) / 2, H / 2, zc));                         // the recessed glazed core
-    const balc0 = z0 + L * 0.48;                                                                                      // balconies start here and run south
-    for (let k = 0; k < NF; k++) {
-      const yb = y0 + fl * k, y = yb + fl * 0.5;
-      P.win.push(box(0.1, fl - 0.7, L - 1.4, 0x9ec3d6, FX - 1.75, y, zc));
-      P.trim.push(box(2.0, 0.42, L, 0xeeebe4, FX - 1.0, yb, zc));                                                    // floor slabs, 2 m proud of the glass
-      if (k >= 7) {
-        const len = z1 - balc0, zm = (balc0 + z1) / 2;
-        P.trim.push(box(2.4, 0.36, len, 0xe6e2da, FX + 1.1, yb + 0.02, zm));                                           // cantilevered balcony
-        P.sill.push(box(0.07, 0.95, len, 0xd9a95c, FX + 2.25, yb + 0.7, zm), box(0.1, 0.1, len, 0xe9c77a, FX + 2.25, yb + 1.2, zm));   // tan rails
-        if (k % 2 === 1) for (let j = 0; j < nb; j++) { const z = z0 + 0.6 + j * step; if (z > balc0) P.trim.push(cyl(0.22, 0.22, fl * 2 - 0.4, 0xf0ede6, FX + 1.9, yb - fl + fl, z, 10)); }   // round columns under the balconies
-      }
-    }
-    // the sides and back carry the same frame (they showed as a plain blue-grey box from the street corners and the drone):
-    // a slab edge on every floor round the whole block, a band of glass between, and piers at the corners and every ~8 m
-    {
-      const cx = FX - 1.8 - (d - 1.8) / 2, cw = d - 1.8, cl = L - 0.4, back = cx - cw / 2;
-      for (let k = 0; k <= NF; k++) {
-        const yb = y0 + fl * k;
-        P.trim.push(box(cw + 0.5, 0.42, 0.5, 0xeeebe4, cx, yb, z0 + 0.2), box(cw + 0.5, 0.42, 0.5, 0xeeebe4, cx, yb, z1 - 0.2), box(0.5, 0.42, cl + 0.5, 0xeeebe4, back, yb, zc));
-        if (k < NF) {
-          const y = yb + fl * 0.5;
-          P.win.push(box(cw - 2, fl - 0.9, 0.1, 0x9ec3d6, cx, y, z0 + 0.14), box(cw - 2, fl - 0.9, 0.1, 0x9ec3d6, cx, y, z1 - 0.14), box(0.1, fl - 0.9, cl - 2, 0x9ec3d6, back - 0.06, y, zc));
-        }
-      }
-      const piers = Math.round(cw / 8), pb = Math.round(cl / 8);
-      for (let j = 0; j <= piers; j++) { const x = back + j * cw / piers; P.trim.push(box(0.7, H - y0, 0.7, 0xf0ede6, x, y0 + (H - y0) / 2, z0 + 0.1), box(0.7, H - y0, 0.7, 0xf0ede6, x, y0 + (H - y0) / 2, z1 - 0.1)); }
-      for (let j = 1; j < pb; j++) P.trim.push(box(0.7, H - y0, 0.7, 0xf0ede6, back - 0.1, y0 + (H - y0) / 2, z0 + 0.2 + j * cl / pb));
-    }
-    for (let j = 0; j <= nb; j++) { const z = z0 + 0.6 + j * step; P.trim.push(box(0.8, H - 6, 0.7, 0xf0ede6, FX - 0.4, 6 + (H - 6) / 2, z)); }   // the frame's vertical piers
-    // the roof pergola: piers, a long beam and cross beams
-    for (let j = 0; j <= nb; j += 2) { const z = z0 + 0.6 + j * step; P.trim.push(box(0.7, 1.8, 0.7, 0xf0ede6, FX - 0.4, H + 0.9, z), box(d - 1, 0.4, 0.55, 0xeeebe4, FX - d / 2, H + 1.7, z)); }
-    P.trim.push(box(0.7, 0.45, L, 0xf0ede6, FX - 0.4, H + 1.75, zc), box(0.7, 0.45, L, 0xf0ede6, FX - d + 1.5, H + 1.75, zc));
-    // the base: big square columns, a dark fascia with the name, glazed lobby, the Vesper bar and the car-park opening
-    for (let j = 0; j <= 6; j++) P.trim.push(box(1.3, 6, 1.3, 0xe2ded6, FX + 0.3, 3, z0 + 1 + j * (L - 2) / 6));
-    P.trim.push(box(3.6, 0.5, 16, 0xd7d3ca, FX + 1.8, 5.7, z1 - 10));
-    P.dark.push(box(0.14, 4.2, 14, 0x24323c, FX - 0.5, 2.5, z1 - 10), box(0.14, 3.0, 8, 0x24323c, FX - 0.5, 2.0, z0 + 17));
-    P.wall.push(box(0.2, 3.2, 12, 0x15181c, FX - 0.4, 1.8, z0 + 7));                                                   // the dark car-park opening
-    P.dark.push(box(0.5, 1.3, 9, 0x39434d, FX + 0.2, 5.2, z1 - 10));                                                   // fascia
-    G.add(sign('The Landmark', 8, 1.0, 54, 0xe8e8ec)); const s1 = G.children.at(-1); s1.position.set(FX + 0.5, 5.2, z1 - 10);
-    P.dark.push(box(0.4, 1.0, 7, 0x2a2024, FX + 0.1, 3.9, z0 + 17));
-    G.add(sign('Vesper', 5, 0.9, 54, 0xe36a8e)); const s2 = G.children.at(-1); s2.position.set(FX + 0.4, 3.9, z0 + 17);
-  }
-
-  // ---------- the Ton Duc Thang museum (from Street View): a salmon-brick base under a boxy upper floor wrapped in white horizontal louvres,
-  // a flower-mural hoarding along the footway, a gate with a guard booth, and a brown name board ----------
-  {
-    const z0 = 172, z1 = 204, zc = (z0 + z1) / 2, BX = FX - 8, UX = FX - 6.5, DB = 18, DU = 17, HB = 4.6, HT = 13.2;
-    P.wall.push(box(DB, HB, z1 - z0 - 4, 0xc99a86, BX - DB / 2, HB / 2, zc));                                              // salmon brick base
-    for (let y = 0.5; y < HB; y += 0.5) P.sill.push(box(0.06, 0.05, z1 - z0 - 4.2, 0xa87a68, BX + 0.02, y, zc));             // brick courses
-    P.dark.push(box(0.14, 3.2, z1 - z0 - 8, 0x2d3d48, BX + 0.05, 2.4, zc));                                                  // dark glazed entrance wall
-    P.trim.push(box(0.5, 0.2, z1 - z0 - 7.6, 0xd9d4ca, BX + 0.15, 4.0, zc), box(0.3, 0.2, 5, 0x8c5e48, BX + 0.1, 3.5, zc + 6)); // lintel, entrance canopy
-    for (const z of [zc - 10, zc - 2, zc + 6, zc + 14]) P.trim.push(box(0.5, 3.3, 0.5, 0xe0d4c6, BX + 0.1, 1.8, z));          // slim columns
-    P.wall.push(box(DU, HT - HB, z1 - z0, 0x8d9498, UX - DU / 2, (HT + HB) / 2, zc));                                       // the upper block: a dim core ...
-    for (let y = HB + 0.3, k = 0; y < HT - 0.1; y += 0.62, k++) {                                                              // ... wrapped in horizontal louvres
-      const c = k % 5 === 0 ? 0xd5d9dc : 0xe9ecee;
-      P.trim.push(box(0.3, 0.36, z1 - z0 + 0.3, c, UX + 0.12, y, zc), box(DU + 0.3, 0.36, 0.3, c, UX - DU / 2, y, z0 - 0.12), box(DU + 0.3, 0.36, 0.3, c, UX - DU / 2, y, z1 + 0.12));
-    }
-    P.trim.push(box(DU + 0.6, 0.4, z1 - z0 + 0.6, 0xf1f3f4, UX - DU / 2, HT + 0.1, zc));                                      // roof edge
-    for (const z of [zc - 6, zc + 6]) { P.sill.push(cyl(0.05, 0.05, 5.5, 0xcfd3d6, UX - 2, HT + 2.9, z, 6)); P.trim.push(box(0.04, 1.0, 1.6, 0xc8281e, UX - 2, HT + 5.2, z + 0.85)); } // flagpoles and flags
-    P.wall.push(box(9, 0.1, 40, 0xc7b9aa, FX - 4.6, 0.07, zc - 4));                                                            // the paved forecourt behind the hoarding
-    for (let z = z0 - 8; z < z1 + 4; z += 1.2) P.sill.push(box(9, 0.02, 0.1, 0xb99f92, FX - 4.6, 0.13, z));                      // paving joints
-    // the hoarding: a yellow banner wall with flower panels, red wave and blue skirt, broken by the gate
-    const hx = FX - 1.2, h0 = z0 + 4;
-    P.wall.push(box(0.18, 3.1, z1 + 2 - h0, 0xf3c24c, hx, 1.55, (h0 + z1 + 2) / 2), box(0.2, 0.5, z1 + 2 - h0, 0xd23a2c, hx, 0.5, (h0 + z1 + 2) / 2), box(0.22, 0.2, z1 + 2 - h0, 0x2f78c0, hx, 0.12, (h0 + z1 + 2) / 2));
-    const pan = [0xe8dcec, 0xd9809f, 0x86b650, 0xf1c232, 0xb88bd0, 0xe5a3b8, 0xf1c232];
-    for (let z = h0 + 2.4, k = 0; z < z1 + 1; z += 4.4, k++) P.trim.push(box(0.06, 1.8, 3.6, pan[k % pan.length], hx + 0.12, 1.9, z));
-    P.wall.push(box(0.3, 3.0, 0.3, 0x6e6a60, hx, 1.5, h0 - 0.2));
-    // the gate: guard booth and the brown name board on the north side of the gate
+    const BX = FX - 8;
+    // the guard booth at the barracks' north end
     P.wall.push(box(2.6, 2.7, 3.2, 0xe8bc5a, BX + 3, 1.35, 213.5), box(2.9, 0.3, 3.5, 0xdcd2b8, BX + 3, 2.8, 213.5)); P.trim.push(cyl(0.2, 2.5, 1.1, 0xa8452f, BX + 3, 3.5, 213.5, 4, 0, 0, Math.PI / 4));
     P.dark.push(box(0.12, 1.2, 2.2, 0x2d3d48, BX + 3 + 1.33, 1.7, 213.5));
-    P.wall.push(box(0.5, 1.9, 4.4, 0x7a5a45, FX - 3.2, 0.95, 205.8));
     // the old Ba Son barracks, one long street front (Street View, Mar 2026), north to south: the arched end wing with the pale hip roof, the
     // four-floor loggia block with the gate in its middle, the five-floor yellow window block, a tall cream block with dark vertical glazing,
     // and a low red cafe. All yellow ochre with cream bands, white balustrades, green shutters and anchor emblems.
@@ -279,53 +181,8 @@ export function southRow() {
       };
       const anchor = (x, y, z) => { P.dark.push(box(0.1, 0.9, 0.12, 0x3a3a3a, x + 0.1, y, z), box(0.1, 0.12, 0.6, 0x3a3a3a, x + 0.1, y + 0.2, z), box(0.1, 0.12, 0.8, 0x3a3a3a, x + 0.1, y - 0.3, z)); };
       const plinth = (d, z0w, z1w) => P.wall.push(box(0.9, 0.7, z1w - z0w, 0xd9caa0, OX + 0.2, 0.35, (z0w + z1w) / 2));
-      // --- end wing z 214..232: two floors, arched windows, corner pilasters, pale pyramid roof
-      { const z0w = 214, z1w = 232, d = 14, zc = (z0w + z1w) / 2;
-        P.wall.push(box(d, 11, z1w - z0w, YEL, OX - d / 2, 5.5, zc));
-        for (const y of [4.6, 8.8]) P.trim.push(box(0.5, 0.3, z1w - z0w + 0.4, CRM, OX + 0.2, y, zc));
-        P.trim.push(box(0.8, 0.5, z1w - z0w + 0.6, CRM, OX + 0.3, 11.2, zc), box(0.5, 0.9, z1w - z0w + 0.3, CRM, OX + 0.15, 10.5, zc));
-        for (const z of [z0w + 0.4, z1w - 0.4]) P.trim.push(box(0.6, 11, 0.8, CRM, OX + 0.3, 5.5, z));
-        for (const z of [zc - 3.4, zc + 3.4]) { arch(OX + 0.08, 7.0, z, 1.7, 3.4, GRN); P.trim.push(box(0.3, 0.3, 2.6, CRM, OX + 0.2, 8.95, z), box(0.3, 0.2, 2.4, CRM, OX + 0.2, 5.2, z)); anchor(OX + 0.1, 9.9, z); }
-        for (const z of [zc - 3.4, zc, zc + 3.4]) arch(OX + 0.08, 2.4, z, 1.7, 3.4, GRN);
-        P.trim.push(cyl(0.3, 8.6, 3.2, 0xbfd3c6, OX - d / 2, 12.8, zc, 4, 0, 0, Math.PI / 4));
-        plinth(d, z0w, z1w);
-      }
-      // --- loggia block z 232..272: four floors, open arcaded galleries, a raised central pavilion with the star emblem
-      { const z0w = 232, z1w = 262, d = 13, zc = (z0w + z1w) / 2, H = 15.6;
-        P.wall.push(box(d, H, z1w - z0w, YEL2, OX - d / 2, H / 2, zc));
-        for (const y of [3.9, 7.8, 11.7, 15.5]) P.trim.push(box(0.5, 0.3, z1w - z0w + 0.4, CRM, OX + 0.2, y, zc));
-        P.trim.push(box(0.7, 0.5, z1w - z0w + 0.6, CRM, OX + 0.3, 15.9, zc));
-        for (const y of [3.7, 7.6, 11.5, 15.2]) for (let z = z0w + 0.3; z < z1w; z += 0.55) P.trim.push(box(0.4, 0.14, 0.26, CRM, OX + 0.2, y, z));   // dentils under each cornice
-        for (let z = z0w; z <= z1w + 0.01; z += 3.4) P.trim.push(box(0.5, H, 0.5, CRM, OX + 0.3, H / 2, z), box(0.7, 0.4, 0.7, CRM, OX + 0.34, 0.5, z), box(0.7, 0.4, 0.7, CRM, OX + 0.34, H - 0.2, z));   // full-height pilasters
-        for (let z = z0w + 1.7; z < z1w - 1; z += 3.4) {
-          arch(OX + 0.08, 2.1, z, 1.4, 2.4, GRN);
-          for (const [y0, y1] of [[3.9, 7.8], [7.8, 11.7], [11.7, 15.4]]) {
-            P.dark.push(box(0.5, y1 - y0 - 0.9, 3.0, 0xd7924f, OX - 0.05, (y0 + y1) / 2 + 0.2, z), cyl(1.5, 1.5, 0.5, 0xb97440, OX - 0.05, y1 - 0.7, z, 14, 0, Math.PI / 2), cyl(1.5, 1.5, 0.08, 0xe9a867, OX + 0.12, y1 - 0.7, z, 14, 0, Math.PI / 2));
-            P.trim.push(box(0.5, y1 - y0 - 0.4, 0.4, CRM, OX + 0.3, (y0 + y1) / 2, z - 1.7), box(0.6, 0.9, 3.4, CRM, OX + 0.3, y0 + 0.45, z));
-            for (let k = -1.3; k <= 1.3; k += 0.43) P.trim.push(box(0.08, 0.7, 0.07, CRM, OX + 0.55, y0 + 0.95, z + k));                      // balusters
-          }
-          anchor(OX + 0.1, 14.6, z - 1.7);
-        }
-        const pz0 = GZ - 7, pz1 = GZ + 7;                                                                                                // central pavilion
-        P.wall.push(box(d + 0.8, 3.0, pz1 - pz0, YEL2, OX - d / 2 + 0.4, 17.0, GZ), box(1.0, 0.4, pz1 - pz0 + 0.8, CRM, OX + 0.35, 18.6, GZ));
-        P.trim.push(cyl(2.3, 2.3, 0.5, CRM, OX + 0.3, 19.0, GZ, 18, 0, Math.PI / 2));
-        P.sill.push(cyl(1.5, 1.5, 0.12, 0xd9b345, OX + 0.5, 19.0, GZ, 20, 0, Math.PI / 2));                                                  // the gold star disc
-        P.sill.push(cyl(1.0, 1.0, 0.1, 0xb8262c, OX + 0.58, 19.0, GZ, 5, 0, Math.PI / 2));
-        plinth(d, z0w, z1w);
-      }
-      // --- yellow window block z 272..312: five floors of paired windows between white band courses, two floors with small balconies
-      { const z0w = 262, z1w = 274, d = 14, zc = (z0w + z1w) / 2, FL = 3.5, NF = 4, H = FL * NF + 0.5;
-        P.wall.push(box(d, H, z1w - z0w, YEL, OX - d / 2, H / 2, zc));
-        for (let k = 1; k <= NF; k++) P.trim.push(box(0.6, 0.28, z1w - z0w + 0.3, CRM, OX + 0.22, k * FL, zc));
-        P.trim.push(box(0.9, 0.5, z1w - z0w + 0.5, CRM, OX + 0.3, H + 0.15, zc), box(0.3, 0.9, z1w - z0w, YEL2, OX + 0.1, H - 0.7, zc));
-        for (let k = 0; k < NF; k++) for (let z = z0w + 2.2; z < z1w - 1; z += 3.6) {
-          win(OX + 0.04, k * FL + 1.95, z, 1.1, 1.7, 0x2f5a44); win(OX + 0.04, k * FL + 1.95, z + 1.4, 1.1, 1.7, 0x2f5a44);
-          if ((k === 1 || k === 3) && z < z0w + 14) P.trim.push(box(0.7, 0.14, 2.6, CRM, OX + 0.5, k * FL + 0.9, z + 0.7), box(0.06, 0.8, 2.6, 0xdad0b6, OX + 0.82, k * FL + 1.4, z + 0.7));
-        }
-        for (const z of [z0w + 0.4, z1w - 0.4]) P.trim.push(box(0.5, H, 0.7, CRM, OX + 0.25, H / 2, z));
-        plinth(d, z0w, z1w);
-        P.wall.push(box(6, 2.4, 8, 0xc9c2b2, OX - 8, H + 1.2, zc));                                                                       // roof plant room
-      }
+      // the end wing, the gallery block, the window block and the egg-coffee cafe at its foot (z 214..274): barracks.js
+      barracks(G); eggCafe(G);
       // --- tall cream block z 274..294 (Street View): eight floors, five tall arched dark-glass strips between wide cream piers, a ground floor of
       // open shops with festive red lanterns, pink flowers and umbrellas, a dark timber pergola on the roof and a blank red-and-white billboard
       { const z0w = 274, z1w = 294, d = 14, zc = (z0w + z1w) / 2, H = 27, GF = 4.6;
@@ -440,7 +297,7 @@ export function southRow() {
       G.add(instances(shrub(61, [0x4a9a2a, 0x62ad34]), leafMaterial, cafeShrubs), instances(flowerClump(62, 0xe8559b), leafMaterial, cafeFlowers));
       G.add(plant(shadeTree(91, [0xd83a8c, 0xea62a8]), [{ x: FX - 3.2, y: 0.3, z: 299, ry: 1, s: 1.15 }]));      // the flowering bougainvillea tree in front of the cafe
       // --- the low yellow perimeter wall along the footway: dark brick plinth, white piers, framed panels with lotus and anchor roundels; gate gap in the middle
-      { const wx = FX - 2.4, segs = [[216, GZ - 5], [GZ + 5, 276]];
+      { const wx = FX - 2.4, segs = [[216, GZ - 5], [GZ + 5, 258.2]];
         for (const [w0, w1] of segs) {
           const wl = w1 - w0, wc = (w0 + w1) / 2;
           P.wall.push(box(0.5, 2.5, wl, YEL, wx, 1.25, wc), box(0.62, 0.5, wl, 0x4a3f36, wx, 0.25, wc));
@@ -450,52 +307,47 @@ export function southRow() {
           for (let i = 0; i < n; i++) { const z = w0 + (i + 0.5) * step;
             P.trim.push(box(0.06, 1.5, step - 1.4, CRM, wx + 0.28, 1.5, z)); P.wall.push(box(0.06, 1.34, step - 1.6, YEL, wx + 0.31, 1.5, z));
             P.trim.push(cyl(0.62, 0.62, 0.06, CRM, wx + 0.34, 1.5, z, 18, 0, Math.PI / 2));
-            P.sill.push(cyl(0.38, 0.38, 0.06, i % 2 ? 0x2c2c2c : 0xd9728f, wx + 0.38, 1.5, z, 14, 0, Math.PI / 2)); }
+            if (i % 2) for (let k = -2; k <= 2; k++) P.sill.push(ball(0.2, k ? 0xe07a9c : 0xf0a0b8, wx + 0.38 + 0.02 * (2 - Math.abs(k)), 1.46 + 0.05 * (2 - Math.abs(k)), z + k * 0.13, 1, 0.3, 1.25, 0.55));   // a lotus
+            else { const rg = new THREE.TorusGeometry(0.09, 0.025, 6, 14); rg.rotateY(Math.PI / 2); const ar = new THREE.TorusGeometry(0.27, 0.04, 6, 16, Math.PI); ar.rotateX(Math.PI); ar.rotateY(Math.PI / 2); P.sill.push(paint(rg.translate(wx + 0.4, 1.9, z), 0x24485e), paint(ar.translate(wx + 0.4, 1.42, z), 0x24485e), box(0.05, 0.7, 0.06, 0x24485e, wx + 0.4, 1.48, z), box(0.05, 0.06, 0.36, 0x24485e, wx + 0.4, 1.68, z)); } }   // an anchor
         }
         // the gate: tall piers with white caps, a lintel carrying the red name board, green iron gates, a red and white barrier, bollards
         for (const z of [GZ - 4.2, GZ + 4.2]) { P.wall.push(box(1.5, 4.6, 1.5, YEL, wx, 2.3, z)); P.trim.push(box(1.9, 0.3, 1.9, CRM, wx, 4.75, z), box(1.7, 0.4, 1.7, CRM, wx, 0.2, z)); }
-        P.wall.push(box(0.9, 1.0, 9.6, YEL, wx, 5.1, GZ), box(1.1, 0.25, 9.8, CRM, wx, 5.75, GZ), box(0.12, 1.1, 9.2, 0xa8262c, wx + 0.5, 5.1, GZ));
+        P.wall.push(box(0.9, 1.0, 9.6, YEL, wx, 5.1, GZ), box(1.1, 0.25, 9.8, CRM, wx, 5.75, GZ), box(0.62, 1.1, 9.2, 0xa8262c, wx + 0.72, 5.1, GZ));
         P.dark.push(box(0.1, 2.7, 2.0, 0x1f5c3a, wx + 0.2, 1.4, GZ - 2.9), box(0.1, 2.7, 2.0, 0x1f5c3a, wx + 0.2, 1.4, GZ + 2.9));
         P.trim.push(box(0.1, 0.12, 5.6, 0xf2f2f2, wx + 0.8, 1.05, GZ), ...[0, 1, 2, 3, 4, 5].map((k) => box(0.12, 0.14, 0.5, 0xd13a30, wx + 0.82, 1.05, GZ - 2.6 + k * 1.05)));
         P.wall.push(box(0.4, 1.0, 0.4, 0xe9b58a, wx + 0.8, 0.5, GZ - 2.9));
         for (const z of [GZ - 2.2, GZ - 0.4, GZ + 1.4]) P.sill.push(cyl(0.06, 0.06, 1.0, 0xf2f2f2, wx + 1.6, 0.55, z, 6), ball(0.1, 0xd13a30, wx + 1.6, 1.1, z, 1));
-        G.add(sign('DOANH TRẠI QUÂN ĐỘI NHÂN DÂN VIỆT NAM', 9, 0.9, 40, 0xf4ead0)); const gs = G.children.at(-1); gs.position.set(wx + 0.58, 5.1, GZ);
+        G.add(sign('DOANH TRẠI QUÂN ĐỘI NHÂN DÂN VIỆT NAM', 9, 0.9, 21, 0xf4ead0)); const gs = G.children.at(-1); gs.position.set(wx + 1.05, 5.1, GZ);
         // the guard booth south of the gate: pale-wood panel, big dark window, red pyramid roof
         P.wall.push(box(3.2, 2.9, 3.6, 0xe8bc5a, wx - 0.9, 1.45, GZ + 8.6), box(3.5, 0.3, 3.9, 0xdcd2b8, wx - 0.9, 3.0, GZ + 8.6));
         P.trim.push(cyl(0.3, 2.8, 1.2, 0xa8452f, wx - 0.9, 3.7, GZ + 8.6, 4, 0, 0, Math.PI / 4));
         P.dark.push(box(0.12, 1.5, 2.6, 0x2d3d48, wx + 0.8, 1.9, GZ + 8.6), box(0.2, 0.8, 3.5, 0xb59a6c, wx + 0.8, 0.5, GZ + 8.6));
         P.wall.push(box(1.2, 1.7, 0.9, 0xa9acaf, FX + 1.6, 0.85, GZ - 9.6));                                                               // grey utility cabinet
-        P.sill.push(cyl(0.05, 0.05, 2.8, 0x2f6fb8, FX + 1.5, 1.4, GZ + 14, 6), cyl(0.05, 0.05, 2.8, 0x2f6fb8, FX + 1.5, 1.4, GZ + 16, 6));
-        P.trim.push(box(0.1, 1.5, 2.2, 0x2f6fb8, FX + 1.5, 2.2, GZ + 15));                                                                // the blue bike-share board
+        P.sill.push(cyl(0.05, 0.05, 2.8, 0x2f6fb8, FX + 0.7, 1.7, GZ - 17, 6), cyl(0.05, 0.05, 2.8, 0x2f6fb8, FX + 0.7, 1.7, GZ - 15, 6));
+        P.trim.push(box(0.1, 1.5, 2.2, 0x2f6fb8, FX + 0.7, 2.4, GZ - 16));                                                                // the blue bike-share board
       }
-      // white building to the south of the museum: pale concrete bands with grey balcony rails
-      const sz0 = 144, sz1 = 168, sx = FX - 8.5, sd = 18, sh = 22;
-      P.wall.push(box(sd, sh, sz1 - sz0, 0xf1efe8, sx - sd / 2, sh / 2, (sz0 + sz1) / 2));
-      for (let y = 3.2; y < sh; y += 3.2) { P.trim.push(box(0.9, 0.25, sz1 - sz0, 0xd9d6cc, sx + 0.3, y, (sz0 + sz1) / 2)); P.dark.push(box(0.12, 2.0, sz1 - sz0 - 3, 0x5f7f90, sx + 0.04, y + 1.4, (sz0 + sz1) / 2)); P.sill.push(box(0.1, 0.6, sz1 - sz0, 0x6b7075, sx + 0.9, y + 0.3, (sz0 + sz1) / 2)); }
-      // vendors' umbrellas, a pink flower sculpture on a turf plinth, red patterned pavers at the corner
-      [[0xd9899a, 181], [0xd8402e, 184], [0xcdb59a, 187]].forEach(([c, z]) => { P.sill.push(cyl(0.03, 0.03, 1.9, 0x8a8a8a, FX + 0.9, 1.0, z, 6)); P.trim.push(cyl(0.08, 1.15, 0.5, c, FX + 0.9, 2.1, z, 12)); });
-      P.wall.push(box(1.3, 0.5, 1.3, 0x5a9a3c, FX + 1.2, 0.45, 160), box(0.5, 4.6, 0.25, 0xe7ebee, FX + 1.2, 2.8, 160), box(0.2, 4.4, 0.18, 0x3a62a8, FX + 1.22, 2.7, 160.2));
-      [[3.9, 0.7], [4.7, -0.4], [5.4, 0.3]].forEach(([y, dz]) => P.trim.push(ball(0.38, 0xd8456f, FX + 1.2, y, 160 + dz, 1)));
-      P.trim.push(box(4, 0.02, 12, 0xc27a72, FX + 2, 0.385, 200), box(0.5, 0.02, 12, 0xe0d4c6, FX + 3.6, 0.39, 200));
     }
-    G.add(sign('TÔN ĐỨC THẮNG', 4.0, 0.6, 52, 0xf0e2c8)); const sb = G.children.at(-1); sb.position.set(FX - 2.93, 1.45, 205.8);
-    G.add(sign('MUSEUM', 4.0, 0.5, 46, 0xf0e2c8)); const sc = G.children.at(-1); sc.position.set(FX - 2.93, 0.85, 205.8);
   }
 
   // the footway in front of the whole row, with a bus stop on the plaza between The Landmark and the museum
   P.wall.push(box(4.2, 0.36, 160, 0xcfc9bb, FX + 2, 0.19, 124), box(4.2, 0.36, 90, 0xcfc9bb, FX + 2, 0.19, 249));
   // Ease down to the square's existing stone paving beside the red cafe.
   P.wall.push(box(4.2, 0.18, 6.02, 0xcfc9bb, FX + 2, 0.106, 297, 0, Math.atan(0.348 / 6)));
-  P.trim.push(box(4.2, 0.12, 1.6, 0x4d6f86, FX + 2.4, 2.7, 160), box(0.1, 2.6, 1.5, 0x9db6c4, FX + 1.7, 1.5, 160), box(0.1, 2.6, 1.5, 0x9db6c4, FX + 3.1, 1.5, 160));
+  G.add(busStop(FX + 2.6, 0.37, 155.5, 0)); sunflowers(G, FX + 1.3, 0.38, 193);
 
   G.add(mesh(merge(P.wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.12)), mesh(merge(P.trim), std({ roughness: 0.8 })),
     mesh(merge(P.win), glowAtNight(std({ roughness: 0.25, metalness: 0.2 }), 0xffd9a0, 0.5)), mesh(merge(P.sill), std({ roughness: 0.8 })), mesh(merge(P.dark), glassMaterial()));
 
+  // the footway is paved: grey-buff pavers with a pale granite band every 13 m and a tree pit of dark grating at each trunk
+  for (const [L, zc] of [[160, 124], [90, 249]]) G.add(mesh(paint(new THREE.PlaneGeometry(4.16, L).rotateX(-Math.PI / 2), 0xcdbfa9).translate(FX + 2, 0.39, zc), surfaced(std({ roughness: 0.86 }), 'paver'), false));
+  const bands = [], pits = []; for (let z = 49.5; z < 292; z += 13) bands.push(box(4.18, 0.02, 0.5, 0xe9e2d3, FX + 2, 0.398, z)); for (const x of [FX + 0.12, FX + 3.95]) bands.push(box(0.26, 0.02, 160, 0xe0d8c8, x, 0.396, 124), box(0.26, 0.02, 90, 0xe0d8c8, x, 0.396, 249));
+  for (let z = 56; z < 293; z += 13) if (z !== 160 && z !== 264 && Math.abs(z - 170.5) > 6) { const tz = z + ((z * 7) % 5), x = FX + 3.0; pits.push(box(1.7, 0.02, 1.9, 0x4a4640, x, 0.398, tz)); for (const q of [-1, 1]) bands.push(box(1.8, 0.05, 0.1, 0xb9b0a0, x, 0.402, tz + q * 0.98)); bands.push(box(0.1, 0.05, 1.9, 0xb9b0a0, x - 0.88, 0.402, tz)); }
+  G.add(mesh(merge(bands), std({ roughness: 0.8 }), false), mesh(merge(pits), std({ roughness: 1 }), false));
+
   // shade trees and palms on the footway, king palms by the museum lawn
   const trees = [];
-  for (let z = 56; z < 303; z += 13) trees.push({ x: FX + 3.3, y: 0.3, z: z + ((z * 7) % 5), ry: z, s: 0.95 + ((z * 3) % 4) * 0.06 });
+  for (let z = 56; z < 303; z += 13) if (z !== 160 && z !== 264 && Math.abs(z - 170.5) > 6) trees.push({ x: FX + 3.3, y: 0.3, z: z + ((z * 7) % 5), ry: z, s: 0.95 + ((z * 3) % 4) * 0.06 });
   G.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees));
-  G.add(plant(palm(5), [182, 191, 199].map((z, i) => ({ x: FX - 4.4, y: 0.12, z, ry: i * 2, s: 0.8 }))));
 
   // ---------- the river side: the platform on piles, with a band of trees on the bank ----------
   {

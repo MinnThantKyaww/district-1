@@ -4312,3 +4312,19 @@ Asked: publish the Marina work, then polish under the bridge, the Le Méridien t
 - **Looked at**: court in day, sunset, night; dome at sunset and night. Walk test: entrance, riders side and hopscotch open (one standing parent blocks a line).
 - **Weak**: the rest of the plaza paving is still plain; the riders do not rock.
 - **Checked**: `npm run check` for funpark, garden, opera, drone in day, sunset, night: no console errors, 6-20 fps headless. Garden view 57M triangles by day (53M in the ruin garden check just before; cause not traced), drone 30.8M.
+
+## 2026-12-23: past the Lotte hotel: The Landmark, the 4B office, the museum behind its garden, pavement and river walk
+- **References**: The Landmark photos on Savills, MeOffice, VnStay, Secovn; the museum on VinWonders and other Bing Images results (thumbnails); Google Maps satellite for the plan. Google Images asked for a robot check, so Bing was used.
+- **Wrong before**: The Landmark had horizontal gold rails (the real one has one tall gold fin on the south end wall); an invented white office stood between it and the museum; the museum stood at the pavement.
+- **Changed**: `landmark.js` (new: `riversideOffice`, `landmark`, `museum`, `sunflowers`); `tdtrow.js` (old blocks and the invented office removed, paved footway, tree pits, bus stop); `riverwalk.js` (big shade trees and flower runs opposite); `forecourtLife.js` (people, four cars in the bays).
+- **Tidy scan**: see `docs/CHECKLIST_D1_LANDMARK_MUSEUM.md`.
+- **My own design**: backs, garden beds, interiors, shop words (Vesper and Eximbank are real names from the photos), the palms.
+- **Real brand names used**: The Landmark, Eximbank, Vesper.
+
+## 2026-12-23: the old barracks, 3T Cà Phê Trứng and the river walk opposite
+- **References**: Google Maps listing for the place (1A Tôn Đức Thắng); photos on hcm360.net and Bing Images of the café front by day and night, which also show the yellow building; Google satellite for the red roofs. No close photo of the end wing.
+- **Changed**: `barracks.js` (new: `barracks`, `eggCafe`) replaces the flat end wing, gallery block and window block in `tdtrow.js`; the perimeter wall stops at the café; anchor and lotus roundels redrawn; bike-share board moved; `riverwalk.js` flowers and big trees carried on to the bike park, one paved bay; `treefix.js` 3 trees; `forecourtLife.js` guests; office and Landmark planters moved out of the walking line.
+- **My own design**: the end wing's windows, the star pavilion's shape, the café's interior, menu board, the paved bay.
+- **Real name used**: 3T Cà Phê Trứng.
+- **Still weak**: the barracks yard behind the wall is plain paving; a lamp mast stands in the museum gate.
+- **Checked**: `npm run check` wharf, wharfgate, marina, drone in day, sunset, night: no console errors, 9 to 23 fps headless, drone 31.3M triangles (31.4M before this part). After that the gate sign and the walkers' paths changed: wharf by day only, no errors. Walk test: museum pavement, café front, gate and river walk clear; the pavement past the café was clear in three runs and stopped once in the fourth, most likely by a passer-by.
