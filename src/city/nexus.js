@@ -10,6 +10,7 @@ import { plant, youngTree, shadeTree, palm, shrub, flowerClump, leafMaterial } f
 import { lightPools } from './glow.js';
 import { glowAtNight, boostAtNight } from './paint.js';
 import { lotteHotel } from './lotte.js';
+import { leMeridien, baseBays, baseMeshes, newBase } from './lemeridien.js';
 import { wornPaint } from './roadwear.js';
 
 export const NEXUS = { x: -259.5, z: 41.7, ry: -0.3416 };   // square to Ton Duc Thang, like the Waterfront and Le Meridien beside it
@@ -71,7 +72,7 @@ export function nexus() {
     const rr = rng(9);
     for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) {
       const gr = c.createLinearGradient(0, y * 64, 0, y * 64 + 64), t = rr() * 0.12;
-      gr.addColorStop(0, `rgb(${70 - t * 40 | 0},${150 - t * 60 | 0},${215 - t * 50 | 0})`); gr.addColorStop(1, `rgb(${36 - t * 10 | 0},${104 - t * 30 | 0},${150 - t * 40 | 0})`);
+      gr.addColorStop(0, `rgb(${104 - t * 40 | 0},${158 - t * 60 | 0},${196 - t * 50 | 0})`); gr.addColorStop(1, `rgb(${62 - t * 30 | 0},${112 - t * 40 | 0},${146 - t * 40 | 0})`);
       c.fillStyle = gr; c.fillRect(x * 64, y * 64, 64, 64);
     }
     c.fillStyle = 'rgba(20,34,34,0.9)'; for (let x = 0; x < 4; x++) c.fillRect(x * 64 - 1, 0, 2, h);
@@ -85,16 +86,16 @@ export function nexus() {
   for (const t of [TA, TB]) {
     const y0 = LOBBY + 1, cy = y0 + t.H / 2;
     const tex = paneTex.clone(); tex.needsUpdate = true; tex.repeat.set(t.w / 16.8, t.H / 11.7);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.H, t.d), boostAtNight(new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, roughness: 0.1, metalness: 0.35, emissive: 0x2f6aa0, emissiveMap: tex }), 0.3, -0.3));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.H, t.d), boostAtNight(new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, roughness: 0.1, metalness: 0.35, emissive: 0x4a7898, emissiveMap: tex }), 0.16, -0.16));
     m.position.set(t.x, cy, t.z); g.add(m);
     // night: warm and white lit offices on every face (Street View at night: many lit windows, dark floors between), invisible by day
     const lit = litTex.clone(); lit.needsUpdate = true; lit.repeat.set(t.w / 16.8, t.H / 11.7);
     const lm = new THREE.Mesh(new THREE.BoxGeometry(t.w + 0.3, t.H, t.d + 0.3), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x000000, emissiveMap: lit, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, roughness: 1 }), 0xffffff, t === TB ? 0.12 : 0.45));
     lm.position.set(t.x, cy, t.z); g.add(lm);
     // tall black vertical fins every 4.2 m on all four faces (Google aerial photo), thicker at the corners
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) solid.push(box(1.1, t.H, 1.1, 0x0d1514, t.x + sx * (t.w / 2 - 0.3), cy, t.z + sz * (t.d / 2 - 0.3)));
-    for (let u = -t.w / 2 + 4.2; u < t.w / 2 - 1; u += 4.2) for (const sz of [-1, 1]) solid.push(box(0.45, t.H, 0.6, 0x0d1514, t.x + u, cy, t.z + sz * (t.d / 2 + 0.15)));
-    for (let u = -t.d / 2 + 4.2; u < t.d / 2 - 1; u += 4.2) for (const sx of [-1, 1]) solid.push(box(0.6, t.H, 0.45, 0x0d1514, t.x + sx * (t.w / 2 + 0.15), cy, t.z + u));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) solid.push(box(0.9, t.H, 0.9, 0x1d2d39, t.x + sx * (t.w / 2 - 0.3), cy, t.z + sz * (t.d / 2 - 0.3)));
+    for (let u = -t.w / 2 + 4.2; u < t.w / 2 - 1; u += 4.2) for (const sz of [-1, 1]) solid.push(box(0.45, t.H, 0.6, 0x1d2d39, t.x + u, cy, t.z + sz * (t.d / 2 + 0.15)));
+    for (let u = -t.d / 2 + 4.2; u < t.d / 2 - 1; u += 4.2) for (const sx of [-1, 1]) solid.push(box(0.6, t.H, 0.45, 0x1d2d39, t.x + sx * (t.w / 2 + 0.15), cy, t.z + u));
   }
   // ---- the night LED facade on the river face of the lower block (the user's night photo from the Thủ Thiêm side: the whole face is the Vietnamese flag,
   //      a red field with a yellow star, drawn in fine vertical LED lines with some office windows showing through). Invisible by day. ----
@@ -166,6 +167,8 @@ export function nexus() {
     nl.rotation.y = Math.PI / 2; nl.position.set(SX - 0.4, 2.0, SZ); nl.scale.setScalar(0.7); g.add(nl);
     g.add(lightPools([{ x: 24, y: 0.4, z: -12, r: 9, halo: 0.4, hy: 3 }, { x: 24, y: 0.4, z: 12, r: 9, halo: 0.4, hy: 3 }, { x: 29, y: 0.4, z: 0, r: 8, halo: 0.3, hy: 3 }], { power: 0.5, color: 0xffd9a0 }));
   }
+  // street level of the two sides and the back, which were blank dark walls
+  { const o = newBase(); baseBays(o, [-18.5, 19.5], [18.4, 19.5], { y0: 0.5, h: 8, stone: 0xb9b6ac }); baseBays(o, [-18.5, -19.5], [18.4, -19.5], { y0: 0.5, h: 8, out: -1, stone: 0xb9b6ac }); baseBays(o, [-23.8, -18.6], [-23.8, 18.6], { y0: 0.5, h: 8, stone: 0xb9b6ac }); g.add(...baseMeshes(o)); }
   // crowns: the tall tower carries a mint glass-and-steel pergola on its roof, the lower one a mint glass parapet round a plant deck
   {
     const top = LOBBY + 1 + TA.H;
@@ -196,17 +199,6 @@ export function nexus() {
   g.add(sign);
 
   // ---- the neighbours (river-side photo + Maps pins): Lotte Hotel to the south, Le Meridien to the north ----
-  const lettering2 = (text, w, h, size) => new THREE.MeshBasicMaterial({
-    map: canvasTexture(512, 96, (c, cw, ch) => { c.clearRect(0, 0, cw, ch); c.fillStyle = '#ffffff'; c.font = `600 ${size}px "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cw / 2, ch / 2 + 3); }, { repeat: false }),
-    transparent: true, depthWrite: false, toneMapped: false,
-  });
-  const hotel = (cx, cz, w, d, H, colour, green, parent = g) => {
-    const gl = [], so = [];
-    gl.push(box(w, H, d, colour, cx, 0.5 + H / 2, cz));
-    so.push(box(w + 0.8, 1.2, d + 0.8, 0xe6e0d2, cx, 0.5 + H + 0.6, cz), box(w * 0.4, 3, d * 0.3, 0xd8d2c4, cx - w * 0.15, H + 2.5, cz + d * 0.1));
-    parent.add(mesh(merge(gl), glassMaterial(true)), mesh(merge(so), std({ roughness: 0.8 })));
-    return so;
-  };
   // Lotte Hotel Saigon: its own module (src/city/lotte.js), set 9 m back from the road and turned to the carriageway's bearing
   const lotte = lotteHotel();
   g.add(lotte);
@@ -220,54 +212,7 @@ export function nexus() {
     mer.position.set(lx - (-6 * cr + -54 * sr), 0, lz - (6 * sr + -54 * cr));   // the block was authored around (-6,-54)
     g.add(mer);
   }
-  hotel(-6, -54, 30, 40, 80, 0x2f9d8b, false, mer);                                                   // Le Meridien: wide teal-green glass block, about 24 floors
-  {   // the block as it really is (Bing Images: niceoffice.com.vn "Riverbank Place (Le Meridien Saigon)", the niceoffice and 2dhreal photos): a teal reflective glass block
-      // with floor lines, a lighter grey-white service wing with ribbon windows on its north end that stands a little taller, and a small white pod jutting from the road face
-    const lw = [], lb = [];
-    const FL = 3.5, nF = 22;
-    for (let k = 1; k < nF; k++) {
-      const y = 0.5 + k * FL;
-      lb.push(box(0.14, 0.2, 40.1, 0x1f4a44, 9.06, y, -54), box(30.1, 0.2, 0.14, 0x1f4a44, -6, y, -33.93), box(30.1, 0.2, 0.14, 0x1f4a44, -6, y, -74.07));   // spandrel lines at every floor on the road face and both ends
-    }
-    lw.push(box(24, 86, 11, 0xd6d9d7, -7, 0.5 + 43, -79.5), box(24.8, 1.0, 11.8, 0xeceeed, -7, 0.5 + 86.5, -79.5));                                  // the wing and its pale roof edge
-    for (let k = 0; k < 24; k++) lb.push(box(24.2, 1.0, 11.2, 0x39464f, -7, 2.6 + k * FL, -79.5));                                                      // ribbon windows round the wing
-    lb.push(box(24.3, 3.8, 11.3, 0x2f3b42, -7, 2.4, -79.5), box(24.5, 0.5, 11.5, 0x8a8f90, -7, 0.75, -79.5), box(24.6, 0.3, 11.6, 0xeceeed, -7, 4.45, -79.5));   // a dark glazed ground floor on a stone plinth, so the wing meets the grass like a building
-    for (let i = 0; i <= 6; i++) lw.push(box(0.35, 86, 0.35, 0xf1f2f1, -19 + i * 4, 0.5 + 43, -73.6));                                                    // pale fins where the wing meets the block
-    lw.push(box(8, 3.2, 5, 0xf1f2f0, 12.6, 0.5 + 45, -46), box(8.4, 0.3, 5.4, 0xcfd3d4, 12.6, 0.5 + 46.7, -46), box(0.1, 2.0, 4.6, 0x39464f, 16.7, 0.5 + 45, -46));   // the small white pod on the road face
-    mer.add(mesh(merge(lw), std({ roughness: 0.7 })), mesh(merge(lb), std({ roughness: 0.4, metalness: 0.2 })));
-  }
-  {
-    const mt = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.4), lettering2('LE MÉRIDIEN', 14, 2.4, 60));
-    mt.rotation.y = Math.PI / 2; mt.position.set(9.4, 80, -54);
-    mer.add(mt);
-  }
-  // Le Meridien's front (Street View Jun 2024): glazed podium with a deep flat stainless canopy on round white columns, a lower porte-cochere
-  // canopy over the drive-in, steps up to the lobby, a grey driveway with a kerb, planters and a row of tall kerbside trees.
-  {
-    const pg = [], ps = [], pst = [], pw = [], pt = [], tr = [];
-    const Z0 = -74, Z1 = -34, ZC = -54;
-    pg.push(box(10, 8, 40, 0x2b6a63, 14, 4.5, ZC));
-    const mlit = []; for (let z = Z0 + 1.5; z <= Z1 - 1; z += 2.5) mlit.push(box(0.05, 3.6, 2.0, 0x2b6a63, 19.15, 2.9, z));
-    mer.add(mesh(merge(mlit), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2 }), 0xffd08a, 1.0)));                                                           // glazed lobby podium
-    for (let z = Z0 + 1; z <= Z1; z += 2.5) pst.push(box(0.14, 7.8, 0.22, 0xcfd6d8, 19.1, 4.4, z));            // slim mullions
-    for (let z = Z0 + 3; z <= Z1 - 2; z += 6.5) pw.push(cyl(0.5, 0.5, 7.6, 0xf0f1f0, 21.6, 4.3, z, 14), cyl(0.7, 0.7, 0.3, 0xe2e4e3, 21.6, 0.65, z, 14));   // round white columns
-    pst.push(box(14, 0.5, 41, 0xd9dcde, 15.5, 8.6, ZC), box(0.4, 0.8, 41.2, 0xf4f5f5, 22.6, 8.5, ZC));        // upper canopy with a stainless edge
-    for (let z = Z0 + 2; z <= Z1; z += 4.5) pst.push(box(14, 0.12, 0.1, 0x8f979b, 15.5, 8.3, z));              // soffit ribs
-    pst.push(box(7, 0.4, 16, 0xdadddf, 25.4, 6.2, ZC), box(0.35, 0.7, 16.2, 0xf4f5f5, 28.9, 6.1, ZC));           // lower porte-cochere canopy over the drive-in
-    for (const z of [ZC - 7, ZC + 7]) pw.push(cyl(0.45, 0.45, 6, 0xf0f1f0, 28.0, 3.2, z, 12));
-    for (let z = Z0 + 3; z <= Z1 - 2; z += 6.5) pst.push(box(0.2, 0.2, 0.2, 0xffffff, 21.6, 8.2, z));
-    pt.push(box(11, 0.12, 22, 0x6b6e70, 24.5, 0.09, ZC));                                                      // grey driveway
-    pt.push(box(6, 0.55, 14, 0x77777a, 21.2, 0.28, ZC - 12), box(6, 0.55, 14, 0x77777a, 21.2, 0.28, ZC + 12));  // paved landings either side
-    for (let i = 0; i < 4; i++) pt.push(box(0.5, 0.5 - i * 0.12, 9, 0x8a8a8c, 19.6 + i * 0.5, (0.5 - i * 0.12) / 2, ZC));   // steps to the lobby
-    pt.push(box(5.5, 0.9, 1.1, 0x4a4d50, 27.5, 0.5, ZC + 13));                                                  // low stone sign wall
-    for (const z of [ZC - 12, ZC + 12]) pt.push(box(2.2, 0.8, 5, 0x2f6f3a, 22.5, 0.6, z));                      // planters
-    ps.push(box(0.5, 0.5, 0.5, 0xffffff, 0, -5, 0));
-    const sgn = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.3), lettering2('LE MÉRIDIEN', 9, 1.3, 58)); sgn.rotation.y = Math.PI / 2; sgn.position.set(22.9, 8.5, ZC + 2); mer.add(sgn);
-    const sg2 = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.7), lettering2('SAIGON', 4.6, 0.7, 52)); sg2.rotation.y = Math.PI / 2; sg2.position.set(30.35, 0.95, ZC + 13); mer.add(sg2);
-    for (let z = Z0 + 6; z <= Z1 - 4; z += 10) tr.push({ x: 33.5, y: 0.2, z, ry: z * 0.7, s: 0.85 });   // four kerbside trees, clear of the canopy
-    mer.add(mesh(merge(pg), glassMaterial(true)), mesh(merge(pst), std({ roughness: 0.3, metalness: 0.5 })), mesh(merge(pw), std({ roughness: 0.5 })), mesh(merge(pt), std({ roughness: 0.9 })));
-    mer.add(plant(shadeTree(77, [0x3a8a28, 0x4a9a30]), tr));
-  }
+  { const hotel = leMeridien(); hotel.position.set(-6, 0, -54); mer.add(hotel); }   // src/city/lemeridien.js, in its own frame round the middle of the block
 
   // palms along Lotte's front, and the big shade tree in front of the tall tower (photo)
   g.add(plant(shadeTree(71, [0x3f8f2a, 0x4a9a30]), [{ x: 21, y: 0.3, z: 22, ry: 1, s: 1.15 }]));
@@ -429,9 +374,9 @@ export function waterfront() {
   const cx = WF.reduce((a, p) => a + p[0], 0) / WF.length, cz = WF.reduce((a, p) => a + p[1], 0) / WF.length;
   const shrink = (pts, k) => pts.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]);
   const shaft = prism(shrink(smooth, 0.97), BASE, H, 0x6a9cc2);
-  const base = prism(chaikin(WF, 1), 0, BASE, 0x3f5b6a);
+  const base = prism(chaikin(WF, 1), 0, BASE, 0xb4b9b8);
   const roof = prism(shrink(smooth, 0.97), H, H + 1.2, 0xb9bcc0);
-  const crown = prism(shrink(smooth, 0.9), H + 1.2, H + 7, 0xf1f3f4);        // the white crown block (river-side photo)
+  const attic = prism(shrink(smooth, 0.7), H + 1.2, H + 5.2, 0x8fa0aa);   // an open white colonnade under a thin roof ring, plant rooms set back inside (maisonoffice.vn aerial)
   const steel = [], mull = [], pale = [], trees = [], pave = [], dark = [], leaf = [], bushes = [], blooms = [], gla = [], col = [], lite = [], palms = [], stone = [], wfl = [];
   const n = smooth.length;
   for (let i = 0; i < n; i++) {
@@ -487,9 +432,13 @@ export function waterfront() {
       if (i % 2 === 0) mull.push(box(0.2, H - BASE, 0.6, 0xe4ecf1, mx + ox * 0.15, (H + BASE) / 2, mz + oz * 0.15, ang));
     }
   }
+  // the crown's slim posts, two rails between them
+  { const rim = shrink(smooth, 0.94), posts = []; let left = 0;
+    rim.forEach(([ax, az], i) => { const [bx, bz] = rim[(i + 1) % rim.length], L = Math.hypot(bx - ax, bz - az), ry = Math.atan2(bx - ax, bz - az); if (L < 0.05) return; posts.push(box(3, 0.7, L + 0.9, 0xf4f6f6, (ax + bx) / 2, H + 7.7, (az + bz) / 2, ry)); for (const y of [H + 3.2, H + 5.4]) posts.push(box(0.14, 0.16, L + 0.1, 0xe2e6e8, (ax + bx) / 2, y, (az + bz) / 2, ry)); for (; left < L; left += 2.4) posts.push(box(0.75, 6.3, 0.32, 0xf4f6f6, ax + (bx - ax) * left / L, H + 4.3, az + (bz - az) * left / L, ry)); left -= L; });
+    g.add(mesh(merge(posts), std({ roughness: 0.5 })), mesh(attic, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }))); }
   // roof: parapet, courtyard pool and a long glass strip (satellite)
   pale.push(box(0.1, 0.1, 0.1, 0xffffff, cx, H + 7.2, cz));
-  g.add(mesh(shaft, glassMaterial(true)), mesh(base, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 })), mesh(roof, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })), mesh(crown, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })));
+  g.add(mesh(shaft, glassMaterial(true)), mesh(base, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 })), mesh(roof, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })));
   if (steel.length) g.add(mesh(merge(steel), std({ roughness: 0.25, metalness: 0.8 })));
   if (gla.length) g.add(mesh(merge(gla), glassMaterial(true)));
   if (col.length) g.add(mesh(merge(col), std({ roughness: 0.45 })));

@@ -8,6 +8,8 @@ import { ROAD } from './layout.js';
 import { ROAD_WIDTH } from './far.js';
 import { STREET_WAYS } from './streets.js';
 import { marinaRoadHalf } from './marinaRoad.js';
+import { merRoadClear } from './nexus.js';
+import { merLawn } from './lemeridien.js';
 
 const WIDE = { trunk: 20, primary: 19, secondary: 15, tertiary: 12, trunk_link: 12, primary_link: 11, secondary_link: 10, tertiary_link: 9, residential: 9, unclassified: 9 };   // (residential and unclassified added: a dark road at the edge of the drone view)
 const GAP = 34;
@@ -57,7 +59,7 @@ export function roadLights(map) {
     const L = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / L, dz = (bz - az) / L, side = n % 2 ? 1 : -1;
     const cx = -dz * side, cz = dx * side;   // the kerb side we stand on, as a direction from the centre line
     const off = hwOwn + 1.5, px = ax + (bx - ax) * t + cx * off, pz = az + (bz - az) * t + cz * off;
-    if (onAsphalt(px, pz, 0.6) || underDeck(px, pz)) return;
+    if (onAsphalt(px, pz, 0.6) || underDeck(px, pz) || merLawn(px, pz) !== null) return;   // (not in the hotel's gardens)
     // The painted bank road diverges from the OSM centre line. Keep the
     // full base outside its 5.6 m half-width and keep the arm over traffic.
     for (let shift = 0; shift <= 6; shift += 0.5) {
@@ -74,7 +76,7 @@ export function roadLights(map) {
     let carry = GAP / 2, n = 0;
     for (let i = 1; i < r.pts.length; i++) {
       const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], L = Math.hypot(bx - ax, bz - az);
-      for (let d = carry; d < L; d += GAP) { const t = d / L, sx = ax + (bx - ax) * t, sz = az + (bz - az) * t; if (!underDeck(sx, sz)) spots.push({ x: sx, z: sz, y: 0.335, r: w * 1.3, halo: 0.9, hy: 10.7, ry: Math.atan2(-(bz - az), bx - ax), stretch: ALONG }); post(ax, az, bx, bz, t, marinaRoadHalf(rid, sx, sz) ?? hwOwn, n++); carry = d + GAP - L; }
+      for (let d = carry; d < L; d += GAP) { const t = d / L, sx = ax + (bx - ax) * t, sz = az + (bz - az) * t; if (merRoadClear(sx, sz)) { n++; carry = d + GAP - L; continue; } if (!underDeck(sx, sz)) spots.push({ x: sx, z: sz, y: 0.335, r: w * 1.3, halo: 0.9, hy: 10.7, ry: Math.atan2(-(bz - az), bx - ax), stretch: ALONG }); post(ax, az, bx, bz, t, marinaRoadHalf(rid, sx, sz) ?? hwOwn, n++); carry = d + GAP - L; }
       if (L < carry) carry -= L;
     }
   }

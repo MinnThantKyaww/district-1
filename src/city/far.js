@@ -24,6 +24,7 @@ import { exhibition, EXHIBITION } from './exhibition.js';
 import { marina, glassMaterial, MARINA, onParkPath } from './marina.js';
 import { marinaRoad, marinaRoadDrawn } from './marinaRoad.js';
 import { marinaCourt } from './marinaCourt.js';
+import { underBridge } from './underBridge.js';
 import { nexus, inNexusBlock, roadside, waterfront, inWaterfront, merRoadClear, lotteRoadClear } from './nexus.js';
 import { southRow, inSouthRow } from './tdtrow.js';
 import { inBachDang } from './bachdang.js';
@@ -276,7 +277,7 @@ export async function buildFar(map) {
   await breathe();
   g.add(exhibition(), skyled());
   await breathe();
-  g.add(marinaRoad(), marinaCourt());
+  g.add(marinaRoad(), marinaCourt(), underBridge());
   const harbour = marina();
   g.add(harbour);
   g.userData.marina = harbour.userData.update;

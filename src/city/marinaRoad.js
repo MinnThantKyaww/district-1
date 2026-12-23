@@ -57,8 +57,11 @@ function sample(list, step = 1.5, sharp = false) {
 export const marinaDrive = () => sample(DRIVE, 1.5, true).map((p) => [p.x, p.z]);
 const off = (p, o) => [p.x - p.dz * o, p.z + p.dx * o];       // o > 0: to the right of the way the line runs
 
+// the kerb lines on the bridge side of each carriageway, set in by `gap`, for the planting between them (underBridge.js)
+export const marinaEdges = (gap) => Object.fromEntries([['city', CITY], ['south', SOUTHBOUND], ['north', NORTH]].map(([k, l]) => [k, sample(l).map((p) => off(p, -p.hw - gap))]));
+
 // a clump of spider lily (Crinum): long strap leaves that arch out from the middle, massed along this kerb in the 24h.com.vn street photo
-function lily(seed) {
+export function lily(seed) {
   const r = rng(seed), pos = [], col = [], c = new THREE.Color();
   for (let i = 0; i < 20; i++) {
     const a = i * 2.4, L = r.range(0.6, 0.95), up = r.range(0.55, 0.85), w = r.range(0.035, 0.05), dx = Math.cos(a), dz = Math.sin(a);
