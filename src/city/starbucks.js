@@ -7,6 +7,8 @@
 // white planters with white-flowering shrubs.
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, rng } from './kit.js';
+import { shrub, leafMaterial, flowerClump } from './plants.js';
+import { boostAtNight, glowAtNight } from './paint.js';
 
 const X0 = -3.6, X1 = 4.4, Z0 = -23.5, Z1 = -6.5, R = 2.6;
 const GOLD = 0xd6ad5c, BLACK = 0x1c1e21, WOODW = 0x9a6b44;
@@ -90,6 +92,36 @@ function wordMat(text, w, h) {
   return new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.5 });
 }
 
+// the road side was one bare brown wall: dark timber battens, a wide window onto the bar, two lit botanical panels, wall lamps and a planted trough
+function roadSide(g, parts, F, y0, y1) {
+  const x = X1 + 0.03, zA = Z0 + R, zB = Z1 - R, h = y1 - y0, my = (y0 + y1) / 2, WIN = [-17.6, -12.4], rnd = rng(812);
+  parts.push(box(0.05, h, zB - zA, 0x4a3022, x, my, (zA + zB) / 2));
+  const art = [[-19.4, 2.0], [-10.6, 2.0]], open = (z) => (z > WIN[0] - 0.15 && z < WIN[1] + 0.15) || art.some(([c, w]) => Math.abs(z - c) < w / 2 + 0.12);
+  for (let z = zA + 0.08; z < zB; z += 0.17) if (!open(z)) parts.push(box(0.07, h, 0.08, [0x8a5d38, 0x94663f, 0x7f5431][Math.floor(rnd() * 3)], x + 0.05, my, z));
+  // the bar behind the glass: shelves, cups, a machine, pendant lamps
+  const draw = (night) => (c) => {
+    c.fillStyle = night ? '#7a4a22' : '#5b4028'; c.fillRect(0, 0, 1024, 384);
+    for (const y of [120, 200]) { c.fillStyle = night ? '#d8a468' : '#a87f56'; c.fillRect(0, y, 1024, 8); for (let k = 0; k < 40; k++) { c.fillStyle = ['#f4efe2', '#2f6b4a', '#d9b98a', '#c8653f'][(k * 7 + y) % 4]; const hh = 24 + (k * 13) % 28; c.fillRect(14 + k * 25, y - hh, 16, hh); } }
+    c.fillStyle = night ? '#e9d6b4' : '#cfc4ae'; c.fillRect(0, 280, 1024, 104); c.fillStyle = '#c49a6c'; c.fillRect(0, 270, 1024, 14);
+    for (const X of [300, 660]) { c.fillStyle = '#aeb6ba'; c.fillRect(X, 214, 120, 58); c.fillStyle = '#30363a'; c.fillRect(X + 10, 236, 100, 14); }
+    for (let k = 0; k < 6; k++) { const X = 90 + k * 170; c.fillStyle = '#231c16'; c.fillRect(X - 1, 0, 3, 56); if (night) { const q = c.createRadialGradient(X, 66, 3, X, 66, 80); q.addColorStop(0, 'rgba(255,232,180,1)'); q.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = q; c.fillRect(X - 80, 0, 160, 150); } c.fillStyle = '#ffe3ae'; c.beginPath(); c.arc(X, 64, 13, 0, 7); c.fill(); }
+  };
+  const winW = WIN[1] - WIN[0], wz = (WIN[0] + WIN[1]) / 2, pic = (a, b, k) => glowAtNight(new THREE.MeshStandardMaterial({ map: a, emissiveMap: b, roughness: 0.12, metalness: 0.15, envMapIntensity: 1.2 }), 0xffffff, k);
+  g.add(new THREE.Mesh(new THREE.PlaneGeometry(winW, h - 0.1).rotateY(Math.PI / 2).translate(x + 0.04, my, wz), pic(canvasTexture(1024, 384, draw(false), { repeat: false }), canvasTexture(1024, 384, draw(true), { repeat: false }), 0.95)));
+  for (let k = 0; k <= 4; k++) parts.push(box(0.09, h, 0.05, BLACK, x + 0.07, my, WIN[0] + (k * winW) / 4)); for (const y of [y0 + 0.04, y1 - 0.04]) parts.push(box(0.1, 0.07, winW + 0.1, BLACK, x + 0.07, y, wz));
+  const leaf = canvasTexture(384, 384, (c) => {   // coffee branches with cherries on deep green, no words
+    c.fillStyle = '#1e4a38'; c.fillRect(0, 0, 384, 384);
+    for (let b = 0; b < 4; b++) { const X = 50 + b * 95; c.strokeStyle = '#d9b36a'; c.lineWidth = 4; c.beginPath(); c.moveTo(X, 384); c.quadraticCurveTo(X + 34, 190, X + 8, 20); c.stroke();
+      for (let k = 0; k < 7; k++) for (const s of [-1, 1]) { const Y = 350 - k * 50, XX = X + 16 + Math.sin(k) * 6; c.fillStyle = ['#7fae6a', '#a9c98a', '#5b9160'][(k + b) % 3]; c.beginPath(); c.ellipse(XX + s * 24, Y, 26, 10, s * -0.6, 0, 7); c.fill(); if (k % 2) { c.fillStyle = '#d0553c'; c.beginPath(); c.arc(XX + s * 5, Y + 14, 7, 0, 7); c.fill(); } } }
+  }, { repeat: false }), leafMat = boostAtNight(new THREE.MeshStandardMaterial({ map: leaf, emissiveMap: leaf, emissive: 0xffffff, roughness: 0.5 }), 0, 0.7);
+  for (const [z, w] of art) { g.add(new THREE.Mesh(new THREE.PlaneGeometry(w - 0.1, h - 0.36).rotateY(Math.PI / 2).translate(x + 0.08, my, z), leafMat)); for (const s of [-1, 1]) parts.push(box(0.1, h - 0.26, 0.05, GOLD, x + 0.06, my, z + s * w / 2), box(0.1, 0.05, w + 0.05, GOLD, x + 0.06, my + s * (h / 2 - 0.15), z)); }
+  // a long planted trough at the foot, on the timber deck
+  const bush = [], bloom = [];
+  for (const [a, b] of [[zA, -16.6], [-13.4, zB]]) { parts.push(box(0.55, 0.5, b - a, 0x3a3f42, X1 + 0.85, F + 0.25, (a + b) / 2), box(0.6, 0.05, b - a + 0.05, 0xb48552, X1 + 0.85, F + 0.51, (a + b) / 2), box(0.44, 0.03, b - a - 0.1, 0x3a2a1e, X1 + 0.85, F + 0.53, (a + b) / 2));
+    for (let z = a + 0.3; z < b - 0.2; z += 0.55) (Math.floor((z - a) / 1.65) % 2 ? bloom : bush).push({ x: X1 + 0.85, y: F + 0.5, z, s: rnd.range(0.5, 0.68), ry: rnd() * 6 }); }
+  g.add(instances(shrub(815, [0x3f7f2c, 0x5c9a34]), leafMaterial, bush, false), instances(flowerClump(816, 0xf3efe6), leafMaterial, bloom, false));
+}
+
 export function starbucks(g, ground) {
   const parts = [], rnd = rng(808);
   const deckY = ground + 0.12, F = deckY + 0.02;
@@ -133,6 +165,9 @@ export function starbucks(g, ground) {
   const word = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 0.75).rotateY(-Math.PI / 2).translate(X0 - 0.22, (H2 + H3) / 2, -15), wordMat('STARBUCKS', 6.5, 0.75));
   word.renderOrder = 2;
   g.add(word);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 0.75).rotateY(Math.PI / 2).translate(X1 + 0.22, (H2 + H3) / 2, -15), word.material);   // and toward the road
+  back.renderOrder = 2; g.add(back);
+  roadSide(g, parts, F, H1 + 0.06, H2);
 
   // outside: black metal tables and chairs, furled black parasols, white planters with white-flowering shrubs
   const chair = merge([

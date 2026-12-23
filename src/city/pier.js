@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { v3, box, cyl, rod, ball, merge, mesh, solid, instances, canvasTexture, rng } from './kit.js';
 import { soft, orb } from './shape3d.js';
-import { shrub, shadeTree, plant, mangrove, leafMaterial } from './plants.js';
+import { shrub, shadeTree, plant, mangrove, leafMaterial, flowerClump } from './plants.js';
 import { riverTaxi, TAXI_SEATS, CAPTAIN, CABIN_FLOOR } from './waterbus.js';
 import { lookFor } from './people.js';
 import { PIER, pierAt, WATERBUS } from './layout.js';
@@ -216,13 +216,14 @@ function station(g) {
     bulbs.push(orb(0.22, 0.14, 0.22, 0xfff3cf, -20.3, GROUND + 4.48, z, 14));
   }
   // planters
-  const bushes = [];
+  const bushes = [], kerbBloom = [];
   for (let z = -30; z <= 30; z += 6) {
     if (z > 4 && z < 28) continue; // Phúc Long stands at the hall's edge here
-    parts.push(soft(1.5, 0.7, 2.6, 0.12, 0xe7ded0, 9.6, GROUND + 0.35, z));
-    bushes.push({ x: 9.6, y: GROUND + 0.75, z: z - 0.5, s: 0.9, ry: z }, { x: 9.6, y: GROUND + 0.75, z: z + 0.6, s: 0.8, ry: z * 2 });
+    parts.push(soft(1.3, 0.5, 2.8, 0.06, 0xcfc6b4, 9.6, GROUND + 0.25, z), box(1.36, 0.08, 2.86, 0x6d665b, 9.6, GROUND + 0.05, z), box(1.0, 0.03, 2.5, 0x3a2a1e, 9.6, GROUND + 0.51, z));
+    for (let k = 0; k < 4; k++) parts.push(box(0.1, 0.06, 2.6, k % 2 ? 0xb47a45 : 0xa66d3b, 8.55 + k * 0.115, GROUND + 0.5, z)); for (const o of [-1.1, 1.1]) parts.push(box(0.42, 0.46, 0.08, 0x34383c, 8.72, GROUND + 0.24, z + o));   // a timber seat on the hall side
+    for (let k = 0; k < 9; k++) (k % 3 === 1 ? bushes : kerbBloom).push({ x: 9.6 + (k % 2 ? 0.24 : -0.24), y: GROUND + 0.5, z: z - 1.1 + k * 0.275, s: k % 3 === 1 ? 0.75 : 0.72, ry: k * 1.7 + z });
   }
-  g.add(instances(shrub(33, [0x58a522, 0x6cb424]), leafMaterial, bushes));
+  g.add(instances(shrub(33, [0x58a522, 0x6cb424]), leafMaterial, bushes), instances(flowerClump(35, 0xf07c62), leafMaterial, kerbBloom, false));
   g.add(plant(shadeTree(47, [0x4a9a20, 0x62ad24]), [[11, -30.5], [11, 30.5], [-16, 32]].map(([x, z], i) => ({ x, y: GROUND, z, s: 0.6, ry: i * 2 }))));
   // as the satellite view shows: a dense planted mass beside the hall on the road side, thick shrubs between hall and road,
   // and a dark rubble-and-mangrove strip along the foot of the wall

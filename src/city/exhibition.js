@@ -10,6 +10,9 @@ import { v3, box, cyl, rod, merge, mesh, instances, canvasTexture, rng } from '.
 import { shrub, leafMaterial, shadeTree, plant, grassTuft, grassMaterial, flowerClump } from './plants.js';
 import { boostAtNight, glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
+import { floor, orient } from './galleria.js';
+import { pavers } from './residence.js';
+import { turf, coping, beds, bench, CORAL, WHITE, GOLD } from './underBridge.js';
 
 export const EXHIBITION = { x: 259, z: 454 };
 
@@ -24,27 +27,35 @@ const high = ([x, z], y, e, s) => v3(x, y, z).addScaledVector(east, e).addScaled
 const nw = low(NW), sw = low(SW), se = low(SE), ne = low(NE);
 const NWt = high(NW, 25, 5, 4), SWt = high(SW, 31, 8, 1), SEt = high(SE, 36, 11, 2), NEt = high(NE, 28, 6, 4);
 
-// metal and glass panels in long horizontal courses
-const panels = canvasTexture(512, 512, (c) => {
-  for (let row = 0; row < 8; row++) {
-    for (let col = 0; col < 4; col++) {
-      const v = 196 + Math.floor(random() * 34);
-      const g = c.createLinearGradient(0, row * 64, 0, row * 64 + 64);
-      g.addColorStop(0, `rgb(${v + 18},${v + 20},${v + 22})`);
-      g.addColorStop(1, `rgb(${v - 24},${v - 21},${v - 17})`);
-      c.fillStyle = g;
-      c.fillRect(col * 128, row * 64, 128, 64);
-      c.fillStyle = 'rgba(40,52,64,0.55)';
-      c.fillRect(col * 128, row * 64, 2, 64);
-    }
-    c.fillStyle = '#626970';
-    c.fillRect(0, row * 64 + 58, 512, 6);
+// pale ribbed silver panels in long courses 4 m high, with fine upright ribs (site photos, cafeland.vn, Aug 2025). One sheet is 12 x 16 m.
+const panels = canvasTexture(1024, 1024, (c) => {
+  for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+    const v = 232 + Math.floor(random() * 12), g = c.createLinearGradient(0, row * 256, 0, row * 256 + 256);
+    g.addColorStop(0, `rgb(${v + 10},${v + 11},${v + 12})`); g.addColorStop(1, `rgb(${v - 10},${v - 8},${v - 5})`);
+    c.fillStyle = g; c.fillRect(col * 256, row * 256, 256, 256);
+    for (let x = 0; x < 256; x += 16) { c.fillStyle = 'rgba(70,84,98,0.16)'; c.fillRect(col * 256 + x, row * 256, 4, 256); c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(col * 256 + x + 5, row * 256, 3, 256); }
+    c.fillStyle = 'rgba(60,72,84,0.45)'; c.fillRect(col * 256, row * 256, 2, 256);
+    c.fillStyle = '#7d868e'; c.fillRect(col * 256, row * 256 + 250, 256, 6);
   }
 });
-const skin = new THREE.MeshStandardMaterial({ color: 0xe6e4e0, map: panels, bumpMap: panels, bumpScale: 3, roughness: 0.24, metalness: 0.82, side: THREE.DoubleSide, emissive: 0x0a0d10, emissiveMap: panels });
-// the silver skin mirrors the sky like the glass does (own reflection map from look.js), so it goes pink at sunset and
-// dims after dark instead of glowing under the night fill
-MIRRORS.push([skin, 1.5]);
+const skin = new THREE.MeshStandardMaterial({ color: 0xffffff, map: panels, bumpMap: panels, bumpScale: 2, roughness: 0.46, metalness: 0.12, side: THREE.DoubleSide, emissive: 0x0a0d10, emissiveMap: panels });
+MIRRORS.push([skin, 0.75]);
+// the open metal mesh of the garden side: short louvre blades of many depths, dark gaps between (it closes up to plain silver far away)
+const meshMap = canvasTexture(512, 512, (c) => {
+  c.clearRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 32) for (let x = (y / 32) % 2 ? -32 : 0; x < 512; x += 64) {
+    const h = 16 + Math.floor(random() * 12), v = 208 + Math.floor(random() * 40);
+    c.fillStyle = `rgb(${v},${v + 3},${v + 6})`; c.fillRect(x, y, 62, h); c.fillStyle = `rgb(${v - 60},${v - 56},${v - 50})`; c.fillRect(x, y + h - 3, 62, 3);
+  }
+  c.fillStyle = '#c3cad0'; for (let x = 0; x < 512; x += 128) c.fillRect(x, 0, 5, 512);
+});
+meshMap.repeat.set(2, 16 / 6);
+const lattice = new THREE.MeshStandardMaterial({ map: meshMap, alphaTest: 0.35, roughness: 0.46, metalness: 0.12, side: THREE.DoubleSide });
+MIRRORS.push([lattice, 0.7]);
+// the dim halls behind the mesh and inside the clefts
+const inner = glowAtNight(new THREE.MeshStandardMaterial({ color: 0x55626c, roughness: 0.3, metalness: 0.3, side: THREE.DoubleSide }), 0xffb868, 0.16);
+MIRRORS.push([inner, 0.45]);
+const BRONZE = 0x9a6d44;
 // the lobby glass shows a warm lit interior after dark (its photos only show daytime, so this is kept modest)
 const glass = glowAtNight(coatedGlass({ color: 0x23384a, roughness: 0.06, side: THREE.DoubleSide, mirror: 1.8 }), 0xffc880, 0.22);
 
@@ -81,6 +92,7 @@ const outward = (point) => {
 };
 
 // panelled wall, optionally split by a tall triangular cleft
+const lit = [];
 function face(g, parts, point, cleft) {
   const n = outward(point);
   const half = (t) => (cleft ? Math.max(0, cleft.half * (1 - t / cleft.top)) : 0);
@@ -88,30 +100,32 @@ function face(g, parts, point, cleft) {
   g.add(surface(16, 24, (s, t) => point(s * (mid - half(t)), t), skin));
   g.add(surface(16, 24, (s, t) => point(mid + half(t) + s * (1 - mid - half(t)), t), skin));
   // raised courses, broken where the cleft opens
-  for (let k = 1; k < 12; k++) {
-    const t = k / 12, h = half(t);
+  for (let k = 1; k < 8; k++) {
+    const t = k / 8, h = half(t);
     for (const [s0, s1] of h ? [[0, mid - h], [mid + h, 1]] : [[0, 1]]) {
-      parts.push(rod(point(s0, t).addScaledVector(n, 0.09), point(s1, t).addScaledVector(n, 0.09), 0.09, 0.09, SILVER, 5));
+      parts.push(rod(point(s0, t).addScaledVector(n, 0.09), point(s1, t).addScaledVector(n, 0.05), 0.05, 0.05, 0xaeb7bf, 5));
     }
   }
   // bright arrises round the edges
   for (const [a, b] of [[[0, 0], [0, 1]], [[1, 0], [1, 1]], [[0, 1], [1, 1]], [[0, 0], [1, 0]]]) {
     parts.push(rod(point(...a), point(...b), 0.2, 0.2, 0xe6ebee, 8));
   }
+  const deep = (s, t, d) => { const p = point(s, t).addScaledVector(n, -d); p.y = Math.max(p.y, LIFT + 0.03); return p; }, D = 5;   // never below the lifted edge (a strip of it hung in front of the lobby)
   if (cleft && cleft.joints) {
-    // the river end: fine vertical panel joints, so the wing reads as a rain-screen of long metal panels (by eye)
-    for (let i = 1; i < 28; i++) {
-      const sj = i / 28, d = Math.abs(sj - mid);
-      const t0 = d < cleft.half ? cleft.top * (1 - d / cleft.half) : 0;
-      if (t0 > 0.97) continue;
-      parts.push(rod(point(sj, t0).addScaledVector(n, 0.07), point(sj, 1).addScaledVector(n, 0.07), 0.035, 0.035, 0xe2e8ec, 4));
+    // the river end: the metal mesh wraps round from the garden side and stops on a long slant (photos)
+    const edge = (t) => 0.95 - 0.3 * t;
+    g.add(surface(6, 24, (s, t) => point(edge(t) + s * (1 - edge(t)), t).addScaledVector(n, 0.3), lattice));
+    parts.push(rod(point(edge(0), 0).addScaledVector(n, 0.3), point(edge(1), 1).addScaledVector(n, 0.3), 0.14, 0.14, 0xe6ebee, 6));
+    // inside the cleft: floors edged in warm bronze that step back one over the other, each with a soft lit soffit
+    for (const [k, t] of [0.16, 0.32, 0.48, 0.63].entries()) {
+      const h = half(t) * 0.9, d = D - 1.9 + k * 0.35, a = deep(mid - h, t, d), b = deep(mid + h, t, d);
+      parts.push(rod(a, b, 0.34, 0.34, BRONZE, 4)); lit.push(rod(a.clone().setY(a.y - 0.42), b.clone().setY(b.y - 0.42), 0.06, 0.06, 0xffffff, 4));
+      parts.push(rod(a.clone().setY(a.y + 1.2), b.clone().setY(b.y + 1.2), 0.04, 0.04, 0xd9dee2, 4));
     }
   }
   if (!cleft) return;
-  const deep = (s, t, d) => point(s, t).addScaledVector(n, -d);
-  const D = 5;
   // the dark glass at the back of the cleft, its louvres and side cheeks
-  g.add(surface(8, 16, (s, t) => deep(mid + half(t * cleft.top) * (s * 2 - 1), t * cleft.top, D), glass));
+  g.add(surface(8, 16, (s, t) => deep(mid + half(t * cleft.top) * (s * 2 - 1), t * cleft.top, D), inner));
   for (const side of [-1, 1]) {
     g.add(surface(1, 16, (s, t) => deep(mid + side * half(t * cleft.top), t * cleft.top, s * D), new THREE.MeshStandardMaterial({ color: 0x5b6671, roughness: 0.45, metalness: 0.4, side: THREE.DoubleSide })));
     parts.push(rod(point(mid + side * cleft.half, 0), point(mid, cleft.top), 0.22, 0.22, 0xe6ebee, 8));
@@ -132,31 +146,21 @@ function face(g, parts, point, cleft) {
 function screenFront(g, parts, point) {
   const n = outward(point);
   const at = (s, t, d) => point(s, t).addScaledVector(n, d);
-  g.add(surface(10, 10, (s, t) => at(s, t, -1.6), glass));
+  g.add(surface(10, 10, (s, t) => at(s, t, -1.6), inner));
   const bushes = [];
   for (let k = 1; k <= 5; k++) {
     const t = k / 6;
     parts.push(rod(at(0, t, -0.9), at(1, t, -0.9), 0.24, 0.24, 0xdfe3e6, 6));
     for (let s = 0.03; s < 0.98; s += 0.028) {
-      if (random() < 0.6) {
+      const show = random() < 0.6, near = k === 1;   // planting only on the lowest floor: higher up it read as green dots stuck on the mesh
+      if (show) {
         const p = at(s, t, -0.85);
-        bushes.push({ x: p.x, y: p.y + 0.15, z: p.z, s: random.range(0.7, 1.5), ry: random() * 6 });
+        const b = { x: p.x, y: p.y + 0.15, z: p.z, s: random.range(0.7, 1.5), ry: random() * 6 }; if (near) bushes.push(b);
       }
     }
   }
-  const STEP = 26;
-  for (let i = -12; i <= STEP; i++) {
-    for (const lean of [1, -1]) {
-      // one diagonal, clipped to the wall
-      const s0 = i / STEP, ends = [];
-      for (let t = 0; t <= 1.001; t += 0.05) {
-        const s = lean > 0 ? s0 + t * 0.46 : 1 - s0 - t * 0.46;
-        if (s >= 0 && s <= 1) ends.push(at(s, Math.min(1, t), 0.12));
-      }
-      if (ends.length > 1) parts.push(rod(ends[0], ends[ends.length - 1], 0.075, 0.075, 0xb3bcc4, 5));
-    }
-  }
-  for (let k = 0; k <= 12; k++) parts.push(rod(at(0, k / 12, 0.14), at(1, k / 12, 0.14), 0.05, 0.05, 0xb3bcc4, 5));
+  g.add(surface(24, 16, (s, t) => at(s, t, 0.12), lattice));   // the dense mesh of the photos (it was an open diagonal lattice)
+  for (let k = 0; k <= 8; k++) parts.push(rod(at(0, k / 8, 0.16), at(1, k / 8, 0.16), 0.05, 0.05, 0xb3bcc4, 5));
   for (const [a, b] of [[[0, 0], [0, 1]], [[1, 0], [1, 1]], [[0, 1], [1, 1]], [[0, 0], [1, 0]]]) parts.push(rod(point(...a), point(...b), 0.26, 0.26, 0xe6ebee, 8));
   g.add(instances(shrub(141, [0x3f8f2a, 0x6cb424]), leafMaterial, bushes));
 }
@@ -224,12 +228,17 @@ export function exhibition() {
   // a wider plaza in front, pale paving with a darker band, low stone planters and bollard lights along the edge (by eye)
   slab(48, 0.12, 8, 0xd6d1c3, 0, 10.2, 0.1);
   slab(48, 0.13, 0.5, 0x8d8a82, 0, 14.4, 0.11);
+  for (let s = -21; s <= 21; s += 6) slab(0.5, 0.126, 7.9, 0xa9a398, s, 10.2, 0.104);   // dark granite lines that run up to the wings
+  slab(48, 0.126, 0.3, 0xa9a398, 0, 9.2, 0.103);
+  // a stone floor under the lifted wings, so the lawn no longer runs into the glass
+  { const pm = pavers(0xcfcabd, 128, 64, 0.05, '#9d988c'); pm.repeat.set(1 / 4.8, 1 / 2.4);
+    const under = new THREE.Mesh(floor(orient([nw, ne, se, sw].map((c) => { const p = c.clone().lerp(v3(EXHIBITION.x, c.y, EXHIBITION.z), 0.02); return [p.x, p.z]; })), 0.17), new THREE.MeshStandardMaterial({ map: pm, roughness: 0.8 })); under.receiveShadow = true; g.add(under); }
   const lampPts = [], planters = [], bush = [];
   for (const side of [-22, -15, -8, 8, 15, 22]) {
     const p = put(side, 13.6, 0.5);
     lampPts.push(cyl(0.1, 0.12, 0.9, 0xfff0d0, p.x, p.y, p.z, 10));
   }
-  for (const side of [-20, -13, 13, 20]) {
+  for (const side of [-20.5, 15.5, 21]) {   // (none before the name wall)
     const p = put(side, 8.5, 0.35);
     planters.push(box(4.2, 0.6, 1.2, 0xcfc9ba, p.x, p.y, p.z, turn));
     bush.push({ x: p.x, y: p.y + 0.3, z: p.z, s: 1.3, ry: side });
@@ -278,7 +287,7 @@ export function exhibition() {
     flagGeos[color].push(fg);
   }
   for (let k = 0; k < 2; k++) if (flagGeos[k].length) { const m = mesh(merge(flagGeos[k]), flagMats[k]); g.add(m); }
-  const trees = [-17, -13.5, 14.5, 18].map((side, i) => {
+  const trees = [-21.5, -17.8, 15.5, 19.5].map((side, i) => {
     const p = put(side, 4.5, 0);
     return { x: p.x, z: p.z, s: 0.6, ry: i * 2 };
   });
@@ -326,6 +335,12 @@ export function exhibition() {
   const base = [nw, ne, se, sw], baseSpots = [];
   base.forEach((p, i) => { const q = base[(i + 1) % 4], n = Math.max(2, Math.round(p.distanceTo(q) / 11)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; baseSpots.push({ x: p.x + (q.x - p.x) * t, y: 0.5, z: p.z + (q.z - p.z) * t, r: 13, halo: 0 }); } });
   g.add(lightPools(baseSpots, { power: 0.7, color: 0xa8c8ff }));
+  // the name wall stands in a kerbed bed of low flowers, with timber benches looking at the building
+  { const at2 = (s, f) => { const p = put(s, f, 0); return [p.x, p.z]; }, bed = [at2(-15.6, 6.5), at2(-3.4, 6.5), at2(-3.4, 8.1), at2(-15.6, 8.1)], stone = [], wood = [], steel = [];
+    g.add(turf(bed, 0.24, 0x4f7a34)); coping(bed, 0.16, stone); g.add(beds(bed, 0.24, { seed: 611, colours: [CORAL, WHITE, GOLD], rim: 0.4, belt: 0.9, drift: 0.75, step: 0.42 }));
+    for (const s of [-18.5, -9.5, 9.5, 18.5]) { const p = put(s, 12, 0); bench(p.x, 0.16, p.z, turn + Math.PI / 2, wood, steel, 2.4); }
+    g.add(mesh(merge([...stone, ...wood, ...steel]))); }
+  g.add(mesh(merge(lit), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xf6e6c8, roughness: 0.4 }), 0xffc070, 1.7), false));
   g.add(mesh(merge(parts)));
   return g;
 }

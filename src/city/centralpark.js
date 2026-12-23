@@ -86,7 +86,7 @@ function field(g, kits, z0, z1, from, to) {
       g.add(flowers);
     });
   }
-  [0xffffff, 0xb48cff, 0xff8fc0].forEach((c, i) => g.add(instances(flowerClump(40 + i, c), leafMaterial, wild[i].filter(outsideCrossing), false)));
+  [0xe6e4dc, 0xb48cff, 0xff8fc0].forEach((c, i) => g.add(instances(flowerClump(40 + i, c), leafMaterial, wild[i].filter(outsideCrossing), false)));
   g.add(instances(grassTuft(7), grassMaterial, tufts.filter(outsideCrossing), false));
 }
 
@@ -884,7 +884,7 @@ export function centralPark(crowd) {
   }
   g.add(plant(shadeTree(67, [0x4a9a20, 0x62ad24]), shade), plant(shadeTree(71, [0x58a522, 0x7cb52c]), young));
   g.add(instances(shrub(9), leafMaterial, bushes));
-  [0xff9ac8, 0xffd23a, 0xf4fbff].forEach((c, i) => g.add(instances(flowerClump(i + 12, c), leafMaterial, blooms[i], false)));
+  [0xf088b4, 0xe0a01c, 0xe6e4dc].forEach((c, i) => g.add(instances(flowerClump(i + 12, c), leafMaterial, blooms[i], false)));
   g.add(instances(grassTuft(4), grassMaterial, tufts, false));
 
   const flow = fountain(g), fly = kites(g);

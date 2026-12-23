@@ -272,15 +272,15 @@ function grounds(g) {
     if (half > 2) {
       const px = C[0] - Math.sin(TH) * mid, pz = C[1] + Math.cos(TH) * mid;
       parts.push(box(half * 2, 0.026, w - 0.1, STRIPE[n % 5], px, 0.352, pz, -TH));
-      if (n % 5 === 1 || n % 5 === 3) for (let k = 0; k < half * 7; k++) {
-        const t = rs.range(-half + 0.5, half - 0.5), u = rs.range(-w / 2 + 0.2, w / 2 - 0.2);
-        speck.push({ x: px + Math.cos(TH) * t - Math.sin(TH) * u, y: 0.368, z: pz + Math.sin(TH) * t + Math.cos(TH) * u, ry: rs() * 3, s: rs.range(0.6, 1.3) });
+      if (n % 5 === 1 || n % 5 === 3) for (let t = -half + 0.6, k = 0; t < half - 0.5; t += 0.62, k++) for (const row of k % 2 ? [-1, 1] : [0]) {
+        const u = row * w * 0.24;   // small setts laid on the diagonal in a staggered row, in quiet stone colours (they were loose white squares that read as litter)
+        speck.push({ x: px + Math.cos(TH) * t - Math.sin(TH) * u, y: 0.362, z: pz + Math.sin(TH) * t + Math.cos(TH) * u, ry: -TH + Math.PI / 4, color: [0x8f887b, 0xa58a72, 0x7d7a74][k % 3] });
       }
     }
     d += w;
     n++;
   }
-  g.add(instances(box(0.26, 0.012, 0.26, 0xf1ede2), solid, speck, false));
+  g.add(instances(box(0.2, 0.012, 0.2, 0xffffff), solid, speck, false));
   band(parts, ellRing(0.985), 0.35, 0.03, 0.9, 0xe4dcc9);
   band(parts, ellRing(0.955), 0.35, 0.03, 0.25, 0x8c867a);
   amphitheatre(g, parts);

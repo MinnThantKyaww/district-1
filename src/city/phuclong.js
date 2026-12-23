@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, rng } from './kit.js';
 import { soft, orb } from './shape3d.js';
-import { shrub, leafMaterial } from './plants.js';
+import { shrub, leafMaterial, flowerClump } from './plants.js';
 import { boostAtNight, glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
 
@@ -299,6 +299,20 @@ export function phucLong(outer) {
   g.add(instances(table, solid, inT), instances(chair, solid, inC));
   g.add(mesh(merge(parts)), glass, new THREE.Mesh(merge(bulbs), warm), east, front, south, west, eastSign, ...corner);
   g.add(instances(shrub(77, [0x3f8f2a, 0x58a522]), leafMaterial, bushes));
+  {   // the road side: a planted timber trough along the glass, a slatted service door and two wall lamps (it was bare panels to the paving)
+    const bx = X1 + 0.75, ply = [], blm = [], n = 3;
+    for (const [a, b] of [[Z0 + 0.2, cz - 0.9], [cz + 0.9, Z1 - 0.2]]) {
+      const L = b - a, m = (a + b) / 2, t = [box(0.6, 0.5, L, 0x2b5f46, bx, G + 0.25, m), box(0.66, 0.05, L + 0.06, 0xb98a58, bx, G + 0.51, m), box(0.48, 0.03, L - 0.12, 0x3a2a1e, bx, G + 0.53, m)];
+      for (let z = a + 0.12; z < b; z += 0.16) t.push(box(0.03, 0.42, 0.1, 0xa97a48, bx + 0.31, G + 0.25, z));
+      g.add(mesh(merge(t)));
+      for (let z = a + 0.3, k = 0; z < b - 0.15; z += 0.5, k++) (k % n === 1 ? blm : ply).push({ x: bx, y: G + 0.5, z, s: 0.62 + (k % 4) * 0.05, ry: k * 1.9 });
+    }
+    const d = [box(0.08, 2.3, 1.3, 0x1f4d3b, X1 + 0.1, F + 1.15, cz), box(0.06, 0.05, 1.5, 0xd9dee0, X1 + 0.14, F + 2.34, cz)];
+    for (let y = 0.15; y < 2.2; y += 0.11) d.push(box(0.04, 0.06, 1.14, 0x2f6a4f, X1 + 0.15, F + y, cz)); d.push(box(0.06, 0.3, 0.04, 0xd9dee0, X1 + 0.2, F + 1.1, cz + 0.45), box(1.0, 0.1, 1.6, 0x9aa09d, X1 + 0.8, G + 0.05, cz));
+    const lamps = [-1.15, 1.15].map((o) => box(0.12, 0.5, 0.14, 0xfff0d0, X1 + 0.18, F + 2.1, cz + o));
+    g.add(mesh(merge(d)), mesh(merge(lamps), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xf6ead2, roughness: 0.4 }), 0xffcf90, 1.6), false));
+    g.add(instances(shrub(931, [0x3f7f2c, 0x5c9a34]), leafMaterial, ply, false), instances(flowerClump(932, 0xf6f1e4), leafMaterial, blm, false));
+  }
   g.scale.z = -1; g.position.z = 2 * cz;
   outer.add(g);
   outdoorTerrace(outer, table, chair);

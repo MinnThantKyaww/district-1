@@ -1,6 +1,7 @@
 // Parked scooters that look parked by different people: each leans a little on its side stand, sits at its own angle,
 // some carry a helmet on the seat, a shopping bag on the handlebar or a top box on the carrier, and the bays are painted.
 import * as THREE from 'three';
+import { headlight, taillight } from './cars.js';
 import { v3, box, cyl, rod, merge, solid, farCopy } from './kit.js';
 import { soft, orb } from './shape3d.js';
 
@@ -22,6 +23,8 @@ function topBox() {
 const ADD = [{ make: helmet, share: 0.38, tint: [0xf4f2ec, 0xd8352b, 0x2462a8, 0x25262a, 0xf2b630, 0x2f8f6a] }, { make: bag, share: 0.22 }, { make: topBox, share: 0.13, tint: [0xd8352b, 0xf1efe8, 0x2f8f6a, 0xe8a229] }];
 
 // bike = motorbike() parts [{ geo, mat, tinted }], spots = [{ x, y, z, ry, base, still }]
+// a parked bike has its lights off: the same lenses, but not the shared lamp materials that light up for traffic at night
+const OFF = new Map([[headlight, new THREE.MeshStandardMaterial({ color: 0xdfe5ea, roughness: 0.08, metalness: 0.4 })], [taillight, new THREE.MeshStandardMaterial({ color: 0x9c1a14, roughness: 0.2 })]]);
 export function parkedBikes(bike, spots, colors, random) {
   const group = new THREE.Group();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -32,7 +35,8 @@ export function parkedBikes(bike, spots, colors, random) {
     q.setFromEuler(e.set(0, yaw, 0, 'YXZ')).multiply(new THREE.Quaternion().setFromAxisAngle(FWD, lean));
     return { matrix: new THREE.Matrix4().compose(v3(s.x, s.y, s.z), q.clone(), v3(size, size, size)), color: random.pick(colors), roll: random() };
   });
-  for (const { geo, mat, tinted } of bike) {
+  for (const { geo, mat: worn, tinted } of bike) {
+    const mat = OFF.get(worn) ?? worn;
     const im = new THREE.InstancedMesh(geo, mat, placed.length);
     const c = new THREE.Color();
     placed.forEach((p, i) => { im.setMatrixAt(i, p.matrix); if (tinted) im.setColorAt(i, c.set(p.color)); });

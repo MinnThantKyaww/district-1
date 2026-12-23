@@ -30,7 +30,8 @@ export function buildBank() {
   const park = funPark();
   const seats = [];
   g.add(kidsPads());
-  g.add(sandApron(), sandWork(), plazaBands(), deckYard(), hallMural());
+  const yard = deckYard();
+  g.add(sandApron(), sandWork(), plazaBands(), yard, hallMural());
   g.add(roadTail());
   g.add(restaurant(random, smoke, seats), ruins(random), market(random, smoke, seats), fair.group, park.group, picnics(random, seats, mats));
   // Filter after layout so clearing a blanket never changes the seeded city.
@@ -42,7 +43,7 @@ export function buildBank() {
   for (const addPlants of planting) addPlants(openGround);
   const puffs = smokePuffs(smoke);
   g.add(puffs.mesh);
-  return { group: g, seats, openGround, outsidePicnics, hitsPicnic, update: (t) => { puffs.update(t); fair.update(t); park.update(t); } };
+  return { group: g, seats, openGround, outsidePicnics, hitsPicnic, update: (t) => { puffs.update(t); fair.update(t); park.update(t); yard.userData.move(); } };
 }
 
 // the two grey court slabs on the sand (satellite): a concrete slab with a kerb, blue-grey courts with white

@@ -160,7 +160,8 @@ export function deckYard() {
   // floodlights clipped under the deck girders wash the court, the tables and the bikes after dark
   for (const [x, z, R] of [[-8, -3, 9], [0, 3, 9], [8, -3, 9], [-8, 4, 8], [8, 4, 8], [-31, 0, 9], [31, 1, 8], [40, 2, 8], [57, 2, 8], [67, 0, 8], [75, 2, 7]]) pools.push({ x, y: CY + 0.03, z, r: R, hy: 5, halo: 0.01 });
   // two balls left by the benches
-  for (const [x, z] of [[-3.2, 7.6], [6.4, -7.8]]) red.push(ball(0.12, 0xe07a34, x, CY + 0.12, z, 2));
+  const b0 = gameBall(); g.add(b0); g.userData.move = b0.userData.move;
+  for (const [x, z] of [[-3.2, 7.6]]) red.push(ball(0.12, 0xe07a34, x, CY + 0.12, z, 2));
   // kerbed beds: low lawn under the tree belt on the square's side, a flower strip along the far side
   PLOTS.forEach((p, i) => { g.add(turf(p, BED), beds(p, BED, { seed: 31 + i, colours: [[CORAL, WHITE, GOLD], [WHITE, MAGENTA, WHITE], [GOLD, CORAL, WHITE], [MAGENTA, WHITE, CORAL]][i], belt: 0.9, drift: 0.12, rim: 0.7 })); coping(p, BED, stone); });
   g.add(turf(NORTH, 0.3), beds(NORTH, 0.3, { seed: 44, colours: [CORAL, WHITE, MAGENTA, GOLD], belt: 1.1, rim: 0.6 })); coping(NORTH, 0.3, stone);
@@ -169,11 +170,35 @@ export function deckYard() {
   return g;
 }
 
+// five children run a loop round the right-hand half and pass the ball ahead to one another; every fifth throw is a shot at the hoop
+const RUN = { n: 5, t: 0, a: 4.1, b: 2.9, x: 4.4, speed: 0.42, beat: 1.5 };
+function runner(k, t) {
+  const w = t * RUN.speed + (k / RUN.n) * Math.PI * 2, r = 1 + 0.08 * Math.sin(t * 0.7 + k * 2);
+  const x = RUN.x + Math.cos(w) * RUN.a * r, z = Math.sin(w) * RUN.b * r, dx = -Math.sin(w) * RUN.a, dz = Math.cos(w) * RUN.b;
+  return [x, z, Math.atan2(dx, dz), t * RUN.speed * 3.5];
+}
+export function gameBall() {
+  const m = mesh(ball(0.12, 0xe07a34, 0, 0, 0, 3), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }));
+  const hand = (k, t) => { const [x, z, f] = runner(k % RUN.n, t); return [x + Math.sin(f) * 0.38, z + Math.cos(f) * 0.38]; };
+  m.frustumCulled = false;
+  m.userData.move = () => {
+    const t = RUN.t, i = Math.floor(t / RUN.beat), u = t / RUN.beat - i, shot = i % 5 === 4, from = hand(i, t), to = hand(i + 1, t);
+    let x, y, z;
+    if (u < 0.45) { [x, z] = from; y = CY + 0.14 + Math.abs(Math.cos(u / 0.45 * Math.PI * 1.5)) * 0.8; }                       // dribble
+    else if (!shot) { const p = (u - 0.45) / 0.55; x = from[0] + (to[0] - from[0]) * p; z = from[1] + (to[1] - from[1]) * p; y = CY + 0.8 + Math.sin(p * Math.PI) * 0.75; }
+    else if (u < 0.8) { const p = (u - 0.45) / 0.35; x = from[0] + (10.6 - from[0]) * p; z = from[1] * (1 - p); y = CY + 0.8 + (3.1 - CY - 0.8) * p + Math.sin(p * Math.PI) * 1.2; }   // the shot
+    else { const p = (u - 0.8) / 0.2; x = 10.6 + (to[0] - 10.6) * p; z = to[1] * p; y = 3.1 + (CY + 0.8 - 3.1) * p * p; }                    // and the rebound
+    m.position.set(x, y, z); m.rotation.set(t * 5, 0, t * 3);
+  };
+  return m;
+}
+
 export function deckYardPeople(crowd) {
   let seed = 18400; const plain = { hat: null, backpack: false }, R = Math.PI / 2;
   const put = (look, x, z, face, y) => { const [X, Z] = toWorld(x, z), matrix = new THREE.Matrix4().makeRotationY(RY + face).setPosition(X, y, Z), phase = seed++; crowd.add(look, () => ({ matrix, phase })); };
   const one = (x, z, face, pose = 'stand', y = FY) => put(lookFor(seed, { pose, ...plain }), x, z, face, y), kid = (x, z, face, y = FY) => put(childLook(seed), x, z, face, y);
-  one(6.2, 0.6, R, 'stand', CY); one(8.4, -1.4, -0.9, 'stand', CY); one(4.6, -2.8, 1.2, 'stand', CY); one(-1.2, 2.2, R, 'stand', CY); one(-7.8, 3.4, -R, 'crossed', CY); kid(9.4, 2.2, 1.9, CY);
+  one(-7.8, 3.4, R, 'crossed', CY); one(6.2, 7.4, Math.PI, 'stand', CY); kid(7.4, 7.5, Math.PI, CY);
+  for (let k = 0; k < RUN.n; k++) { const m = new THREE.Matrix4(); crowd.add(childLook(seed++, { pose: 'walk' }), (t) => { RUN.t = t; const [x, z, face, gone] = runner(k, t), [X, Z] = toWorld(x, z); return { matrix: m.makeRotationY(RY + face).setPosition(X, CY, Z), phase: gone * 4.2 + k * 1.3 }; }); }
   one(-33.5, -4.2, R); one(-29.5, -4.0, -R); one(-33.5, 4.4, R); kid(-29.5, 4.2, -R);
   for (const [x, s] of [[-4.6, 1], [-3.8, 1], [2.4, 1], [-1.6, -1], [5.2, -1]]) one(x, s * 8.62, s > 0 ? Math.PI : 0, 'sit', FY + 0.06);
   one(31.9, 3.6, Math.PI - 0.6, 'phone'); one(31, -7.2, 0); one(39.4, 7.2, Math.PI);
