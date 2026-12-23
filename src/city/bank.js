@@ -3,6 +3,7 @@ import { picnicTest } from './picnicLayout.js';
 // The detailed Thủ Thiêm riverbank under the tower.
 import { parasol, tentRoof } from './parasol.js';
 import { foodTable, riverParkPaved } from './riverPark.js';
+import { ruinGarden, onRuinWay } from './ruinGarden.js';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { farCopy, v3, rng, paint, box, cyl, ball, rod, merge, mesh, solid, instances, beams, inside, distToLine, walkLine, canvasTexture, speckle } from './kit.js';
@@ -36,7 +37,7 @@ export function buildBank() {
   const outsidePicnics = ({ x, z }) => !hitsPicnic(x, z, 1.7);
   // Keep loose ground cover outside both 2.6 m paved verges. Trees and
   // their formal planting pits are laid out separately.
-  const openGround = p => outsidePicnics(p) && distToLine(ROAD, p.x, p.z) > 8.55 && !operaPaved(p.x, p.z) && !riverParkPaved(p.x, p.z);
+  const openGround = p => outsidePicnics(p) && distToLine(ROAD, p.x, p.z) > 8.55 && !operaPaved(p.x, p.z) && !riverParkPaved(p.x, p.z) && !onRuinWay(p.x, p.z);
   for (const addPlants of planting) addPlants(openGround);
   const puffs = smokePuffs(smoke);
   g.add(puffs.mesh);
@@ -540,8 +541,7 @@ function streetDetails(random) {
   }
   g.add(instances(bollard, PAINT, posts));
 
-  const cone = merge([box(0.5, 0.06, 0.5, 0x333333, 0, 0.03, 0), cyl(0.05, 0.2, 0.75, 0xff6a1f, 0, 0.42, 0), cyl(0.1, 0.13, 0.16, 0xffffff, 0, 0.45, 0)]);
-  g.add(instances(cone, PAINT, Array.from({ length: 14 }, (_, i) => ({ x: RUIN.x0 + i * 2.4, z: RUIN.z1 + 2 + random.range(-0.3, 0.3) }))));
+  for (let i = 0; i < 14; i++) random.range(-0.3, 0.3);   // the cones along the old ruin are gone, their draws kept
 
   // blue street name signs
   const sign = canvasTexture(512, 128, (c) => {
@@ -659,7 +659,7 @@ function greenery(random, planting) {
     taken.push([x, z]);
     big[kindOf(0)].push(spot(x, z, 0.85, 1.25));
   }
-  for (const list of big) for (let i = list.length - 1; i >= 0; i--) if (riverParkPaved(list[i].x, list[i].z, 1)) list.splice(i, 1);   // the sunflower plaza (after the draws, so the rest stay put)
+  for (const list of big) for (let i = list.length - 1; i >= 0; i--) if (riverParkPaved(list[i].x, list[i].z, 1) || onRuinWay(list[i].x, list[i].z, 1.6)) list.splice(i, 1);   // the sunflower plaza (after the draws, so the rest stay put)
   g.add(plant(shadeTree(3), big[0]));
   g.add(plant(shadeTree(5, [0x58a522, 0x6cb424]), big[1]));
   g.add(plant(shadeTree(8, [0x3c8c1e, 0x4a9a20], [0xc4261a, 0xe0481a]), big[2])); // flame trees
@@ -705,6 +705,8 @@ function restaurant(random, smoke, seats) {
 
 // ---- the broken-down plot beside the north road ----
 function ruins(random) {
+  // the old loose blocks are gone (ruinGarden.js stands here now); their draws are kept so everything placed after them stays where it was
+  const box = () => null, rod = () => null;
   const parts = [];
   const { x0, x1, z0, z1 } = RUIN;
   const brick = [0xa85a3e, 0x96503a, 0xb9704c, 0xc9bda8];
@@ -728,7 +730,7 @@ function ruins(random) {
     const a = v3(random.range(x0, x1), 0.3, random.range(z0, z1));
     parts.push(rod(a, v3(a.x + random.range(-2, 2), 0.5 + random(), a.z + random.range(-2, 2)), 0.05, 0.05, 0x77604a, 4));
   }
-  return mesh(merge(parts));
+  return ruinGarden();
 }
 
 // ---- food stalls, bánh mì cart, umbrellas, parked bikes ----

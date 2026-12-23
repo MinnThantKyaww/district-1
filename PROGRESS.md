@@ -4294,3 +4294,21 @@ Asked: publish the Marina work, then polish under the bridge, the Le Méridien t
 - **Checked**: `npm run check` opera, marina, wharf, drone in three lights: no console errors, 5 to 15 fps headless with the Mac busy, drone 30.6M triangles by day. Then the path end and bins were changed and only drone and opera by day were run again. Close views: plaza, path and lot in three lights; tree seats, tables and path end by day. Play mode: whole path walked, only moving people in the way.
 - **My own design**: positions of the plaza and tree seats, tile colours, path pattern.
 - **Weak**: the paved lot is still one plain stone pattern between the tree seats; the umbrella cloths are plain colours.
+
+## 2026-12-23: ruin garden in front of the Glass House
+- **Looked at** (day, eye height): OM tent, Sunday Game hall, light arches, market stalls, south island, station side, road under the bridge, the ruins plot. The ruins plot was clearly the weakest (loose floating blocks and wood-striped "bricks").
+- **References**: Google Maps satellite (a real roofless ruin with debris stands on this plot); ruin-garden photos on Bing Images (Pinterest); old Saigon cement-tile floors (cementtile.vn).
+- **Changed**: `ruinGarden.js` (new): brick walls with broken stepped tops, arches with keystones, plaster patches, two cement-tile rooms, lotus bowl, benches, flowers, uplights, paved way from the footpath to the dome. `bank.js`: old blocks and cones removed (random draws kept so nothing else moved), planting kept off the way. `carpet.js`: lawn inside the walls.
+- **Checked**: `npm run check` garden, opera, wharf, drone in three lights: no console errors, 5 to 17 fps headless. The garden adds 0.11M triangles; the `garden` view is 53M by day and was about 50M in earlier notes. Play mode: way through to the dome and into both tiled rooms is clear.
+- **My own design**: room plan, tile pattern, planting, lotus bowl.
+- **Weak**: a tall park lamp stands just beside the entrance view; the plaster is one flat colour; the Glass House view is still the heaviest in the world.
+
+## 2026-12-23: Glass House night lights on the frame; the bouncy-castle court becomes a playground
+- **Asked**: the Glass House lights at night looked as if they hung in space; more detail for the playground in front of the Opera Residence.
+- **Glass House** (`tallposts.js`, `glasshouse.js`): the violet ring hung 1.7 m under the rim, the pink ring about 2 m under the roof, and the white ball hovered over the crown. All three removed. Now slim warm lines run under every heavy rib, a violet line is tucked under the rim, and a small steel lantern sits on the crown. They are built with the frame, from the same `roofY`, so they cannot drift off it.
+- **Play court** (`playCourt.js`, new; `playground.js`, `forecourtLife.js`): poured rubber floor in flowing colours with a sun and hopscotch, three spring riders (buffalo calf, carp, duckling), stepping domes, two parasols, shoe rack, balloon seller, coloured discs leading in, bulbs on a wire, pale planters with fuller flowers, children and parents.
+- **References**: Bing Images result pages for poured rubber playground floors and Vietnamese outdoor play areas (looked at as thumbnails, no photo of this exact court found).
+- **My own design**: the floor pattern, the riders and the layout. The removed play fort and swings were not brought back.
+- **Looked at**: court in day, sunset, night; dome at sunset and night. Walk test: entrance, riders side and hopscotch open (one standing parent blocks a line).
+- **Weak**: the rest of the plaza paving is still plain; the riders do not rock.
+- **Checked**: `npm run check` for funpark, garden, opera, drone in day, sunset, night: no console errors, 6-20 fps headless. Garden view 57M triangles by day (53M in the ruin garden check just before; cause not traced), drone 30.8M.

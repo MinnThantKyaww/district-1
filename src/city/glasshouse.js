@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { v3, mesh } from './kit.js';
+import { glowAtNight } from './paint.js';
 
 const R = 24, RIM = 4.4, RISE = 14.5, GRID = 1.5;
 const roofY = (x, z) => RIM + RISE * Math.sqrt(Math.max(0, 1 - ((x * x + z * z) / (R * R)) * 0.985));
@@ -10,7 +11,7 @@ const roofY = (x, z) => RIM + RISE * Math.sqrt(Math.max(0, 1 - ((x * x + z * z) 
 const steel = new THREE.MeshStandardMaterial({ color: 0xe9eee6, roughness: 0.35, metalness: 0.45, emissive: 0x20221f });
 
 export function glasshouse(group) {
-  const bars = [];
+  const bars = [], strips = [];
   // the grid: straight lines seen from above, bent over the dome
   const n = Math.floor(R / GRID);
   for (let i = -n; i <= n; i++) {
@@ -26,6 +27,8 @@ export function glasshouse(group) {
       }
       const curve = new THREE.CatmullRomCurve3(pts);
       bars.push(new THREE.TubeGeometry(curve, 120, heavy ? 0.11 : 0.035, heavy ? 12 : 6));
+      // a slim light line clipped under each heavy rib, so at night the light draws the frame itself
+      if (heavy) strips.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => v3(q.x, q.y - 0.12, q.z))), 120, 0.035, 6));
     }
   }
   const ringY = roofY(R, 0);
@@ -39,6 +42,13 @@ export function glasshouse(group) {
   }
   const frame = mesh(mergeGeometries(bars), steel);
   group.add(frame);
+  // night: warm lines under the ribs, a violet line tucked under the rim, and a small lantern seated on the crown
+  const led = (geo, c, k) => { const m = new THREE.Mesh(geo, glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: c, emissiveIntensity: 0.12 }), c, k)); group.add(m); };
+  led(mergeGeometries(strips), 0xffc9a0, 1.5);
+  led(new THREE.TorusGeometry(R, 0.07, 8, 200).rotateX(Math.PI / 2).translate(0, ringY - 0.25, 0), 0xb98aff, 2.6);
+  const top = roofY(0, 0);
+  group.add(mesh(mergeGeometries([new THREE.CylinderGeometry(0.5, 0.62, 0.24, 24).translate(0, top + 0.08, 0), new THREE.CylinderGeometry(0.34, 0.34, 0.08, 24).translate(0, top + 0.86, 0), new THREE.ConeGeometry(0.36, 0.4, 24).translate(0, top + 1.1, 0)]), steel));
+  led(new THREE.CylinderGeometry(0.27, 0.27, 0.62, 20).translate(0, top + 0.51, 0), 0xffe0b0, 2.4);
 
   // the panes
   const pane = new THREE.RingGeometry(0.001, R, 128, 48).rotateX(-Math.PI / 2);

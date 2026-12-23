@@ -11,6 +11,7 @@ import { glowAtNight } from './paint.js';
 import { MAT, weather } from './materials.js';
 import { PLAY, CASTLE } from './layout.js';
 import { lightPools } from './glow.js';
+import { playCourt } from './playCourt.js';
 import { flowerClump, shrub, grassTuft, leafMaterial } from './plants.js';
 
 const random = rng(311);
@@ -280,22 +281,18 @@ function castleCourt() {
   const g = new THREE.Group();
   const stone = [], timber = [], metal = [], cloth = [], mat = [], bulbs = [];
   const X0 = -8.5, X1 = 16.5, Z0 = -7.6, Z1 = 9.4;
-  // a safety mat of blue-grey rubber under the inflatable and its slide
-  mat.push(soft(12.6, 0.07, 10.6, 0.04, 0x40607f, 0, 0.035, 0.5), soft(7.8, 0.07, 3.4, 0.04, 0x40607f, 8.4, 0.035, 0.6));
+  // the rubber floor, riders and the rest of the play court: playCourt.js. The mat below lies under it
+  g.add(playCourt());
+  mat.push(soft(12.6, 0.07, 10.6, 0.04, 0x40607f, 0, 0.035, 0.5));
   // a granite kerb all round, open at the front where the entrance path comes in
-  const kerb = (x0, z0, x1, z1) => stone.push(soft(Math.abs(x1 - x0) + 0.3, 0.2, Math.abs(z1 - z0) + 0.3, 0.05, 0x9b968c, (x0 + x1) / 2, 0.1, (z0 + z1) / 2));
+  const kerb = (x0, z0, x1, z1) => stone.push(soft(Math.abs(x1 - x0) + 0.3, 0.2, Math.abs(z1 - z0) + 0.3, 0.05, 0xcfc4ae, (x0 + x1) / 2, 0.1, (z0 + z1) / 2));
   kerb(X0, Z0, X1, Z0); kerb(X0, Z0, X0, Z1); kerb(X1, Z0, X1, Z1);
   kerb(X0, Z1, -1.6, Z1); kerb(1.6, Z1, X1, Z1);
-  // the entrance path: warm terracotta pavers between two lighter bands, running out of the court
-  for (let z = 6.9; z < 14; z += 0.6) {
-    const t = ((z * 7.3) % 1 + 1) % 1;
-    mat.push(box(2.6, 0.05, 0.56, t < 0.5 ? 0xb06a4a : 0xa65e40, 0, 0.025, z), box(0.3, 0.05, 0.56, 0xd9d2c0, -1.5, 0.025, z), box(0.3, 0.05, 0.56, 0xd9d2c0, 1.5, 0.025, z));
-  }
   // stone planters at the corners and a long bed along the back, each with its own planting
   const flowers = [[], [], [], [], []], FC = [0xe66fa0, 0xf2c230, 0x8e5ad0, 0xf4f0e6, 0xf08a2a], shrubs = [], tufts = [];
   const planter = (x, z, w, d, seed) => {
-    stone.push(soft(w, 0.62, d, 0.08, 0xa8a398, x, 0.31, z), soft(w + 0.18, 0.1, d + 0.18, 0.04, 0xbdb8ac, x, 0.64, z), soft(w - 0.2, 0.05, d - 0.2, 0.02, 0x4a3524, x, 0.66, z));
-    const n = Math.round(w * d * 1.6);
+    stone.push(soft(w, 0.62, d, 0.08, 0xe3d8c2, x, 0.31, z), soft(w + 0.18, 0.1, d + 0.18, 0.04, 0xf1e8d6, x, 0.64, z), soft(w - 0.2, 0.05, d - 0.2, 0.02, 0x4a3524, x, 0.66, z));
+    const n = Math.round(w * d * 4.2);
     for (let i = 0; i < n; i++) {
       const fx = x + (Math.sin(i * 12.9898 + seed) * 0.5) * (w - 0.5), fz = z + (Math.cos(i * 78.233 + seed) * 0.5) * (d - 0.5);
       if (i % 5 === 4) shrubs.push({ x: fx, y: 0.68, z: fz, ry: i, s: 0.55 });
@@ -303,7 +300,7 @@ function castleCourt() {
     }
   };
   planter(X0 + 1.3, Z0 + 1.2, 2.2, 2.2, 1); planter(X1 - 1.3, Z0 + 1.2, 2.2, 2.2, 3); planter(X0 + 1.3, Z1 - 1.3, 2.2, 2.0, 7); planter(X1 - 1.3, Z1 - 1.3, 2.2, 2.0, 11);
-  planter(5.5, Z0 + 0.8, 8.0, 1.1, 5); planter(-3.0, Z1 - 0.9, 1.8, 1.4, 13); planter(3.0, Z1 - 0.9, 1.8, 1.4, 17); planter(X0 + 0.8, 1.2, 1.2, 4.2, 19); planter(X1 - 0.8, 3.5, 1.2, 4.2, 23);
+  planter(5.5, Z0 + 0.8, 8.0, 1.1, 5); planter(-2.35, Z1 - 0.9, 1.0, 1.4, 13); planter(3.0, Z1 - 0.9, 1.8, 1.4, 17); planter(X0 + 0.8, 1.2, 1.2, 4.2, 19); planter(X1 - 0.8, 3.5, 1.2, 4.2, 23);
   for (let i = 0; i < 34; i++) tufts.push({ x: X0 + 0.4 + (i * 0.7) % 24, y: 0.66, z: (i % 2 ? Z0 - 0.5 : Z1 + 0.1), ry: i, s: 0.9 });
   // an attraction board on two posts, a little way in from the entrance
   const sign = canvasTexture(512, 320, (c) => {
@@ -314,10 +311,10 @@ function castleCourt() {
     ['Ages 3 – 10', 'Shoes off, please', 'One group at a time', 'Adult must supervise'].forEach((t, i) => c.fillText(t, 256, 150 + i * 46));
     c.strokeStyle = '#233044'; c.lineWidth = 8; c.strokeRect(4, 4, 504, 312);
   }, { repeat: false });
-  for (const x of [-1.1, 1.1]) timber.push(box(0.14, 1.9, 0.14, 0x6a4a2c, -4.4 + x, 0.95, 8.7));
-  timber.push(box(2.6, 0.12, 0.2, 0x6a4a2c, -4.4, 1.75, 8.68));
+  for (const x of [-1.1, 1.1]) timber.push(box(0.14, 1.9, 0.14, 0x6a4a2c, -4.5 + x, 0.95, 8.7));
+  timber.push(box(2.6, 0.12, 0.2, 0x6a4a2c, -4.5, 1.75, 8.68));
   const board = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.44), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.5 }));
-  board.position.set(-4.4, 1.12, 8.8);
+  board.position.set(-4.5, 1.12, 8.8);
   // park lamps with opal globes, and bunting strung between the two nearest the entrance
   const lampAt = (x, z) => {
     metal.push(cyl(0.14, 0.18, 0.4, 0x2a2f2d, x, 0.2, z, 10), cyl(0.05, 0.08, 3.1, 0x2a2f2d, x, 1.9, z, 8), cyl(0.2, 0.1, 0.12, 0x2a2f2d, x, 3.5, z, 10));
@@ -358,7 +355,7 @@ function castleCourt() {
     map: canvasTexture(128, 128, (c) => { const gr = c.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128); }, { repeat: false }),
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
   }));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.set(4, 0.045, 0.6);
+  shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, 0.135, 0.4);
   g.add(shadow, board, benchMesh, shadowed(flat(stone), MAT.stone()), shadowed(flat(timber), timberMat), shadowed(flat(metal), MAT.paintedMetal({ roughness: 0.5 })), shadowed(flat(cloth), clothMat), shadowed(flat(mat), weather(std({ vertexColors: true, roughness: 0.82 }), 'courtmat', { grime: 0.6, mottle: 0.6, rough: 0.15 })));
   g.add(instances(new THREE.SphereGeometry(0.17, 12, 10), bulbMat, bulbs, false));
   flowers.forEach((list, i) => g.add(instances(flowerClump(40 + i, FC[i]), leafMaterial, list, false)));

@@ -163,13 +163,10 @@ export function tallPosts(stationRoad, asphaltWidth) {
     group.add(new THREE.Mesh(merge(bol), bulbMat(0xffc27a, 2.4)));
     group.add(lightPools(bolSpots, { power: 0.75, color: 0xffb860 }));   // 0.32 → 0.75 (2026-12-20): with the pools lighting the grass itself, a bollard needed more to show its little pool
   }
-  // the glass dome (garden.js: centre 222,-4, radius 24, rim 4.4 m): a glowing violet ring on its rim, a pink ring of floor
-  // uplights washing the glass, and a bright finial on top
+  // the glass dome (garden.js: centre 222,-4, radius 24, rim 4.4 m): a pink ring of floor
+  // uplights washing the glass (the lights on the frame itself are built with it, in glasshouse.js)
   const dome = { x: 222, z: -4, r: 24 };
   const domeMat = (c, k) => glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: c, emissiveIntensity: 0.25 }), c, k);
-  group.add(new THREE.Mesh(new THREE.TorusGeometry(dome.r, 0.16, 6, 120).rotateX(Math.PI / 2).translate(dome.x, 4.5, dome.z), domeMat(0xb98aff, 3.4)));
-  group.add(new THREE.Mesh(new THREE.TorusGeometry(dome.r * 0.64, 0.1, 6, 90).rotateX(Math.PI / 2).translate(dome.x, 13.3, dome.z), domeMat(0xff8ad0, 2.6)));
-  group.add(new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8).translate(dome.x, 19.2, dome.z), domeMat(0xfff0d0, 4)));
   const up = [], upSpots = [];
   for (let i = 0; i < 28; i++) {
     const a = (i / 28) * Math.PI * 2, x = dome.x + Math.cos(a) * (dome.r + 1.6), z = dome.z + Math.sin(a) * (dome.r + 1.6);
