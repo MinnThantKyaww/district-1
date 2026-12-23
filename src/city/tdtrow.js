@@ -11,6 +11,7 @@ import { glassMaterial } from './marina.js';
 import { riversideOffice, landmark, museum, sunflowers } from './landmark.js';
 import { busStop } from './busStop.js';
 import { barracks, eggCafe } from './barracks.js';
+import { creamBlock, redCafe, barracksYard } from './cornerCafes.js';
 import { plant, shadeTree, palm, youngTree, shrub, flowerClump, climber, leafMaterial } from './plants.js';
 import { glowAtNight } from './paint.js';
 import { surfaced } from './textures.js';
@@ -186,21 +187,6 @@ export function southRow() {
       // --- tall cream block z 274..294 (Street View): eight floors, five tall arched dark-glass strips between wide cream piers, a ground floor of
       // open shops with festive red lanterns, pink flowers and umbrellas, a dark timber pergola on the roof and a blank red-and-white billboard
       { const z0w = 274, z1w = 294, d = 14, zc = (z0w + z1w) / 2, H = 27, GF = 4.6;
-        P.wall.push(box(d, H, z1w - z0w, 0xebe5d0, OX - d / 2, H / 2, zc));   // Street View: off-white cream, not yellow
-        const n = 5, pitch = (z1w - z0w) / n;
-        for (let k = 0; k < n; k++) { const z = z0w + (k + 0.5) * pitch;
-          P.dark.push(box(0.14, H - GF - 3.2, 2.3, 0x27384a, OX + 0.06, GF + (H - GF - 3.2) / 2, z), cyl(1.15, 1.15, 0.14, 0x27384a, OX + 0.06, H - 3.2, z, 16, 0, Math.PI / 2));
-          for (let y = GF + 3.2; y < H - 3.2; y += 3.2) P.trim.push(box(0.1, 0.12, 2.3, 0xcfc6ac, OX + 0.12, y, z));
-          P.trim.push(box(0.45, H - GF, 0.7, 0xf1ecda, OX + 0.22, GF + (H - GF) / 2, z0w + k * pitch)); }
-        P.trim.push(box(0.45, H - GF, 0.7, 0xf4ead0, OX + 0.22, GF + (H - GF) / 2, z1w), box(0.9, 0.5, z1w - z0w + 0.5, 0xf4ead0, OX + 0.3, H + 0.2, zc), box(0.6, 0.25, z1w - z0w, 0xf4ead0, OX + 0.2, GF, zc));
-        P.dark.push(box(0.14, 3.4, z1w - z0w - 1.6, 0x2d2622, OX + 0.06, 2.1, zc));
-        // festive paper lanterns on a cord under the first-floor line: red drums with gold caps, bases and short tassels
-        P.sill.push(box(0.04, 0.04, z1w - z0w - 1, 0x4a3426, OX + 1.0, 3.95, zc));
-        for (let z = z0w + 0.9; z < z1w - 0.5; z += 1.1) { P.sill.push(cyl(0.3, 0.3, 0.6, 0xc9251c, OX + 1.0, 3.55, z, 12), cyl(0.12, 0.12, 0.1, 0xd9b345, OX + 1.0, 3.9, z, 8), cyl(0.12, 0.12, 0.08, 0xd9b345, OX + 1.0, 3.22, z, 8), cyl(0.025, 0.025, 0.4, 0xd9b345, OX + 1.0, 2.95, z, 4)); }
-        // a long stone planter along the shopfront: a clipped green hedge dotted with small pink and white blossoms
-        P.wall.push(box(1.0, 0.6, z1w - z0w - 3, 0xcfc4ae, OX + 1.7, 0.3, zc), box(0.8, 0.7, z1w - z0w - 3.4, 0x3f7a35, OX + 1.7, 0.95, zc));
-        for (let k = 0; k < 46; k++) { const z = z0w + 2 + (k * 0.37) % (z1w - z0w - 4), o = ((k * 7) % 5 - 2) * 0.13; P.trim.push(ball(0.11, k % 3 ? 0xe86aa6 : 0xf7e6ee, OX + 1.7 + o, 1.38 + (k % 4) * 0.03, z, 0)); }
-        for (const z of [z0w + 4, zc, z1w - 4]) { P.sill.push(cyl(0.04, 0.04, 2.4, 0xcfcfcf, OX + 3.6, 1.2, z, 6)); P.trim.push(cyl(0.06, 1.3, 0.55, [0xe9d3b0, 0xd4887f, 0xe9d3b0][Math.round(z) % 3], OX + 3.6, 2.5, z, 10)); }
         P.wall.push(box(d - 3, 0.8, z1w - z0w - 1, 0x4a3426, OX - d / 2 - 1.2, H + 0.6, zc));
         for (let z = z0w + 1; z < z1w; z += 1.2) P.wall.push(box(d - 2, 0.12, 0.2, 0x3a281c, OX - d / 2 - 1.2, H + 1.15, z));
         P.wall.push(box(0.3, 1.2, z1w - z0w - 6, 0x2c2c2c, OX - 1.4, H + 1.4, zc), box(0.25, 3.4, z1w - z0w - 5.5, 0x1d4e9e, OX - 1.2, H + 3.3, zc), box(0.3, 0.3, z1w - z0w - 5.4, 0xf6f0e4, OX - 1.2, H + 5.1, zc), box(0.3, 0.3, z1w - z0w - 5.4, 0xf6f0e4, OX - 1.2, H + 1.7, zc));
@@ -221,38 +207,13 @@ export function southRow() {
         const gs = board(3.0, 1.3, 256, (c, cw, ch) => { c.clearRect(0, 0, cw, ch); c.font = `900 ${ch * 0.78}px "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = ch * 0.1; c.strokeStyle = '#ffffff'; c.strokeText('GS25', cw / 2, ch / 2); c.fillStyle = '#1aa3c7'; c.fillText('GS25', cw / 2, ch / 2); });
         gs.material.transparent = true; gs.material.depthWrite = false;
         gs.position.set(OX - 1.2 + 0.2, H + 1.9, z0w + 1.5);
-        const fascia = board(z1w - z0w - 1.6, 0.8, 1024, (c, cw, ch) => { c.fillStyle = '#16120f'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#d9b345'; c.fillRect(0, 0, cw, 3); c.fillRect(0, ch - 3, cw, 3);
-          c.strokeStyle = '#d9b345'; c.lineWidth = ch * 0.07; c.beginPath(); c.arc(cw * 0.1, ch / 2, ch * 0.34, 0, Math.PI * 2); c.stroke();
-          c.fillStyle = '#d9b345'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.font = `700 ${ch * 0.4}px "Helvetica Neue", Arial, sans-serif`; c.fillText('M', cw * 0.1, ch * 0.54);
-          c.fillStyle = '#f1ecda'; c.font = `800 ${ch * 0.5}px "Helvetica Neue", Arial, sans-serif`; c.fillText('METRANG COFFEE', cw * 0.55, ch * 0.54); });
-        fascia.position.set(OX + 0.22, 4.2, zc);
-        G.add(orange, strip, gs, fascia);
+        G.add(orange, strip, gs);
         // the side and the back (Street View, Thi Sách side): the same tall arched dark-glass strips between cream piers as the front, a cornice
         // all round under the roof, and a shop floor of glass with a black GS25 fascia on the back; the north end is hidden by the yellow neighbour
         { const xb = OX - d, CRM2 = 0xf1ecda, DK = 0x27384a;
-          P.trim.push(box(d + 1.0, 0.5, z1w - z0w + 1.0, CRM2, OX - d / 2 + 0.1, H + 0.2, zc), box(d + 0.5, 0.3, z1w - z0w + 0.5, CRM2, OX - d / 2 + 0.1, H - 0.9, zc));
-          // back face (faces -x)
-          for (let k = 0; k < n; k++) { const z = z0w + (k + 0.5) * pitch;
-            P.dark.push(box(0.14, H - GF - 3.2, 2.3, DK, xb - 0.06, GF + (H - GF - 3.2) / 2, z), cyl(1.15, 1.15, 0.14, DK, xb - 0.06, H - 3.2, z, 16, 0, Math.PI / 2));
-            for (let y = GF + 3.2; y < H - 3.2; y += 3.2) P.trim.push(box(0.1, 0.12, 2.3, 0xcfc6ac, xb - 0.12, y, z));
-            P.trim.push(box(0.45, H - GF, 0.7, CRM2, xb - 0.22, GF + (H - GF) / 2, z0w + k * pitch)); }
-          P.trim.push(box(0.45, H - GF, 0.7, CRM2, xb - 0.22, GF + (H - GF) / 2, z1w), box(0.6, 0.25, z1w - z0w, CRM2, xb - 0.2, GF, zc));
-          P.dark.push(box(0.14, 3.4, z1w - z0w - 1.6, 0x2d2622, xb - 0.06, 2.1, zc));
-          for (let z = z0w + 1.4; z < z1w - 1; z += 3.2) P.trim.push(box(0.1, 3.4, 0.1, 0xe9eef0, xb - 0.12, 2.1, z));
-          // south face above the red cafe (faces +z): three strips
-          const sp = d / 3;
-          for (let k = 0; k < 3; k++) { const x = xb + (k + 0.5) * sp;
-            P.dark.push(box(2.3, H - 8.6 - 3.2, 0.14, DK, x, 8.6 + (H - 8.6 - 3.2) / 2, z1w + 0.06), cyl(1.15, 1.15, 0.14, DK, x, H - 3.2, z1w + 0.06, 16, Math.PI / 2, 0));
-            for (let y = 11.8; y < H - 3.2; y += 3.2) P.trim.push(box(2.3, 0.12, 0.1, 0xcfc6ac, x, y, z1w + 0.12));
-            P.trim.push(box(0.7, H - 8.6, 0.45, CRM2, xb + k * sp, 8.6 + (H - 8.6) / 2, z1w + 0.22)); }
-          P.trim.push(box(0.7, H - 8.6, 0.45, CRM2, OX, 8.6 + (H - 8.6) / 2, z1w + 0.22));
           const gsb = board(6.0, 1.0, 512, (c, cw, ch) => { c.fillStyle = '#14171a'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#1aa3c7'; c.fillRect(0, 0, cw, ch * 0.08); c.fillStyle = '#ffffff'; c.font = `900 ${ch * 0.7}px "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('GS25', cw / 2, ch * 0.54); });
           gsb.rotation.y = -Math.PI / 2; gsb.position.set(xb - 0.3, 4.3, z1w - 5);
           G.add(gsb);
-          // heavier cornice: a projecting top slab and a row of small brackets under it on the back and south faces
-          P.trim.push(box(d + 1.5, 0.35, z1w - z0w + 1.5, 0xe9e2cc, OX - d / 2 + 0.1, H + 0.55, zc), box(d + 0.9, 0.22, z1w - z0w + 0.9, 0xd9d0b6, OX - d / 2 + 0.1, H - 0.2, zc));
-          for (let z = z0w + 0.4; z < z1w; z += 0.9) P.trim.push(box(0.35, 0.4, 0.3, 0xf1ecda, xb - 0.5, H - 0.55, z));
-          for (let x = xb + 0.4; x < OX; x += 0.9) P.trim.push(box(0.3, 0.4, 0.35, 0xf1ecda, x, H - 0.55, z1w + 0.5));
           // Street View (Jun 2024): on the corner side the roof carries a big blue HYOSUNG board with a green strip, and white KHAI HOAN LAND
           // boards lie along the cornice (guess: put on the back and south faces; real brand names, no phone numbers or web addresses)
           const hy = board(bd * 0.8, 3.2, 1024, (c, cw, ch) => { c.fillStyle = '#1b4fa3'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#2f9a4a'; c.fillRect(0, ch * 0.9, cw, ch * 0.1);
@@ -260,42 +221,14 @@ export function southRow() {
           hy.rotation.y = -Math.PI / 2; hy.position.set(xb + 1.3, H + 3.4, zc);
           P.wall.push(box(0.25, 3.4, bd * 0.8 + 0.2, 0x1d2f5a, xb + 1.6 - 0.02, H + 3.4, zc));
           const khl = (w) => board(w, 0.9, 512, (c, cw, ch) => { c.fillStyle = '#f3f0e6'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#26323f'; c.fillRect(0, ch - 5, cw, 5); c.fillStyle = '#26323f'; c.font = `900 ${ch * 0.55}px "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('KHAI HOAN LAND', cw / 2, ch * 0.47); });
-          const k1 = khl(8.5); k1.rotation.y = -Math.PI / 2; k1.position.set(xb - 0.62, H + 0.25, z0w + 6.5);
-          const k2 = khl(8.0); k2.position.set(xb + 5.5, H + 0.25, z1w + 0.62);
+          const k1 = khl(8.5); k1.rotation.y = -Math.PI / 2; k1.position.set(xb - 0.84, H + 0.74, z0w + 6.5);
+          const k2 = khl(8.0); k2.rotation.y = 0; k2.position.set(xb + 5.5, H + 0.74, z1w + 0.84);
+          // both stand on the cornice, on a dark backing frame
+          P.wall.push(box(0.1, 0.98, 8.6, 0x26323f, xb - 0.77, H + 0.74, z0w + 6.5), box(8.1, 0.98, 0.1, 0x26323f, xb + 5.5, H + 0.74, z1w + 0.77));
           G.add(hy, k1, k2); }
       }
-      // --- red cafe z 294..306: two floors in red, a big red ribbon bow on the roof, a dark gold-framed board, wide dark-wood windows, planters
-      const cafeShrubs = [], cafeFlowers = [];
-      { const z0w = 294, z1w = 306, d = 12, zc = (z0w + z1w) / 2, H = 7.2;
-        P.wall.push(box(d, H, z1w - z0w, 0xc9302a, OX - d / 2, H / 2, zc), box(d + 0.5, 0.35, z1w - z0w + 0.5, 0xe8e0d0, OX - d / 2, H + 0.18, zc));
-        P.win.push(box(0.14, 2.6, z1w - z0w - 2, 0x2a1d17, OX + 0.06, 1.9, zc), box(0.14, 1.8, z1w - z0w - 2, 0x2a3a44, OX + 0.06, 5.4, zc));
-        for (let z = z0w + 1; z <= z1w - 0.9; z += 2.5) P.trim.push(box(0.2, 5.8, 0.3, 0x7a1a16, OX + 0.15, 3.3, z));
-        P.wall.push(box(0.3, 0.9, 6.4, 0x2a1d17, OX + 0.35, 3.8, zc), box(0.32, 0.12, 6.7, 0xd9b345, OX + 0.37, 4.3, zc), box(0.32, 0.12, 6.7, 0xd9b345, OX + 0.37, 3.3, zc));
-        // Carry the facade's timber framing and plinth around the exposed corner.
-        P.trim.push(box(d, 0.38, 0.16, 0x77312a, OX - d / 2, 0.21, z1w + 0.07),
-          box(d, 0.18, 0.24, 0x7a1a16, OX - d / 2, 3.8, z1w + 0.1));
-        for (const dx of [1.65, 4.55, 7.45, 10.35]) {
-          for (const [y, h] of [[1.92, 2.42], [5.4, 1.8]]) {
-            P.trim.push(box(2.38, h + 0.2, 0.16, 0x572520, OX - dx, y, z1w + 0.06),
-              box(0.075, h, 0.09, 0x633129, OX - dx, y, z1w + 0.2),
-              box(2.48, 0.12, 0.32, 0xd7b991, OX - dx, y - h / 2, z1w + 0.14));
-            P.win.push(box(2.16, h, 0.05, 0x33404a, OX - dx, y, z1w + 0.15));
-          }
-        }
-        for (const sg of [-1, 1]) { // the bow: two lens-shaped loops and two hanging tails
-          P.wall.push(ball(1.0, 0xd02a22, OX - 4.5, H + 1.1, zc + sg * 1.9, 2, 0.45, 0.85, 1.9));
-          P.trim.push(ball(0.7, 0xe6453c, OX - 4.5, H + 1.15, zc + sg * 1.9, 2, 0.3, 0.6, 1.5));
-          P.wall.push(box(0.14, 2.4, 0.7, 0xc9302a, OX + 0.4, H - 1.3, zc + sg * 0.9, 0, 0, 0)); }
-        P.wall.push(ball(0.85, 0xb52620, OX - 4.5, H + 1.0, zc, 2, 0.7, 0.8, 0.8));
-        // planters on the pavement: a stone trough with a moulded rim and plinth, filled with a real leafy shrub and a pink flower clump
-        for (const z of [z0w + 1.4, zc, z1w - 1.4]) {
-          P.wall.push(box(1.5, 0.12, 1.5, 0x9d9484, OX + 1.5, 0.06, z), box(1.2, 0.62, 1.2, 0xd8cdb6, OX + 1.5, 0.43, z), box(1.4, 0.1, 1.4, 0xe9dfc9, OX + 1.5, 0.79, z), box(1.0, 0.04, 1.0, 0x4a3b2c, OX + 1.5, 0.83, z));
-          cafeShrubs.push({ x: OX + 1.5, y: 0.82, z, s: 0.95, ry: z }, { x: OX + 1.5, y: 0.82, z: z + 0.15, s: 0.6, ry: z * 3 });
-          cafeFlowers.push({ x: OX + 1.9, y: 0.82, z: z - 0.25, s: 0.7, ry: z });
-        }
-      }
-      G.add(instances(shrub(61, [0x4a9a2a, 0x62ad34]), leafMaterial, cafeShrubs), instances(flowerClump(62, 0xe8559b), leafMaterial, cafeFlowers));
-      G.add(plant(shadeTree(91, [0xd83a8c, 0xea62a8]), [{ x: FX - 3.2, y: 0.3, z: 299, ry: 1, s: 1.15 }]));      // the flowering bougainvillea tree in front of the cafe
+      // the block itself, the red cafe at the corner and the planted yard behind the barracks wall: cornerCafes.js
+      creamBlock(G); redCafe(G); barracksYard(G);
       // --- the low yellow perimeter wall along the footway: dark brick plinth, white piers, framed panels with lotus and anchor roundels; gate gap in the middle
       { const wx = FX - 2.4, segs = [[216, GZ - 5], [GZ + 5, 258.2]];
         for (const [w0, w1] of segs) {
@@ -322,7 +255,7 @@ export function southRow() {
         P.wall.push(box(3.2, 2.9, 3.6, 0xe8bc5a, wx - 0.9, 1.45, GZ + 8.6), box(3.5, 0.3, 3.9, 0xdcd2b8, wx - 0.9, 3.0, GZ + 8.6));
         P.trim.push(cyl(0.3, 2.8, 1.2, 0xa8452f, wx - 0.9, 3.7, GZ + 8.6, 4, 0, 0, Math.PI / 4));
         P.dark.push(box(0.12, 1.5, 2.6, 0x2d3d48, wx + 0.8, 1.9, GZ + 8.6), box(0.2, 0.8, 3.5, 0xb59a6c, wx + 0.8, 0.5, GZ + 8.6));
-        P.wall.push(box(1.2, 1.7, 0.9, 0xa9acaf, FX + 1.6, 0.85, GZ - 9.6));                                                               // grey utility cabinet
+        P.wall.push(box(0.7, 1.7, 1.2, 0xa9acaf, FX + 0.75, 0.85, GZ - 9.6), box(0.78, 0.08, 1.3, 0x8d9194, FX + 0.75, 1.72, GZ - 9.6));                                                               // grey utility cabinet
         P.sill.push(cyl(0.05, 0.05, 2.8, 0x2f6fb8, FX + 0.7, 1.7, GZ - 17, 6), cyl(0.05, 0.05, 2.8, 0x2f6fb8, FX + 0.7, 1.7, GZ - 15, 6));
         P.trim.push(box(0.1, 1.5, 2.2, 0x2f6fb8, FX + 0.7, 2.4, GZ - 16));                                                                // the blue bike-share board
       }
@@ -340,6 +273,8 @@ export function southRow() {
 
   // the footway is paved: grey-buff pavers with a pale granite band every 13 m and a tree pit of dark grating at each trunk
   for (const [L, zc] of [[160, 124], [90, 249]]) G.add(mesh(paint(new THREE.PlaneGeometry(4.16, L).rotateX(-Math.PI / 2), 0xcdbfa9).translate(FX + 2, 0.39, zc), surfaced(std({ roughness: 0.86 }), 'paver'), false));
+  { const t = Math.atan(0.348 / 6), g = paint(new THREE.PlaneGeometry(4.16, 6.0).rotateX(-Math.PI / 2), 0xcdbfa9).translate(0, 0.104, 0).rotateX(t).translate(FX + 2, 0.106, 297), e = [-1.9, 1.9].map((x) => box(0.26, 0.03, 6.0, 0xe0d8c8, x, 0.104, 0).rotateX(t).translate(FX + 2, 0.106, 297));   // the ramp down to the square, paved like the rest
+    for (let i = 0; i < 2; i++) e.push(box(4.18, 0.03, 0.4, 0xe9e2d3, 0, 0.106, i ? 2.7 : -2.7).rotateX(t).translate(FX + 2, 0.106, 297)); G.add(mesh(g, surfaced(std({ roughness: 0.86 }), 'paver'), false), mesh(merge(e), std({ roughness: 0.8 }), false)); }
   const bands = [], pits = []; for (let z = 49.5; z < 292; z += 13) bands.push(box(4.18, 0.02, 0.5, 0xe9e2d3, FX + 2, 0.398, z)); for (const x of [FX + 0.12, FX + 3.95]) bands.push(box(0.26, 0.02, 160, 0xe0d8c8, x, 0.396, 124), box(0.26, 0.02, 90, 0xe0d8c8, x, 0.396, 249));
   for (let z = 56; z < 293; z += 13) if (z !== 160 && z !== 264 && Math.abs(z - 170.5) > 6) { const tz = z + ((z * 7) % 5), x = FX + 3.0; pits.push(box(1.7, 0.02, 1.9, 0x4a4640, x, 0.398, tz)); for (const q of [-1, 1]) bands.push(box(1.8, 0.05, 0.1, 0xb9b0a0, x, 0.402, tz + q * 0.98)); bands.push(box(0.1, 0.05, 1.9, 0xb9b0a0, x - 0.88, 0.402, tz)); }
   G.add(mesh(merge(bands), std({ roughness: 0.8 }), false), mesh(merge(pits), std({ roughness: 1 }), false));

@@ -63,6 +63,9 @@ export function barracks(G) {
   // ---- the window block over the cafe: wide green-framed windows between white floor panels ----
   { const a = 262, b = 274, D = 14, F = 3.7, H = 14.8; P.stone.push(box(D, H, b - a, Y, OX - D / 2, H / 2, (a + b) / 2)); for (let k = 1; k < 4; k++) { for (const z of [264.6, 268, 271.4]) { win(P, r, 'z', OX, z, k * F + 2.15, z === 268 ? 1.0 : 1.9, 1.75, false); P.frame.push(box(0.1, 0.62, 2.4, 0xe4e6e2, OX + 0.05, k * F + 0.62, z)); } band(a, b, k * F, 0.26, 0.4); }
     for (const z of [a + 0.3, 266.4, 269.6, b - 0.3]) P.frame.push(box(0.26, H, 0.44, z === a + 0.3 || z === b - 0.3 ? W : Y2, OX + 0.12, H / 2, z)); P.frame.push(box(0.9, 0.5, b - a + 0.2, W, OX + 0.2, H + 0.1, (a + b) / 2), box(0.4, 0.9, b - a, W2, OX - 0.1, H + 0.7, (a + b) / 2)); hip(P, OX - D, OX - 0.5, a, b, H + 0.7, 2.6); }
+  // ---- the backs: green shuttered windows on every floor, white bands between them and a dark plinth ----
+  for (const [x, a, b, n, F, k] of [[OX - 14, 214, 232, 5, 5.1, 2], [OX - 13, 232, 262, 9, 3.9, 4], [OX - 14, 262, 274, 3, 3.7, 4]]) { P.stone.push(box(0.16, 0.7, b - a, 0xb89a68, x - 0.06, 0.35, (a + b) / 2));
+    for (let f = 0; f < k; f++) { if (f) P.frame.push(box(0.2, 0.24, b - a, W, x - 0.08, f * F, (a + b) / 2)); for (let i = 0; i < n; i++) win(P, r, 'z', x, a + (b - a) * (i + 0.5) / n, f * F + F * 0.55, 1.2, Math.min(2.1, F - 2), true, -1); } }
   G.add(lightPools(lamps, { power: 0.5, color: 0xffd09a })); finish(G, P);
 }
 

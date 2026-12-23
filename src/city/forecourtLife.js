@@ -73,6 +73,8 @@ export function forecourtPeople(crowd) {
   walk(ROWF, [[-18.9, 44], [-18.9, 142], [-20.1, 149], [-20.1, 188]], 0.38, 0.15); walk(ROWF, [[-20.0, 186], [-20.0, 150], [-18.7, 141], [-18.7, 46]], 0.38, 0.62); walk(ROWF, [[-19.4, 168.6], [-31.4, 168.6]], 0.16, 0.4); walk(ROWF, [[-19.8, 212], [-19.8, 280]], 0.38, 0.8);
   // 3T: guests on the low chairs (they face each other along the pavement), two people at the door, one looking at the menu
   for (const [z, s] of [[262.9, -1], [262.9, 1], [265.6, 1], [268.3, -1], [268.3, 1]]) put(ROWF, -20.5, z + s * 0.82, 0.38, s > 0 ? Math.PI : 0, 'sit', plain);
+  for (const [x, z, s] of [[-27.4, 297.2, -1], [-27.4, 297.2, 1], [-27.4, 303.6, 1], [-33.4, 308.6, -1], [-37.4, 308.6, 1]]) put(ROWF, x, z + s * 0.82, 0.03, s > 0 ? Math.PI : 0, 'sit', plain);   // the red corner cafe
+  put(ROWF, -26.6, 283.2, 0.03, -R, 'stand', plain); put(ROWF, -26.4, 284.8, 0.03, -R, 'phone'); put(ROWF, -26.2, 294.6, 0.03, 0.6, 'phone', plain);
   put(ROWF, -21.9, 271.6, 0.36, -R, 'phone', plain); put(ROWF, -21.6, 270.2, 0.36, -R, 'stand'); walk(ROWF, [[-18.9, 284], [-18.9, 214]], 0.38, 0.3);
   walk(HOTEL, [[43.6, -15], [44, 30]], 0.45, 0.6); walk(HOTEL, [[27, 9.4], [18.6, 9.4]], 0.47, 1.2);
 }

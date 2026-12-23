@@ -15,6 +15,7 @@ import { lightPools } from './glow.js';
 import { glowAtNight } from './paint.js';
 import { lotteTower, lotteHorses, hedges, flags, pottedTrees, ringPave, ringKerb } from './lotteParts.js';
 import { turf } from './underBridge.js';
+import { lotteGarden } from './lotteGarden.js';
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 const letters = (text, size) => new THREE.MeshBasicMaterial({
@@ -43,7 +44,7 @@ export function lotteHotel() {
   // ---------- the tower and its end wing (set 22 m back from the original line) ----------
   const T = new THREE.Group(); T.position.x = -22; L.add(T);
   {
-    T.add(lotteTower());
+    T.add(lotteTower()); L.add(lotteGarden());
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(17, 2.4), letters('LOTTE HOTELS', 62));
     sign.rotation.y = Math.PI / 2; sign.position.set(16.02, 62.65, 70); sign.material.color = new THREE.Color(0x6d5748);   // on the cornice: bronze letters by day (white on cream could not be read)
     T.add(sign);

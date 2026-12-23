@@ -14,6 +14,7 @@ import { busStop } from './busStop.js';
 import { nexusFront } from './nexusFront.js';
 import { leMeridien, baseBays, baseMeshes, newBase } from './lemeridien.js';
 import { wornPaint } from './roadwear.js';
+import { surfaced } from './textures.js';
 
 export const NEXUS = { x: -259.5, z: 41.7, ry: -0.3416 };   // square to Ton Duc Thang, like the Waterfront and Le Meridien beside it
 // Le Meridien, lined up with the river road (photo: Nexus, Le Meridien, Waterfront stand in one row, a short gap between each).
@@ -174,7 +175,7 @@ export function nexus() {
 export function roadside() {
   const g = new THREE.Group();
   const line = [[-232.1, 129], [-216.3, 73], [-206.5, 38], [-196.6, 3], [-191.8, -14]];       // south to north, walking along the street
-  const paving = [], posts = [], trees = [];
+  const paving = [], paver = [], trim = [], pits = [], trees = [];
   let run = 0;
   for (let i = 0; i < line.length - 1; i++) {
     const [ax, az] = line[i], [bx, bz] = line[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
@@ -184,13 +185,12 @@ export function roadside() {
       const mx = ax + dx * (t / len), mz = az + dz * (t / len);
       if (merFront(mx + nx * 9.5, mz + nz * 9.5)) continue;   // Le Meridien's own forecourt and trees take over here
       { const hh = 0.44 + (Math.round((run + t) / 3) % 2) * 0.012; paving.push(box(6.4, hh, 3.1, 0xcfc9bb, mx + nx * 9.5, hh / 2, mz + nz * 9.5, ang)); }   // a raised footway; alternate tiles differ by a hair so overlaps never z-fight
+      { const tile = new THREE.PlaneGeometry(6.0, 3.08).rotateX(-Math.PI / 2); paver.push(paint(tile, 0xcdbfa9).rotateY(ang).translate(mx + nx * 9.5, 0.462, mz + nz * 9.5));   // pavers between two granite lines, a pale band every 12 m
+        for (const o of [6.5, 12.5]) trim.push(box(0.4, 0.03, 3.1, 0xe0d8c8, mx + nx * o, 0.462, mz + nz * o, ang)); if (Math.round((run + t) / 3) % 4 === 1) trim.push(box(6.0, 0.02, 0.5, 0xe9e2d3, mx + nx * 9.5, 0.464, mz + nz * 9.5, ang)); }
+      if (Math.round((run + t) / 3) % 3 === 0) { pits.push(box(2.1, 0.02, 2.1, 0x3a332c, mx + nx * 9.3, 0.468, mz + nz * 9.3, ang)); for (const e of [-1.1, 1.1]) trim.push(box(2.4, 0.1, 0.14, 0xb9b0a0, mx + nx * 9.3 + dx / len * e, 0.49, mz + nz * 9.3 + dz / len * e, ang), box(0.14, 0.1, 2.4, 0xb9b0a0, mx + nx * (9.3 + e), 0.49, mz + nz * (9.3 + e), ang)); }
       if (Math.round((run + t) / 3) % 3 === 0) trees.push({ x: mx + nx * 9.3, y: 0.46, z: mz + nz * 9.3, ry: run + t, s: 0.95 + ((Math.round(run + t) % 5) * 0.04) });
     }
-    for (let t = 6; t < len; t += 22) {
-      const mx = ax + dx * (t / len), mz = az + dz * (t / len);
-      if (merFront(mx + nx * 7.3, mz + nz * 7.3)) continue;
-      posts.push(cyl(0.13, 0.17, 7.5, 0x8d939a, mx + nx * 7.3, 3.75, mz + nz * 7.3, 8), box(2.4, 0.18, 0.18, 0x8d939a, mx + nx * 6.4, 7.4, mz + nz * 6.4, ang + Math.PI / 2));
-    }
+    // (the plain grey posts that stood here doubled the street's own lamp masts from roadlight.js, one right in front of the bus stop)
     run += len;
   }
   // lane markings on the carriageway: yellow double centre line, white dashes between lanes, solid white edge lines (Street View)
@@ -261,7 +261,7 @@ export function roadside() {
   // a bus stop with a glass shelter, half way along
   g.add(busStop(-214.4, 0.33, 30, NEXUS.ry));
   if (paving.length) g.add(mesh(merge(paving), std({ roughness: 0.9 })));
-  g.add(mesh(merge(posts), std({ roughness: 0.5, metalness: 0.4 })));
+  if (paver.length) g.add(mesh(merge(paver), surfaced(std({ roughness: 0.86 }), 'paver'), false), mesh(merge(trim), std({ roughness: 0.8 }), false), mesh(merge(pits), std({ roughness: 1 }), false));
   if (trees.length) g.add(plant(shadeTree(81, [0x4a9a20, 0x5aa824]), trees));
   return g;
 }

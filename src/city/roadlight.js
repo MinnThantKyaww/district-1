@@ -66,7 +66,8 @@ export function roadLights(map) {
       const x = px + cx * shift, z = pz + cz * shift;
       if (distToLine(ROAD, x, z) < 6.7) continue;
       if (shift && (onAsphalt(x, z, 0.6) || underDeck(x, z))) continue;
-      poles.push({ x, y: 0.1, z, ry: Math.atan2(cz, -cx) });
+      const gate = Math.hypot(x + 288.65, z - 298.25) < 2 ? 7.4 : 0;   // this one stood in the middle of the museum gate: 7.4 m up the road
+      poles.push({ x: x + gate * 0.25, y: 0.1, z: z - gate * 0.968, ry: Math.atan2(cz, -cx) });
       break;
     }
   };

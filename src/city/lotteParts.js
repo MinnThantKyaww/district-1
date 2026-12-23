@@ -5,6 +5,7 @@
 // other over an open lawn; trimmed trees in blue glazed pots by the doors; cream gate posts with iron railings.
 // Local frame of lotte.js: +x toward the road, +z along it. Guesses: the back and end elevations, the flags' colours.
 import * as THREE from 'three';
+import { coatedGlass } from './materials.js';
 import { box, cyl, ball, rod, v3, merge, mesh, instances, farCopy, paint, rng } from './kit.js';
 import { shrub, leafMaterial } from './plants.js';
 import { glowAtNight } from './paint.js';
@@ -12,6 +13,7 @@ import { glowAtNight } from './paint.js';
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 const CREAM = 0xffe4c6, TRIM = 0xfff3df, SHADE = 0xe9cfae, CAP = 0x7a5a48;
 
+const pane = () => coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 });   // window glass that mirrors the sky and the river
 export function lotteTower() {
   const g = new THREE.Group(), r = rng(1717), wall = [], trim = [], frame = [], dark = [], lit = [], cap = [], rail = [];
   // a window on a face: axis 'x' or 'z', s the way it looks, p the face plane
@@ -62,7 +64,7 @@ export function lotteTower() {
   line(-2, 113, 22, 30, HW + 0.2, TRIM, 0.5, 0.6); line(-2, 113, 22, 30, HW + 0.85, 0xfadcc6, 0.9, 0); line(-2, 113, 22, 30, HW + 1.35, CAP, 0.2, 0.2); cap.push(box(7, 2.4, 8, 0xeed5c2, -4, HW + 2, 113));
 
   g.add(mesh(merge(wall), glowAtNight(std({ roughness: 0.92 }), 0xffb070, 0.17)), mesh(merge(trim.concat(cap)), glowAtNight(std({ roughness: 0.85 }), 0xffb878, 0.24)), mesh(merge(frame), glowAtNight(std({ roughness: 0.8 }), 0xffb878, 0.2), false), mesh(merge(rail), std({ roughness: 0.4, metalness: 0.6 })));
-  g.add(mesh(merge(dark), std({ roughness: 0.14, metalness: 0.55 }), false), mesh(merge(lit), glowAtNight(std({ roughness: 0.14, metalness: 0.55 }), 0xffcf90, 0.75), false));
+  g.add(mesh(merge(dark), pane(), false), mesh(merge(lit), glowAtNight(pane(), 0xffcf90, 0.75), false));
   return g;
 }
 
