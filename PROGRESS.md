@@ -4258,3 +4258,23 @@ Asked: publish the Marina work, then polish under the bridge, the Le Méridien t
 - **Guesses**: the lift houses and the Lotte gate are my own additions; so is the exact furniture layout.
 - **Weak**: the narrow north arm of the Opera deck cannot be reached; the dog's tail is partly hidden by the rider's backpack.
 - **Checked**: `npm run check` for opera, marina, wharf and drone in day, sunset and night: no console errors, 2 to 13 fps in headless Chrome with the Mac under heavy load. Timed against the last commit one after the other at sunset: opera 9.6 / 8.6 now, 11.7 / 7.9 before; drone 6.1 / 6.6 now, 6.3 / 6.1 before, so no measurable slowdown. Drone 29.8M triangles by day (29.6M before). Close pictures of the Opera pool, both lifts and the Lotte gate; the dog by day only.
+
+## 2026-12-23 (later): the Opera Residence court and street fronts, the dog's hop
+- **References**: level 1 floor plan (chothuemetropolethuthiem.com, seen on Bing Images), Google satellite at 10.7775, 106.7124, a drone photo on congly.com.vn, street photos (infocanho.com, thuthiemproperty.com, the-metropole.vn).
+- **What was wrong**: our base was one solid block with a court on its roof at 17 m, and I had first put the sign wall and main door on road N12. The real base is a U with a street-level court between the towers, open to road D6.
+- **Court** (`residence.js`, `operaFront.js`): paved drive looping round an oval island, the wavy sign wall "THE OPERA" over a dark pool facing D6, a lobby with a timber canopy under each tower, lawns and trees toward the river, a covered way through to the river side. The old roof court is gone.
+- **Street sides**: tan fin band, glass bays and angled balconies, a bronze canopy, shops you can see into, stone planters, cafe tables on N12. The pavement lift to the pool moved 13 m along to make room for the covered way.
+- **Tidied**: map roads 1636 and 1637 no longer drawn over the new paving (`far.js`); three trees in the drive and one in the way in are off (`treefix.js`). Doormen, guests and three cars are in `forecourtLife.js`.
+- **Dog** (`player.js`): hops up and lands back on the seat when the bike jumps, and now and then when the bike is slow or still.
+- **Checked**: court, way in and street fronts in day, sunset and night; walked through from D6 to the river side; lift up and down; six frames of the hop, landing back at seat height. `npm run check` for opera, marina, wharf and drone in three lights: no console errors, 16 to 29 fps in headless Chrome.
+- **Guesses**: sizes of the court (about 36 by 51 m), its planting, lobby and shop fittings, shop names (generic), the covered way's width.
+- **Weak**: the wall beside the way in from D6 has a plain white panel; the grey base roof round the towers is plain.
+
+## 2026-12-23 (night): recorded sounds; the river side of the Opera Residence
+- **Sounds** (`soundscape.js`, `public/sounds`, 1.4 MB): Min asked for real recordings and approved three CC0 downloads from OpenGameArt (82 MB, only short clips kept; see `public/sounds/CREDITS.txt`). Footsteps on stone and on grass (`carpet.isGrass`), quicker when running, two on landing; the dog barks on every jump of the bike (at most once in 1.4 s), the made-in-code bark stays as a fallback; a quiet bed of wind in trees, river and night crickets follows where you are. Only while playing; M mutes all of it.
+- **Not in the pack**: daytime birds.
+- **River side** (`operaRiver.js`, new): references are photos posted in 2026 on batdongsan.com.vn, metropolethuthiem.net, cityrise.vn and land24h.com.vn through Google Images (TikTok wants a sign-in to search, so not used). A dark ribbed gateway "THE OPERA" with a bronze ceiling at the covered way, a planted island in its mouth, long stone planters with timber seats, granite bands, two cafe terraces, and the wall under the pool in tiles, fins and planting in place of a blank dark band. Uprights between the bays are pale now and the balcony rails have pale posts (`operaFront.js`). Fewer parked motorbikes.
+- **Checked**: river side in day, sunset and night; walk through the gateway and the lift both ways; sound levels measured in the running game (beds, steps on both grounds, bark, engine). `npm run check` for opera, marina, wharf and drone in three lights: no console errors, 9 to 29 fps in headless Chrome. Nobody has listened to the mix yet.
+- **Guesses**: where the gateway stands (matched to the passage on the level 1 plan), the terraces, planters and seats, the pool wall's cladding.
+- **Weak**: the dry field south-west of the pavement is plain; no daytime birds.
+- Testing note: with the dev server running, import `sound.js` by the exact URL the page loaded (it can carry `?t=`), or you measure a second, silent copy.

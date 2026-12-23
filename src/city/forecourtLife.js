@@ -14,10 +14,11 @@ const LOTTE = (x, z) => { const c = Math.cos(0.0633), s = Math.sin(0.0633), X = 
 export function forecourtCars() {
   const g = new THREE.Group(); g.name = 'forecourtCars';
   const at = (f, x, z, y, turn, color) => { const [X, Z] = f(x, z); return { x: X, y, z: Z, ry: RY + turn, color }; };
+  const court = (x, z, turn, color) => { const c = Math.cos(-0.35), s = Math.sin(-0.35); return { x: 320 + x * c + z * s, y: 0.21, z: 279 - x * s + z * c, ry: -0.35 + turn, color }; };   // the Opera Residence court
   for (const [parts, list] of [
-    [sedan(), [at(HOTEL, 21.6, 4.6, 0.47, Math.PI, 0x15171b), at(NEXUS, 30.2, 13.2, 0.42, Math.PI, 0xe9e9e6), at(LOTTE, 5.4, 74.6, 0.23, 0.063, 0x1b1d22)]],
-    [suv(), [at(HOTEL, 21.6, -3.4, 0.47, Math.PI, 0xe6e4de), at(NEXUS, 30.2, -4.4, 0.42, Math.PI, 0x23272d), at(LOTTE, 5.4, 63.6, 0.23, 0.063, 0xf1f0ec)]],
-    [taxi(), [at(HOTEL, 25.8, -13.4, 0.47, Math.PI, 0x17b3a6)]],
+    [sedan(), [at(HOTEL, 21.6, 4.6, 0.47, Math.PI, 0x15171b), at(NEXUS, 30.2, 13.2, 0.42, Math.PI, 0xe9e9e6), at(LOTTE, 5.4, 74.6, 0.23, 0.063, 0x1b1d22), court(12, -17.4, -Math.PI / 2, 0xf1efe8)]],
+    [suv(), [at(HOTEL, 21.6, -3.4, 0.47, Math.PI, 0xe6e4de), at(NEXUS, 30.2, -4.4, 0.42, Math.PI, 0x23272d), at(LOTTE, 5.4, 63.6, 0.23, 0.063, 0xf1f0ec), court(9, 17.4, Math.PI / 2, 0x22252b)]],
+    [taxi(), [at(HOTEL, 25.8, -13.4, 0.47, Math.PI, 0x17b3a6), court(22.4, 9.5, 0)]],
   ]) for (const { geo, mat, tinted } of parts) g.add(instances(geo, mat, tinted ? list : list.map(({ color, ...p }) => p)));
   return g;
 }
@@ -55,5 +56,11 @@ export function forecourtPeople(crowd) {
   put(WORLD, -141, 94.6, 0.44, 1.742, 'stand'); put(WORLD, -140.8, 93.9, 0.44, 1.742, 'phone');
   put(LOTTE, 27.8, 117.3, 0.31, 0, 'stand', plain); put(LOTTE, 29.4, 117.4, 0.31, 0.3, 'phone', plain); walk(LOTTE, [[-3.2, 101.4], [-4.2, 106], [-4.2, 116], [-1, 120.6]], 0.32, 0.3);
   walk(LOTTE, [[45.9, 40], [45.9, 136]], 0.36, 0.2); walk(LOTTE, [[45.2, 135], [45.2, 42]], 0.36, 0.7); walk(LOTTE, [[36.5, 70.8], [30.6, 72.4], [27.8, 78.2], [18, 79], [13.6, 74], [8.6, 71]], 0.3, 0.4);
+  // the Opera Residence court: doormen at both lobbies, people arriving, walking through from the river side and by the sign
+  const OPERA = (x, z) => { const c = Math.cos(-0.35), s = Math.sin(-0.35); return [320 + x * c + z * s, 279 - x * s + z * c]; };
+  put(OPERA, 7.4, -24.6, 0.38, 0, 'stand', plain); put(OPERA, 12.8, -24.6, 0.38, 0, 'stand', plain); put(OPERA, 7.4, 24.6, 0.38, Math.PI, 'stand', plain);
+  put(OPERA, 15.6, -20.4, 0.21, 0.6, 'phone', plain); put(OPERA, 3.4, 20.6, 0.21, 2.4, 'stand'); put(OPERA, 4.3, 20.2, 0.21, -1.2, 'crossed'); put(OPERA, 24.6, -3.4, 0.21, -R, 'phone', plain);
+  walk(OPERA, [[-48.6, -30], [-52, 10], [-54.6, 46]], 0.2, 0.35); walk(OPERA, [[-54.8, 44], [-52.4, 12], [-49, -26]], 0.2, 0.7); put(OPERA, -50.2, 6.2, 0.2, R, 'phone', plain); put(OPERA, -51.6, 25, 0.2, -R, 'stand');   // the river pavement
+  walk(OPERA, [[-44, 1], [-9, 1], [2.6, 4.4], [6, 18], [9.4, 23.4]], 0.24, 0.2); walk(OPERA, [[50, -6.6], [25, -6.6], [21, -17], [11, -23.6]], 0.24, 0.6);
   walk(HOTEL, [[43.6, -15], [44, 30]], 0.45, 0.6); walk(HOTEL, [[27, 9.4], [18.6, 9.4]], 0.47, 1.2);
 }

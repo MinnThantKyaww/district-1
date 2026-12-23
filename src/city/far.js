@@ -205,6 +205,7 @@ export async function buildFar(map) {
       // The station forecourt replaces the service loop. Its two remaining
       // end segments used to poke through the grass beside the footpath.
       if (ri === 874) continue;
+      if (ri === 1636 || ri === 1637) continue;   // the Opera Residence's court and its way in: residence.js paves them
       if (ri === 951 || ri === 952) continue;   // the little service loop that turned off the main road into the Bạch Đằng lawn at z 468 is closed: the lawn is not open to traffic
       { const mx = (seg[0][0] + seg[1][0]) / 2, mz = (seg[0][1] + seg[1][1]) / 2; if (mx > -299 && mx < -279 && mz > 450 && mz < 546) continue; }   // the Bạch Đằng verge is grass with its own brick path
       (SOFT.has(r.kind) ? paths : roads).push({ pts: seg, width: ROAD_WIDTH[r.kind] ?? 5 });

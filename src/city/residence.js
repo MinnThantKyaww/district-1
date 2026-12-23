@@ -14,11 +14,13 @@ import { soft, orb } from './shape3d.js';
 import { shadeTree, palm, plant, shrub, flowerClump, leafMaterial } from './plants.js';
 import { OPERA, DJOY } from './layout.js';
 import { parasol } from './parasol.js';
+import { operaRiver } from './operaRiver.js';
+import { operaFront, FRONT_GLASS } from './operaFront.js';
 import { glowAtNight } from './paint.js';
 import { coatedGlass } from './materials.js';
 import { lookFor } from './people.js';
 import { grainGround } from './textures.js';
-import { sedan, suv, taxi, motorbike } from './vehicles.js';
+import { motorbike } from './vehicles.js';
 
 const BASE = 17, FLOOR = 3.5, FLOORS = 19, TOP = BASE + FLOOR * FLOORS;
 const HALF = 28, DEEP = 12; // half the length and depth of a tower
@@ -125,15 +127,17 @@ function glazing({ frame, tints, panes, mull = 3, spandrel = 18, lit, sheer = 0.
 }
 
 // walls round a ring of [x, z] points, with the picture measured in metres
-function walls(ring, y0, y1, tileW, tileH) {
+function walls(ring, y0, y1, tileW, tileH, gaps = []) {
   const pos = [], uv = [], idx = [];
   let along = 0;
   ring.forEach(([x, z], i) => {
     const [x2, z2] = ring[(i + 1) % ring.length];
     const len = Math.hypot(x2 - x, z2 - z), n = pos.length / 3;
-    pos.push(x, y0, z, x2, y0, z2, x2, y1, z2, x, y1, z);
-    uv.push(along / tileW, 0, (along + len) / tileW, 0, (along + len) / tileW, (y1 - y0) / tileH, along / tileW, (y1 - y0) / tileH);
-    idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    const gap = gaps.find((q) => q[0] === i), s = gap && uSides[i], k = s ? (d) => ((s.x + s.tx * d - x) * (x2 - x) + (s.z + s.tz * d - z) * (z2 - z)) / (len * len) : null;
+    (gap ? [[0, k(gap[1])], [k(gap[2]), 1]] : [[0, 1]]).forEach(([a, b], q) => {                                     // a gap leaves the wall open there
+      const ax = x + (x2 - x) * a, az = z + (z2 - z) * a, bx = x + (x2 - x) * b, bz = z + (z2 - z) * b, m = n + q * 4, ua = (along + len * a) / tileW, ub = (along + len * b) / tileW, v = (y1 - y0) / tileH;
+      pos.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y1, az); uv.push(ua, 0, ub, 0, ub, v, ua, v); idx.push(m, m + 1, m + 2, m, m + 2, m + 3);
+    });
     along += len;
   });
   const g = new THREE.BufferGeometry();
@@ -390,17 +394,18 @@ function tower(x, z, flip, signEnd) {
 
 // the sides of the outline, each with the way out of the building
 const centre = OPERA.reduce((c, [x, z]) => [c[0] + x / OPERA.length, c[1] + z / OPERA.length], [0, 0]);
-const sides = OPERA.map(([x, z], i) => {
-  const [x2, z2] = OPERA[(i + 1) % OPERA.length];
+const sideList = (ring, about = null) => ring.map(([x, z], i) => {
+  const [x2, z2] = ring[(i + 1) % ring.length];
   const len = Math.hypot(x2 - x, z2 - z), tx = (x2 - x) / len, tz = (z2 - z) / len;
   let nx = tz, nz = -tx;
-  if (nx * ((x + x2) / 2 - centre[0]) + nz * ((z + z2) / 2 - centre[1]) < 0) { nx = -nx; nz = -nz; }
+  if (about ? nx * ((x + x2) / 2 - about[0]) + nz * ((z + z2) / 2 - about[1]) < 0 : FLIP) { nx = -nx; nz = -nz; }
   return { x, z, x2, z2, len, tx, tz, nx, nz, ry: Math.atan2(-(z2 - z), x2 - x), turn: Math.atan2(nx, nz) };
 });
+const sides = sideList(OPERA, centre), FLIP = sides[0].nx * sides[0].tz < 0 || sides[0].nz * sides[0].tx > 0;
 // the outline moved in by d metres (out when d is less than zero), or by a
 // different amount on each side when d is a list
-const inset = (d) => OPERA.map((_, i) => {
-  const n = OPERA.length, a = sides[(i + n - 1) % n], b = sides[i];
+const insetOf = (ring, list) => (d) => ring.map((_, i) => {
+  const n = ring.length, a = list[(i + n - 1) % n], b = list[i];
   const da = Array.isArray(d) ? d[(i + n - 1) % n] : d, db = Array.isArray(d) ? d[i] : d;
   const pa = [a.x - a.nx * da, a.z - a.nz * da], pb = [b.x - b.nx * db, b.z - b.nz * db];
   const den = a.tx * b.tz - a.tz * b.tx;
@@ -408,24 +413,34 @@ const inset = (d) => OPERA.map((_, i) => {
   const t = ((pb[0] - pa[0]) * b.tz - (pb[1] - pa[1]) * b.tx) / den;
   return [pa[0] + a.tx * t, pa[1] + a.tz * t];
 });
+const inset = insetOf(OPERA, sides);
+// The base is a U, open to road D6 (level 1 plan on chothuemetropolethuthiem.com, Google satellite): a street-level court between the
+// towers with a way in 13 m wide. COURT is in the towers' own frame about (320, 279): x from the river toward D6, z toward road N12.
+export const COURT = { x: 320, z: 279, ry: DJOY.ry, x0: -8, x1: 28, half: 25.5, g0: -8, g1: 5 };
+const courtAt = (x, z) => [COURT.x + x * Math.cos(COURT.ry) + z * Math.sin(COURT.ry), COURT.z - x * Math.sin(COURT.ry) + z * Math.cos(COURT.ry)];
+const gateAt = (z) => { const k = (z + 20.4) / 46.4; return [OPERA[3][0] + (OPERA[4][0] - OPERA[3][0]) * k, OPERA[3][1] + (OPERA[4][1] - OPERA[3][1]) * k]; };
+const U = [...OPERA.slice(0, 4), gateAt(COURT.g0), courtAt(COURT.x1, COURT.g0), courtAt(COURT.x1, -COURT.half), courtAt(COURT.x0, -COURT.half), courtAt(COURT.x0, COURT.half), courtAt(COURT.x1, COURT.half), courtAt(COURT.x1, COURT.g1), gateAt(COURT.g1), ...OPERA.slice(4)];
+const uSides = sideList(U), insetU = insetOf(U, uSides);
+// the covered way from the court through to the river side, at street level: [side of U, from, to] in metres along it
+const PASS = [[17, 6.43, 19.28], [7, 19.12, 31.88]];
 const alongSide = (s, d, out) => [s.x + s.tx * d + s.nx * out, s.z + s.tz * d + s.nz * out];
 
 const SHOPS = [['CAFÉ', '#3d2c22'], ['BAKERY', '#8a2f2a'], ['GALLERY', '#1f2a3a'], ['FLORIST', '#2f5a3a'], ['SPA', '#5a3a5a'], ['BISTRO', '#23302e']];
-const ENTRY = 6; // the side on road N12 with the way in
-const CORNERS = [5, 7]; // short corners that carry a glass bay
+const LOBBIES = [6, 8]; // the court's two long sides, a lobby under each tower
+const CORNERS = [13, 15]; // short corners that carry a glass bay
 const GLASS_IN = 3.6; // how far the glass stands back behind the floor edges
 
 function podium() {
-  const g = new THREE.Group();
+  const g = new THREE.Group(), sides = uSides, inset = insetU;
   const shops = glazing({ frame: '#2a2520', tints: ['#c9a476', '#a88458', '#d8b88a', '#7d8a8c'], panes: 6, mull: 4, spandrel: 0, lit: 0.95, sheer: 0.05 });
   const upper = glazing({ frame: '#4a4640', tints: ['#5d7f95', '#4b6a80', '#6a8ea4', '#3f5a6c'], panes: 8, mull: 5, spandrel: 0, lit: 0.4 });
   const back = inset(GLASS_IN);
-  g.add(shell(walls(back, 0, 5, 14, 20), shops), shell(walls(back, 5, BASE, 16, 16), upper));
+  g.add(shell(walls(back, 0, 5, 14, 20, PASS), shops), shell(walls(back, 5, BASE, 16, 16), upper));
 
   // the roof, paved in pale grey slabs
   const roofMap = pavers(0xbab3a5, 32, 32, 0.05, '#8d877c');
   roofMap.repeat.set(1 / 4.8, 1 / 4.8);
-  g.add(shell(floor(OPERA, BASE), std({ map: roofMap, roughness: 0.85 })));
+  g.add(shell(floor(U, BASE), std({ map: roofMap, roughness: 0.85 })));
 
   // deep stone floor edges, the loggias behind them, a bronze shadow line under each
   const stone = [
@@ -434,13 +449,13 @@ function podium() {
     ringSlab(inset(-0.25), inset(GLASS_IN + 0.2), 13.25, 0.5, STONE),
     ringSlab(inset(-0.35), inset(GLASS_IN + 0.2), BASE + 0.45, 1.6, STONE),
     ringSlab(inset(-0.3), inset(0.55), 5.95, 0.6, 0xd8cfbd), // the planter trough on the first floor edge
-    ringSlab(OPERA, inset(GLASS_IN + 0.2), 0.22, 0.3, 0xcfc6b5), // the colonnade floor
+    ringSlab(U, inset(GLASS_IN + 0.2), 0.22, 0.3, 0xcfc6b5), // the colonnade floor
   ];
   for (const y of [4.65, 8.75, 12.75, BASE - 1.15]) stone.push(ringSlab(inset(-0.1), inset(0.5), y, 0.14, BRONZE));
   const guards = [ribbon(inset(0.75), 5.95, 6.75, true), ribbon(inset(0.12), 9.25, 10.35, true), ribbon(inset(0.12), 13.25, 14.35, true), ribbon(inset(-0.1), BASE + 0.45, BASE + 1.5, true)];
   stone.push(paint(ribbon(inset(0.12), 10.35, 10.42, true), CHAMPAGNE), paint(ribbon(inset(0.12), 14.35, 14.42, true), CHAMPAGNE), paint(ribbon(inset(-0.1), BASE + 1.5, BASE + 1.58, true), CHAMPAGNE));
 
-  const dark = [], leaves = [], blooms = [], louvres = [], piers = [], awnings = SHOPS.map(() => []);
+  const leaves = [], blooms = [], piers = [], awnings = SHOPS.map(() => []);
   sides.forEach((s, i) => {
     const at = (d, out = 0) => alongSide(s, d, out);
     const corner = s.len < 11;
@@ -454,11 +469,8 @@ function podium() {
     for (let b = 0; b < bays; b++) {
       const d = w * (b + 0.5);
       if (w > 3 && !corner) {
-        const [x, z] = at(d, -GLASS_IN + 0.12);
-        awnings[(b + i) % SHOPS.length].push({ x, y: 4.25, z, ry: s.turn, sx: Math.min(w - 1.6, 4.4), sy: 0.7 });
-        // the door and its frame
-        const [dx, dz] = at(d, -GLASS_IN - 0.02);
-        dark.push(box(1.7, 2.7, 0.12, DARK, dx, 1.55, dz, s.ry), box(0.07, 2.5, 0.16, 0xd9b77a, dx, 1.5, dz, s.ry));
+        const [x, z] = at(d, -FRONT_GLASS + 0.12);
+        if (!(LOBBIES.includes(i) && Math.abs(d - s.len / 2) < 12) && !PASS.some(([k, a, e]) => k === i && d > a && d < e)) awnings[(b + i) % SHOPS.length].push({ x, y: 4.25, z, ry: s.turn, sx: Math.min(w - 1.6, 4.4), sy: 0.7 });
       }
       // planting spilling over the trough, and pots in some loggias
       for (let p = -2; p <= 2; p++) {
@@ -469,14 +481,9 @@ function podium() {
         const [px, pz] = at(d + w * 0.3, -0.9);
         leaves.push({ x: px, y: (b + i) % 2 ? 9.25 : 13.25, z: pz, s: random.range(0.6, 0.9), ry: random() * 6 });
       }
-      // groups of upright bronze blades screening some loggias
-      if (b % 3 === 1 && !corner) for (let k = -4; k <= 4; k++) {
-        const [lx, lz] = at(d + k * 0.5, -0.35);
-        louvres.push({ x: lx, y: 11.1, z: lz, ry: s.turn, sx: 0.1, sy: 11.4, sz: 0.6 });
-      }
     }
   });
-  g.add(mesh(flat(stone), metal), mesh(flat(dark)), blocks(piers, stoneMat), blocks(louvres, bronzeMat));
+  g.add(mesh(flat(stone), metal), blocks(piers, stoneMat));
   g.add(fine(new THREE.Mesh(merge(guards), railMat)));
 
   // glass bays standing out at the two corners by the road, three floors high
@@ -508,34 +515,6 @@ function podium() {
   });
   g.add(fine(instances(shrub(17, [0x58a522, 0x6fae24, 0x8cbc2a]), leafMaterial, leaves, false), instances(flowerClump(19, 0xf06aa8), leafMaterial, blooms, false)));
 
-  // the way in from road N12: a broad canopy, steps and the name
-  const s = sides[ENTRY];
-  const door = new THREE.Group();
-  door.position.set((s.x + s.x2) / 2, 0, (s.z + s.z2) / 2);
-  door.rotation.y = s.turn;
-  const porch = [soft(17, 0.7, 7.4, 0.25, CHAMPAGNE, 0, 5.2, 1.1), box(16.4, 0.14, 6.8, 0xfff2d0, 0, 4.8, 1.1)];
-  for (const x of [-7.6, 7.6]) porch.push(cyl(0.28, 0.34, 4.9, BRONZE, x, 2.45, 4.2, 16));
-  for (let k = 0; k < 3; k++) porch.push(box(13 - k * 0.8, 0.18, 3.6 - k * 0.9, STONE, 0, 0.25 + k * 0.18, 0.6 - k * 0.45));
-  // a double-height lobby behind: dark frames, a revolving door
-  porch.push(box(9, 0.25, 0.3, DARK, 0, 4.2, -GLASS_IN + 0.1), cyl(1.3, 1.3, 0.2, DARK, 0, 2.6, -GLASS_IN + 0.4, 24), cyl(1.3, 1.3, 0.2, 0x6a5a40, 0, 0.34, -GLASS_IN + 0.4, 24));
-  for (const x of [-4.5, -2.2, 2.2, 4.5]) porch.push(box(0.14, 4, 0.2, DARK, x, 2.2, -GLASS_IN + 0.1));
-  door.add(mesh(flat(porch), metal));
-  const revolve = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 2.3, 24, 1, true), railMat);
-  revolve.position.set(0, 1.45, -GLASS_IN + 0.4);
-  door.add(fine(revolve));
-  const title = canvasTexture(1024, 128, (c) => {
-    c.fillStyle = '#241f1a';
-    c.fillRect(0, 0, 1024, 128);
-    c.fillStyle = '#f3d9a0';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.font = '500 68px Georgia, serif';
-    c.fillText('THE OPERA RESIDENCE', 512, 68);
-  }, { repeat: false });
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(12, 1.5), std({ map: title, emissive: 0xffffff, emissiveMap: title, emissiveIntensity: 0.4 }));
-  board.position.set(0, 6.35, 4.85);
-  door.add(board);
-  g.add(door);
   return g;
 }
 
@@ -551,34 +530,21 @@ function street() {
   const ground = grainGround(std({ vertexColors: true, roughness: 0.92 }));
   const outer = inset(PAVE.map((d) => -d));
   const parts = [paint(floor(outer, 0.16, [OPERA]), 0xb3aa9c), ringSlab(outer, inset(PAVE.map((d) => -d + 0.32)), 0.19, 0.4, 0x9d9a94)];
-  const lamps = [], heads = [], pits = [], trees = [], bollards = [], bikes = [], cars = [[], [], []];
+  const lamps = [], heads = [], pits = [], trees = [], bikes = [];
   sides.forEach((s, i) => {
     const out = PAVE[i];
     const at = (d, o) => alongSide(s, d, o);
-    const entry = i === ENTRY, mid = s.len / 2;
-    // the drop-off by the main door: a lay-by in the pavement with waiting cars
-    if (entry) {
-      const a = at(mid - 13, 5.6), b = at(mid + 13, 5.6), c = at(mid + 15, out - 0.2), d = at(mid - 15, out - 0.2);
-      parts.push(paint(floor([a, b, c, d], 0.2), 0x48484c), paint(ribbon([d, a, b, c], 0.2, 0.34), 0x9d9a94));
-      for (const [k, o] of [[-8, 0], [-2.5, 1], [6, 2]]) {
-        const [x, z] = at(mid + k, out - 1.9);
-        cars[o].push({ x, y: 0.2, z, ry: Math.atan2(-s.tx, -s.tz) + random.range(-0.03, 0.03), color: [0xf4f2ee, 0x2a2d33, 0x17b3a6][o] });
-      }
-      for (const k of [-6, -3, 0, 3, 6]) {
-        const [x, z] = at(mid + k, 5.2);
-        bollards.push({ x, y: 0.16, z });
-      }
-    }
+    const gate = (d) => i === 3 && d > 10.5 && d < 27.5;                  // the way in to the court from D6
     // lamps and trees in pits along the kerb
     const lampOut = out - 0.7, treeOut = out - 2.4;
     for (let d = 4; d < s.len - 2; d += 16) {
-      if (entry && Math.abs(d - mid) < 15) continue;
+      if (gate(d)) continue;
       const [x, z] = at(d, lampOut);
       lamps.push({ x, y: 0.16, z, ry: s.turn });
     }
     if (out > 6) {
       for (let d = 12; d < s.len - 4; d += 9) {
-        if (entry && Math.abs(d - mid) < 16) continue;
+        if (gate(d) || (i === 9 && d < 20.6)) continue;                // nor in front of the covered way on the river side
         const [x, z] = at(d, treeOut);
         pits.push({ x, y: 0.17, z, ry: s.turn, sx: 1.5, sy: 0.04, sz: 1.5 });
         trees.push({ x, z, s: 0.55 + (Math.round(d) % 3) * 0.06, ry: d * 2.1 });
@@ -587,7 +553,7 @@ function street() {
     // a row of motorbikes on the west side, as everywhere in Saigon
     if (i === 9 || i === 8) {
       for (let d = 6; d < s.len - 6; d += 1.05) {
-        if (((d / 1.05) | 0) % 9 === 8 || (i === 9 && d > 12.8 && d < 19.4)) continue;   // the way in to the pool lift stays clear
+        if (((d / 1.05) | 0) % 9 === 8 || (i === 9 ? d < 41.5 : d > 18)) continue;   // the covered way, the pool lift and the café terraces stay clear
         const [x, z] = at(d, 4.6);
         bikes.push({ x, y: 0.16, z, ry: s.turn + random.range(-0.12, 0.12) });
       }
@@ -600,14 +566,10 @@ function street() {
   g.add(instances(post, matte, lamps), instances(new THREE.BoxGeometry(0.3, 0.04, 0.62).translate(0, 7.15, 1.55), warmLight, lamps, false));
   g.add(fine(
     blocks(pits, std({ color: 0x3b3a38, roughness: 0.8 }), false),
-    instances(flat([cyl(0.1, 0.12, 0.85, 0x4a4c50, 0, 0.42, 0, 10), cyl(0.11, 0.11, 0.06, 0xd8d2c4, 0, 0.75, 0, 10)]), matte, bollards),
   ));
   g.add(plant(shadeTree(29, [0x58a522, 0x6cb424]), trees));
   const bikeColors = [0xd8352b, 0x2462a8, 0x2b2b30, 0xf1efe8, 0x2f8f6a, 0xe8a229];
   for (const { geo, mat, tinted } of motorbike()) g.add(fine(instances(geo, mat, bikes.map((p) => ({ ...p, color: tinted ? random.pick(bikeColors) : undefined })), false)));
-  [sedan(), suv(), taxi()].forEach((parts, k) => {
-    for (const { geo, mat, tinted } of parts) g.add(instances(geo, mat, cars[k].map((p) => ({ ...p, color: tinted ? p.color : undefined }))));
-  });
   return g;
 }
 
@@ -743,8 +705,8 @@ function poolDeck() {
   const shape = new THREE.Shape(edge.map(([x, z]) => new THREE.Vector2(x, z)));
   for (const h of [lap, lagoon, pit]) shape.holes.push(new THREE.Path(h.map(([x, z]) => new THREE.Vector2(x, z))));
   const deck = new THREE.ExtrudeGeometry(shape, { depth: H, bevelEnabled: false, curveSegments: 4 }).rotateX(Math.PI / 2).translate(0, H, 0);
-  // caps in pale tile; the sides, where nothing is built over them, read as dark glazing
-  g.add(shell(deck, [std({ map: tiles, roughness: 0.75 }), std({ color: 0x3a2e24, roughness: 0.45, metalness: 0.3 })]));
+  // caps in pale tile; the sides are tan like the fins (operaRiver.js clads the river side)
+  g.add(shell(deck, [std({ map: tiles, roughness: 0.75 }), std({ color: 0xa3825a, roughness: 0.7 })]));
 
   // warm tan timber boards laid over it in a wavy band by the pool, and round the lagoon
   const sand = pavers(0x8a6c50, 128, 10, 0.06, '#40301f');
@@ -1155,103 +1117,10 @@ function poolDeck() {
   return g;
 }
 
-// ---- the court between the towers: a dark paved loop under big trees, lawns ----
-function court() {
-  const g = new THREE.Group();
-  g.position.set(320, BASE, 279);
-  g.rotation.y = DJOY.ry;
-  const darkMap = pavers(0x56524c, 48, 24, 0.07, '#2e2c29');
-  darkMap.repeat.set(1 / 2.4, 1 / 2.4);
-  const lawnMat = std({ color: 0x5f9a2e, roughness: 0.95 });
-  const things = [], lamps = [], bushes = [], flowers = [], trees = [], big = [];
-  const outer = ellipse(-1, 0, 12.5, 14, 64), island = ellipse(-1, 0, 7.4, 8.6, 64);
-  g.add(shell(floor(outer, 0.04, [island]), std({ map: darkMap, roughness: 0.8 })), shell(floor(island, 0.3), lawnMat));
-  things.push(paint(ribbon(island, 0, 0.32, true), STONE), paint(ribbon(outer, 0, 0.12, true), STONE));
-  big.push({ x: -1, z: -3.5, s: 0.95, ry: 1 }, { x: -3.6, z: 3.4, s: 0.8, ry: 2 }, { x: 2.4, z: 3.8, s: 0.85, ry: 3 });
-  for (let i = 0; i < 26; i++) {
-    const a = random() * 6.3, r = random.range(0.7, 0.92);
-    (random() < 0.3 ? flowers : bushes).push({ x: -1 + Math.cos(a) * 7.4 * r, y: 0.3, z: Math.sin(a) * 8.6 * r, s: random.range(0.7, 1.2), ry: a });
-  }
-  // lawn strips with clipped hedges along the towers' feet, trees between
-  const strip = (x0, x1, z0, z1) => {
-    g.add(shell(floor(rect(x0, x1, z0, z1), 0.25), lawnMat));
-    things.push(paint(ribbon(rect(x0, x1, z0, z1), 0, 0.28, true), STONE));
-    for (let x = x0 + 1; x < x1 - 0.5; x += 1.3) bushes.push({ x, y: 0.25, z: (z0 + z1) / 2 + (z1 > 0 ? -1 : 1) * 0.6, s: random.range(0.8, 1.1), ry: x });
-    for (let x = x0 + 4; x < x1 - 2; x += 9) trees.push({ x, z: (z0 + z1) / 2, y: 0.25, s: 0.5, ry: x });
-  };
-  strip(-11, 40, 17, 22);
-  strip(-11, 40, -22, -17);
-  // the eastern garden, after the photos: two pale paving bands weaving across the court
-  // in long S curves, round stone tree pits along them, lens-shaped beds between
-  const overlay = (color, f) => std({ color, roughness: 0.82, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f });
-  const swing = (x, phase) => 7 * Math.sin((x - 12) * 0.17 + phase);
-  const spineOf = (phase) => Array.from({ length: 42 }, (_, i) => { const x = 12 + i * 0.75; return [x, swing(x, phase)]; });
-  const bandOf = (spine, w) => {
-    const left = [], right = [];
-    spine.forEach(([x, z], i) => {
-      const a = spine[Math.max(0, i - 1)], b = spine[Math.min(spine.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      const nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
-      left.push([x + nx * w / 2, z + nz * w / 2]);
-      right.push([x - nx * w / 2, z - nz * w / 2]);
-    });
-    return [...left, ...right.reverse()];
-  };
-  for (const phase of [0, Math.PI]) {
-    const spine = spineOf(phase);
-    g.add(shell(floor(bandOf(spine, 3.4), 0.06), overlay(0x9a9285, -2)), shell(floor(bandOf(spine, 2.4), 0.07), overlay(0xe4ded2, -3)));
-  }
-  const bed = (x, z, rx, rz, seed) => {
-    g.add(shell(floor(blob(x, z, rx, rz, seed), 0.22), lawnMat));
-    things.push(paint(ribbon(blob(x, z, rx + 0.18, rz + 0.18, seed), 0, 0.25, true), STONE));
-    for (let i = 0; i < rx * rz * 0.9; i++) {
-      const a = random() * 6.3, r = Math.sqrt(random()) * 0.85;
-      (random() < 0.3 ? flowers : bushes).push({ x: x + Math.cos(a) * rx * r, y: 0.22, z: z + Math.sin(a) * rz * r, s: random.range(0.7, 1.2), ry: a });
-    }
-    big.push({ x: x - rx * 0.15, z, s: 0.5 + rx * 0.04, ry: seed });
-  };
-  bed(21.2, 0, 4.4, 3.2, 1.3);
-  bed(21.2, 11.6, 5, 3, 3.4);
-  bed(21.2, -11.6, 5, 3, 4.2);
-  bed(31, 8.4, 3.4, 2.8, 2.1);
-  bed(31, -8.4, 3.4, 2.8, 5.1);
-  bed(14, 9.4, 2.6, 2.6, 6.2);
-  bed(14, -9.4, 2.6, 2.6, 7.3);
-  // round tree pits where the bands bend: a stone ring, dark soil, a young tree
-  const pits = [];
-  for (const [x, phase, side] of [[17, 0, 1], [25.4, 0, -1], [33.5, 0, 1], [17, Math.PI, -1], [25.4, Math.PI, 1], [33.5, Math.PI, -1]]) {
-    const z = swing(x, phase) + side * 2.9;
-    things.push(cyl(1.25, 1.32, 0.45, 0xcfc8ba, x, 0.22, z, 28), cyl(1.1, 1.1, 0.06, 0x3f3226, x, 0.46, z, 28));
-    pits.push({ x, z, y: 0.45, s: 0.46, ry: x });
-  }
-  g.add(plant(shadeTree(89, [0x58a522, 0x76aa2c]), pits, false));
-  for (const [x, z, ry] of [[19, 2.6, 0.4], [24, -2.6, -0.4], [21.2, 5.2, 0]]) things.push(soft(1.8, 0.12, 0.55, 0.05, 0xa5754a, x, 0.5, z, 0, ry), box(0.1, 0.42, 0.5, DARK, x - 0.7, 0.21, z, ry), box(0.1, 0.42, 0.5, DARK, x + 0.7, 0.21, z, ry));
-
-  // the stepped glass skylight ramp climbing to the deck at the north end of the wall: each
-  // step a dark riser, a bronze frame and a pane of glass over the floors below
-  const panes = [];
-  for (let k = 0; k < 6; k++) {
-    const x = -3.4 - k * 1.5, top = 0.45 + k * 0.62;
-    things.push(box(1.5, top, 4.2, k % 2 ? 0x8aa2b0 : 0x9db4c0, x, top / 2, -10.5), box(1.58, 0.14, 4.4, BRONZE, x, top + 0.05, -10.5));
-    for (const e of [-1, 1]) things.push(box(1.5, 0.1, 0.1, BRONZE, x, top + 0.2, -10.5 + e * 2.05));
-    panes.push(box(1.36, 0.05, 3.9, 0xffffff, x, top + 0.14, -10.5, 0, 0, 0.14));
-  }
-  g.add(fine(new THREE.Mesh(merge(panes), railMat)));
-  for (let k = 0; k < 10; k++) {
-    const a = (k / 10) * 6.283, x = -1 + Math.cos(a) * 13.3, z = Math.sin(a) * 14.8;
-    things.push(cyl(0.07, 0.09, 0.9, DARK, x, 0.45, z, 8));
-    lamps.push({ x, y: 0.95, z });
-  }
-  g.add(mesh(flat(things), satin));
-  g.add(instances(new THREE.SphereGeometry(0.16, 10, 8), warmLight, lamps, false));
-  g.add(instances(shrub(41, [0x3f8a1e, 0x58a522]), leafMaterial, bushes, false), fine(instances(flowerClump(43, 0xff6ab0), leafMaterial, flowers, false)));
-  g.add(plant(shadeTree(83, [0x4a9a22, 0x6aa828]), trees, false), plant(shadeTree(87, [0x3f8a1e, 0x5a9e26]), big, false));
-  return g;
-}
-
 // ---- the rest of the base roof: timber decks, lawns and planters in a grid ----
 function terraces() {
   const g = new THREE.Group();
-  const roofIn = inset(4.2);
+  const roofIn = insetU(4.2);
   const local = (x, z, o, ry) => {
     const dx = x - o.x, dz = z - o.z;
     return [dx * Math.cos(ry) - dz * Math.sin(ry), dx * Math.sin(ry) + dz * Math.cos(ry)];
@@ -1260,7 +1129,7 @@ function terraces() {
     const [dx, dz] = local(x, z, DECK, DECK.ry);
     if (dx > -8 && dx < 30 && dz > -41 && dz < 31) return true;
     const [cx, cz] = local(x, z, { x: 320, z: 279 }, DJOY.ry);
-    if (cx > -14 && cx < 44 && Math.abs(cz) < 24) return true;
+    if (cx > -14 && cx < 44 && Math.abs(cz) < 27) return true;
     for (const [tx, tz] of [[336.4, 241.4], [304, 316.7]]) {
       const [ax, az] = local(x, z, { x: tx, z: tz }, DJOY.ry);
       if (Math.abs(ax) < HALF + 4 && Math.abs(az) < DEEP + 3.5) return true;
@@ -1298,49 +1167,24 @@ function terraces() {
 // ---- the river front: only the faces that look toward the river (west), never the road or back sides ----
 // By eye, not measured: lit shop windows between bronze mullions behind the colonnade, warm light strips under the
 // loggia floors, stone planters between the columns, benches and bollard lights on the pavement.
-const operaBronze = std({ color: BRONZE, roughness: 0.35, metalness: 0.7, envMapIntensity: 1.2 });
-const operaGlass = std({ color: 0x2a2420, roughness: 0.1, metalness: 0.5, envMapIntensity: 1.7 });
-const operaLit = glowAtNight(std({ color: 0x4a3a2e, roughness: 0.12, metalness: 0.5, envMapIntensity: 1.5 }), 0xffc27a, 1.0);
 const operaStrip = glowAtNight(std({ color: 0xfff0d0, roughness: 0.4 }), 0xffc878, 1.6);
 function riverFront() {
   const g = new THREE.Group();
-  const bronze = [], glass = [], lit = [], stone = [], strips = [], wood = [], green = [];
+  const strips = [];
   sides.forEach((s) => {
     if (s.nx > -0.3 || s.len < 12) return;
     const at = (d, out) => alongSide(s, d, out);
-    const bays = Math.max(1, Math.round(s.len / 6.2)), w = s.len / bays;
-    // two shop windows in every bay, bronze mullions between, a transom rail above
-    for (let b = 0; b < bays; b++) for (let k = 0; k < 2; k++) {
-      const d = w * (b + 0.25 + 0.5 * k), [x, z] = at(d, -GLASS_IN + 0.08);
-      ((b * 2 + k) % 3 ? lit : glass).push(box(w / 2 - 0.3, 3.25, 0.05, 0x2a2420, x, 0.45 + 1.62, z, s.ry));
-    }
-    for (let b = 0; b <= bays * 2; b++) { const [x, z] = at((w * b) / 2, -GLASS_IN + 0.1); bronze.push(box(0.1, 3.9, 0.22, BRONZE, x, 2.0, z, s.ry)); }
-    { const [x, z] = at(s.len / 2, -GLASS_IN + 0.1); bronze.push(box(s.len - 0.2, 0.12, 0.26, BRONZE, x, 3.78, z, s.ry), box(s.len - 0.2, 0.18, 0.3, 0x3a2a22, x, 0.3, z, s.ry)); }
     // warm light strips under each loggia floor
     for (const y of [4.58, 8.68, 12.68]) { const [x, z] = at(s.len / 2, -1.3); strips.push(box(s.len - 1.4, 0.05, 0.16, 0xfff0d0, x, y, z, s.ry)); }
-    // stone planters between the columns, with a low green top
-    for (let b = 0; b < bays; b++) {
-      const [x, z] = at(w * (b + 0.5), -0.55);
-      stone.push(box(w * 0.5, 0.55, 0.7, 0xcfc6b5, x, 0.5, z, s.ry));
-      green.push(box(w * 0.5 - 0.15, 0.2, 0.55, 0x4f8a2a, x, 0.85, z, s.ry));
-    }
-    // benches and bollard lights on the pavement
-    const spots = Math.max(1, Math.floor(s.len / 12));
-    for (let i = 1; i <= spots; i++) {
-      const [bx, bz] = at((i * s.len) / (spots + 1), 2.6);
-      wood.push(box(1.9, 0.07, 0.5, TEAK, bx, 0.47, bz, s.ry), box(0.12, 0.45, 0.45, 0x3a3733, bx + s.tx * 0.8, 0.22, bz + s.tz * 0.8, s.ry), box(0.12, 0.45, 0.45, 0x3a3733, bx - s.tx * 0.8, 0.22, bz - s.tz * 0.8, s.ry));
-      const [lx, lz] = at(((i + 0.45) * s.len) / (spots + 1), 2.6);
-      strips.push(cyl(0.1, 0.12, 0.85, 0xfff0d0, lx, 0.5, lz, 10));
-    }
   });
   const add = (list, mat, cast = true) => { if (list.length) { const m = mesh(flat(list), mat); m.castShadow = cast; g.add(m); } };
-  add(bronze, operaBronze); add(glass, operaGlass, false); add(lit, operaLit, false); add(stone, matte); add(strips, operaStrip, false); add(wood, matte); add(green, matte, false);
+  add(strips, operaStrip, false);
   return g;
 }
 
 // ---- walking on the pool deck (player.js): where you can stand, what stands in the way, and the lift up from the pavement ----
 const LIFT_UP = { x: 9.5, z: 26.7 };                                                                        // the lift house on the deck, local; its doors face north
-const LIFT_SIDE = sides[9], LIFT_D = 16.07;                                                                  // and on the pavement, on the side facing the courts and the river
+const LIFT_SIDE = sides[9], LIFT_D = 28.92;                                                                  // and on the pavement, on the side facing the courts and the river
 export const OPERA_ROOF = {
   y: BASE + H + 0.01,
   posts: [],                                                                                                // { x, z, r, base, top }, world: filled in by poolDeck()
@@ -1396,7 +1240,9 @@ function lifts() {
 
 export function residence() {
   const g = new THREE.Group();
-  g.add(riverFront(), podium(), street(), poolDeck(), lifts(), court(), terraces(), tower(336.4, 241.4, 1, 0), tower(304, 316.7, -1, -1));
+  g.add(riverFront(), podium(), street(), poolDeck(), lifts(), terraces(), tower(336.4, 241.4, 1, 0), tower(304, 316.7, -1, -1));
+  g.add(operaFront({ sides: uSides, LOBBIES, PASS, N12: 14, COURT, blob, GLASS_IN, inset: insetU, at: alongSide, ringSlab, floor, ribbon, shell, blocks, fine, flat, pavers, railMat }));
+  g.add(operaRiver({ sides, at: alongSide, DECK, BASE, fine, flat }));
   return g;
 }
 

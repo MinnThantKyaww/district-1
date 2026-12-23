@@ -453,7 +453,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 });
 // Game mode: Walk is the tourist on foot, Bike is the same man on the motorbike. B swaps on the spot, Esc leaves the game,
 // any other view puts the tourist away
-player = buildPlayer({ scene, camera, controls, map, held, bridge, hitsPicnic: bank.hitsPicnic, ignore: [carpet.group, wild.group, zoo.group] });
+player = buildPlayer({ scene, camera, controls, map, held, bridge, hitsPicnic: bank.hitsPicnic, isGrass: carpet.isGrass, ignore: [carpet.group, wild.group, zoo.group] });
 scene.add(player.group);
 const WALK_KEYS = 'W A S D walk · Shift hurry · Space jump · B ride the motorbike · drag to look round · ← → swing the camera · Esc leave the game';
 const RIDE_KEYS = 'W go · S brake · A D steer · Shift faster · Space jump · H horn · B get off · O deliver food · M sound on/off · drag to look round · Esc leave the game';

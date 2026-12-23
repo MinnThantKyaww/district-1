@@ -1,4 +1,4 @@
-// Sounds for the game, all made in code with Web Audio (no sound files): the scooter's engine, which buzzes up with the
+// Sounds for the game, made in code with Web Audio (footsteps, nature and the bark are recordings: soundscape.js): the scooter's engine, which buzzes up with the
 // throttle and the speed, its horn (H), a thump when you hit something, a car's horn when you block the traffic, and
 // short chimes for deliveries. Browsers only allow sound after a key press or a click, so it wakes on the first one.
 // M mutes and unmutes; the choice is remembered.
@@ -22,6 +22,8 @@ addEventListener('keydown', (e) => {
     if (master) master.gain.setTargetAtTime(muted ? 0 : 0.55, ctx.currentTime, 0.05);
   }
 });
+// the running context and its main volume (M mutes it), for the recorded sounds in soundscape.js; null until sound is allowed
+export const soundBus = () => (ctx && ctx.state === 'running' ? { ctx, master } : null);
 addEventListener('pointerdown', () => { wake(); if (ctx?.state === 'suspended') ctx.resume(); });
 
 // a buzzy single-cylinder tone: many harmonics, falling off slowly, through a low-pass that opens with the throttle,

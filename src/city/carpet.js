@@ -144,6 +144,7 @@ export function buildCarpet(map, openGround = () => true) {
 
   return {
     group,
+    isGrass: (x, z) => isLawn(Math.floor(x / CELL), Math.floor(z / CELL)) !== false,   // for the sound of your steps (player.js)
     update(camera) {
       const c = camera.position;
       const want = c.y < HIGH;

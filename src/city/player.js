@@ -15,7 +15,8 @@ import { dog } from './dog.js';
 import { dogMoves } from './dogMoves.js';
 import { OPERA_ROOF } from './residence.js';
 import { MOOD } from './paint.js';
-import { engineSound, hornSound, knockSound, bark, jumpSound, landSound } from './sound.js';
+import { engineSound, hornSound, knockSound, jumpSound, landSound } from './sound.js';
+import { footstep, dogBark, nature } from './soundscape.js';
 import { YOU } from './you.js';
 import { pierFloor, WATERBUS } from './layout.js';
 import { grassMaterial, leafMaterial } from './plants.js';
@@ -278,7 +279,7 @@ export const calmStand = (model, clips) => {
   return info;
 };
 
-export function buildPlayer({ scene, camera, controls, map, held, bridge = null, hitsPicnic = () => false, ignore = [] }) {
+export function buildPlayer({ scene, camera, controls, map, held, bridge = null, hitsPicnic = () => false, isGrass = () => false, ignore = [] }) {
   const river = boxed(map.river), islands = boxed(map.islands), ponds = boxed(map.water);
   // the bridge decks as centre lines (bridge.js): road height and how far either side of the line you can go.
   // Main deck: out to its fences (the swell round the tower legs is left out); ramps: out to their barriers.
@@ -332,7 +333,9 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   // climbing. While you are up, low kerbs, benches and bollards pass under you (feet() is the height the checks use), and
   // if the ground falls away you keep your height and drop. On the bike a hop goes higher the faster you ride.
   const GRAV = 19;
-  let lift = 0, vy = 0, jumpReq = false, perched = false, barkT = 0, barked = false;   // perched: standing on the bridge's median; barkT: the dog's bark, counting down; barked: on the last jump
+  let lift = 0, vy = 0, jumpReq = false, perched = false, barkT = 0;   // perched: standing on the bridge's median; barkT: the dog's bark, counting down
+  let hearT = 0;   // counts down to the next listen round (soundscape.js)
+  const onGrass = () => me.floor < 1.2 && isGrass(me.x, me.z);
   const airborne = () => lift > 0 || vy > 0;
   const feet = () => me.floor + lift;
   const hop = () => {
@@ -343,10 +346,9 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     vy = vault ? vault.up : riding ? 7.8 + Math.min(2.3, Math.abs(me.speed) / 14 * 2.3) : 6.5;
     lift = 1e-3;
     if (riding) {
+      { const T = vault ? vault.T : 2 * vy / GRAV; dogHop(Math.min(0.55, 0.3 + T * 0.18), Math.min(1.1, T * 0.86), 0.05); }   // the dog leaves the seat with you and drops back on it as the bike comes down
       jumpSound(vault ? vault.T : 2 * vy / GRAV, me.speed);   // the forks spring up, then the wind; the engine flares in the air (engineSound)
-      // the dog on the back seat barks now and then ("woof!"), never two jumps running: every jump got tiring fast
-      barked = !barked && Math.random() < 0.6;
-      if (barked) { bark(); barkT = 0.3; }
+      if (dogBark()) barkT = 0.3;   // the dog barks as it leaves the seat (at most once in 1.4 s)
     }
   };
   // Over the bridge's side fence (either side, main deck or ramps): a jump taken close to the fence and facing it is a vault. It is worked
@@ -408,7 +410,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       const hit = -vy;
       lift = vy = 0;
       if (riding && hit > 2) { shake = Math.max(shake, Math.min(0.45, hit / 18)); landSound((hit - 2) / 9); }   // tyres, forks, rattle
-      else if (hit > 3) knockSound(Math.min(0.4, hit / 24));
+      else if (hit > 1.5) { const soft = onGrass(); footstep(0, soft, Math.min(1.2, hit / 6)); setTimeout(() => footstep(1, soft, Math.min(1, hit / 7)), 45); }   // both feet, one just after the other
     }
   };
   addEventListener('keydown', (e) => {
@@ -654,7 +656,21 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   dogSeat.rotation.order = 'XZY';
   let dogMind = null;
   let delivering = false, dogFace = Math.PI, dogT = null;
+  // the dog's own hop: it leaves the seat, hangs over it and drops back on the same spot. It jumps when you jump, and now and then
+  // for joy when the bike stands or rolls gently. The hop is worked out over the seat itself, so it always lands on it.
+  let hopAt = -1, hopFor = 0.5, hopHigh = 0.2, nextJoy = 0, clockNow = 0;
+  const dogHop = (high, secs, wait = 0) => { hopAt = clockNow + wait; hopFor = secs; hopHigh = high; };
   const animateDog = (t, speed, leanNow) => {
+    clockNow = t;
+    if (t > nextJoy || nextJoy > t + 30) { if (nextJoy > 0 && nextJoy < t + 1 && hopAt < 0 && !airborne() && Math.abs(speed) < 5 && Math.abs(leanNow) < 0.12) dogHop(0.17, 0.44); nextJoy = t + 7 + Math.random() * 9; }
+    let up = 0, squash = 0, tip = 0;                    // height over the seat; -1 crouched .. 1 stretched; nose up or down
+    if (hopAt >= 0) {
+      const u = (t - hopAt) / hopFor, after = t - hopAt - hopFor;
+      if (u < 0) squash = -Math.min(1, 1 + u * 4);
+      else if (u < 1) { up = 4 * hopHigh * u * (1 - u); squash = 0.7 * (1 - u); tip = (0.5 - u) * Math.min(0.5, hopHigh * 1.5); }
+      else if (after < 0.42) { const k = after / 0.42; squash = -Math.cos(k * 9) * (1 - k) * (1 - k) * 1.1; if (k > 0.35 && k < 0.7) up = Math.sin((k - 0.35) / 0.35 * Math.PI) * hopHigh * 0.09; }   // lands, sinks into its legs, one little bounce
+      else hopAt = -1;
+    }
     const go = Math.min(1, Math.abs(speed) / 8);
     const want = delivering ? Math.PI * 1.5 : Math.PI;   // 1.5 pi, not -pi/2, so it turns the short way (a quarter turn)
     const gone = dogT === null ? 0 : Math.max(0, t - dogT), step = dogT === null ? 1 : Math.min(1, gone * 2.5);
@@ -665,7 +681,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       const e = bike.matrix.elements, dx = me.x - e[12], dz = me.z - e[14], d = Math.hypot(dx, dz);
       let you = null;
       if (!riding && d < 14) { const a = Math.atan2(dx, dz) - Math.atan2(e[8], e[10]) - dogFace; you = Math.atan2(Math.sin(a), Math.cos(a)); }
-      dogMind.update(t, { go, lean: leanNow, air: riding && !perched && lift > 0.25, pop, toYou: you });
+      dogMind.update(t, { go, lean: leanNow, air: up > 0.03, pop, toYou: you });
     }
     dogFace += (want - dogFace) * step;
     dogSeat.rotation.z = Math.sin(t * 1.7) * 0.03 + leanNow * 0.5;
@@ -673,6 +689,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     dogSeat.rotation.x = Math.sin(t * 2.3) * 0.015 - go * 0.04 + (bounceT > 0 ? bounceT * 0.45 : 0);
     dogSeat.position.y = DOG_AT[1] + Math.sin(t * 9) * 0.005 * go + Math.sin(t * 1.3) * 0.003 + pop * 0.035;
     dogSeat.rotation.z += pop * Math.sin(t * 40) * 0.05;
+    dogSeat.position.y += up; dogSeat.rotation.x += tip * Math.cos(dogSeat.rotation.y);
+    dogSeat.scale.set(1 - squash * 0.05, 1 + squash * 0.13, 1 - squash * 0.05);
   };
   bike.matrixAutoUpdate = false;
   bike.visible = false;
@@ -1218,7 +1236,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       camera.position.sub(shook); shook.set(0, 0, 0); shake = kick = 0;
       pulled = pullLast = 0;   // the camera stays where it was pulled to; the next game starts unpulled
       fallT = 0; pool.visible = false;
-      engineSound(false, 0, 0); hornSound(false);
+      engineSound(false, 0, 0); hornSound(false); nature(null); hearT = 0;
       YOU.on = false;
       Object.assign(controls, { minDistance: saved.min, maxDistance: saved.max, maxPolarAngle: saved.polar, enablePan: saved.pan });
     },
@@ -1263,6 +1281,14 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       engineSound(riding, throttle, me.speed, riding && !perched && lift > 0.2);   // off the ground the engine flares
       hornSound(riding && held.has('KeyH'));
       const night = MOOD.uNight.value;
+      if ((hearT -= dt) <= 0) {   // what is round you, twice a second: how near the river is, how much of the ground is grass
+        hearT = 0.5;
+        const reach = [8, 18, 34, 60].findIndex((m) => within(river, me.x, me.z) || nearEdge(river, me.x, me.z, m));
+        let green = 0;
+        for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 3 + i * 1.5; if (isGrass(me.x + Math.cos(a) * r, me.z + Math.sin(a) * r)) green++; }
+        const high = 1 / (1 + Math.max(0, me.floor - 3) / 12);   // fainter up on the bridge and the roofs
+        nature({ water: [1, 0.75, 0.45, 0.2][reach] * high || 0, green: Math.min(1, green / 8) * high, night });
+      }
       if (tail) tail.emissiveIntensity = tailBase * (riding && braking ? 3.2 : 1) * (1 + night * 0.8);
       // the beam: barely there in the sunset light, full after dark; it lies along the slope of the road, and spreads thinner
       // the higher the bike jumps
@@ -1322,7 +1348,9 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       const walked = Math.hypot(me.x - x0, me.z - z0);
       if (walked < 1e-4 && me.speed > 0.15) me.speed *= 0.5;   // pressing into a wall: stop the legs
       watchStuck(dt, going && !vault, walked < 1e-4);
+      const stepsBefore = Math.floor(me.phase / Math.PI);
       me.phase += walked * (hurry ? 3.6 : 4.6);                 // the crowd's stride: one step pair per 1.37 m
+      { const n = Math.floor(me.phase / Math.PI); if (n !== stepsBefore && !vault && !airborne()) footstep(n & 1, onGrass(), hurry ? 0.9 : 0.45); }   // a foot comes down every half turn
       if (!vault) fly(dt);
       me.y += (me.floor - me.y) * Math.min(1, dt * 12);         // step up and down kerbs smoothly
       body.makeRotationY(me.ry).setPosition(me.x, me.y + lift, me.z);

@@ -3,6 +3,8 @@
 // (the last scan also lists street trees standing on road asphalt, found by distance to the map's road lines)
 // each spot is switched off here, in every instanced mesh that has a plant standing on it. Re-run the scan if buildings or planting move.
 const SPOTS = [
+  // three on the drive in the Opera Residence court, and one street tree in its way in from D6
+  [331.6, 267.2], [314.0, 269.3], [322.0, 256.3], [371.4, 290.2],
   // six inside the Saigon Marina tower's podium and lobby
   [-141.2, -223.4], [-146.2, -223.4], [-128.8, -224.2], [-158.1, -215.3], [-147.1, -219.0], [-119.1, -258.4],
   // round the widened tower: one inside its glass skirt, one whose crown came through it, two under the podium terraces, three on the back walk
