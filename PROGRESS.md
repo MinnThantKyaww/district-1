@@ -4181,3 +4181,12 @@ Asked: is the Marina too high; merge the cloud push; finish the tower, the groun
 - **Tidied**: map footways 2016 and 2017 are gone (2017 ran through the tower), and seven trees inside the glass skirt, under the terraces or on the new walk (`treefix.js`). `carpet.js` grows the mown grass on the new lawn.
 - **Checked**: own pictures of the court (day, sunset, night), drive garden (day, sunset), quay and river corner (day, night), lookout (day). `npm run check` on marina, drone and river in all three lights: no console errors. Marina view 9 to 14 fps headless, about 15.8M triangles by day (14.1M before the work). Speed in a normal browser window was not measured.
 - **Left on purpose** (other buildings): the apartment towers' blank podiums, the plain white houses north of the garden, the meadow beyond the hedge.
+
+## 2026-12-22: Marina stage: the floating stone steps made solid, stage rebuilt
+Asked: a hole under the white plate in front of the stage; polish the stage.
+- **The hole**: the four pale steps were 34 cm plates, each set 2.2 m further back, so on the river side the top one hung out with nothing below it. Each now stands on a solid block with a coursed granite back, a coping and two planters (`stepBacks()` in the new `marinaStage.js`).
+- **Other gaps closed**: daylight between the LED wall and the deck, a slot between the deck and its front step, and two truss stays that ended in mid-air.
+- **Stage** (reference seen in the browser pane, Bing Images: Dreamstime "Outdoor concert stage with LED screens"): round moving-head lamps in the roof and along the screen's foot, black side drapes, pleated skirt, deck joints, side stairs, framed subs with two cones, a braced frame on the screen's back. The drum kit, amplifiers, microphones and planters are my own additions.
+- **Screen picture** redrawn: the words no longer lie over the fireworks and the tower. Quay benches are slatted timber on iron frames (they were two solid slabs).
+- **Checked**: own pictures from the river (day, sunset, night), front, deck, back and steps (day). `npm run check` on marina and drone in three lights: no console errors, Marina 11 to 14 fps headless, 15.7M triangles by day (no increase).
+- **Still weak**: at night the blue LED edge of the deck shows as dashes between the subs.

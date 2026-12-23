@@ -6,6 +6,7 @@
 // stage, are my reading of the satellite view and the Maps photo (a big LED wall, side screens, a truss).
 // Local frame of the site: +x toward the river, +z along the bank toward the bridge, origin at the pin.
 import * as THREE from 'three';
+import { stageDressing, stepBacks, quayBench, screenPicture } from './marinaStage.js';
 import { coatedGlass } from './materials.js';
 import { riverSurface, reflectingPond } from './riverWaves.js';
 import { grainGround } from './textures.js';
@@ -1042,7 +1043,7 @@ export function marina() {
   // the stage: deck, apron, LED wall, side screens, truss and roof
   const SX = -4, SW = 22, SD = 34, SH = 1.5;
   ground.push(box(SW, SH, SD, DARK, SX, SH / 2, 0), box(SW + 0.6, 0.3, SD + 0.6, 0x24272d, SX, SH + 0.05, 0));   // the deck edge is dark like the deck (a pale steel rim read as a white plate under the stage)
-  ground.push(box(2, 1.1, SD - 6, 0x202328, SX + SW / 2 + 1.6, 0.55, 0));                   // front step
+  ground.push(box(2.6, 1.1, SD - 6, 0x202328, SX + SW / 2 + 1.3, 0.55, 0));                   // front step
   trim.push(box(SW - 2, 0.12, SD - 2, 0x3b3e47, SX, SH + 0.28, 0));
   // back truss frame: aluminium box truss (four chords with zigzag diagonals), as in the Google Images photos of outdoor concert stages
   // (Guangzhou Meile aluminium LED-screen truss, Made-in-China outdoor concert line array stage, Shutterstock stage truss banner)
@@ -1060,17 +1061,15 @@ export function marina() {
   for (const sz of [-1, 1]) for (const sx of [-1, 1]) {
     const px = SX + sx * (SW / 2 - 1), pz = sz * (SD / 2 - 1.2);
     lattice(px, SH, pz, px, 19.4, pz, 0.9);
-    steel.push(box(1.6, 0.12, 1.6, 0x6b717a, px, SH + 0.06, pz), rod(v3(px, 7, pz), v3(px + sx * 2.4, SH, pz + sz * 2.4), 0.05, 0.05, 0xb9bfc6, 5));   // base plate and an angled leg stay
+    steel.push(box(1.6, 0.12, 1.6, 0x6b717a, px, SH + 0.06, pz), rod(v3(px, 6, pz), v3(px - sx * 2.4, SH + 0.3, pz), 0.05, 0.05, 0xb9bfc6, 8));   // base plate and an angled leg stay
   }
   for (const sz of [-1, 1]) lattice(SX - SW / 2 + 1, 20, sz * (SD / 2 - 1.2), SX + SW / 2 - 1, 20, sz * (SD / 2 - 1.2), 1.1);   // roof beams along the stage front and back
   for (const sx of [-1, 1]) lattice(SX + sx * (SW / 2 - 1), 20, -(SD / 2 - 1.2), SX + sx * (SW / 2 - 1), 20, SD / 2 - 1.2, 1.1);   // and along both sides
   for (let i = -3; i <= 3; i++) lattice(SX - SW / 2 + 1, 19.2, i * 4.6, SX + SW / 2 - 1, 19.2, i * 4.6, 0.6);                   // cross trusses that carry the lights
-  black.push(box(0.8, 14, SD - 4, BLACK, SX - SW / 2 + 0.6, 7.5 + SH, 0));                   // the wall behind the screen
+  black.push(box(0.8, 14.7, SD - 3.6, BLACK, SX - SW / 2 + 0.6, 7.25 + SH, 0));                   // the wall behind the screen
   // roof panels over the stage (a flat acoustic roof with a slight pitch)
   black.push(box(SW - 1, 0.4, SD - 1.4, 0x1c1f24, SX, 20.8, 0));
   // spot-light bars on the front truss and delay speaker stacks on both sides
-  const spots = [];
-  for (let i = -6; i <= 6; i++) { black.push(box(0.9, 0.9, 0.9, 0x23262c, SX + SW / 2 - 2, 18.5, i * 2.4)); spots.push(box(0.5, 0.5, 0.35, 0xffffff, SX + SW / 2 - 1.5, 18.5, i * 2.4)); }
   for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
     const sy = 1.62 + k * 2.41, sz = s * (SD / 2 + 3);   // on the paving, cabinet on cabinet (they started 1.7 m up in the air, with gaps between them)
     if (!k) steel.push(box(2.8, 0.26, 2.8, 0x2c2f35, SX + 2, 0.29, sz));
@@ -1127,7 +1126,12 @@ export function marina() {
     }
     for (const dz of [-1.0, 0.3]) black.push(rod(v3(hx - 0.7, 19, hz + dz), v3(hx - 1.1 + 0.5, cy + 0.4, hz + dz + 0.1), 0.03, 0.03, 0x0e0f12, 5));   // cables down the back
   }
-  for (let i = -4; i <= 4; i++) { black.push(box(1.6, 1.2, 1.6, 0x1b1d22, SX + SW / 2 + 1.6, 1.7, i * 3.4)); steel.push(box(0.06, 0.9, 1.3, 0x3a3e46, SX + SW / 2 + 2.43, 1.7, i * 3.4), cyl(0.3, 0.3, 0.06, 0x101215, SX + SW / 2 + 2.47, 1.85, i * 3.4, 12, 0, Math.PI / 2)); }   // front-fill subs now stand on the step (they floated 0.4 m above it), with a grille plate and a cone
+  for (let i = -4; i <= 4; i++) {   // front-fill subs on the step: a cabinet with a framed grille and two cones
+    const fx = SX + SW / 2 + 1.7, z = i * 3.1;
+    black.push(box(1.3, 0.92, 2.1, 0x1b1d22, fx, 1.6, z), box(0.05, 0.8, 1.98, 0x101215, fx + 0.65, 1.6, z));
+    for (const y of [1.2, 2.0]) steel.push(box(0.07, 0.05, 2.0, 0x3a3e46, fx + 0.67, y, z));
+    for (const e of [-1, 1]) { steel.push(box(0.07, 0.84, 0.05, 0x3a3e46, fx + 0.67, 1.6, z + e * 0.98), cyl(0.36, 0.36, 0.03, 0x3a3e46, fx + 0.68, 1.6, z + e * 0.47, 24, 0, Math.PI / 2), cyl(0.11, 0.11, 0.04, 0x6b717a, fx + 0.7, 1.6, z + e * 0.47, 16, 0, Math.PI / 2)); black.push(cyl(0.31, 0.31, 0.035, 0x14161a, fx + 0.685, 1.6, z + e * 0.47, 24, 0, Math.PI / 2)); }
+  }
   // (the black front-of-house booth that stood 24 m in front of the stage is gone: a plain box with a roof that blocked the screen and had no reference)
 
   // promenade: railing, lamp posts, benches, bollards
@@ -1180,7 +1184,7 @@ export function marina() {
     ground.push(box(0.22, 0.014, z1 - z0, 0xeee8d8, cx - w / 2 + 0.11, 0.247, (z0 + z1) / 2));
   }
   for (let z = -45; z <= 45; z += 18) if (z + 9 !== 0) steel.push(box(0.75, 0.5, 2.2, 0x3a3d43, BANK - 3.0, 0.27, z + 9), box(0.8, 0.06, 2.3, 0x4a4d54, BANK - 3.0, 0.54, z + 9));   // granite seat blocks: 3 m back from the edge, so the strollers pass between them and the railing
-  for (let z = -54; z <= 54; z += 18) steel.push(box(0.6, 0.45, 2.2, 0x7a6248, BANK - 8, 0.3, z + 8), box(0.12, 0.8, 2.2, 0x7a6248, BANK - 8.3, 0.8, z + 8));   // benches run along the walk and face the river, backrest on the lawn side
+  for (let z = -54; z <= 54; z += 18) quayBench(BANK - 7.6, z + 8, trim, steel);   // slatted benches run along the walk and face the river
   const quayLamps = [];
   for (let z = -90; z <= 54; z += 12) quayLamps.push([z < -58 ? BANK - 2.6 : BANK - 5, z === -90 ? -93.5 : z]);   // the northmost lamp moves 3.5 m north: a river-bank tree stands 0.6 m from its spot
   quayLamps.push([-4.4, -49], [-4.4, -29], [-4.4, 29], [-4.4, 49], [-28.5, -50], [-28.5, -30], [-28.5, 30]);   // (none at -28.5, 50: that is the road)   // and on the west edge of the plazas, where the speaker shadows leave the paving dark in the evening   // and four on the east edge of the two plazas, which were dark at night
@@ -1235,7 +1239,7 @@ export function marina() {
     if (list.length) site.add(mesh(merge(list), mat));
   }
   site.add(new THREE.Mesh(merge(lampHeads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff1d6 }), 0xfff0d0, 2.4)));
-  site.add(new THREE.Mesh(merge(spots), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff }), 0xcfe2ff, 3.0)));
+  site.add(stageDressing({ SX, SW, SD, SH }), stepBacks());
   site.add(new THREE.Mesh(merge(columns), screenMaterial(1)));
 
   // the big LED wall behind the stage: a night sky of fireworks over the tower and the words
@@ -1689,29 +1693,7 @@ export function marina() {
 
 // the picture on the LED screens: 0 = the wide wall, 1 = a narrow side column
 function screenMaterial(kind) {
-  const w = kind ? 128 : 1024, h = kind ? 768 : 400;
-  const tex = canvasTexture(w, h, (c) => {
-    const sky = c.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#07102a'); sky.addColorStop(0.6, '#17285e'); sky.addColorStop(1, '#3a2a58');
-    c.fillStyle = sky; c.fillRect(0, 0, w, h);
-    const burst = (x, y, r, col) => {
-      c.strokeStyle = col; c.lineWidth = kind ? 2 : 3;
-      for (let i = 0; i < 28; i++) {
-        const a = (i / 28) * Math.PI * 2;
-        c.beginPath(); c.moveTo(x + Math.cos(a) * r * 0.25, y + Math.sin(a) * r * 0.25); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.stroke();
-        c.fillStyle = col; c.beginPath(); c.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, kind ? 2 : 3.5, 0, 6.3); c.fill();
-      }
-    };
-    if (kind) { burst(64, 150, 52, '#ffd36a'); burst(64, 420, 56, '#ff5a7a'); burst(64, 650, 50, '#6ad4ff'); return; }
-    burst(170, 150, 110, '#ffd36a'); burst(430, 110, 90, '#6ad4ff'); burst(700, 160, 120, '#ff5a7a'); burst(900, 100, 80, '#b48aff');
-    // the tower in the middle, and the words
-    c.fillStyle = '#0a1330'; c.fillRect(470, 190, 90, 210);
-    for (let y = 205; y < 395; y += 14) for (let x = 478; x < 555; x += 14) { c.fillStyle = Math.random() < 0.5 ? '#ffd9a0' : '#5d7bb8'; c.fillRect(x, y, 7, 8); }
-    c.fillStyle = '#ffffff'; c.font = '600 52px "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'center';
-    c.fillText('SAIGON MARINA IFC', 512, 62);
-    c.fillStyle = '#ffd36a'; c.font = '600 26px "Helvetica Neue", Arial, sans-serif';
-    c.fillText('FIREWORKS · PHÁO HOA', 512, 380);
-  }, { repeat: false });
+  const tex = screenPicture(kind);
   const m = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new THREE.Color(0xffffff), roughness: 0.4, side: THREE.DoubleSide });
   return boostAtNight(m, 0.25, 1.1);
 }
