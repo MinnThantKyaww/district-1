@@ -4,6 +4,7 @@ import { picnicTest } from './picnicLayout.js';
 import { parasol, tentRoof } from './parasol.js';
 import { foodTable, riverParkPaved } from './riverPark.js';
 import { ruinGarden, onRuinWay } from './ruinGarden.js';
+import { deckYard, plazaBands, hallMural, treePits, plantable, needsPit } from './deckYard.js';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { farCopy, v3, rng, paint, box, cyl, ball, rod, merge, mesh, solid, instances, beams, inside, distToLine, walkLine, canvasTexture, speckle } from './kit.js';
@@ -29,7 +30,7 @@ export function buildBank() {
   const park = funPark();
   const seats = [];
   g.add(kidsPads());
-  g.add(sandApron(), sandWork());
+  g.add(sandApron(), sandWork(), plazaBands(), deckYard(), hallMural());
   g.add(roadTail());
   g.add(restaurant(random, smoke, seats), ruins(random), market(random, smoke, seats), fair.group, park.group, picnics(random, seats, mats));
   // Filter after layout so clearing a blanket never changes the seeded city.
@@ -328,7 +329,8 @@ function bridgeBelt(random) {
     }
   }
   g.add(plant(shadeTree(13, [0x2e7419, 0x3b8420]), trees[0]), plant(shadeTree(17, [0x27691a, 0x347a1e]), trees[1]), plant(shadeTree(19, [0x33791c, 0x428a24]), trees[2]));
-  g.add(instances(shrub(23), leafMaterial, bushes));
+  g.add(treePits(kept.filter((q) => needsPit(q.x, q.z))));
+  g.add(instances(shrub(23), leafMaterial, bushes.filter((b) => plantable(b.x, b.z))));
   g.add(verge(random, free));
   return g;
 }
@@ -364,6 +366,8 @@ function verge(random, strict) {
   if (lamps.length) g.add(instances(merge(pole), solid, lamps));
   if (lamps.length) g.add(instances(merge(heads), bulb, lamps, false));
   if (pools.length) g.add(lightPools(pools, { power: 0.8, color: 0xffc27a }));
+  // on the square's side they grow in the kerbed beds (deckYard.js), never straight out of the paving
+  for (const list of [...Object.values(beds), grass, reeds]) for (let i = list.length - 1; i >= 0; i--) if (!plantable(list[i].x, list[i].z)) list.splice(i, 1);
   const hues = { magenta: 0xe0408f, orange: 0xf58a2a, white: 0xf7f2ea, lilac: 0xa88be8, yellow: 0xf6d33c };
   Object.entries(beds).forEach(([k, list], i) => list.length && g.add(instances(flowerClump(300 + i, hues[k]), leafMaterial, list, false)));
   if (grass.length) g.add(instances(grassTuft(311), grassMaterial, grass, false));

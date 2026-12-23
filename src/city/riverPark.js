@@ -11,7 +11,7 @@ import { parasol } from './parasol.js';
 import { flowerClump, shrub, leafMaterial, shadeTree, plant } from './plants.js';
 
 const SUN = { x: 79, z: 238, r: 4.3 };
-const SEATS = [[-150.5, -5], [-133, -28], [-104, -27], [-178, -31], [-165, 62]].map(([x, z]) => { const c = Math.cos(-0.35), n = Math.sin(-0.35); return [320 + x * c + z * n, 279 - x * n + z * c]; });
+export const SEATS = [[-150.5, -5], [-133, -28], [-104, -27], [-178, -31], [-165, 62]].map(([x, z]) => { const c = Math.cos(-0.35), n = Math.sin(-0.35); return [320 + x * c + z * n, 279 - x * n + z * c]; });
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, ...o });
 // for carpet.js: no blades through the plaza's paving
 export const riverParkPaved = (x, z, pad = 0) => Math.hypot(x - SUN.x, z - SUN.z) < SUN.r + 1.1 + pad || distToLine(FOOTWAY, x, z) < 2.35 + pad * 0.2;

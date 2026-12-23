@@ -5,6 +5,7 @@ import { sedan, suv } from './cars.js';
 import { taxi } from './vehicles.js';
 import { lookFor } from './people.js';
 import { playCourtPeople } from './playCourt.js';
+import { deckYardPeople } from './deckYard.js';
 
 const RY = -0.3416, C = Math.cos(RY), S = Math.sin(RY);
 const frame = (X, Z) => (x, z) => [X + x * C + z * S, Z - x * S + z * C];
@@ -28,6 +29,7 @@ export function forecourtCars() {
 
 export function forecourtPeople(crowd) {
   playCourtPeople(crowd);
+  deckYardPeople(crowd);
   let seed = 15300;
   const put = (f, x, z, y, face, pose, extra = {}) => { const [X, Z] = f(x, z), matrix = new THREE.Matrix4().makeRotationY(RY + face).setPosition(X, y, Z), phase = seed; crowd.add(lookFor(seed++, { pose, ...extra }), () => ({ matrix, phase })); };
   const R = Math.PI / 2, plain = { hat: null, backpack: false };   // R faces the road

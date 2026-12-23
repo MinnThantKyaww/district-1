@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { v3, rng, instances, solid, paint } from './kit.js';
 import { grassTuft, flowerClump, grassMaterial, leafMaterial } from './plants.js';
+import { onDeckYard } from './deckYard.js';
 import { inLot, inPads, inDjoy, inCrescent, TENTS, CASTLE, SUNDAY, RUIN } from './layout.js';
 
 // sand you can really walk on: inside the lot, off the pads, courts, tents, castle and ruins
-const free = (x, z, pad = 1) => inLot(x, z, 0.5) && !inPads(x, z, pad) && !inDjoy(x, z) && !inCrescent(x, z, pad) && !TENTS.some((t) => Math.hypot(x - t.x, z - t.z) < t.r + pad) && Math.hypot(x - CASTLE.x, z - CASTLE.z) > CASTLE.r + pad && Math.hypot(x - SUNDAY.x, z - SUNDAY.z) > SUNDAY.w / 2 + pad && !(x > RUIN.x0 - pad && x < RUIN.x1 + pad && z > RUIN.z0 - pad && z < RUIN.z1 + pad);
+const free = (x, z, pad = 1) => inLot(x, z, 0.5) && !onDeckYard(x, z) && !inPads(x, z, pad) && !inDjoy(x, z) && !inCrescent(x, z, pad) && !TENTS.some((t) => Math.hypot(x - t.x, z - t.z) < t.r + pad) && Math.hypot(x - CASTLE.x, z - CASTLE.z) > CASTLE.r + pad && Math.hypot(x - SUNDAY.x, z - SUNDAY.z) > SUNDAY.w / 2 + pad && !(x > RUIN.x0 - pad && x < RUIN.x1 + pad && z > RUIN.z0 - pad && z < RUIN.z1 + pad);
 
 function pebble(random, r, tone, flat) {
   const g = new THREE.IcosahedronGeometry(r, 1).toNonIndexed();

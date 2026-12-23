@@ -63,7 +63,7 @@ export function playCourt() {
   const g = new THREE.Group(), gloss = [], wood = [], cloth = [];
   g.add(rubberFloor());
   const paintMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38 });
-  [[0, 11.6, 5.9, 0.5], [1, 10.4, 4.3, -0.4], [2, 12.7, 4.4, 1.1]].forEach(([k, x, z, ry]) => { const m = mesh(rider(k), paintMat); m.position.set(x, 0, z); m.rotation.y = ry; g.add(m); });
+  [[0, 11.6, 5.9, 0.5], [1, 10.4, 4.3, -0.4], [2, 12.7, 4.4, 1.1]].forEach(([k, x, z, ry]) => { const m = mesh(rider(k), paintMat); m.position.set(x, 0, z); m.rotation.y = ry; m.onBeforeRender = () => { const t = performance.now() / 1000; m.rotation.z = Math.sin(t * 2.7 + k * 2) * 0.075 * (0.55 + 0.45 * Math.sin(t * 0.37 + k)); m.updateMatrix(); }; g.add(m); });
   // stepping domes round the yellow circle, low to high to low
   for (let i = 0; i < 9; i++) { const a = -2.6 + i * 0.52, h = 0.16 + 0.2 * Math.sin((i + 0.5) / 9 * Math.PI), col = [0xe8413a, 0xf08a2a, 0xf2c230, 0x2fa85c, 0x2f9fd0, 0x7a5fd0][i % 6], x = 11 + Math.cos(a) * 2.0, z = -3.8 + Math.sin(a) * 2.0; gloss.push(cyl(0.3, 0.34, h, col, x, 0.12 + h / 2, z, 24), orb(0.3, 0.09, 0.3, col, x, 0.12 + h, z, 20), cyl(0.12, 0.12, 0.02, 0xfff6e2, x, 0.21 + h, z, 16)); }
   // shoe rack beside the castle's step, with small pairs of shoes

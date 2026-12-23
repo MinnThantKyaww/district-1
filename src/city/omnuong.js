@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { v3, box, cyl, rod, merge, mesh, solid, instances, canvasTexture, rng, distToLine, paint } from './kit.js';
 import { boostAtNight } from './paint.js';
 import { lightPools } from './glow.js';
-import { youngTree, grassTuft, plant, grassMaterial } from './plants.js';
+import { youngTree, grassTuft, plant, grassMaterial, shrub, leafMaterial } from './plants.js';
 import { ROAD, underBridge, OM_SIGN, OM_CRESCENT, inCrescent, SUNDAY } from './layout.js';
 
 const SILVER = 0xd5dbe0, TIMBER = 0x4a3222, DARKWOOD = 0x3a271b;
@@ -173,7 +173,7 @@ function menuMat() {
 // teal awning ring toward the canopy rim; timber-clad end walls with an OM plaque; pots along the back
 function crescent(t) {
   const { from, to, inner, outer } = OM_CRESCENT, r0 = t.r + inner, r1 = t.r + outer, H = 3.3;
-  const parts = [], lit = [], menus = [], plaques = [], steps = 30;
+  const parts = [], lit = [], panes = [], menus = [], plaques = [], vines = [], steps = 30;
   const g = new THREE.Group();
   const P = (a, r, y) => [t.x + Math.cos(a) * r, y, t.z + Math.sin(a) * r];
   for (let i = 0; i < steps; i++) {
@@ -194,7 +194,18 @@ function crescent(t) {
     }
     if (i % 5 === 2) parts.push(box(1.0, 0.6, 0.7, 0xdedede, ...P(am, rm + 0.8, H + 0.42), -am), cyl(0.22, 0.22, 0.04, 0x555555, ...P(am, rm + 0.8, H + 0.73), 14)); // AC units
     parts.push(box(inner + 0.4, 0.05, len, 0x5fa99a, ...P(am, r0 - inner / 2, 2.95), -am));          // awning
-    if (i % 4 === 1) { const [x, , z] = P(am, r1 + 0.6, 0); parts.push(cyl(0.3, 0.24, 0.55, 0xb8653a, x, 0.28, z, 12), cyl(0.36, 0.2, 0.5, 0x3f7f35, x, 0.75, z, 7)); }
+    // the back of the rooms (it was one blank wall): kitchen windows under small striped awnings, timber trellis with climbers, lamps, a door
+    const back = (w, h, d, col, r, y, o = 0) => { const q = am + o / r1; return tbox(w, h, d, col, ...P(q, r, y), -q); };
+    if (i === 14) parts.push(back(0.1, 2.3, 1.2, 0x3a271b, r1 + 0.03, 1.35), back(0.06, 2.1, 1.0, 0x6b4630, r1 + 0.08, 1.3), back(0.1, 0.05, 0.2, 0xd0b070, r1 + 0.13, 1.25, 0.35), back(0.9, 0.07, 1.6, 0x5fa99a, r1 + 0.45, 2.65));
+    else if (i % 4 === 3) {
+      parts.push(back(0.12, 1.2, 1.36, 0x3a271b, r1 + 0.02, 1.75)); panes.push(back(0.03, 1.02, 1.16, 0xffffff, r1 + 0.08, 1.75));
+      parts.push(back(0.05, 1.04, 0.05, 0x3a271b, r1 + 0.1, 1.75), back(0.05, 0.05, 1.18, 0x3a271b, r1 + 0.1, 1.95), back(0.26, 0.06, 1.5, 0xeee8dc, r1 + 0.1, 1.12));
+      for (let k = 0; k < 6; k++) { const o = (k - 2.5) * 0.25, q = am + o / r1; parts.push(box(0.75, 0.04, 0.25, k % 2 ? 0xf4efe2 : 0x5fa99a, 0, 0, 0, 0, 0, -0.42).rotateY(-q).translate(...P(q, r1 + 0.36, 2.56))); }
+    } else if (i % 4 === 1) {
+      for (const o of [-0.7, -0.35, 0, 0.35, 0.7]) parts.push(back(0.05, 2.5, 0.05, 0x7a5233, r1 + 0.09, 1.65, o)); for (let k = 0; k < 6; k++) parts.push(back(0.04, 0.05, 1.5, 0x7a5233, r1 + 0.13, 0.6 + k * 0.42));
+      for (let k = 0; k < 9; k++) { const [x, , z] = P(am + (((k * 5) % 9) / 9 - 0.45) * 1.3 / r1, r1 + 0.16, 0); vines.push({ x, y: 0.5 + k * 0.24, z, ry: k * 2.1, s: 0.42 + (k % 3) * 0.08 }); }
+    } else if (i % 4 === 0) { parts.push(back(0.16, 0.05, 0.1, 0x2c2c2c, r1 + 0.08, 2.5), cyl(0.12, 0.07, 0.16, 0x2c2c2c, ...P(am, r1 + 0.22, 2.44), 14)); lit.push(cyl(0.07, 0.07, 0.05, 0xffffff, ...P(am, r1 + 0.22, 2.35), 12)); }
+    if (i % 4 === 1) { const [x, , z] = P(am, r1 + 0.6, 0); parts.push(cyl(0.3, 0.24, 0.55, 0xb8653a, x, 0.28, z, 12), cyl(0.27, 0.27, 0.03, 0x4a3828, x, 0.55, z, 12)); vines.push({ x, y: 0.5, z, ry: i, s: 0.95 }); }
   }
   // end walls: vertical timber cladding and an OM plaque
   for (const a of [from, to]) {
@@ -203,13 +214,31 @@ function crescent(t) {
     const [x, , z] = P(a, (r0 + r1) / 2 + 0.3, 0), off = a === from ? -0.08 : 0.08;
     plaques.push(tbox(1.3, 0.7, 0.05, 0xffffff, x - Math.sin(a) * off * -1, 2.2, z + Math.cos(a) * off, ry));
   }
+  g.add(instances(shrub(47), leafMaterial, vines, false), new THREE.Mesh(merge(panes), boostAtNight(new THREE.MeshStandardMaterial({ color: 0xc9a87c, emissive: 0xffb866, roughness: 0.25 }), 0.22, 0.9)));
   g.add(mesh(merge(parts)), new THREE.Mesh(merge(lit), glowMat(0xffc983, 0.9)), new THREE.Mesh(merge(menus), menuMat()),
     new THREE.Mesh(merge(plaques), labelMat('OM', '#2e1f15', '#f3c27a', 256, 128, 'bold 84px "Helvetica Neue", Arial', 0.6)));
   return g;
 }
+// the round coffee room at the end of the crescent: timber slats below, arched-top windows with a warm room behind, a striped awning
+// all the way round and a dark lettered band
 function kiosk(x, z) {
-  return mesh(merge([cyl(3.7, 3.7, 3.0, 0xf1efe8, x, 1.5, z, 32), cyl(3.9, 3.9, 0.2, 0xdfe3e6, x, 3.1, z, 32), cyl(3.4, 3.9, 0.7, 0xf6f4ef, x, 3.5, z, 32),
-    ...[0, 1, 2, 3, 4, 5].map((k) => box(1.6, 2.0, 0.1, 0x9fc4d0, x + Math.cos(k + 0.3) * 3.72, 1.4, z + Math.sin(k + 0.3) * 3.72, -(k + 0.3) + Math.PI / 2))]));
+  const g = new THREE.Group(), parts = [], lit = [], R = 3.7, N = 12, at = (a, r) => [x + Math.cos(a) * r, z + Math.sin(a) * r];
+  const on = (list, a, r, y, w, h, d, col) => { const [px, pz] = at(a, r); list.push(tbox(w, h, d, col, px, y, pz, -a)); };   // w: outward, d: along the wall
+  parts.push(cyl(R + 0.12, R + 0.16, 0.24, 0xb9a283, x, 0.12, z, 48), cyl(R, R, 3.0, 0xf1efe8, x, 1.5, z, 48), cyl(R + 0.24, R + 0.24, 0.1, 0xe2dccd, x, 3.5, z, 48), cyl(R - 0.4, R + 0.1, 0.5, 0xf6f4ef, x, 3.8, z, 48), cyl(0.9, 1.0, 0.5, 0xdedede, x, 4.25, z, 24), cyl(1.15, 1.15, 0.08, 0x3a271b, x, 4.53, z, 24));
+  for (let k = 0; k < 72; k++) on(parts, k / 72 * Math.PI * 2, R + 0.03, 0.62, 0.07, 0.8, 0.2, k % 2 ? 0x6b4630 : 0x5b3b26);
+  parts.push(cyl(R + 0.2, R + 0.2, 0.06, 0xb8875a, x, 1.06, z, 48));
+  for (let k = 0; k < N; k++) {
+    const a = (k + 0.5) / N * Math.PI * 2;
+    if (k % 6 === 1) { on(parts, a, R + 0.02, 1.2, 0.12, 2.2, 1.16, 0x3a271b); on(lit, a, R + 0.08, 1.45, 0.03, 1.5, 0.84, 0xffffff); on(parts, a, R + 0.11, 1.2, 0.04, 0.06, 0.9, 0x3a271b); on(parts, a, R + 0.13, 1.1, 0.05, 0.4, 0.04, 0xd0b070); continue; }
+    on(parts, a, R + 0.02, 1.72, 0.12, 1.24, 1.36, 0x3a271b); on(lit, a, R + 0.08, 1.72, 0.03, 1.08, 1.2, 0xffffff);
+    for (const o of [-0.2, 0.2]) on(parts, a + o / R, R + 0.1, 1.72, 0.04, 1.08, 0.045, 0x3a271b); on(parts, a, R + 0.1, 1.98, 0.04, 0.045, 1.2, 0x3a271b);
+  }
+  for (let k = 0; k < 48; k++) { const a0 = k / 48 * Math.PI * 2; parts.push(paint(new THREE.CylinderGeometry(R + 0.02, R + 0.95, 0.5, 2, 1, true, a0, Math.PI / 24).translate(x, 2.72, z), k % 2 ? 0xf4efe2 : 0x5fa99a), paint(new THREE.CylinderGeometry(R + 0.95, R + 0.95, 0.16, 2, 1, true, a0, Math.PI / 24).translate(x, 2.39, z), k % 2 ? 0xf4efe2 : 0x5fa99a)); }
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.06, R + 0.06, 0.5, 64, 1, true).translate(x, 3.2, z), labelMat('CÀ PHÊ  ·  TRÀ  ·  NƯỚC ÉP  ·  ', '#2e1f15', '#f3c27a', 1024, 64, 'bold 44px "Helvetica Neue", Arial', 0.6));
+  if (band.material.map) { band.material.map.wrapS = THREE.RepeatWrapping; band.material.map.repeat.set(3, 1); if (band.material.emissiveMap) { band.material.emissiveMap.wrapS = THREE.RepeatWrapping; band.material.emissiveMap.repeat.set(3, 1); } }
+  const body = mesh(merge(parts)); body.material = body.material.clone(); body.material.side = THREE.DoubleSide;
+  g.add(body, new THREE.Mesh(merge(lit), boostAtNight(new THREE.MeshStandardMaterial({ color: 0xc9a87c, emissive: 0xffb866, roughness: 0.25 }), 0.22, 0.9)), band);
+  return g;
 }
 
 // Sunday Game / GAME D-JOY (Google Maps photos, 2025): an indoor arcade in a pale green corrugated-metal hall
