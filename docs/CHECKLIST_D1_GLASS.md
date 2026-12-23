@@ -19,6 +19,7 @@ Scores are for the glass look only, judged from screenshots.
 | [x] | Bitexco and the towers behind | shared tower glass, mirror | from the river: day, sunset, night | 6 |
 | [x] | Lotte Hotel | cream stone slab; only its dark glass bits use the tower glass | not re-shot | n/a |
 | [x] | The Landmark (Tôn Đức Thắng row) | tan block with window bands, not a glass tower, left as is | day, sunset, night | 5 (the building itself is plain, not the glass) |
+|  | ↳ 2026-12-22: the sides and back now carry the frame (slab edge every floor, glass bands, piers every ~8 m) instead of a plain blue-grey box | from both street corners and above: day, night | 6 |
 
 ## Fixes in this pass
 - Hilton, Melinh Point, Renaissance, The Myst and Grand Saigon used a dark metal as their glass (MeshStandardMaterial, metalness about 0.65), which three.js lit without their own reflection. They now use coatedGlass.

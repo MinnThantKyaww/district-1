@@ -97,6 +97,13 @@ body.in-play #phone{display:block}
 #phone .line::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 0 2px #0e182bb0,0 0 8px var(--lamp);transition:background .3s,box-shadow .3s}
 #phone .expand{width:18px;height:18px;padding:5px;border-radius:50%;background:#09172ed9;border:1px solid #ffffff45;flex:none}
 #phone.up .expand{transform:rotate(180deg)}
+/* go offline in one click, open or tucked: a normal full-width button under the earnings bar, shown only while on a shift */
+#phone button.stop{display:none;align-items:center;justify-content:center;gap:8px;margin-top:11px;height:40px;padding:0 14px;border-radius:14px;
+  font:650 14px system-ui;color:#fff;background:#ffffff1f;border:1px solid #ffffff3d}
+#phone:not([data-phase=off]) button.stop{display:flex}
+#phone button.stop:hover{background:#ff5a4a;border-color:#ff5a4a;filter:none}
+#phone button.stop kbd{font:700 11px system-ui;padding:1px 5px;border-radius:5px;border:1px solid #ffffff55;opacity:.8}
+#phone[data-phase=offer] button.stop{display:none}   /* the offer card needs the room; Skip and Accept are right there */
 #phone .dispatch:hover .expand{background:#e5edf7;color:#10182a}
 #phone .countdown:not(:empty){font:700 13px system-ui;font-variant-numeric:tabular-nums;background:var(--ok);color:#111c31;padding:4px 8px;border-radius:16px}
 #phone[data-phase=offer] :is(.target,progress){display:none}
@@ -126,6 +133,12 @@ body.in-play #phone{display:block}
 #phone button.ghost{background:#ffffff12;color:#d0d5dd}
 #phone button.small{padding:9px;font-size:12px;background:none;color:var(--mute);margin-top:auto}
 #phone button:hover{filter:brightness(1.08)}
+/* cancel: a clear red outline button, so it can be found mid-ride without looking like the main action */
+#phone button.cancel{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:auto;padding:10px;font:650 13px system-ui;
+  color:#ffb3a8;background:#ff5a4a1f;border:1.5px solid #ff6b5a99;border-radius:14px}
+#phone button.cancel:hover{background:#ff5a4a33;color:#ffd0c8;border-color:#ff8676;filter:none}
+#phone button.cancel kbd{font:700 12px system-ui;padding:0 6px;border-radius:6px;border:1px solid #ff8f8088;opacity:.85;display:none}
+#phone.up button.cancel kbd{display:inline-block}
 #phone .two{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:auto}
 /* Accept counts down inside itself: the dark part grows from the left as the time runs out */
 #phone button.accept{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:8px}

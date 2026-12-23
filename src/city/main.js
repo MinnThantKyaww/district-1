@@ -186,12 +186,19 @@ const VIEWS = {
   funpark: [...life.tunnelView, 64],          // the D-Joy light tunnel
   taxi: [[16, 5.2, 19], [0, 2.0, 0], 56],     // beside the river taxi (measured from the boat)
   galleria: [[322, 40, 20], [430, 24, 96], 62], // The Galleria Residence from the riverside park
+  marina: [[-40, 14, -60], [-165, 55, -225], 60],    // Saigon Marina IFC and its plaza, from over the river (City tour, District 1)
+  d1skyline: [[-120, 30, 560], [-300, 20, 520], 58], // the District 1 skyline over the Bạch Đằng landing, from over the river
 };
 // the words shown for each view: [title, two short lines]
 const STORIES = {
-  melinhfront: ['Mê Linh Square', 'The waterfront approach to the Trần Hưng Đạo statue.'],
+  marina: ['Saigon Marina', 'Two tall glass towers, a stage\nand a fountain plaza by the river.'],
+  wharfgate: ['Through the\nflower arch', 'Bougainvillea over the gate\nto the District 1 riverside.'],
+  d1skyline: ['District 1\nfrom the river', 'Yellow waterbuses at the landing,\nthe old centre rising behind.'],
+  d1walk: ['The ferry\npromenade', 'Shade trees and flower beds\nbeside the speed ferry terminal.'],
+  d1north: ['Pier 3', 'The riverside walk\nnear the flagpole gardens.'],
+  melinhfront: ['Mê Linh\nSquare', 'Fountains and flower beds\nround the Trần Hưng Đạo statue.'],
   melinhcrossing: ['Tôn Đức Thắng', 'The crossing to Mê Linh Square.'],
-  parkfront: ['Bến Bạch Đằng', 'The waterfront walk and ferry approach.'],
+  parkfront: ['Bạch Đằng\nPark', 'Lawns and winding paths\nalong the District 1 waterfront.'],
   parkpaving: ['Bến Bạch Đằng Park', 'The paved link between the road and promenade.'],
   pierfront: ['Pier 3', 'The promenade north of the harbour landing.'],
   harbourfront: ['Bạch Đằng landing', 'From the platform to Tôn Đức Thắng.'],

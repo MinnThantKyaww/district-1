@@ -203,6 +203,22 @@ export function southRow() {
         if (k % 2 === 1) for (let j = 0; j < nb; j++) { const z = z0 + 0.6 + j * step; if (z > balc0) P.trim.push(cyl(0.22, 0.22, fl * 2 - 0.4, 0xf0ede6, FX + 1.9, yb - fl + fl, z, 10)); }   // round columns under the balconies
       }
     }
+    // the sides and back carry the same frame (they showed as a plain blue-grey box from the street corners and the drone):
+    // a slab edge on every floor round the whole block, a band of glass between, and piers at the corners and every ~8 m
+    {
+      const cx = FX - 1.8 - (d - 1.8) / 2, cw = d - 1.8, cl = L - 0.4, back = cx - cw / 2;
+      for (let k = 0; k <= NF; k++) {
+        const yb = y0 + fl * k;
+        P.trim.push(box(cw + 0.5, 0.42, 0.5, 0xeeebe4, cx, yb, z0 + 0.2), box(cw + 0.5, 0.42, 0.5, 0xeeebe4, cx, yb, z1 - 0.2), box(0.5, 0.42, cl + 0.5, 0xeeebe4, back, yb, zc));
+        if (k < NF) {
+          const y = yb + fl * 0.5;
+          P.win.push(box(cw - 2, fl - 0.9, 0.1, 0x9ec3d6, cx, y, z0 + 0.14), box(cw - 2, fl - 0.9, 0.1, 0x9ec3d6, cx, y, z1 - 0.14), box(0.1, fl - 0.9, cl - 2, 0x9ec3d6, back - 0.06, y, zc));
+        }
+      }
+      const piers = Math.round(cw / 8), pb = Math.round(cl / 8);
+      for (let j = 0; j <= piers; j++) { const x = back + j * cw / piers; P.trim.push(box(0.7, H - y0, 0.7, 0xf0ede6, x, y0 + (H - y0) / 2, z0 + 0.1), box(0.7, H - y0, 0.7, 0xf0ede6, x, y0 + (H - y0) / 2, z1 - 0.1)); }
+      for (let j = 1; j < pb; j++) P.trim.push(box(0.7, H - y0, 0.7, 0xf0ede6, back - 0.1, y0 + (H - y0) / 2, z0 + 0.2 + j * cl / pb));
+    }
     for (let j = 0; j <= nb; j++) { const z = z0 + 0.6 + j * step; P.trim.push(box(0.8, H - 6, 0.7, 0xf0ede6, FX - 0.4, 6 + (H - 6) / 2, z)); }   // the frame's vertical piers
     // the roof pergola: piers, a long beam and cross beams
     for (let j = 0; j <= nb; j += 2) { const z = z0 + 0.6 + j * step; P.trim.push(box(0.7, 1.8, 0.7, 0xf0ede6, FX - 0.4, H + 0.9, z), box(d - 1, 0.4, 0.55, 0xeeebe4, FX - d / 2, H + 1.7, z)); }

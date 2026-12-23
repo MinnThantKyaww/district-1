@@ -28,6 +28,9 @@ body #bar.glass{position:fixed;left:18px;bottom:18px;max-width:none;padding:0;bo
 #tour-stops button:hover{background:#ffffff1c}
 #tour-stops button.on{background:var(--selected);color:white;box-shadow:var(--selected-edge)}
 #tour-stops button.on b{background:#e5edf7;color:var(--ink)}
+#tour-stops .group{grid-column:1/-1;margin:8px 4px 2px;font:700 10.5px system-ui;letter-spacing:.12em;text-transform:uppercase;color:#ffffffa0}
+#tour-stops .group:first-child{margin-top:2px}
+#tour-stops b{font-size:11px}
 #bar button:focus-visible{outline:2px solid white;outline-offset:-3px}
 
 /* Next view: the lime slanted button; Back: the same in glass */

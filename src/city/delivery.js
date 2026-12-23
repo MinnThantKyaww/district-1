@@ -120,7 +120,7 @@ const starsHtml = (n) => `<span class="stars">${'★'.repeat(n)}<i>${'★'.repea
 
 // The delivery app on a phone at the bottom right while you play (no brand name, only the status line; was "Hẻm Express", hẻm being Saigon's
 // alleys). It peeks up with one line of status and slides up when something needs you: an order coming in (a ring,
-// a 15 s timer, Accept or Skip), the rating after a hand-over, the shift's sum when you go offline. O opens or tucks it;
+// a 15 s timer, Accept or Skip), the rating after a hand-over, the shift's sum when you go offline. O opens or tucks it, Shift+O or the Go offline button goes offline;
 // Enter is the green button, Backspace the other. Going online starts orders coming; each brings a customer's name and
 // note, sometimes a tag (rush, big tipper, fragile). On-time deliveries in a row build a streak that adds to the tip, and
 // a bar fills toward the day's goal. The panel at the top keeps the arrow, the distance and the time while you ride.
@@ -150,6 +150,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       <div class="target"><span>Shift goal</span><span class="today"></span><span class="goal"></span></div>
       <progress aria-label="Shift earnings"></progress>
       <button class="start" data-act="online" title="Start delivering food (O)">Start delivery<kbd>O</kbd><svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 9h15m-6-6 6 6-6 6"/></svg></button>
+      <button class="stop" data-act="offline" title="Go offline (Shift + O)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 1.8v5.6"/><path d="M4.6 4.2a5 5 0 1 0 6.8 0"/></svg>Go offline<kbd>Shift O</kbd></button>
     </header>
     <main id="delivery-screen" class="screen"></main><i class="glare" aria-hidden="true"></i></div>
     ${mountMarkup()}`;
@@ -386,7 +387,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       line.textContent = summary ? 'Shift complete' : 'Food delivery';
     } else if (phase === 'wait') {
       html = '<div class="radar"><i></i><i></i><i></i><b></b></div><div class="find"><b>Looking for orders…</b></div>'
-        + '<button class="ghost" data-act="offline">Go offline</button>';
+        + '';   // Go offline is the header button now (always shown on a shift)
       line.textContent = 'Finding orders…';
     } else if (phase === 'offer') {
       // like the real offer cards: the dish, a two-dot route, the fare, a quiet Skip and a wide Accept that counts down inside itself
@@ -403,7 +404,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
         + `<div class="job"><small>${two ? 'Deliver to' : 'Pick up at'}</small><b>${two ? o.d.to : o.p.from}</b><span class="live"></span></div>`
         + `<div class="who"><span class="av">${o.who.split(' ').pop()[0]}</span><span><b>${o.who}</b><em>${o.note}</em></span></div>`
         + tagChip(o)
-        + '<button class="ghost small" data-act="cancel">Cancel order</button>';
+        + '<button class="cancel" data-act="cancel" title="Cancel this order (Backspace with the phone open)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg>Cancel order<kbd>⌫</kbd></button>';
     } else if (phase === 'rated') {
       const r = rated;
       html = `<div class="rated"><small>${r.late ? 'Delivered late' : 'Delivered'}</small>${starsHtml(r.stars)}<b class="cash">+${money(r.pay)}</b>`
@@ -428,7 +429,8 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     if (!player.active || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.body.classList.contains('picking')) return;
     // O: offline, it starts the shift at once (the one key to start playing); otherwise it shows or hides the phone
     if (e.key === 'Enter' && e.target.closest?.('#phone button')) return;
-    if (e.code === 'KeyO') { sfx('tap'); if (!on) begin(); else raise(!raised); }
+    if (e.code === 'KeyO' && e.shiftKey) { if (!on) return; sfx('tap'); end(); }   // Shift+O: go offline from anywhere, no need to open the phone
+    else if (e.code === 'KeyO') { sfx('tap'); if (!on) begin(); else raise(!raised); }
     else if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       if (phase === 'offer') accept();
       else if (phase === 'off' && raised) begin();

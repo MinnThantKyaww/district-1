@@ -53,7 +53,7 @@ const words = (c, text, x, y, size, ink, font = 'Arial, sans-serif', weight = 70
 
 // The front on the square, from the Street View picture: a tall middle arch with a fan window and the gold clock over the name plate,
 // two lower arches filled with terracotta lattice, shop signs under them, tall slit windows between, and planters on the pavement.
-function frontage(st, gl, lamps, out) {
+function frontage(st, gl, lamps, out, ag = gl) {
   const IVORY = 0xeee6d6, WARM = 0xe0d3bd, TERRA = 0xc0643c, BRICK = 0x9d4c30, BROWN = 0x6e463d, MAUVE = 0x8d5f58, PINK = 0xb9a096, DARK = 0x241c1a, BLUE = 0x44708c, BAR = 0x2c3a45, GILT = 0xc9a457;
   // stepped ivory surrounds: three mouldings, each a little further out and narrower
   const surround = (u, w, h) => st.push(arch(w, h, 0.7, IVORY, u, 0.6, out, 1.3), arch(w + 0.5, h + 0.25, 0.95, WARM, u, 0.6, out, 0.3), arch(w + 1.7, h + 0.85, 0.9, IVORY, u, 0.6, out, 0.28), arch(w, h, 1.1, IVORY, u, 0.6, out, 0.14));
@@ -65,7 +65,7 @@ function frontage(st, gl, lamps, out) {
 
   // the middle arch: fan window above, the deep entrance below
   surround(0, 10.4, 18.6);
-  gl.push(arch(10.4, 7.6, 0.22, BLUE, 0, 11.6, out + 0.04));
+  ag.push(arch(10.4, 7.6, 0.22, BLUE, 0, 11.6, out + 0.04));
   const cy = 14.0;
   for (let k = 0; k <= 12; k++) { const a = k * Math.PI / 12; st.push(box(2.0, 0.09, 0.1, BAR, Math.cos(a) * 4.15, cy + Math.sin(a) * 4.15, out + 0.3, 0, 0, a)); }
   for (const r of [3.15, 4.2]) st.push(paint(new THREE.TorusGeometry(r, 0.055, 4, 48, Math.PI).translate(0, cy, out + 0.3), BAR));
@@ -78,7 +78,7 @@ function frontage(st, gl, lamps, out) {
   for (const u of [-2.7, 2.7]) st.push(box(0.95, 6.6, 0.55, 0xa79a8a, u, 3.9, out + 0.35), box(1.15, 0.35, 0.7, BROWN, u, 1.0, out + 0.4), box(1.15, 0.3, 0.7, BROWN, u, 7.2, out + 0.4));
   st.push(box(4.4, 1.5, 0.4, BROWN, 0, 1.4, out + 0.35), box(4.2, 2.9, 0.2, 0x0f1416, 0, 3.75, out + 0.3));
   for (const u of [-4.1, 4.1]) for (let i = 0; i < 4; i++) st.push(box(2.3, 0.2, 1.3 - i * 0.3, 0x8b8079, u, 0.7 + i * 0.2, out + 0.65 - i * 0.15));
-  lamps.push(box(2.0, 2.6, 0.05, 0xffd39a, -4.1, 2.9, out + 0.12), box(2.0, 2.6, 0.05, 0xffd39a, 4.1, 2.9, out + 0.12), box(10.2, 0.12, 0.1, 0xffd9a0, 0, 8.95, out + 0.4));
+  lamps.push(box(2.0, 2.6, 0.05, 0x8c7a62, -4.1, 2.9, out + 0.12), box(2.0, 2.6, 0.05, 0x8c7a62, 4.1, 2.9, out + 0.12), box(10.2, 0.12, 0.1, 0xffd9a0, 0, 8.95, out + 0.4));
 
   // the two side arches: terracotta lattice over a brown shop front
   for (const s of [-1, 1]) {
@@ -90,7 +90,7 @@ function frontage(st, gl, lamps, out) {
     st.push(box(w + 2.6, 0.45, 1.35, IVORY, u, 8.3, out + 0.55), box(w + 2.2, 0.2, 1.2, WARM, u, 7.95, out + 0.5));
     st.push(box(w, 7.4, 0.12, BROWN, u, 4.3, out + 0.05), box(w - 1.2, 3.5, 0.16, DARK, u, 2.35, out + 0.12), box(w - 1.0, 2.5, 0.2, DARK, u, 5.6, out + 0.2));
     st.push(box(0.14, 3.5, 0.2, 0x8b8079, u, 2.35, out + 0.2));
-    lamps.push(box(w - 2.0, 2.2, 0.05, 0xffd39a, u, 1.9, out + 0.22));
+    lamps.push(box(w - 2.0, 2.2, 0.05, 0x8c7a62, u, 1.9, out + 0.22));
     for (const side of [-1, 1]) lamps.push(box(0.16, 0.7, 0.16, 0xffe2b0, u + side * (r + 0.7), 5.2, out + 1.15));   // wall lanterns
   }
 
@@ -141,7 +141,7 @@ function frontSigns(out) {
 }
 
 export function melinhPoint({ x, z }, ry) {
-  const g = new THREE.Group(), stone = [], glass = [], lit = [];
+  const g = new THREE.Group(), stone = [], glass = [], lit = [], arched = [];
   const W = 32, D = 32, BASE = 21, TOP = 74, FL = 3.5;
   const RED = 0x9a4a37, DEEP = 0x7e3a2c, CREAM = 0xead9bd, TERRA = 0xc96f45, PANE = 0x39545e, TEAL = 0x4d8f93, COPPER = 0xc98548;
 
@@ -157,17 +157,17 @@ export function melinhPoint({ x, z }, ry) {
     for (const s of [-1, 1]) st.push(box(3.4, 2.6, 0.14, 0x1f2a33, s * (wide / 2 - 2.15), BASE + 2.4, half + 0.65), box(3.6, 0.3, 0.45, CREAM, s * (wide / 2 - 2.15), BASE + 1.0, half + 0.75));
   });
 
-  onFaces([stone, glass, lit], W, D, ([st, gl, lamps], wide, half, k) => {
+  onFaces([stone, glass, lit, arched], W, D, ([st, gl, lamps, ag], wide, half, k) => {
     const out = half + 1.0;
-    if (k === 0) frontage(st, gl, lamps, out);
+    if (k === 0) frontage(st, gl, lamps, out, ag);
     else {
       // ground-floor portals: a tall middle arch and two lower ones, pale surrounds with a terracotta ring
       for (const [u, aw, ah] of [[0, 7.4, 15.4], [-9.6, 5.6, 11.6], [9.6, 5.6, 11.6]]) {
         st.push(arch(aw, ah, 0.55, CREAM, u, 0.6, out, 0.95), arch(aw - 0.9, ah - 0.45, 0.75, TERRA, u, 0.6, out, 0.45));
-        gl.push(arch(aw - 0.9, ah - 0.45, 0.2, PANE, u, 0.6, out));
+        ag.push(arch(aw - 0.9, ah - 0.45, 0.2, PANE, u, 0.6, out));
         for (const du of [-aw / 6, aw / 6]) st.push(box(0.12, ah - 2.2, 0.12, CREAM, u + du, (ah - 2.2) / 2 + 0.6, out + 0.28));
         st.push(box(aw - 0.6, 0.75, 0.5, DEEP, u, 6.2, out + 0.3), box(aw - 0.6, 0.1, 0.55, COPPER, u, 6.65, out + 0.3));
-        lamps.push(box(aw - 1.4, 3.6, 0.05, 0xffd39a, u, 2.6, out + 0.22));   // the lit shopfront
+        lamps.push(box(aw - 1.4, 3.6, 0.05, 0x8c7a62, u, 2.6, out + 0.22));   // the lit shopfront
       }
       // cream pilasters and the small windows above the portals
       for (const u of [-wide / 2 - 0.4, -13.6, -5.4, 5.4, 13.6, wide / 2 + 0.4]) st.push(box(0.9, 13, 0.55, CREAM, u, 6.8, out + 0.2), box(1.25, 0.5, 0.8, CREAM, u, 13.2, out + 0.3));
@@ -215,6 +215,7 @@ export function melinhPoint({ x, z }, ry) {
   dial.position.set(0, 14.7, D / 2 + 1.42);
 
   g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.62 })),
+    mesh(merge(arched.map(clean)), glowAtNight(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 0xffc878, 0.3)),   // big arched glass: an even warm lobby glow, not the room grid (which drew lit squares inside the arches)
     mesh(merge(glass.map(clean)), lightWindows(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 2.85, FL)),
     new THREE.Mesh(merge(lit.map(clean)), glowAtNight(std({ roughness: 0.5, emissive: 0x000000 }), 0xffb860, 1.1)),
     dial, sign('MELINH POINT', 12, 1.8, '#f6dfa4', 0, TOP + 9.5, Z + (R + 0.5) * BOW + 0.3), ...frontSigns(D / 2 + 1.0));
@@ -224,7 +225,7 @@ export function melinhPoint({ x, z }, ry) {
 }
 
 export function renaissance({ x, z }, ry) {
-  const g = new THREE.Group(), stone = [], glass = [], lit = [];
+  const g = new THREE.Group(), stone = [], glass = [], lit = [], arched = [];
   const W = 33, D = 26, BASE = 15, TOP = 76, FL = 3.3;
   const CREAM = 0xf1e7d2, SHADE = 0xd9c9ab, ROSE = 0xb4745f, DARK = 0x4a3b36, PANE = 0x40606c, GOLD = 0xc9a15a;
   stone.push(box(W + 3, BASE, D + 3, ROSE, 0, BASE / 2, 0), box(W + 4, 0.7, D + 4, SHADE, 0, 0.35, 0), box(W + 4.2, 0.9, D + 4.2, CREAM, 0, BASE, 0), box(W + 3.6, 0.4, D + 3.6, CREAM, 0, 6.6, 0));
@@ -232,14 +233,14 @@ export function renaissance({ x, z }, ry) {
   for (let y = BASE + FL * 4; y < TOP - 4; y += FL * 4) stone.push(box(W + 1.1, 0.42, D + 1.1, SHADE, 0, y + 0.1, 0));
   stone.push(box(W + 2, 1.1, D + 2, CREAM, 0, TOP + 0.2, 0), box(W - 7, 5.6, D - 7, CREAM, 0, TOP + 3.4, 0), box(W - 4.5, 0.8, D - 4.5, DARK, 0, TOP + 6.5, 0), box(W - 16, 2.6, D - 14, SHADE, 0, TOP + 8, 0));
   lit.push(box(W + 4.4, 0.14, D + 4.4, 0xffd9a0, 0, BASE - 0.55, 0), box(W + 2.2, 0.12, D + 2.2, 0xffd9a0, 0, TOP - 0.4, 0));
-  onFaces([stone, glass, lit], W, D, ([st, gl, lamps], wide, half) => {
+  onFaces([stone, glass, lit, arched], W, D, ([st, gl, lamps, ag], wide, half) => {
     const out = half + 1.5;
     const bays = Math.floor((wide - 1) / 4.6), pitch = wide / bays;
     for (let i = 0; i < bays; i++) {   // arched shopfronts, then two floors of tall windows in the rose base
       const u = -wide / 2 + (i + 0.5) * pitch;
       st.push(arch(pitch - 1.5, 5.6, 0.3, SHADE, u, 0.7, out, 0.35));
-      gl.push(arch(pitch - 1.5, 5.6, 0.12, PANE, u, 0.7, out));
-      lamps.push(box(pitch - 2.1, 2.6, 0.04, 0xffd39a, u, 2.1, out + 0.14));
+      ag.push(arch(pitch - 1.5, 5.6, 0.12, PANE, u, 0.7, out));
+      lamps.push(box(pitch - 2.1, 2.6, 0.04, 0x8c7a62, u, 2.1, out + 0.14));
       for (const y of [8.9, 12.3]) { st.push(box(2.3, 2.7, 0.16, CREAM, u, y, out + 0.02)); gl.push(box(1.8, 2.2, 0.16, PANE, u, y, out + 0.09)); }
     }
     for (let y = BASE + 2.2; y < TOP - 1.4; y += FL) for (let u = -wide / 2 + 1.7; u <= wide / 2 - 1.6; u += 2.48) {
@@ -250,6 +251,7 @@ export function renaissance({ x, z }, ry) {
     for (let u = -(wide - 7) / 2 + 1.6; u <= (wide - 7) / 2 - 1.4; u += 2.6) gl.push(box(1.7, 3.6, 0.14, PANE, u, TOP + 3.2, half - 3.45));
   });
   g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.66 })),
+    mesh(merge(arched.map(clean)), glowAtNight(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 0xffc878, 0.3)),   // big arched glass: an even warm lobby glow, not the room grid (which drew lit squares inside the arches)
     mesh(merge(glass.map(clean)), lightWindows(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 2.48, FL)),
     new THREE.Mesh(merge(lit.map(clean)), glowAtNight(std({ roughness: 0.5 }), 0xffc878, 1.0)));
   for (let k = 0; k < 4; k++) {

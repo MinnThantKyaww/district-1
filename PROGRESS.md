@@ -4036,3 +4036,38 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 ## 2026-12-22 (later): smaller delivery phone
 - User: make the phone a little smaller, and better. `delivery.css`: `#phone` gets `scale:.86` (origin bottom right; mounted, it scales round the bar clamp, so the stand stays under it). The smallest labels (10 to 11 px) are now 12 px, so they stay readable after scaling.
 - Checked: on the bike stand, tucked and open, before and after (tmp/glass/phone-smaller-before-after.png); the stand stays centred under the phone; no page errors. Not checked: a live order on a real screen, and the hover and click targets by hand.
+
+## 2026-12-22 (later): clearer Cancel order button
+- User: the cancel button is hard to see. It was a "ghost small" button: no background, grey 12 px text. `delivery.js`: it's now `button.cancel` with an × icon and a ⌫ key hint. `delivery.css`: a soft red tint with a red outline and light red 13 px text; the key hint shows only while the phone is open (Backspace cancels only then).
+- Checked: a live pickup order, phone tucked and open (tmp/glass/phone-cancel-button.png); no page errors.
+
+## 2026-12-22 (later): go offline in one click
+- User: going offline meant opening the phone every time. `delivery.js`: a normal full-width "Go offline" button (power icon, Shift O hint) sits under the earnings bar, tucked or open; Shift+O does the same from the keyboard. The old Go offline button in the waiting screen is gone. `delivery.css`: a light glass button that turns red on hover, shown on a shift but hidden on the offer card. (A first try with a small round power key was too hard to see, the user said.)
+- Checked: a live pickup order; the power key shows tucked and open, a click goes offline and hides it, and Shift+O goes offline; no page errors (tmp/glass/phone-offline-button.png).
+
+## 2026-12-22 (later): District 1 scene tidy, second pass (1-scene-tidy)
+- Scope: the whole D1 side, x -560..-40, z -330..1060 (Marina, Mê Linh, Bạch Đằng, Tôn Đức Thắng, the south blocks), after today's glass, phone and wharf gate work.
+- Scans (fast 1 m triangle grid, as noted in the skill): floating and sunk instanced props, tree-sized instances closer than 2.4 m, tree-sized instances inside a mapped road.
+- Hits looked at from above or at eye height (tmp/glass/d1-tidy-scan-hits.png), all fine:
+  - the "floating" grass and trees at 5 to 15 m are on the small river island and on raised decks;
+  - the "sunk" flowers at Mê Linh square stand in raised beds;
+  - the trees "on roads" are the planted median at z about 1023, kerb trees within the map's guessed road width, and trees by Le Méridien and The Waterfront on the pavement;
+  - the "close tree" pairs at x -500..-541 are building bays, not trees.
+- Result: no new untidy error, so no code changed. The earlier open item stays: six spots where a building stands on a mapped road or path (buildings left out on the owner's word).
+- Not checked: moving traffic, people walking into props, desktop fps.
+
+## 2026-12-22 (later): D1 arched shop glass (Melinh Point, Grand Saigon, Renaissance)
+- Seen in the D1 glass shots: the big arched windows at street level drew the night room grid (`lightWindows`, cells 2.5 to 3 m) as lit squares floating inside the arch, already from sunset.
+- `melinhsquare.js` (`melinhPoint`, `renaissance`, `frontage`) and `melinhhotels.js` (`grandSaigon`): arch glass goes to its own `arched` list and mesh: mirror `coatedGlass` with an even warm `glowAtNight` (0xffc878, 0.3), no room grid. The lit shop panels behind the arches are a dark warm interior colour (0x8c7a62, was 0xffd39a) so by day they read as interiors, not beige boards; their night glow is unchanged (emissive).
+- Checked: the three buildings at eye height in day, sunset and night, before and after (tmp/glass/d1-arches-before-after-day-sunset-night.png, d1-arch-interiors-day-before-after.png); npm run check on melinhfront and melinhcrossing × 3 lights.
+
+## 2026-12-22 (later): City tour gets a District 1 group
+- User: the tour list only had District 2 places; find nice District 1 view spots in the main area and add them.
+- Looked at 12 District 1 camera spots by day and picked seven: Saigon Marina (new view `marina`, from over the river), the flower arch gate (`wharfgate`), Mê Linh Square (`melinhfront`), Bạch Đằng Park (`parkfront`), the ferry promenade (`d1walk`), District 1 from the river (new view `d1skyline`, over the Bạch Đằng landing) and Pier 3 (`d1north`).
+- `index.html`: the tour list now has three headed groups, Overview, District 1 · Bến Nghé and Thủ Thiêm · District 2; the D1 stops carry a "D1" badge (no hotkeys: the free letters are game keys). `main.js`: the two new VIEWS go at the end so the number keys don't move; STORIES titles for the new stops, and warmer words for Mê Linh Square and Bạch Đằng Park. `hud.css`: group headings across both columns.
+- Checked: the menu open (groups and badges), clicking a D1 stop flies there and the bar reads "D1 skyline 13 / 39"; Marina at sunset; no page errors (tmp/glass/tour-menu-d1.png); npm run check on marina, d1skyline and wharfgate × 3 lights.
+
+## 2026-12-22 (later): The Landmark's plain sides
+- The Landmark (2-4 Tôn Đức Thắng, `tdtrow.js` `southRow()`) had a detailed front, but its two ends and back were the bare blue-grey core box, the "plain block" in the D1 glass checklist. Added round the core: a slab edge on every floor, a glass band between (the row's lit-window material), and piers at the corners and about every 8 m, the same frame as the front.
+- Checked: both street corners and from above, by day before and after and by night (tmp/glass/landmark-sides-before-after.png); npm run check on rampview and redroad × 3 lights.
+- Still weak: the roof is still a plain parapet; at night every window of the row is lit evenly (the row's style).

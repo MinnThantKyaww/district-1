@@ -68,7 +68,7 @@ export function mystHotel({ x, z }, ry) {
     for (let i = 0; i < lobby; i++) {
       const u = -wide / 2 + 1 + (i + 0.5) * lp;
       gl.push(box(lp - 0.55, 4.8, 0.14, PANE, u, 2.9, out + 0.05));
-      lamps.push(box(lp - 0.95, 3.6, 0.04, 0xffd39a, u, 2.8, out + 0.16));
+      lamps.push(box(lp - 0.95, 3.6, 0.04, 0x8c7a62, u, 2.8, out + 0.16));
       st.push(box(0.35, 5.6, 0.5, SLATE, u + lp / 2, 2.8, out + 0.1));
     }
     st.push(box(wide + 0.6, 0.35, 2.2, CREAM, 0, 5.7, out + 0.9));
@@ -96,7 +96,7 @@ export function mystHotel({ x, z }, ry) {
 }
 
 export function grandSaigon({ x, z }, ry) {
-  const g = new THREE.Group(), stone = [], copper = [], glass = [], lit = [], pool = [];
+  const g = new THREE.Group(), stone = [], copper = [], glass = [], lit = [], pool = [], arched = [];
   const W = 45, D = 21, BASE = 9, FL = 3.3, TOP = 43;
   const SAND = 0xe3d2a8, SHADE = 0xc9b88e, ROSE = 0xb69a74, COPPER = 0xb86b3a, PANE = 0x44606c, CREAM = 0xf3ead2;
   stone.push(box(W + 2, BASE, D + 2, ROSE, 0, BASE / 2, 0), box(W + 3, 0.6, D + 3, SHADE, 0, 0.3, 0), box(W + 3, 0.9, D + 3, CREAM, 0, BASE, 0));
@@ -108,15 +108,15 @@ export function grandSaigon({ x, z }, ry) {
   pool.push(box(8, 0.18, 4, 0x4fb4d8, W / 2 - 7, BASE + 0.62, D / 2 - 4));
   stone.push(box(W + 2.6, 0.4, D + 2.6, CREAM, 0, TOP + 5.9, 0));
   lit.push(box(W + 3.2, 0.14, D + 3.2, 0xffd9a0, 0, BASE - 0.5, 0), box(W + 2.6, 0.12, D + 2.6, 0xffd9a0, 0, TOP - 0.4, 0));
-  onFaces([stone, glass, lit], W, D, ([st, gl, lamps], wide, half) => {
+  onFaces([stone, glass, lit, arched], W, D, ([st, gl, lamps, ag], wide, half) => {
     const out = half + 1;
     // arched ground floor and mezzanine: tall arches with lit glass, a sand pier between each
     const arches = Math.floor((wide - 2) / 5.2), ap = (wide - 2) / arches;
     for (let i = 0; i < arches; i++) {
       const u = -wide / 2 + 1 + (i + 0.5) * ap;
       st.push(arch(ap - 1.9, 6.2, 0.35, CREAM, u, 0.7, out, 0.4));
-      gl.push(arch(ap - 1.9, 6.2, 0.12, PANE, u, 0.7, out));
-      lamps.push(box(ap - 2.6, 3.2, 0.04, 0xffd39a, u, 2.5, out + 0.16));
+      ag.push(arch(ap - 1.9, 6.2, 0.12, PANE, u, 0.7, out));
+      lamps.push(box(ap - 2.6, 3.2, 0.04, 0x8c7a62, u, 2.5, out + 0.16));
       gl.push(box(1.7, 1.5, 0.14, PANE, u, 8.2, out - 0.05));
     }
     // shaft: window bays with shuttered frames, a balconette rail under every window, strong corner quoins
@@ -130,6 +130,7 @@ export function grandSaigon({ x, z }, ry) {
   });
   g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.7 })),
     mesh(merge(copper.map(clean)), std({ roughness: 0.38, metalness: 0.45 })),
+    mesh(merge(arched.map(clean)), glowAtNight(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 0xffc878, 0.3)),   // big arched glass: an even warm lobby glow, not the room grid (which drew lit squares inside the arches)
     mesh(merge(glass.map(clean)), lightWindows(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 3.0, FL)),
     new THREE.Mesh(merge(lit.map(clean)), glowAtNight(std({ roughness: 0.5 }), 0xffc878, 1.0)),
     new THREE.Mesh(merge(pool.map(clean)), riverSurface(glowAtNight(std({ roughness: 0.1, metalness: 0.2 }), 0x7fd8f0, 0.8))));
