@@ -1,3 +1,4 @@
+import { operaPaved } from './residence.js';
 import { picnicTest } from './picnicLayout.js';
 // The detailed Thủ Thiêm riverbank under the tower.
 import { parasol, tentRoof } from './parasol.js';
@@ -34,7 +35,7 @@ export function buildBank() {
   const outsidePicnics = ({ x, z }) => !hitsPicnic(x, z, 1.7);
   // Keep loose ground cover outside both 2.6 m paved verges. Trees and
   // their formal planting pits are laid out separately.
-  const openGround = p => outsidePicnics(p) && distToLine(ROAD, p.x, p.z) > 8.55;
+  const openGround = p => outsidePicnics(p) && distToLine(ROAD, p.x, p.z) > 8.55 && !operaPaved(p.x, p.z);
   for (const addPlants of planting) addPlants(openGround);
   const puffs = smokePuffs(smoke);
   g.add(puffs.mesh);

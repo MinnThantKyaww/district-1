@@ -12,6 +12,8 @@ import { SOLID, onMap } from './far.js';
 import { motorbikeWheel, MOTORBIKE_WHEELS } from './vehicles.js';
 import { vespa } from './vespa.js';
 import { dog } from './dog.js';
+import { dogMoves } from './dogMoves.js';
+import { OPERA_ROOF } from './residence.js';
 import { MOOD } from './paint.js';
 import { engineSound, hornSound, knockSound, bark, jumpSound, landSound } from './sound.js';
 import { YOU } from './you.js';
@@ -302,6 +304,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         out.push({ y: .31, wall: false });
       }
     }
+    if (OPERA_ROOF.on(x, z, Math.min(r, RADIUS))) out.push({ y: OPERA_ROOF.y, wall: false, roof: true });   // the Opera Residence pool deck, 21 m up
     for (const [k, d] of decks.entries()) {
       if (x < d.x0 || x > d.x1 || z < d.z0 || z > d.z1) continue;
       let best = null;
@@ -310,12 +313,13 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         const t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / l2));
         const gap = Math.hypot(x - a.x - ex * t, z - a.z - ez * t);
         const ends = (i === 0 && t === 0) || (i === d.pts.length - 2 && t === 1);
-        if (gap < a.h + (b.h - a.h) * t && (!best || gap < best.gap)) best = { gap, y: a.y + (b.y - a.y) * t, wall: k === 0 && !ends && gap < 0.36 + r };
+        if (gap < a.h + (b.h - a.h) * t && (!best || gap < best.gap)) best = { gap, y: a.y + (b.y - a.y) * t, wall: k === 0 && !ends && gap < 0.36 + r, bridge: true };
       }
       if (best) out.push(best);
     }
     return out;
   };
+  let pools = [];   // swimming pools and fountains built by hand (userData.poolRings), found when Play starts
   let blocks = null, near = null, postsAt = () => [], traffic = [];
   const me = { x: START[0], z: START[1], y: 0, floor: 0, ry: 0, speed: 0, phase: 0 };
   let playing = false, saved = null;
@@ -335,14 +339,63 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     if ((airborne() && !perched) || fallT > 0 || bounceT > 0.4) return;
     // height = vy² / (2 · GRAV). On the bike: about 1.6 m standing still, up to about 2.7 m at full speed (was 1-1.7 m);
     // on foot about 1.1 m (was 0.77 m)
-    vy = riding ? 7.8 + Math.min(2.3, Math.abs(me.speed) / 14 * 2.3) : 6.5;
+    vault = planVault();
+    vy = vault ? vault.up : riding ? 7.8 + Math.min(2.3, Math.abs(me.speed) / 14 * 2.3) : 6.5;
     lift = 1e-3;
     if (riding) {
-      jumpSound(2 * vy / GRAV, me.speed);   // the forks spring up, then the wind; the engine flares in the air (engineSound)
+      jumpSound(vault ? vault.T : 2 * vy / GRAV, me.speed);   // the forks spring up, then the wind; the engine flares in the air (engineSound)
       // the dog on the back seat barks now and then ("woof!"), never two jumps running: every jump got tiring fast
       barked = !barked && Math.random() < 0.6;
       if (barked) { bark(); barkT = 0.3; }
     }
+  };
+  // Over the bridge's side fence (either side, main deck or ramps): a jump taken close to the fence and facing it is a vault. It is worked
+  // out before take-off: where the fence is, a landing spot on open, dry ground beyond it, and how high to go to clear the rail. With no
+  // such spot (the river, a building, another deck below) it is an ordinary hop and the fence stops you as before.
+  let vault = null, fallH = 0;   // fallH: how high you were as you crossed, for the camera
+  const FENCE = 1.55;
+  let why = ''; const no = (s) => { why = s; return null; };   // why the last jump was not a vault, for tests
+  const planVault = () => {
+    if (me.floor < 0.9 || me.speed < -0.1) return null;
+    const over = (x, z, r) => decksAt(x, z, 0).some((d) => d.bridge) || (r > 0 && SIDES.some(([a, b]) => decksAt(x + a * r, z + b * r, 0).some((d) => d.bridge)));
+    if (!over(me.x, me.z, 0)) return null;
+    const ux = Math.sin(me.ry), uz = Math.cos(me.ry), at = (s) => [me.x + ux * s, me.z + uz * s];
+    const reach = riding ? 3 + Math.abs(me.speed) * 0.35 : 2.6;
+    let out = 0; for (let s = 0.1; s <= reach && !out; s += 0.1) if (!over(...at(s), 0)) out = s;
+    if (!out) return no('no edge');
+    let past = 0, clear = 0;
+    for (let s = out; s < out + 5 && !clear; s += 0.2) { if (!past && !over(...at(s), 0.9)) past = s; if (past && !over(...at(s), riding ? 2.2 : 1.7)) clear = s; }
+    if (!clear || past - out > 2.6) return no(clear ? 'along' : 'no clear');   // running along the fence, not at it
+    const v0 = Math.max(Math.abs(me.speed), riding ? 4.5 : 3), tf = THREE.MathUtils.clamp(past / v0, 0.32, 0.62);
+    const up = Math.max(riding ? 8 : 6.5, FENCE / tf + (GRAV / 2) * tf), y0 = me.floor;
+    const time = (fy) => (up + Math.sqrt(up * up + 2 * GRAV * Math.max(0, y0 - fy))) / GRAV;
+    const far = Math.max(clear, past + Math.min(v0, 11) * (time(0) - tf));
+    for (let s = far; s >= clear - 1e-6; s -= 0.5) {
+      const [x, z] = at(s);
+      if (!onMap(x, z, EDGE)) { no('map'); continue; }
+      let way = true; for (let k = clear; k < s && way; k += 1) { const [a, b] = at(k); way = !within(blocks, a, b) && !over(a, b, 0); }
+      if (!way || over(x, z, 1)) { no('way'); continue; }
+      const fy = floorAt(x, z, 2, near(x, z)), keep = me.floor;
+      if (y0 - fy < 0.4) { no('high ' + fy.toFixed(1)); continue; }
+      me.floor = fy; const ok = clearAt(x, z); me.floor = keep;
+      if (!ok) no(offLimits(x, z) ? (water(x, z) ? 'water' : 'block') : 'tight');
+      if (ok) return { x: me.x, z: me.z, ux, uz, past, land: s, tf, T: time(fy), up, y0, fy, t: 0, over: false };
+    }
+    return null;
+  };
+  // one step of the flight: straight ahead over the fence, then down to the spot chosen; the keys do nothing until you land
+  const glide = (dt) => {
+    const v = vault;
+    v.t = Math.min(v.T, v.t + dt);
+    const s = v.t < v.tf ? (v.past * v.t) / v.tf : v.past + ((v.land - v.past) * (v.t - v.tf)) / (v.T - v.tf);
+    const y = v.y0 + v.up * v.t - (GRAV / 2) * v.t * v.t;
+    me.x = v.x + v.ux * s; me.z = v.z + v.uz * s;
+    if (!v.over && v.t >= v.tf) { v.over = true; fallH = Math.max(0, y - me.floor); me.y += v.fy - me.floor; me.floor = v.fy; }
+    lift = Math.max(1e-3, y - me.floor); vy = v.up - GRAV * v.t;
+    me.speed = v.t < v.tf ? v.past / v.tf : (v.land - v.past) / (v.T - v.tf);
+    if (v.t < v.T) return;
+    vault = null; lift = vy = fallH = 0;
+    if (riding) { shake = 0.45; landSound(1.2); me.speed = Math.min(me.speed, 9); } else { knockSound(0.4); me.speed = 0; }
   };
   const fly = (dt) => {
     if (!airborne()) { lift = vy = 0; return; }
@@ -585,6 +638,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   // has loaded: seated, nose toward +z like the old one, so the same turn-round and sway apply. If the file is missing the old dog stays.
   new GLTFLoader().load('/models/dog.glb', (file) => {
     const model = file.scene;
+    model.traverse((o) => { if (o.isMesh) { dogMind = dogMoves(o.material); o.material = dogMind.material; } });
     model.scale.setScalar(0.76);          // 0.68 m seated becomes about 0.52 m on the seat (0.52 looked too small)
     model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
     dogSeat.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
@@ -598,6 +652,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   // and sits sideways, looking out to your right (the kerb side), clear of the box on the rack; it turns there and back gently.
   // Order XZY: the pitch (x) and the lean (z) stay in the bike's own frame whichever way the dog faces, its turn (y) is its own.
   dogSeat.rotation.order = 'XZY';
+  let dogMind = null;
   let delivering = false, dogFace = Math.PI, dogT = null;
   const animateDog = (t, speed, leanNow) => {
     const go = Math.min(1, Math.abs(speed) / 8);
@@ -606,9 +661,15 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     barkT = Math.max(0, barkT - gone);
     const pop = barkT > 0 ? Math.sin((1 - barkT / 0.3) * Math.PI) : 0;   // barking: it bobs up and shakes its head
     dogT = t;
+    if (dogMind) {   // head, ears and tail (dogMoves.js); parked, it looks for you
+      const e = bike.matrix.elements, dx = me.x - e[12], dz = me.z - e[14], d = Math.hypot(dx, dz);
+      let you = null;
+      if (!riding && d < 14) { const a = Math.atan2(dx, dz) - Math.atan2(e[8], e[10]) - dogFace; you = Math.atan2(Math.sin(a), Math.cos(a)); }
+      dogMind.update(t, { go, lean: leanNow, air: riding && !perched && lift > 0.25, pop, toYou: you });
+    }
     dogFace += (want - dogFace) * step;
     dogSeat.rotation.z = Math.sin(t * 1.7) * 0.03 + leanNow * 0.5;
-    dogSeat.rotation.y = dogFace + Math.sin(t * 0.7) * 0.18;
+    dogSeat.rotation.y = dogFace + Math.sin(t * 0.7) * 0.07;   // (the head does the looking round now)
     dogSeat.rotation.x = Math.sin(t * 2.3) * 0.015 - go * 0.04 + (bounceT > 0 ? bounceT * 0.45 : 0);
     dogSeat.position.y = DOG_AT[1] + Math.sin(t * 9) * 0.005 * go + Math.sin(t * 1.3) * 0.003 + pop * 0.035;
     dogSeat.rotation.z += pop * Math.sin(t * 40) * 0.05;
@@ -621,8 +682,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
 
   // in the water, or too close to it: the river is kept back to its railing (or, where there is none, the same distance
   // from the quay edge), a pond just to its rim; the bike keeps its front wheel on land too
-  const water = (x, z, reach = RADIUS) => (within(river, x, z) && !within(islands, x, z)) || within(ponds, x, z)
-    || nearEdge(river, x, z, RAIL + reach) || nearEdge(ponds, x, z, reach);
+  const water = (x, z, reach = RADIUS) => (within(river, x, z) && !within(islands, x, z)) || within(ponds, x, z) || within(pools, x, z)
+    || nearEdge(river, x, z, RAIL + reach) || nearEdge(ponds, x, z, reach) || nearEdge(pools, x, z, reach + 0.1);
   const offLimits = (x, z, r = RADIUS) =>
     (r === BIKE_RADIUS && hitsPicnic(x, z, BIKE_REACH)) ||
     (r === BIKE_RADIUS || pierFloor(x, z, r) === null) && (water(x, z, r === BIKE_RADIUS ? BIKE_REACH : RADIUS) || [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([dx, dz]) => within(blocks, x + dx, z + dz)));
@@ -765,7 +826,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     body3(me.x, me.z, was); body3(nx, nz, next);
     for (let k = 0; k < next.length; k++) {
       const [x, z, r] = next[k], [px, pz] = was[k];
-      for (const c of postsAt(x, z)) {
+      for (const c of (me.floor > 15 ? OPERA_ROOF.posts : postsAt(x, z))) {
         if (c.top < feet() + STEP_UP || c.base > feet() + 1.5) continue;
         const d = Math.hypot(x - c.x, z - c.z);
         if (d < c.r + r && d < Math.hypot(px - c.x, pz - c.z)) return true;
@@ -1050,7 +1111,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     }
   };
 
-  const headAt = (v) => v.set(me.x, me.y + lift * 0.7 + (riding ? HEAD - 0.1 : HEAD), me.z);   // the camera rises with a jump, a little less
+  let liftWait = 0, veil = null;
+  const headAt = (v) => v.set(me.x, me.y + (fallH ? lift - 0.3 * Math.min(fallH, lift) : lift * 0.7) + (riding ? HEAD - 0.1 : HEAD), me.z);   // the camera rises with a jump, a little less
 
   return {
     group,
@@ -1066,6 +1128,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     get bikeLean() { return lean; },
     get bikePitch() { return pitch; },
     get onPier() { return playing && pierFloor(me.x, me.z) !== null; },
+    get onRoof() { return playing && me.floor > 15 && OPERA_ROOF.on(me.x, me.z, 0); },
+    get vaulting() { return !!vault; },
     get kmh() { return Math.abs(me.speed) * 3.6; },
     get down() { return fallT > 0; },   // lying on its side after a hard crash
     spotNear: (x, z) => (playing ? spotNear(x, z) : null),
@@ -1088,12 +1152,18 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     // for tests: stand the player at (x, z) facing ry, on the bridge deck if one is there, else on the ground
     place(x, z, ry = me.ry) {
       if (!playing) return;
-      const d = decksAt(x, z, 0).find((k) => !k.wall);
+      const d = decksAt(x, z, 0).find((k) => !k.wall && !k.roof);
       Object.assign(me, { x, z, ry, speed: 0 });
       swing = 0;   // no turn left over from a hit
       me.floor = me.y = d ? d.y : floorAt(x, z, 2, near(x, z));
-      lift = vy = 0; perched = false;
+      lift = vy = 0; perched = false; vault = null; fallH = 0;
     },
+    // for tests: one step to (x, z) by the walking rules, and what the next jump would do
+    tryStep: (x, z) => tryMove(x, z),
+    setAt(x, z, y = me.floor) { Object.assign(me, { x, z, floor: y, y }); lift = vy = 0; vault = null; },
+    plan: () => planVault(),
+    get why() { return why; },
+    face(ry) { me.ry = ry; me.speed = 0; },
     get perched() { return perched; },
     get lift() { return lift; },
     groundAt: (x, z) => (playing ? floorAt(x, z, 0.9, near(x, z)) : null),
@@ -1105,6 +1175,9 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       const found = meshGrid(scene, [group, ...ignore]);
       near = found.meshes; postsAt = found.posts;
       collectObstacles();
+      const rings = [], p = new THREE.Vector3();
+      scene.traverse((o) => { for (const r of o.userData.poolRings ?? []) rings.push(r.map(([x, z]) => { p.set(x, 0, z).applyMatrix4(o.matrixWorld); return [p.x, p.z]; })); });
+      pools = boxed(rings);
       camera.getWorldDirection(ahead).setY(0).normalize();
       let [x, z] = START, ry = Math.atan2(START_LOOK[0] - START[0], START_LOOK[1] - START[1]);
       const cx = camera.position.x + ahead.x * 4, cz = camera.position.z + ahead.z * 4;
@@ -1122,6 +1195,9 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       riding = false;
       bike.visible = false;
       me.floor = me.y = floorAt(x, z, 2, near(x, z));
+      { const look = camera.getWorldDirection(new THREE.Vector3()), cp = camera.position, k = look.y < -0.02 ? (cp.y - OPERA_ROOF.y) / -look.y : -1;
+        if (k > 0 && k < 90) { const s = OPERA_ROOF.spot(cp.x + look.x * k, cp.z + look.z * k); if (s) { me.x = x = s[0]; me.z = z = s[1]; me.floor = me.y = OPERA_ROOF.y; } } }
+      vault = null; fallH = 0;
       playing = true;
       Object.assign(YOU, { on: true, x, y: me.floor, z });   // the traffic sees you from the first frame
       group.visible = true;
@@ -1148,7 +1224,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     },
     // B: get on (the bike comes to you, wherever it was left) or get off (it stays parked, you step off to the left)
     toggleBike() {
-      if (!playing || (!riding && (this.onPier || (me.floor < 2 && hitsPicnic(me.x, me.z, BIKE_REACH))))) return riding;
+      if (!playing || (vault || !riding && (this.onPier || this.onRoof || (me.floor < 2 && hitsPicnic(me.x, me.z, BIKE_REACH))))) return riding;
       camera.position.sub(shook); shook.set(0, 0, 0); shake = kick = 0;
       fallT = 0; front.rotation.y = 0; if (steerPart) steerPart.rotation.y = 0; pool.visible = false;
       lift = vy = 0; jumpReq = false;
@@ -1197,8 +1273,23 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         pool.matrix.makeRotationY(me.ry).multiply(beamTilt.makeRotationX(-Math.atan(slope))).setPosition(me.x, me.floor, me.z);
       }
     },
+    // the lift between the pavement and the Opera Residence's pool deck: walk up to its doors and it takes you
+    takeLift(dt) {
+      liftWait = Math.max(0, liftWait - dt);
+      const go = liftWait > 0 || airborne() ? null : OPERA_ROOF.lift(me.x, me.z, me.floor);
+      if (!go) return;
+      liftWait = 1.5;
+      const [x, z, ry] = go.to, off = camera.position.clone().sub(controls.target), back = Math.hypot(off.x, off.z);
+      Object.assign(me, { x, z, ry, floor: go.y, y: go.y, speed: 0 });
+      Object.assign(climb, { x, z, y: go.y });
+      controls.target.copy(headAt(head));
+      camera.position.copy(controls.target).add(off.set(-Math.sin(ry) * back, Math.max(0.6, off.y), -Math.cos(ry) * back));
+      if (!veil) { veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#14100c;pointer-events:none;opacity:0;z-index:4'; document.body.append(veil); }
+      veil.animate([{ opacity: 1 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], 900);
+    },
     walk(dt, t) {
       unpullCamera();
+      this.takeLift(dt);
       if (jumpReq) { jumpReq = false; hop(); }
       // ← → swing the camera round the tourist
       const spin = held.has('ArrowLeft') - held.has('ArrowRight');
@@ -1219,19 +1310,20 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         me.ry += THREE.MathUtils.clamp(turn, -9 * dt, 9 * dt);
       }
       const x0 = me.x, z0 = me.z;
-      if (me.speed > 0.01) {
+      if (vault) glide(dt);
+      else if (me.speed > 0.01) {
         const d = me.speed * dt, nx = me.x + Math.sin(me.ry) * d, nz = me.z + Math.cos(me.ry) * d;
         // blocked: first try stepping round it (a lamp post, a sign, a tree in the footway) by turning the step 20 to 60
         // degrees either way, nearest to straight first; a wall met head on still stops you; then slide along a wall
         if (!tryMove(nx, nz) && !ROUND.some((a) => tryMove(me.x + Math.sin(me.ry + a) * d * Math.cos(a), me.z + Math.cos(me.ry + a) * d * Math.cos(a)))
           && !tryMove(nx, me.z)) tryMove(me.x, nz);
       }
-      shove();
+      if (!vault) shove();
       const walked = Math.hypot(me.x - x0, me.z - z0);
       if (walked < 1e-4 && me.speed > 0.15) me.speed *= 0.5;   // pressing into a wall: stop the legs
-      watchStuck(dt, going, walked < 1e-4);
+      watchStuck(dt, going && !vault, walked < 1e-4);
       me.phase += walked * (hurry ? 3.6 : 4.6);                 // the crowd's stride: one step pair per 1.37 m
-      fly(dt);
+      if (!vault) fly(dt);
       me.y += (me.floor - me.y) * Math.min(1, dt * 12);         // step up and down kerbs smoothly
       body.makeRotationY(me.ry).setPosition(me.x, me.y + lift, me.z);
       // the camera comes along, keeping its angle and distance
@@ -1282,7 +1374,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       front.rotation.y = steer * (0.42 - 0.34 * Math.min(1, v / 14));
       if (steerPart) steerPart.rotation.y = front.rotation.y;
       braking = f < 0 && me.speed > 0.3;
-      if (Math.abs(me.speed) > 0.01) {
+      if (vault) glide(dt);
+      else if (Math.abs(me.speed) > 0.01) {
         const x0 = me.x, z0 = me.z, d = me.speed * dt, nx = me.x + Math.sin(me.ry) * d, nz = me.z + Math.cos(me.ry) * d;
         if (!tryMove(nx, nz)) {
           // ran into something. A glancing blow glides along it (the move turned 15 to 50 degrees either way, nearest to
@@ -1322,9 +1415,9 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         const rolled = Math.hypot(me.x - x0, me.z - z0) * Math.sign(d) / 0.305;
         for (const w of wheels) w.rotation.x += rolled;
       }
-      shove();
-      watchStuck(dt, f !== 0, Math.hypot(me.x - px, me.z - pz) < 1e-3);
-      fly(dt);
+      if (!vault) shove();
+      watchStuck(dt, f !== 0 && !vault, Math.hypot(me.x - px, me.z - pz) < 1e-3);
+      if (!vault) fly(dt);
       me.y += (me.floor - me.y) * Math.min(1, dt * 12);
       // the slope under the wheels, measured every metre and a half (up the bridge the nose rises; a kerb is only a small nod), plus the dip under the brakes
       const run = Math.hypot(me.x - climb.x, me.z - climb.z);

@@ -11,8 +11,9 @@ import * as THREE from 'three';
 import { riverSurface, waterTime } from './riverWaves.js';
 import { v3, box, cyl, rod, merge, mesh, instances, canvasTexture, rng, paint, inside } from './kit.js';
 import { soft, orb } from './shape3d.js';
-import { shadeTree, plant, shrub, flowerClump, leafMaterial } from './plants.js';
+import { shadeTree, palm, plant, shrub, flowerClump, leafMaterial } from './plants.js';
 import { OPERA, DJOY } from './layout.js';
+import { parasol } from './parasol.js';
 import { glowAtNight } from './paint.js';
 import { coatedGlass } from './materials.js';
 import { lookFor } from './people.js';
@@ -542,6 +543,8 @@ function podium() {
 
 // how far the pavement reaches out on each side, kept short of the roads
 const PAVE = [3.6, 3.8, 9.2, 9.2, 9.2, 9, 9.2, 9, 9.2, 9.2, 9.2];
+let paved;
+export const operaPaved = (x, z) => Math.abs(x - 319) < 90 && Math.abs(z - 276) < 100 && inside(paved ??= inset(PAVE.map((d) => -d)), x, z);   // no lawn blades through the paving
 
 function street() {
   const g = new THREE.Group();
@@ -584,7 +587,7 @@ function street() {
     // a row of motorbikes on the west side, as everywhere in Saigon
     if (i === 9 || i === 8) {
       for (let d = 6; d < s.len - 6; d += 1.05) {
-        if (((d / 1.05) | 0) % 9 === 8) continue;
+        if (((d / 1.05) | 0) % 9 === 8 || (i === 9 && d > 12.8 && d < 19.4)) continue;   // the way in to the pool lift stays clear
         const [x, z] = at(d, 4.6);
         bikes.push({ x, y: 0.16, z, ry: s.turn + random.range(-0.12, 0.12) });
       }
@@ -609,30 +612,6 @@ function street() {
 }
 
 // ---- the pool deck on the base roof ----
-
-// a palm: a ringed trunk and a head of drooping fronds
-function palm() {
-  const parts = [];
-  for (let i = 0; i < 9; i++) parts.push(cyl(0.13 - i * 0.005, 0.16 - i * 0.005, 0.42, i % 2 ? 0x8a6f4a : 0x77603f, Math.sin(i * 0.22) * 0.12, 0.2 + i * 0.4, 0, 9));
-  const top = v3(0.12, 3.7, 0);
-  for (let f = 0; f < 9; f++) {
-    const a = (f / 9) * Math.PI * 2, out = v3(Math.cos(a), 0, Math.sin(a)), across = v3(-out.z, 0, out.x);
-    const spine = (t) => top.clone().addScaledVector(out, t * 2.3).add(v3(0, t * 1.1 - t * t * 1.9 + (f % 2) * 0.2 * t, 0));
-    for (let i = 0; i < 9; i++) {
-      const p = spine(i / 9), q = spine((i + 1) / 9);
-      parts.push(rod(p, q, 0.03, 0.02, 0x4f7a22, 4));
-      for (const k of [-1, 1]) {
-        const tip = q.clone().addScaledVector(across, k * (0.55 - i * 0.045)).add(v3(0, -0.22, 0));
-        const leaf = new THREE.BufferGeometry().setFromPoints([p, q, tip]);
-        leaf.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(6).fill(0), 2));
-        leaf.computeVertexNormals();
-        parts.push(paint(leaf, i % 2 ? 0x8cbc2a : 0x6aa022));
-      }
-    }
-  }
-  return flat(parts);
-}
-const palmMat = std({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide });
 
 // the deck's own frame, from the satellite view: x across towards the courts,
 // z along the long pool, which runs north to south by the west edge
@@ -697,14 +676,66 @@ const mosaic = canvasTexture(128, 256, (c) => {
 });
 export const tileMat = glowAtNight(std({ map: mosaic, roughness: 0.3 }), 0x40c8ff, 0.2);
 
+// veined grey stone for the pool's rim, and the strip of dark river pebbles beside it (photos of the real deck, Alamy July 2024)
+const veined = () => {
+  const q = rng(77);
+  return canvasTexture(256, 256, (c) => {
+    for (let j = 0; j < 4; j++) {
+      const v = Math.round(150 + q() * 34);
+      c.fillStyle = `rgb(${v - 6},${v},${v + 4})`; c.fillRect(0, j * 64, 256, 64);
+      for (let k = 0; k < 13; k++) {
+        const y = j * 64 + 4 + q() * 56, light = q() < 0.5;
+        c.strokeStyle = light ? `rgba(236,240,240,${0.2 + q() * 0.4})` : `rgba(70,80,88,${0.15 + q() * 0.3})`; c.lineWidth = 0.8 + q() * 2.4;
+        c.beginPath(); for (let x = 0; x <= 256; x += 16) c.lineTo(x, Math.min(j * 64 + 62, Math.max(j * 64 + 2, y + Math.sin(x * 0.0245 * (1 + (k % 2)) + k) * 5))); c.stroke();
+      }
+      c.fillStyle = 'rgba(48,56,62,0.7)'; c.fillRect(0, j * 64, 256, 1.6);
+    }
+  });
+};
+const pebbles = () => {
+  const q = rng(78);
+  return canvasTexture(256, 256, (c) => {
+    c.fillStyle = '#23272a'; c.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 620; i++) {
+      const x = q() * 256, y = q() * 256, a = 5 + q() * 6, b = a * (0.6 + q() * 0.3), r = q() * 3.14, v = Math.round(62 + q() * 90);
+      for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) {
+        if (x + dx < -12 || x + dx > 268 || y + dy < -12 || y + dy > 268) continue;
+        c.fillStyle = 'rgba(12,14,16,.6)'; c.beginPath(); c.ellipse(x + dx + 1, y + dy + 1.6, a, b, r, 0, 6.29); c.fill();
+        c.fillStyle = `rgb(${v + 6},${v + 4},${v})`; c.beginPath(); c.ellipse(x + dx, y + dy, a, b, r, 0, 6.29); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.16)'; c.beginPath(); c.ellipse(x + dx - a * 0.25, y + dy - b * 0.3, a * 0.45, b * 0.35, r, 0, 6.29); c.fill();
+      }
+    }
+  });
+};
+// a white moulded chaise that stands in the shallow water: one S-curved piece, feet end toward -x
+const chaise = () => {
+  const top = new THREE.SplineCurve([[-0.92, 0.2], [-0.62, 0.36], [-0.25, 0.42], [0.1, 0.33], [0.34, 0.33], [0.62, 0.62], [0.9, 1.02], [0.98, 1.08]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(36);
+  const s = new THREE.Shape([...top, new THREE.Vector2(1.03, 1.03), new THREE.Vector2(0.86, 0.6), new THREE.Vector2(0.72, 0), new THREE.Vector2(-0.8, 0), new THREE.Vector2(-0.94, 0.12)]);
+  return paint(new THREE.ExtrudeGeometry(s, { depth: 0.6, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.04, bevelSegments: 3 }).translate(0, 0, -0.3), 0xf7f6f1);
+};
+// a woven barrel armchair, open toward +z, with a cream cushion
+const weave = () => canvasTexture(128, 128, (c) => {
+  const q = rng(79); c.fillStyle = '#5d4326'; c.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const v = q() * 26; c.fillStyle = `rgb(${164 + v},${126 + v},${80 + v * 0.7})`; if ((x + y) % 2) c.fillRect(x * 8 + 0.5, y * 8 + 1.5, 7.5, 5); else c.fillRect(x * 8 + 1.5, y * 8 + 0.5, 5, 7.5); }
+});
+const barrel = () => {
+  const open = 1.15, prof = [[0.36, 0], [0.45, 0.1], [0.5, 0.28], [0.47, 0.45], [0.43, 0.58], [0.45, 0.72], [0.48, 0.78], [0.44, 0.8], [0.39, 0.72], [0.38, 0.5]].map(([r, y]) => new THREE.Vector2(r, y));
+  const back = new THREE.LatheGeometry(prof, 30, open / 2 + 0.05, Math.PI * 2 - open - 0.1), low = new THREE.LatheGeometry([[0.36, 0], [0.45, 0.1], [0.5, 0.28], [0.46, 0.36], [0.02, 0.36]].map(([r, y]) => new THREE.Vector2(r, y)), 30);
+  for (const g of [back, low]) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5, uv.getY(i) * 1.6); }
+  return [back, low];
+};
+
 function poolDeck() {
   const g = new THREE.Group();
   g.position.set(DECK.x, BASE, DECK.z);
   g.rotation.y = DECK.ry;
+  const stop = (x, z, r, top = 1.2) => { const [wx, wz] = deckAt(x, z); OPERA_ROOF.posts.push({ x: wx, z: wz, r, base: BASE + H, top: BASE + H + top }); };
   const edge = new THREE.CatmullRomCurve3(DECK_EDGE.map(([x, z]) => v3(x, 0, z)), true, 'centripetal', 0.2).getPoints(140).slice(0, 140).map((p) => [p.x, p.z]);
   const lap = lapRing();
   const lagoon = blob(LAGOON.x, LAGOON.z, LAGOON.rx, LAGOON.rz, 2.1);
   const pit = ellipse(PIT.x, PIT.z, PIT.r, PIT.r, 40);
+  Object.assign(OPERA_ROOF, { edge, holes: [lapRing(0.12), blob(LAGOON.x, LAGOON.z, LAGOON.rx + 0.25, LAGOON.rz + 0.25, 2.1)] });
+  for (const x of [-1, 0, 1]) stop(LIFT_UP.x + x, LIFT_UP.z, 0.95, 3);
 
   // the raised deck in large pale grey-beige tiles, cut for the two pools and the sunken seats
   const tiles = pavers(0xcdc5b6, 128, 128, 0.035, '#9c968a');
@@ -716,7 +747,7 @@ function poolDeck() {
   g.add(shell(deck, [std({ map: tiles, roughness: 0.75 }), std({ color: 0x3a2e24, roughness: 0.45, metalness: 0.3 })]));
 
   // warm tan timber boards laid over it in a wavy band by the pool, and round the lagoon
-  const sand = pavers(0xb08a62, 128, 10, 0.06, '#6e5238');
+  const sand = pavers(0x8a6c50, 128, 10, 0.06, '#40301f');
   sand.repeat.set(1 / 4.8, 1 / 2.4);
   const overlay = (map) => std({ map, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const zs = Array.from({ length: 48 }, (_, i) => -21 + i);
@@ -724,8 +755,11 @@ function poolDeck() {
   const path = [...zs.map((z) => [lapEast(z) + 0.7, z]), ...zs.slice().reverse().map((z) => [wide(z), z])];
   const coping = lapRing(0.7, LAP.x0 - 0.02);
   const beach = blob(LAGOON.x, LAGOON.z, LAGOON.rx + 1.6, LAGOON.rz + 1.5, 2.1);
-  const sandMat = overlay(sand);
-  g.add(shell(floor(path, H + 0.004), sandMat), shell(floor(coping, H + 0.004, [lap]), overlay(pavers(0x5b636b, 128, 64, 0.06, '#2f353b'))), shell(floor(beach, H + 0.005, [lagoon]), overlay(pavers(0xe0d8c4, 96, 96, 0.05, '#b9b09a'))));
+  const sandMat = overlay(sand), rimTex = veined(), stones = pebbles();
+  rimTex.repeat.set(0.5, 0.42); stones.repeat.set(1.1, 1.1);
+  const rimMat = std({ map: rimTex, roughness: 0.38, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  g.add(shell(floor([...lapRing(1.02).slice(1), lapRing(1.02)[0], lapRing(0.7)[0], ...lapRing(0.7).slice(1).reverse()], H + 0.006), std({ map: stones, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })));
+  g.add(shell(floor(path, H + 0.004), sandMat), shell(floor(coping, H + 0.004, [lap]), (pavers(0x5b636b, 128, 64, 0.06, '#2f353b'), rimMat)), shell(floor(beach, H + 0.005, [lagoon]), overlay(pavers(0xe0d8c4, 96, 96, 0.05, '#b9b09a'))));
   // a thin warm light set in the deck, following the curve of the path
   const led = zs.map((z) => [wide(z) + 0.15, z]);
   g.add(fine(new THREE.Mesh(merge([floor(led.map(([x, z]) => [x, z]).concat(led.slice().reverse().map(([x, z]) => [x + 0.08, z])), H + 0.008)]), glowAtNight(std({ color: 0xf6dca8, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 0xffb860, 3))));
@@ -842,7 +876,7 @@ function poolDeck() {
   g.add(sheet, new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, LAP.z1 - LAP.z0), std({ color: 0x1b2a30, roughness: 0.4, metalness: 0.4 })).translateX(LAP.x0 - 0.55).translateY(surface - 0.6).translateZ((LAP.z0 + LAP.z1) / 2));
   // a rounded stone coping round the pool on the deck side and at both ends
   const copingPts = [v3(LAP.x0, H + 0.04, LAP.z0 - 0.02), ...Array.from({ length: 41 }, (_, i) => { const z = LAP.z0 + ((LAP.z1 - LAP.z0) * i) / 40; return v3(lapEast(z) + 0.02, H + 0.04, z); }), v3(LAP.x0, H + 0.04, LAP.z1 + 0.02)];
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(copingPts), 140, 0.075, 8, false), std({ color: 0x6a727a, roughness: 0.45 })));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(copingPts), 140, 0.05, 8, false), std({ color: 0xb4bcbe, roughness: 0.4 })));
   // underwater lights: soft discs on the walls that glow at night
   const poolLight = glowAtNight(std({ color: 0xdff6ff, roughness: 0.3 }), 0x55d8ff, 3.2);
   const discs = [];
@@ -870,7 +904,7 @@ function poolDeck() {
     for (const k of [-0.6, 0.6]) things.push(box(0.05, 0.34, 0.66, 0x24211e, px(k), y + 0.17, pz(k), turn));
   };
 
-  for (const z of [17.8, 19.4, 21]) lounger(-2.2, surface - 0.28, z, 0, true);
+  g.add(instances(chaise(), std({ vertexColors: true, roughness: 0.35 }), [17.5, 18.95, 20.4, 21.85].map((z, i) => ({ x: -2.3 + Math.sin(i * 1.7) * 0.08, y: surface - 0.27, z, ry: 0.04 * Math.sin(i * 2.3), s: 1.05 }))));
 
   // the round spa standing in the pool beside the bulge
   const spa = { x: 3.2, z: 4.6, r: 1.9 };
@@ -895,8 +929,10 @@ function poolDeck() {
   for (let i = 0; i < 11; i++) {
     const z = -19.5 + i * 2.55, turn = Math.atan((lapEast(z + 0.5) - lapEast(z - 0.5)));
     lounger(lapEast(z) + 1.9, H, z, turn);
+    for (const k of [-0.55, 0.15, 0.85]) stop(lapEast(z) + 1.9 + k * Math.cos(turn), z - k * Math.sin(turn), 0.32, 0.75);
     if (i % 2) {
       const x = lapEast(z + 1.28) + 2;
+      stop(x, z + 1.28, 0.2, 0.75);
       things.push(cyl(0.22, 0.22, 0.05, 0xd8d0bc, x, H + 0.55, z + 1.28, 14), cyl(0.03, 0.03, 0.4, DARK, x, H + 0.33, z + 1.28, 8));
     }
   }
@@ -909,17 +945,19 @@ function poolDeck() {
   }
   for (const z of [-20.5, 12.5]) {
     const x = lapEast(z) + 1.15;
+    stop(x, z, 0.2, 2.3);
     things.push(cyl(0.05, 0.05, 2.3, 0xb8bcc0, x, H + 1.15, z, 8), cyl(0.2, 0.2, 0.03, 0xb8bcc0, x - 0.2, H + 2.3, z, 12), cyl(0.2, 0.22, 0.12, 0xd8d2c4, x, H + 0.06, z, 14));
   }
 
   // a lifebuoy hung on the pool rail, as in the photos
   { const lx = 3.9, lz = -24.6;
     things.push(paint(new THREE.TorusGeometry(0.3, 0.075, 8, 24).translate(lx, H + 1.0, lz), 0xe8601c), paint(new THREE.TorusGeometry(0.3, 0.078, 8, 6, 0.5).translate(lx, H + 1.0, lz), 0xf6f2ea), paint(new THREE.TorusGeometry(0.3, 0.078, 8, 6, 0.5).rotateZ(Math.PI).translate(lx, H + 1.0, lz), 0xf6f2ea), box(0.05, 1.1, 0.05, 0xb8bcc0, lx, H + 0.55, lz - 0.2)); }
-  const umbrellas = [];
+  const umbrellas = [], shades = [];
   for (let z = -17; z <= 4; z += 6.4) umbrellas.push(z);
   for (const z of umbrellas) {
     const x = lapEast(z + 1.3) + 3.3;
-    things.push(cyl(0.05, 0.05, 2.6, 0x8a8378, x, H + 1.3, z + 1.3, 8), cyl(0.06, 1.75, 0.55, 0xf6f2ea, x, H + 2.75, z + 1.3, 12), cyl(0.04, 0.1, 0.18, BRONZE, x, H + 3.1, z + 1.3, 8));
+    stop(x, z + 1.3, 0.12, 2.6);
+    shades.push(...parasol(x, H, z + 1.3, 0xfbf7ec, { r: 1.75, rim: 2.3, rise: 0.62, pole: 0xb07642 }));
   }
 
   // ---- oval pavilions: a flat elliptical roof with a thick bronze rim and cream
@@ -942,6 +980,7 @@ function poolDeck() {
     }
   }, { repeat: false });
   const roseMat = std({ map: rose, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const wicker = [];
   const oval = (px, pz, rx, rz, turn) => {
     const c = Math.cos(turn), s = Math.sin(turn);
     const at = (x, z) => [px + x * c + z * s, pz - x * s + z * c];
@@ -961,16 +1000,24 @@ function poolDeck() {
     for (let i = 0; i < 8; i++) {
       const t = (i / 8) * Math.PI * 2, [x, z] = at(Math.cos(t) * (rx - 0.6), Math.sin(t) * (rz - 0.6));
       things.push(cyl(0.08, 0.1, 3.3, 0x3a2e22, x, H + 1.65, z, 10));
+      stop(x, z, 0.12, 3.3);
       if (i % 2) {
         const [qx, qz] = at(Math.cos(t) * (rx - 1.6), Math.sin(t) * (rz - 1.4));
-        things.push(soft(1.3, 0.45, 0.7, 0.18, 0xe8dcc0, qx, H + 0.25, qz, 0, -t + Math.PI / 2 + turn, 0));
+        wicker.push({ x: qx, y: H, z: qz, ry: Math.atan2(px - qx, pz - qz), s: 1.08 });
+        stop(qx, qz, 0.5, 0.75);
       }
     }
+    stop(px, pz, 0.7);
     things.push(cyl(0.7, 0.7, 0.08, 0x4a3a28, px, H + 0.75, pz, 24), cyl(0.08, 0.2, 0.6, DARK, px, H + 0.45, pz, 10));
     g.add(new THREE.Mesh(new THREE.CircleGeometry(1, 48).scale(rx, rz, 1).rotateX(-Math.PI / 2).rotateY(turn).translate(px, H + 0.006, pz), roseMat));
   };
   oval(PAVILION.x, PAVILION.z, 3.8, 3.4, 0.5);
   oval(15.6, -16.4, 4.4, 3.1, -0.3);
+  {
+    const cane = std({ map: weave(), roughness: 0.8, side: THREE.DoubleSide }), [back, low] = barrel();
+    g.add(instances(back, cane, wicker), instances(low, cane, wicker));
+    g.add(instances(soft(0.62, 0.13, 0.6, 0.06, 0xf4eee0, 0, 0.42, 0.04), matte, wicker));
+  }
   // a round slatted roof over the sunken seats
   const sx = PIT.x, sz = PIT.z;
   things.push(paint(new THREE.TorusGeometry(3.6, 0.2, 8, 48).rotateX(Math.PI / 2).translate(sx, H + 3.1, sz), 0x4a3826));
@@ -982,6 +1029,7 @@ function poolDeck() {
 
   // ---- dining tables with dark chairs, and a curved dark bar ----
   for (const [tx, tz] of [[15.4, -3.6], [18.6, -2.4], [15.2, 0.6], [18.8, 1.2]]) {
+    stop(tx, tz, 0.95, 0.9);
     things.push(box(0.9, 0.05, 0.9, 0xe8e2d6, tx, H + 0.75, tz), cyl(0.05, 0.05, 0.72, DARK, tx, H + 0.37, tz, 8));
     for (const [cx, cz] of [[0.75, 0], [-0.75, 0], [0, 0.75], [0, -0.75]]) {
       const turn = Math.atan2(cx, cz);
@@ -994,8 +1042,10 @@ function poolDeck() {
   bar.absarc(0, 0, 2.5, 1.1, -1.1, true);
   things.push(paint(new THREE.ExtrudeGeometry(bar, { depth: 1.05, bevelEnabled: false, curveSegments: 24 }).rotateX(Math.PI / 2).translate(24.4, H + 1.05, -2.6), 0x2b2724));
   things.push(paint(new THREE.ExtrudeGeometry(bar, { depth: 0.06, bevelEnabled: false, curveSegments: 24 }).scale(1.03, 1.03, 1).rotateX(Math.PI / 2).translate(24.4, H + 1.11, -2.6), 0xd8d2c6));
+  for (let k = -5; k <= 5; k++) stop(24.4 + Math.cos(k * 0.22) * 2.85, -2.6 + Math.sin(k * 0.22) * 2.85, 0.45);
   for (let k = -3; k <= 3; k++) {
     const a = Math.PI + k * 0.3;
+    stop(24.4 + Math.cos(a) * 3.65, -2.6 + Math.sin(a) * 3.65, 0.2, 0.8);
     things.push(cyl(0.2, 0.2, 0.06, 0x2a2622, 24.4 + Math.cos(a) * 3.65, H + 0.78, -2.6 + Math.sin(a) * 3.65, 12), cyl(0.03, 0.03, 0.76, DARK, 24.4 + Math.cos(a) * 3.65, H + 0.38, -2.6 + Math.sin(a) * 3.65, 6));
   }
 
@@ -1015,6 +1065,7 @@ function poolDeck() {
     for (const dx of [-1.5, 1.5]) things.push(box(0.16, 0.24, len + 0.4, TEAK, x + dx, H + 2.85, z));
     for (let k = -len / 2; k <= len / 2; k += 0.5) things.push(box(3.4, 0.08, 0.12, 0xa27248, x, H + 3.0, z + k));
     for (let k = -len / 2 + 1.2; k < len / 2; k += 2.6) things.push(soft(2, 0.4, 2, 0.15, 0xf2ece0, x, H + 0.3, z + k), soft(0.4, 0.5, 1.8, 0.15, 0xd8c8aa, x + 0.85, H + 0.7, z + k));
+    for (let k = -len / 2 + 0.4; k <= len / 2 - 0.3; k += 0.8) stop(x, z + k, 1.1);
     curtains.push({ x: x + 1.55, y: H + 1.4, z, sx: 0.04, sy: 2.7, sz: len });
     for (const e of [-1, 1]) curtains.push({ x: x + 0.9, y: H + 1.4, z: z + e * (len / 2 + 0.02), sx: 1.2, sy: 2.7, sz: 0.04 });
   };
@@ -1023,10 +1074,11 @@ function poolDeck() {
 
   // ---- raised round stone planters: frangipani in flower, palms, shrubs ----
   const beds = [], flowers = [], uplights = [];
-  const planters = [[0.6, -30, 2.6], [21.6, -15.6, 1.2], [10.8, -1.5, 1.5], [20.4, 14, 1.2], [5, 26.2, 1.5], [17.6, 24.2, 1.5], [24.4, 10.8, 1.3], [17, -7, 1.1], [2.5, -26, 1.4], [9.8, 19.4, 1.2], [5.4, 20, 1]];
+  const planters = [[0.6, -30, 2.6], [21.6, -15.6, 1.2], [10.8, -1.5, 1.5], [20.4, 14, 1.2], [5, 26.2, 1.5], [17.6, 24.2, 1.5], [24.4, 10.8, 1.3], [17, -7, 1.1], [2.5, -26, 1.4], [13.6, 18.6, 1.2], [5.4, 20, 1]];
   const frangipani = [];
   for (const [cx, cz, r] of planters) {
     things.push(cyl(r, r + 0.08, 0.55, 0xc9c4b8, cx, H + 0.27, cz, 32), cyl(r - 0.12, r - 0.12, 0.06, 0x4a3828, cx, H + 0.52, cz, 32));
+    stop(cx, cz, r + 0.05, 0.95);
     frangipani.push({ x: cx, y: H + 0.5, z: cz, s: 0.3 + r * 0.08, ry: cx * 3 });
     for (let i = 0; i < r * 7; i++) {
       const t = random() * 6.3, q = Math.sqrt(random()) * (r - 0.3);
@@ -1094,10 +1146,12 @@ function poolDeck() {
     instances(new THREE.SphereGeometry(0.12, 8, 6), warmLight, uplights, false),
   ));
   g.add(instances(shrub(23, [0x4a9a20, 0x6fae24]), leafMaterial, beds), fine(instances(flowerClump(27, 0xffa03a), leafMaterial, flowers, false)));
-  g.add(plant(shadeTree(613, [0x5a9a28, 0x76aa2c], [0xe8304a, 0xfff2e0]), frangipani, false));
+  g.add(plant(shadeTree(613, [0x5a9a28, 0x76aa2c], [0xfffaf0, 0xffe08a]), frangipani, false));
   const palms = [[10.3, -14], [10.3, -2], [9.6, 4], [-3.5, 27], [1.5, 27.2], [24, -13], [24.5, 15], [19.8, 4.4], [22.4, 3.4], [20.8, 9.6], [3.6, -33], [-2.4, -34], [19.6, 25.8], [13.6, 25.6], [25.4, -18]]
     .map(([x, z], i) => ({ x, y: H, z, s: 0.85 + (i % 3) * 0.14, ry: i * 2.2 }));
-  g.add(instances(palm(), palmMat, palms));
+  for (const p of palms) stop(p.x, p.z, 0.22, 4);
+  g.add(mesh(flat(shades), std({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide })));
+  g.add(plant(palm(63), palms.map((p) => ({ ...p, s: p.s * 0.52 }))));
   return g;
 }
 
@@ -1284,9 +1338,65 @@ function riverFront() {
   return g;
 }
 
+// ---- walking on the pool deck (player.js): where you can stand, what stands in the way, and the lift up from the pavement ----
+const LIFT_UP = { x: 9.5, z: 26.7 };                                                                        // the lift house on the deck, local; its doors face north
+const LIFT_SIDE = sides[9], LIFT_D = 16.07;                                                                  // and on the pavement, on the side facing the courts and the river
+export const OPERA_ROOF = {
+  y: BASE + H + 0.01,
+  posts: [],                                                                                                // { x, z, r, base, top }, world: filled in by poolDeck()
+  edge: null, holes: [],
+  on(x, z, r = 0) {
+    if (!this.edge || Math.abs(x - DECK.x) > 50 || Math.abs(z - DECK.z) > 50) return false;
+    const dx = x - DECK.x, dz = z - DECK.z, c = Math.cos(DECK.ry), s = Math.sin(DECK.ry), u = dx * c - dz * s, v = dx * s + dz * c, R = r + 0.3;
+    if (Math.hypot(u - PIT.x, v - PIT.z) < PIT.r + r + 0.1) return false;
+    for (const [a, b] of [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]]) if (!inside(this.edge, u + a, v + b)) return false;
+    for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) for (const h of this.holes) if (inside(h, u + a, v + b)) return false;
+    return true;
+  },
+  // the clear spot nearest (x, z), or null when that is nowhere near the deck
+  spot(x, z) {
+    for (let k = 0; k < 26; k++) for (let i = 0; i < (k ? 12 : 1); i++) {
+      const px = x + Math.sin(i * 0.5236) * k * 0.5, pz = z + Math.cos(i * 0.5236) * k * 0.5;
+      if (this.on(px, pz, 0.4) && !this.posts.some((p) => Math.hypot(px - p.x, pz - p.z) < p.r + 0.5)) return [px, pz];
+    }
+    return null;
+  },
+  // standing at a lift's doors? then where it takes you: { to: [x, z, facing], y }
+  lift(x, z, floorY) {
+    const up = floorY > 15, [ux, uz] = deckAt(LIFT_UP.x, LIFT_UP.z - 1.5), [gx, gz] = alongSide(LIFT_SIDE, LIFT_D, 1.95);
+    if (up && Math.hypot(x - ux, z - uz) < 0.8) { const [tx, tz] = alongSide(LIFT_SIDE, LIFT_D, 3.9); return { to: [tx, tz, LIFT_SIDE.turn], y: 0.3 }; }
+    if (!up && floorY < 2 && Math.hypot(x - gx, z - gz) < 0.8) { const [tx, tz] = deckAt(LIFT_UP.x, LIFT_UP.z - 3.6); return { to: [tx, tz, DECK.ry + Math.PI], y: this.y }; }
+    return null;
+  },
+};
+// a small lift house in bronze and glass, its doors toward +z, the name lit over them
+function liftHouse(label) {
+  const g = new THREE.Group(), W = 3, D = 2.2, T = 3.1, frame = [], glow = [], glassy = [];
+  frame.push(box(W + 0.5, 0.22, D + 0.7, 0x4a3826, 0, T + 0.11, 0.1), box(W + 0.2, 0.08, D + 0.4, CHAMPAGNE, 0, T - 0.04, 0.1), box(W, 0.12, D, 0xcfc8ba, 0, 0.06, 0), box(W - 0.2, T, 0.12, 0x8a6e4e, 0, T / 2, -D / 2 + 0.1));
+  for (const x of [-W / 2 + 0.08, W / 2 - 0.08]) for (const z of [-D / 2 + 0.08, D / 2 - 0.08]) frame.push(box(0.16, T, 0.16, 0x4a3826, x, T / 2, z));
+  for (const x of [-0.86, 0.86]) frame.push(box(0.1, T - 0.5, 0.18, CHAMPAGNE, x, (T - 0.5) / 2, D / 2 - 0.08));
+  frame.push(box(1.82, 0.1, 0.18, CHAMPAGNE, 0, T - 0.5, D / 2 - 0.08), box(0.08, 0.26, 0.05, 0x2c2a2a, 1.12, 1.2, D / 2 + 0.02));
+  for (const s of [-1, 1]) for (let k = 0; k < 9; k++) frame.push(box(0.05, T - 0.2, 0.1, 0xc08848, s * (W / 2 - 0.02), T / 2, -D / 2 + 0.3 + k * 0.2));                  // teak fins, as on the terraces
+  for (const s of [-1, 1]) { glow.push(box(0.8, T - 0.62, 0.05, 0xfff0d0, s * 0.415, (T - 0.56) / 2 + 0.05, D / 2 - 0.1)); glassy.push(box(0.4, T - 0.3, 0.04, 0x24303a, s * 1.12, T / 2, D / 2 - 0.1)); }
+  frame.push(box(0.02, T - 0.62, 0.07, 0x4a3826, 0, (T - 0.56) / 2 + 0.05, D / 2 - 0.08));
+  const tex = canvasTexture(512, 80, (c) => { c.fillStyle = '#241f1a'; c.fillRect(0, 0, 512, 80); c.fillStyle = '#f3d9a0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '600 40px Georgia, serif'; c.fillText(label, 256, 43); }, { repeat: false });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.4), std({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55 }));
+  sign.position.set(0, T - 0.24, D / 2 + 0.03);
+  g.add(mesh(flat(frame), satin), mesh(flat(glow), glowAtNight(std({ color: 0xe9d7b2, roughness: 0.25, metalness: 0.3 }), 0xffc878, 0.8)), mesh(flat(glassy), std({ color: 0x3a4a56, roughness: 0.08, metalness: 0.5 })), sign);
+  return g;
+}
+function lifts() {
+  const g = new THREE.Group(), up = liftHouse('SKY POOL · LỐI XUỐNG'), low = liftHouse('SKY POOL · HỒ BƠI');
+  const [ux, uz] = deckAt(LIFT_UP.x, LIFT_UP.z), [gx, gz] = alongSide(LIFT_SIDE, LIFT_D, 0.55);
+  up.position.set(ux, BASE + H, uz); up.rotation.y = DECK.ry + Math.PI;
+  low.position.set(gx, 0.2, gz); low.rotation.y = LIFT_SIDE.turn;
+  g.add(up, low);
+  return g;
+}
+
 export function residence() {
   const g = new THREE.Group();
-  g.add(riverFront(), podium(), street(), poolDeck(), court(), terraces(), tower(336.4, 241.4, 1, 0), tower(304, 316.7, -1, -1));
+  g.add(riverFront(), podium(), street(), poolDeck(), lifts(), court(), terraces(), tower(336.4, 241.4, 1, 0), tower(304, 316.7, -1, -1));
   return g;
 }
 

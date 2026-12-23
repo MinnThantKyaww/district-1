@@ -460,7 +460,7 @@ const RIDE_KEYS = 'W go · S brake · A D steer · Shift faster · Space jump ·
 const playKeys = document.getElementById('playkeys');
 function showGame() {   // light Walk or Bike and show the keys for it
   current = player.riding ? 'bike' : 'walk';
-  playKeys.textContent = player.riding ? RIDE_KEYS : player.onPier ? 'Walk back up the ramp to ride or start a delivery.' : WALK_KEYS;
+  playKeys.textContent = player.riding ? RIDE_KEYS : player.onRoof ? 'The Opera Residence sky pool · W A S D walk · Shift hurry · Space jump · walk to the lift doors to go down · Esc leave the game' : player.onPier ? 'Walk back up the ramp to ride or start a delivery.' : WALK_KEYS;
   markMode();
 }
 function playAs(bike) {
@@ -614,9 +614,9 @@ renderer.setAnimationLoop(() => {
   const t = clock.getElapsed(), dt = Math.min(clock.getDelta(), 0.1);
   fly(dt);
   if (player.active) {
-    const onPier = player.onPier;
+    const onPier = player.onPier, onRoof = player.onRoof;
     player.update(dt, t);
-    if (onPier !== player.onPier) showGame();
+    if (onPier !== player.onPier || onRoof !== player.onRoof) showGame();
   }
   else walk(dt);   // W A S D fly the camera in Drone, Walk and River, with Game on or off (the owner's ask, 2026-12-18)
   delivery.update(dt, t);   // food deliveries (delivery.js)

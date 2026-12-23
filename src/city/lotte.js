@@ -146,9 +146,19 @@ export function lotteHotel() {
   // ---------- the pool garden south of the lawn (lottePool.js) and its share of the road fence ----------
   {
     L.add(lottePool());
-    const fnz = [box(0.5, 0.7, 36, 0xd2a592, 38, 0.38, 112)];
+    // a garden gate from the footway (z 98.4 to 101): the fence used to run unbroken, so from the road there was no way in to the pool
+    const G0 = 98.4, G1 = 101, fnz = [box(0.5, 0.7, G0 - 94, 0xd2a592, 38, 0.38, (94 + G0) / 2), box(0.5, 0.7, 130 - G1, 0xd2a592, 38, 0.38, (130 + G1) / 2)], gateIron = [];
+    fnz.push(box(0.8, 1.6, 0.8, 0xd2a592, 38, 0.8, G0 - 0.4), cyl(0.05, 0.62, 0.6, 0xcf9f8b, 38, 1.9, G0 - 0.4, 4));
+    for (let k = 0; k < 6; k++) fnz.push(box(1.22, 0.2, 2.3, [0xc8b8a2, 0xbdac95, 0xd0c1ac][k % 3], 37.9 + k * 1.25, 0.12 + Math.min(k, 4) * 0.03, 99.7));                         // stone slabs across the verge
+    for (const s of [-1, 1]) {                                                                                                                                                  // two iron leaves standing open, hung on the piers
+      const z = s < 0 ? G0 + 0.06 : G1 - 0.06, at = (d) => 37.75 - d;
+      for (let d = 0; d <= 1.2; d += 0.15) gateIron.push(box(0.035, 1.15 + 0.3 * Math.sin((d / 1.2) * Math.PI / 2), 0.035, 0x4a3226, at(d), 0.86 + 0.15 * Math.sin((d / 1.2) * Math.PI / 2), z));
+      for (const y of [0.42, 1.2]) gateIron.push(box(1.25, 0.06, 0.05, 0x4a3226, at(0.6), y, z));
+      gateIron.push(cyl(0.07, 0.07, 0.02, 0xc79a4a, at(1.15), 1.05, z + 0.03 * s, 10));
+    }
+    L.add(mesh(merge(gateIron), std({ roughness: 0.4, metalness: 0.6 })), lightPools([{ x: 39.6, y: 0.24, z: 99.7, r: 3, halo: 0.3, hy: 2 }], { power: 0.6, color: 0xffd9a0 }));
     for (let z = 95; z <= 130; z += 6.5) fnz.push(box(1.0, 1.6, 1.0, 0xd2a592, 38, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 38, 1.95, z, 4));
-    for (let z = 94.4; z < 130; z += 0.17) fnz.push(box(0.03, 0.95, 0.03, 0x4a3226, 38, 1.2, z)); for (const y of [0.85, 1.55]) fnz.push(box(0.05, 0.05, 36, 0x4a3226, 38, y, 112));
+    for (let z = 94.4; z < 130; z += 0.17) if (z < G0 - 0.8 || z > G1) fnz.push(box(0.03, 0.95, 0.03, 0x4a3226, 38, 1.2, z)); for (const y of [0.85, 1.55]) fnz.push(box(0.05, 0.05, G0 - 94, 0x4a3226, 38, y, (94 + G0) / 2), box(0.05, 0.05, 130 - G1, 0x4a3226, 38, y, (130 + G1) / 2));
     L.add(mesh(merge(fnz), std({ roughness: 0.9 })));
   }
 
@@ -169,12 +179,12 @@ export function lotteHotel() {
     pave.push(box(2.6, 0.3, 100, 0xd6cfc0, 45.7, 0.19, 88));
     for (let z = 38.8; z < 138; z += 1.6) pave.push(box(2.6, 0.04, 0.05, 0xb5ae9f, 45.7, 0.35, z));                    // paving joints
     kerb.push(box(0.35, 0.34, 100, 0xece6d8, 47.15, 0.2, 88));
-    for (const [z0, z1] of [[38.5, 62], [78, 127], [132, 138]]) hedge.push([43.6, z0, 43.6, z1, 0.85]);
+    for (const [z0, z1] of [[38.5, 62], [78, 98], [101.4, 127], [132, 138]]) hedge.push([43.6, z0, 43.6, z1, 0.85]);
     L.add(mesh(merge(pave), std({ roughness: 0.9 })), mesh(merge(kerb), std({ roughness: 0.8 })), hedges(hedge, 23));
     const trees = [], beds = [], tufts = [];
-    for (let z = 44; z <= 134; z += 11) trees.push({ x: 45.7, y: 0.34, z: z === 132 ? 136 : z + ((z * 7) % 3), ry: z, s: 0.85 + ((z * 3) % 4) * 0.05 });
-    for (let z = 40; z <= 136; z += 2.6) if (z < 62 || (z > 78 && z < 121)) beds.push({ x: 42.4, y: 0.1, z, ry: z * 3, s: 0.85 }, { x: 40.6, y: 0.1, z: z + 1.3, ry: z, s: 0.6 });
-    for (let z = 39; z < 122; z += 3.7) if (Math.abs(z - 70) > 3.2) tufts.push({ x: 39.6 + ((z * 5) % 3) * 0.1, y: 0.1, z, ry: z * 2, s: 0.55 });
+    for (let z = 44; z <= 134; z += 11) trees.push({ x: 45.7, y: 0.34, z: z === 132 ? 136 : z === 99 ? 104 : z + ((z * 7) % 3), ry: z, s: 0.85 + ((z * 3) % 4) * 0.05 });
+    for (let z = 40; z <= 136; z += 2.6) if (z < 62 || (z > 78 && z < 121 && Math.abs(z - 99.7) > 2.6)) beds.push({ x: 42.4, y: 0.1, z, ry: z * 3, s: 0.85 }, { x: 40.6, y: 0.1, z: z + 1.3, ry: z, s: 0.6 });
+    for (let z = 39; z < 122; z += 3.7) if (Math.abs(z - 70) > 3.2 && Math.abs(z - 99.7) > 1.8) tufts.push({ x: 39.6 + ((z * 5) % 3) * 0.1, y: 0.1, z, ry: z * 2, s: 0.55 });
     L.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees), instances(flowerClump(47, 0xf1b8c8), leafMaterial, beds, false), instances(shrub(61, [0x4f8c3a, 0x5f9f45, 0x6aab4e]), leafMaterial, tufts, false));
   }
 

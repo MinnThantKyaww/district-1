@@ -117,6 +117,7 @@ function lounger() {
 export function lottePool() {
   const g = new THREE.Group(), r = rng(515), D = 0.3;                                    // D: the terrace level
   const A = [12.5, 111.5, 13.6, 9], B = [31.4, 105, 3.5, 3.5];                              // the oval pool, the small round one
+  g.userData.poolRings = [A, B].map(([x, z, a, b]) => oval(x, z, a, b, 48));                 // the water stops a walker (player.js)
   const pave = [], granite = [], sand = [], soil = [], steel = [], lamp = [], wood = [], cloth = [];
   // ---- terrace: plain granite with zigzag stone on the sunny side ----
   const edge = [[-12.9, 93.2], [37.2, 93.2], [37.2, 129.9], [-12.9, 129.9]], holes = [A, B].map(([x, z, a, b]) => oval(x, z, a, b, 96));
@@ -164,7 +165,7 @@ export function lottePool() {
     const n = Math.max(1, Math.round(L / 3.2)); for (let i = 0; i < n; i++) { const t = n === 1 ? 0 : (i / (n - 1) - 0.5) * 1.5, x = cx + t * L, z = cz + (i % 2 ? 0.6 : -0.6); if (!inside(inner, x, z)) continue; palms.push({ x, y: D + 0.36, z, ry: i * 2.3 + k, s: 0.5 + (i % 3) * 0.07 }); ups.push({ x, y: D + 0.55, z, r: 2.6, halo: 0.55, hy: 1.5 }); }
   });
   g.add(farCopy(instances(shrub(611, [0x2f6f2a, 0x3f8a32, 0x5a9f3c]), leafMaterial, bush, false)), farCopy(instances(lily(612), std({ side: THREE.DoubleSide }), ferns, false)), farCopy(instances(flowerClump(613, 0xfff3e2), leafMaterial, blooms[0], false)), farCopy(instances(flowerClump(614, 0xf26a4f), leafMaterial, blooms[1], false)));
-  g.add(plant(oilPalm(31), palms), lightPools(ups, { power: 0.75, color: 0xffd08a }), hedges([[-0.4, 93.55, 36, 93.55, 1], [37, 95, 37, 129, 0.95], [-10, 129.6, 36, 129.6, 1]], 22));
+  g.add(plant(oilPalm(31), palms), lightPools(ups, { power: 0.75, color: 0xffd08a }), hedges([[-0.4, 93.55, 36, 93.55, 1], [37, 95, 37, 98, 0.95], [37, 101.4, 37, 129, 0.95], [-10, 129.6, 36, 129.6, 1]], 22));
 
   // ---- loungers in pairs, an umbrella and a little table between them ----
   const beds2 = [], open = [], shut = [];
