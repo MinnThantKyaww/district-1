@@ -1,9 +1,9 @@
 // Recorded sounds while you play (public/sounds, all CC0, see CREDITS.txt there): footsteps on stone and on grass, the dog's
-// bark, and a quiet bed of nature that follows you: wind in the trees near green, the river near the water, crickets and frogs
+// bark, and a quiet bed of nature that follows you: wind in the trees and (by day) birdsong near green, the river near the water, crickets and frogs
 // after dark. The clips load once, when you first play; until then (or if one fails) sound.js uses its made-in-code sounds.
 import { soundBus, bark as madeBark } from './sound.js';
 
-const BEDS = ['river', 'trees', 'night'], clips = {}, beds = {};
+const BEDS = ['river', 'trees', 'birds', 'night'], clips = {}, beds = {};
 let asked = false;
 const load = (ctx, name, ext) => fetch(`/sounds/${name}.${ext}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
   .then((b) => ctx.decodeAudioData(b)).then((b) => { clips[name] = b; }).catch(() => {});
@@ -59,9 +59,9 @@ export function dogBark() {
 }
 // how loud each bed should be here, 0..1 each; null when you are not playing
 export function nature(at) {
-  const bus = at ? ready() : beds.river || beds.trees || beds.night ? soundBus() : null;
+  const bus = at ? ready() : beds.river || beds.trees || beds.birds || beds.night ? soundBus() : null;
   if (!bus) return;
-  const want = at ? { river: at.water * 0.2, trees: at.green * 0.24 * (1 - 0.45 * at.night) + 0.03, night: at.night * (0.05 + 0.13 * Math.max(at.green, at.water)) } : { river: 0, trees: 0, night: 0 };
+  const want = at ? { river: at.water * 0.2, trees: at.green * 0.24 * (1 - 0.45 * at.night) + 0.03, birds: (1 - at.night) * (0.03 + 0.17 * at.green), night: at.night * (0.05 + 0.13 * Math.max(at.green, at.water)) } : { river: 0, trees: 0, birds: 0, night: 0 };
   for (const k of BEDS) {
     if (!beds[k]) {
       if (!clips[k] || want[k] < 0.005) continue;

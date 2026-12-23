@@ -61,6 +61,7 @@ export function forecourtPeople(crowd) {
   put(OPERA, 7.4, -24.6, 0.38, 0, 'stand', plain); put(OPERA, 12.8, -24.6, 0.38, 0, 'stand', plain); put(OPERA, 7.4, 24.6, 0.38, Math.PI, 'stand', plain);
   put(OPERA, 15.6, -20.4, 0.21, 0.6, 'phone', plain); put(OPERA, 3.4, 20.6, 0.21, 2.4, 'stand'); put(OPERA, 4.3, 20.2, 0.21, -1.2, 'crossed'); put(OPERA, 24.6, -3.4, 0.21, -R, 'phone', plain);
   walk(OPERA, [[-48.6, -30], [-52, 10], [-54.6, 46]], 0.2, 0.35); walk(OPERA, [[-54.8, 44], [-52.4, 12], [-49, -26]], 0.2, 0.7); put(OPERA, -50.2, 6.2, 0.2, R, 'phone', plain); put(OPERA, -51.6, 25, 0.2, -R, 'stand');   // the river pavement
+  walk(OPERA, [[-57, 40.4], [-64.4, 42.4], [-66, 47.2], [-63.5, 53], [-56, 62]], 0.2, 0.5); put(OPERA, -71.4, 41.2, 0.23, R, 'phone', plain); put(OPERA, -70.6, 40.6, 0.23, -0.4, 'stand'); put(OPERA, -78.4, 49, 0.2, R, 'stand', plain);   // the garden by the courts
   walk(OPERA, [[-44, 1], [-9, 1], [2.6, 4.4], [6, 18], [9.4, 23.4]], 0.24, 0.2); walk(OPERA, [[50, -6.6], [25, -6.6], [21, -17], [11, -23.6]], 0.24, 0.6);
   walk(HOTEL, [[43.6, -15], [44, 30]], 0.45, 0.6); walk(HOTEL, [[27, 9.4], [18.6, 9.4]], 0.47, 1.2);
 }

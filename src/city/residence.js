@@ -15,6 +15,7 @@ import { shadeTree, palm, plant, shrub, flowerClump, leafMaterial } from './plan
 import { OPERA, DJOY } from './layout.js';
 import { parasol } from './parasol.js';
 import { operaRiver } from './operaRiver.js';
+import { operaGarden, operaRoof, onPergola } from './operaGarden.js';
 import { operaFront, FRONT_GLASS } from './operaFront.js';
 import { glowAtNight } from './paint.js';
 import { coatedGlass } from './materials.js';
@@ -1142,7 +1143,7 @@ function terraces() {
     for (let j = -30; j <= 30; j++) {
       const lx = i * 5, lz = j * 5;
       const x = 320 + lx * c + lz * s, z = 279 - lx * s + lz * c;
-      if (!inside(roofIn, x, z) || taken(x, z)) continue;
+      if (!inside(roofIn, x, z) || taken(x, z) || onPergola(x, z)) continue;
       const k = (i * 7 + j * 3 + 99) % 4;
       if (k === 0 || k === 2) {
         wood.push({ x, y: BASE + 0.08, z, ry: DJOY.ry, sx: 4.6, sy: 0.16, sz: 4.6 });
@@ -1243,6 +1244,10 @@ export function residence() {
   g.add(riverFront(), podium(), street(), poolDeck(), lifts(), terraces(), tower(336.4, 241.4, 1, 0), tower(304, 316.7, -1, -1));
   g.add(operaFront({ sides: uSides, LOBBIES, PASS, N12: 14, COURT, blob, GLASS_IN, inset: insetU, at: alongSide, ringSlab, floor, ribbon, shell, blocks, fine, flat, pavers, railMat }));
   g.add(operaRiver({ sides, at: alongSide, DECK, BASE, fine, flat }));
+  const near = (x, z, o, ry, x0, x1, z0, z1) => { const a = x - o.x, b = z - o.z, X = a * Math.cos(ry) - b * Math.sin(ry), Z = a * Math.sin(ry) + b * Math.cos(ry); return X > x0 && X < x1 && Z > z0 && Z < z1; };
+  const busy = (x, z) => near(x, z, DECK, DECK.ry, -8, 30, -41, 31) || [[336.4, 241.4], [304, 316.7]].some(([a, b]) => near(x, z, { x: a, z: b }, DJOY.ry, -HALF - 2, HALF + 2, -DEEP - 3.2, DEEP + 3.2));
+  const walkMap = pavers(0xd8d0c0, 32, 32, 0.05, '#a39b8c'); walkMap.repeat.set(1 / 4, 1 / 4);
+  g.add(operaGarden(), operaRoof({ sides: uSides, at: alongSide, inset: insetU, BASE, taken: busy, ringSlab, floor, paving: std({ map: walkMap, roughness: 0.8 }), flat }));
   return g;
 }
 

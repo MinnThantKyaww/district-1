@@ -4278,3 +4278,12 @@ Asked: publish the Marina work, then polish under the bridge, the Le Méridien t
 - **Guesses**: where the gateway stands (matched to the passage on the level 1 plan), the terraces, planters and seats, the pool wall's cladding.
 - **Weak**: the dry field south-west of the pavement is plain; no daytime birds.
 - Testing note: with the dev server running, import `sound.js` by the exact URL the page loaded (it can carry `?t=`), or you measure a second, silent copy.
+
+## 2026-12-23 (late): daytime birds, the garden by the courts, the Opera roof and entrance screens
+- **Birds** (`public/sounds/birds.m4a`, 0.3 MB; `soundscape.js`): 40 s from "Park ambiences" by Thimras (OpenGameArt, CC0, 86 MB download, Min asked for it), rumble filtered out. By day near green; fades to the crickets at night.
+- **Garden** (`operaGarden.js`, new): the dry field between the river pavement and the D-Joy courts is a garden: a round granite court with a raised shade tree and a ring bench, slab paths to the pavement, the courts' fence and road N12, flower and lily belts, six white-flowering trees, benches, low lamps; a paved walk along the fence and under the parked bikes. Tree benches from photos on Bing Images; the layout is my own.
+- **Roof** (`operaRoof`): planter with hedge and flowers inside the parapet, a pale walk, a timber pergola with seats and two bowl trees on each bare end (after photos of podium roof gardens).
+- **Entrance**: slatted timber screens over the four blank white walls where the court opens to road D6.
+- **Checked**: garden and entrance screens in day, sunset (garden only) and night; roof by day and night, and from the pool side at sunset; birdsong and footsteps measured while playing in the garden. `npm run check` for opera, marina, wharf and drone in three lights: no console errors, 7 to 19 fps in headless Chrome on a Mac short of memory (opera/sunset stalled at 0 once, 12 fps when run again alone).
+- **Weak**: nobody has listened to the birds yet; the roof tiles close to the towers are still a simple checkerboard of decks and planters.
+- Testing note: this Mac has 8 GB; run one headless Chrome at a time, two lose their graphics context and give white pictures.

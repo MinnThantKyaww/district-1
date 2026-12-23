@@ -2,3 +2,4 @@ All recordings are CC0 (public domain), from OpenGameArt.org, downloaded 2026-12
 stone*, sand*: "Fantozzi's Footsteps (Grass/Sand & Stone)" by Fantozzi, submitted by qubodup
 bark*: "Dog barking mono" by Brandon Morris, submitted by HaelDB
 river, trees, night: "CC0 Nature, Rain & Water Ambiences" by yorgen (AustralWaves): River High Flow, Autumn Forest Morasko, Night River Crickets Frogs
+birds: "Park ambiences" by Thimras (park_ambience_birds, Adelaide), low rumble filtered out
