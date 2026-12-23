@@ -795,8 +795,8 @@ export function marina() {
 
   // the stage: deck, apron, LED wall, side screens, truss and roof
   const SX = -4, SW = 22, SD = 34, SH = 1.5;
-  ground.push(box(SW, SH, SD, DARK, SX, SH / 2, 0), box(SW + 0.6, 0.3, SD + 0.6, STEEL, SX, SH + 0.05, 0));
-  ground.push(box(2, 1.1, SD - 6, 0x3a3d46, SX + SW / 2 + 1.6, 0.55, 0));                   // front step
+  ground.push(box(SW, SH, SD, DARK, SX, SH / 2, 0), box(SW + 0.6, 0.3, SD + 0.6, 0x24272d, SX, SH + 0.05, 0));   // the deck edge is dark like the deck (a pale steel rim read as a white plate under the stage)
+  ground.push(box(2, 1.1, SD - 6, 0x202328, SX + SW / 2 + 1.6, 0.55, 0));                   // front step
   trim.push(box(SW - 2, 0.12, SD - 2, 0x3b3e47, SX, SH + 0.28, 0));
   // back truss frame: aluminium box truss (four chords with zigzag diagonals), as in the Google Images photos of outdoor concert stages
   // (Guangzhou Meile aluminium LED-screen truss, Made-in-China outdoor concert line array stage, Shutterstock stage truss banner)
@@ -958,7 +958,7 @@ export function marina() {
   // trees on the lawn strips and a few along the promenade
   const crowns = [], trunks = [], lawnTrees = [], quayTrees = [];
   for (const s of [-1, 1]) for (let i = 0; i < 6; i++) lawnTrees.push({ x: i * 5.2, y: 0.1, z: s * (33 + random.range(-1.2, 1.2)), ry: random() * 6.3, s: random.range(0.85, 1.1) });
-  for (let z = -48; z <= 48; z += 24) quayTrees.push({ x: BANK - 11, y: 0.1, z, ry: random() * 6.3, s: 0.75 });
+  for (let z = -48; z <= 48; z += 24) if (Math.abs(z) > 20) quayTrees.push({ x: BANK - 11, y: 0.1, z, ry: random() * 6.3, s: 0.75 });   // none in front of the stage (z -17..17): it hid the LED wall from the steps and the river
   site.add(plant(shadeTree(31, [0x4a9a20, 0x5aa824]), lawnTrees), plant(youngTree(33), quayTrees), plant(youngTree(34), plazaTrees));
 
   // ---------- night decoration: fairy lights in the trees, LED edges, light arches ----------
@@ -966,9 +966,11 @@ export function marina() {
   const siteWorld = (x, z) => [MARINA.x + x * Math.cos(MARINA.ry) + z * Math.sin(MARINA.ry), MARINA.z - x * Math.sin(MARINA.ry) + z * Math.cos(MARINA.ry)];
   const wrap = (x, y, z, r) => { if (treeRemoved(...siteWorld(x, z))) return; for (let k = 0; k < 16; k++) { const a = k * 2.4, e = (k % 5) / 5; fairy.push(new THREE.SphereGeometry(0.05, 5, 4).translate(x + Math.cos(a) * r * (0.55 + 0.4 * e), y + (e - 0.3) * r, z + Math.sin(a) * r * (0.55 + 0.4 * e))); } };
   // (the fairy-light wraps over the two lawn strips are gone: no tree stood there, so the bulbs hung in mid-air)
-  for (let z = -48; z <= 48; z += 24) wrap(BANK - 11, 3.2, z, 1.2);   // bulbs: tiny and dark by day (they were 18 cm cream balls that read as floating balls round the young trees), glowing at night, kept inside the crown (radius 1.5)
+  for (let z = -48; z <= 48; z += 24) if (Math.abs(z) > 20) wrap(BANK - 11, 3.2, z, 1.2);   // bulbs: tiny and dark by day (they were 18 cm cream balls that read as floating balls round the young trees), glowing at night, kept inside the crown (radius 1.5)
   // (the short LED tabs at the ends of the four terraces are gone: they read as loose floating bars)
-  strips.push(box(0.34, 0.1, 118, 0xffffff, BANK + 0.9, 0.28, 0), box(0.26, 0.1, SD + 0.6, 0xffffff, SX + SW / 2 + 0.4, SH + 0.38, 0));   // (5 to 20 cm strips shimmered and crawled when the camera moved; now 26 to 34 cm wide)
+  strips.push(box(0.34, 0.1, 118, 0xffffff, BANK + 0.9, 0.28, 0));
+  // the LED edge along the stage front is its own mesh: dark like the deck by day (the shared pale strip material read as a white plate under the stage), lit at night
+  site.add(new THREE.Mesh(box(0.26, 0.1, SD + 0.6, 0xffffff, SX + SW / 2 + 0.4, SH + 0.38, 0), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.6 }), 0x7ec0ff, 1.5)));   // (5 to 20 cm strips shimmered and crawled when the camera moved; now 26 to 34 cm wide)
   // (the three white light arches over the promenade are removed at the user's request: thick white tubes by day whose legs ran into the paving)
   site.add(new THREE.Mesh(merge(fairy), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x6a8f2e }), 0xffd9a0, 3.2)));
   site.add(new THREE.Mesh(merge(strips), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xcfe6ff, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 0x7ec0ff, 1.5)));

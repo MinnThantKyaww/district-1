@@ -4071,3 +4071,10 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - The Landmark (2-4 Tôn Đức Thắng, `tdtrow.js` `southRow()`) had a detailed front, but its two ends and back were the bare blue-grey core box, the "plain block" in the D1 glass checklist. Added round the core: a slab edge on every floor, a glass band between (the row's lit-window material), and piers at the corners and about every 8 m, the same frame as the front.
 - Checked: both street corners and from above, by day before and after and by night (tmp/glass/landmark-sides-before-after.png); npm run check on rampview and redroad × 3 lights.
 - Still weak: the roof is still a plain parapet; at night every window of the row is lit evenly (the row's style).
+
+## 2026-12-23: Marina stage front cleared (trees and white plate)
+- User: a white plate showed under the Marina stage front, and trees covered the stage; remove them.
+- Trees: the young riverside trees in front of the stage (marina.js quay row, now only where |z| > 20, with their fairy lights) and seven city trees standing in front of the LED wall (added to `SPOTS` in treefix.js) are gone. The edge trees beside the side columns stay.
+- White plate: the LED edge along the stage front used the shared pale strip material, so by day it read as a white plate. It is now its own mesh, dark by day and lit blue at night. The deck rim and the front step are dark too (marina.js).
+- Checked: before/after at eye height, from the river and the drone (tmp/glass/marina-stage-*.png); npm run check on marina and wharf in day, sunset and night.
+- Still weak: no real photo compared.
