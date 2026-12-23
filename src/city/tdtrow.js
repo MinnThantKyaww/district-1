@@ -173,6 +173,11 @@ export function southRow() {
       P.dark.push(box(0.2, 1.7, 3.6, 0x4a4947, FX + 0.08, y, z1 - 2.2));                                              // louvre panels at the south end
     }
     for (let z = z0 + 1.5; z < z1 - 4; z += 3.2) P.trim.push(box(0.3, H - 5, 0.22, 0xe4dfd4, FX + 0.2, 5 + (H - 5) / 2, z));   // mullions
+    // the end wall toward Lotte: it was one blank grey sheet; floor bands and four window bays carry the front round the corner (a guess, the photos do not show it)
+    for (let k = 0; k < NF; k++) {
+      const y = y0 + fl * k + fl * 0.52; P.trim.push(box(d, 0.3, 0.3, 0xc4beb2, FX - d / 2, y - 1.75, z0 - 0.1));
+      for (let j = 0; j < 4; j++) { const x = FX - 4.2 - j * 5.8; ((k * 7 + j * 5) % 9 < 4 ? P.win : P.dark).push(box(3.6, 1.9, 0.12, 0x4f9a98, x, y, z0 - 0.05)); P.sill.push(box(4, 0.18, 0.36, 0xd8d3c8, x, y - 1.05, z0 - 0.14)); for (const e of [-0.6, 0.6]) P.trim.push(box(0.08, 1.9, 0.18, 0xe4dfd4, x + e, y, z0 - 0.06)); }
+    }
     // the curved glass bay at the top north corner
     for (let k = NF - 5; k < NF; k++) P.dark.push(box(0.5, fl - 0.4, 5.2, 0x2f7f86, FX + 0.35, y0 + fl * k + fl * 0.5, z0 + 3.2));
     P.dark.push(cyl(2.6, 2.6, 0.5, 0x2f7f86, FX + 0.35, H - 0.4, z0 + 3.2, 16, 0, Math.PI / 2));

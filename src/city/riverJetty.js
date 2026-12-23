@@ -76,8 +76,9 @@ export function riverJetty() {
     const o = s * 4.8;
     put(stone, 5, 0.12, 3.5, 0xf1efe8, RT, o, H + 0.2); for (const e of [-1, 1]) { put(stone, 5.06, 0.22, 0.08, 0xf7f5ef, RT + e * 1.75, o, H + 0.17); put(stone, 0.08, 0.22, 3.5, 0xf7f5ef, RT, o + e * 2.5, H + 0.17); }
     for (let k = -11; k <= 11; k++) put(wood, 0.16, 0.05, 3.3, tone(), RT, o + k * 0.21, H + 0.1);
-    for (const k of [-1.4, 0, 1.4]) { post(lamp, 0.1, 0.1, 0.04, 0xffe6bd, RT, o + k, H + 0.06, 14); }
-    const [px, pz] = at(RT, o); pools.push({ x: px, y: TOP + 0.04, z: pz, r: 4.2, halo: 0.2, hy: 2.6 });
+    for (const e of [-1, 1]) put(lamp, 4.6, 0.04, 0.05, 0xffe2b4, RT + e * 1.62, o, H + 0.07);
+    for (const k of [-1.4, 0, 1.4]) { post(lamp, 0.13, 0.13, 0.04, 0xffe6bd, RT, o + k, H + 0.06, 14); }
+    const [px, pz] = at(RT, o); pools.push({ x: px, y: TOP + 0.04, z: pz, r: 5.2, halo: 0.5, hy: 2.6 });
     for (const k of [-1.25, 1.25]) { const [x, z] = at(RT - 0.35, o + k); bench(x, TOP, z, Math.atan2(-uz, ux), wood, metal, 2.1); }
   }
 

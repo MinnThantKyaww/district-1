@@ -16,6 +16,7 @@ import { marinaLawn } from './marina.js';
 import { courtLawn } from './marinaCourt.js';
 import { underBridgeLawn } from './underBridge.js';
 import { merLawn } from './lemeridien.js';
+import { lotteLawn } from './lotte.js';
 
 const CELL = 0.55;   // one tuft per cell
 const REACH = 30;   // metres of blades round the camera
@@ -101,7 +102,7 @@ export function buildCarpet(map, openGround = () => true) {
     let v = lawn.get(key);
     if (v === undefined) {
       const x = (i + 0.5) * CELL, z = (j + 0.5) * CELL;
-      v = marinaLawn(x, z) ?? courtLawn(x, z) ?? underBridgeLawn(x, z) ?? merLawn(x, z) ?? ((inside(ZONE, x, z) ? isOpen(x, z, -0.6) : d1(x, z)) && openGround({ x, z }));   // a number: mown lawn at that height
+      v = marinaLawn(x, z) ?? courtLawn(x, z) ?? underBridgeLawn(x, z) ?? merLawn(x, z) ?? lotteLawn(x, z) ?? ((inside(ZONE, x, z) ? isOpen(x, z, -0.6) : d1(x, z)) && openGround({ x, z }));   // a number: mown lawn at that height
       lawn.set(key, v);
     }
     return v;

@@ -72,6 +72,7 @@ export function riverWalk() {
     strip(path, 3.2, 0.44, 0.12, 0xa7a9a6, 4.7);           // grey granite slab footpath
     strip(grass, 1.9, 0.4, 0.12, 0x6fa23c, 7.2);           // grass bank with shrubs and trees beside the road
     strip(kerb, 0.4, 0.52, 0.16, 0x5a5d61, 8.25);
+    if (keep && az <= 135) for (let d = 1.5; d < len - 2; d += 6) { const [x, z] = at(d + 1.4, 12.6); line.push(box(0.13, 0.02, 2.8, 0xe8e6de, x, 0.312, z, ang)); }   // lane dashes on the road beside the ramp
     strip(plinth, 0.6, 0.5, 0.17, 0xc4bfb4, 0.25);         // the low granite plinth under the fence
     if (i >= quay.length && i < quay.length + 3) { const [x, z] = at(len / 2, -0.5); plinth.push(box(1.1, 0.3, len + 0.3, 0xc4bfb4, x, 0.2, z, ang)); }   // coping out to the wall's face, where bare grass showed outside the balustrade
     strip(grate, 0.55, 0.02, 0.345, 0xb2a574, 4.7, 0);     // the yellow-brown tactile strip down the middle of the path

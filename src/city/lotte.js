@@ -5,15 +5,16 @@
 //  - a three-storey rose-granite podium with a deep flat-roofed portico (green roof, glass pyramid skylight) on round columns;
 //  - a 12-floor pale-pink wing set back on the left;
 //  - a deep lawn with a round fountain pool in front of the portico, a cobbled drive that loops round it from the gate, two bronze
-//    statues on plinths, a row of flagpoles, tall king palms clustered on both sides, clipped hedges and a pink stone fence.
+//    horses on plinths, a row of flagpoles, tall king palms clustered on both sides, clipped hedges and a pink stone fence (lotteParts.js).
 // Local frame (before the group is placed): +x runs toward the road, +z along it; the road fence stands at x = 38 and the podium face at x = -1.
 import * as THREE from 'three';
 import { riverSurface } from './riverWaves.js';
 import { box, cyl, ball, merge, mesh, canvasTexture, instances, paint } from './kit.js';
-import { glassMaterial } from './marina.js';
 import { plant, palm, shadeTree, shrub, flowerClump, leafMaterial } from './plants.js';
 import { lightPools } from './glow.js';
 import { glowAtNight } from './paint.js';
+import { lotteTower, lotteHorses, hedges, flags, pottedTrees, ringPave, ringKerb } from './lotteParts.js';
+import { turf } from './underBridge.js';
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 const letters = (text, size) => new THREE.MeshBasicMaterial({
@@ -26,6 +27,17 @@ function poolWater(opacity = 0.82) {
   return riverSurface(m);
 }
 
+// for the grass blades near the camera: a mown height on the lawns, false on paving, beds and pools, undefined outside
+export function lotteLawn(X, Z) {
+  const C = Math.cos(-0.3416), S = Math.sin(-0.3416), ax = X + 259.5, az = Z - 41.7, nx = ax * C - az * S, nz = ax * S + az * C;
+  const c = Math.cos(0.0633), s = Math.sin(0.0633), dx = nx - (26 - (29 * c + 70 * s)), dz = nz - (70 - (-29 * s + 70 * c)), x = dx * c - dz * s, z = dx * s + dz * c;
+  if (x < -1 || x > 47.5 || z < 47 || z > 138) return undefined;
+  if (Math.abs(z - 70) < 2.7 && x > 9) return false;
+  if (x > 38.6) return x < 43 ? 0.09 : false;
+  if (z > 92.8 || x > 36.2 || (x < 10.8 && z > 53 && z < 87) || Math.hypot(x - 23, z - 70) < 12.4) return false;
+  return 0.16;
+}
+
 export function lotteHotel() {
   // placed square to the carriageway; local (29, 70) lands on Nexus-local (26, 70), the Nexus frame sitting 6 m further back
   const L = new THREE.Group();
@@ -36,130 +48,95 @@ export function lotteHotel() {
   // ---------- the tower and its end wing (set 22 m back from the original line) ----------
   const T = new THREE.Group(); T.position.x = -22; L.add(T);
   {
-    const X0 = -19, X1 = 15, Z0 = 42, Z1 = 98, Y0 = 9.4, FL = 3.25, NF = 16, H = Y0 + FL * NF;
-    const wall = [box(34, H, 56, 0xf1e6d3, -2, H / 2, 70)], win = [], sill = [], band = [], crown = [];
-    for (let k = 0; k < NF; k++) {
-      const y = Y0 + FL * k + FL * 0.55, top = k === NF - 1, wh = top ? 1.25 : 1.65;
-      for (let j = 0; j < 15; j++) {
-        const z = Z0 + 4.9 + j * 3.2;
-        win.push(box(0.12, wh, 1.25, top ? 0x7d95ab : 0x56708a, X1 + 0.02, y, z), box(0.12, wh, 1.25, 0x56708a, X0 - 0.02, y, z));
-        sill.push(box(0.35, 0.16, 1.6, 0xfffaf0, X1 + 0.1, y - 0.9, z), box(0.35, 0.16, 1.6, 0xfffaf0, X0 - 0.1, y - 0.9, z));
-        if (top) sill.push(box(0.12, 0.5, 1.7, 0xf4ebdb, X1 + 0.24, y - 0.5, z));
-      }
-      for (let x = X0 + 2.4; x < X1 - 1.5; x += 3.0) {
-        win.push(box(1.15, 1.65, 0.12, 0x56708a, x, y, Z0 - 0.02), box(1.15, 1.65, 0.12, 0x56708a, x, y, Z1 + 0.02));
-        sill.push(box(1.5, 0.16, 0.35, 0xfffaf0, x, y - 0.9, Z0 - 0.1), box(1.5, 0.16, 0.35, 0xfffaf0, x, y - 0.9, Z1 + 0.1));
-      }
-    }
-    for (const k of [4, 8, 12]) band.push(box(34.5, 0.35, 56.5, 0xe2d2b8, -2, Y0 + FL * k - 0.2, 70));
-    for (let y = 13; y < 62; y += 3.45) band.push(box(0.32, 0.16, 53, 0xf4ebe1, 15.25, y, 70));                     // ledge lines on the road face
-    crown.push(box(34.8, 1.0, 56.8, 0xe6dcc8, -2, H + 0.5, 70));
-    for (const zc of [Z0 + 3.4, Z1 - 3.4]) crown.push(box(34.8, 3.4, 6.8, 0xf1e6d3, -2, H + 2.4, zc), box(35.3, 0.55, 7.3, 0x7a5a48, -2, H + 4.35, zc));   // end pavilions, brown caps
-    T.add(mesh(merge(wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.28)), mesh(merge(sill.concat(band, crown)), glowAtNight(std({ roughness: 0.8 }), 0xff9a58, 0.35)));
-    T.add(mesh(merge(win), glowAtNight(std({ roughness: 0.25, metalness: 0.2 }), 0xffd9a0, 0.55)));
-    const pil = [];
-    for (const zz of [Z0 + 0.4, Z0 + 6.9, Z1 - 6.9, Z1 - 0.4]) pil.push(box(0.55, H, 0.8, 0xe8ddc8, X1 + 0.22, H / 2, zz));                  // the pilasters that frame the end bays
-    pil.push(box(9, 2.6, 9, 0xd8cdb8, -10, H + 1.8, 70), cyl(2.2, 2.2, 3.2, 0xb9b3a6, -8, H + 3.0, 62, 14), box(0.3, 4, 0.3, 0x8a8a8a, -10, H + 4.9, 70));   // roof plant room, water tank and mast
-    T.add(mesh(merge(pil), std({ roughness: 0.8 })));
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.2), letters('LOTTE HOTELS', 62));
-    sign.material.color = new THREE.Color(0xffffff);
-    sign.rotation.y = Math.PI / 2; sign.position.set(15.55, H + 1.25, 70);
+    T.add(lotteTower());
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(17, 2.4), letters('LOTTE HOTELS', 62));
+    sign.rotation.y = Math.PI / 2; sign.position.set(16.02, 62.65, 70); sign.material.color = new THREE.Color(0x6d5748);   // on the cornice: bronze letters by day (white on cream could not be read)
     T.add(sign);
-  }
-  {
-    // the 12-floor wing on the left (+z), set back beside the tower
-    const X0 = -13, X1 = 9, Z0 = 98, Z1 = 128, NFW = 12, FLW = 3.25, Y0 = 3.5, HW = Y0 + FLW * NFW;
-    const wall = [box(22, HW, 30, 0xe9d2c6, -2, HW / 2, 113)], win = [], sill = [], cap = [box(22.8, 0.8, 30.8, 0xd8c0b2, -2, HW + 0.4, 113), box(23.2, 0.5, 31.2, 0x7a5a48, -2, HW + 1.05, 113)];
-    for (let k = 0; k < NFW; k++) {
-      const y = Y0 + FLW * k + FLW * 0.55;
-      for (let j = 0; j < 8; j++) { const z = Z0 + 2.6 + j * 3.6; win.push(box(0.12, 1.55, 1.2, 0x56708a, X1 + 0.02, y, z)); sill.push(box(0.35, 0.16, 1.55, 0xfffaf0, X1 + 0.1, y - 0.85, z)); }
-      for (let j = 0; j < 5; j++) { const x = X0 + 2.4 + j * 4.2; win.push(box(1.2, 1.55, 0.12, 0x56708a, x, y, Z1 + 0.02)); sill.push(box(1.55, 0.16, 0.35, 0xfffaf0, x, y - 0.85, Z1 + 0.1)); }
-    }
-    T.add(mesh(merge(wall), glowAtNight(std({ roughness: 0.9 }), 0xff9a58, 0.25)), mesh(merge(sill.concat(cap)), std({ roughness: 0.8 })), mesh(merge(win), glowAtNight(std({ roughness: 0.25, metalness: 0.2 }), 0xffd9a0, 0.5)));
+    const lit = new THREE.Mesh(sign.geometry, letters('LOTTE HOTELS', 62)); lit.rotation.y = Math.PI / 2; lit.position.set(16.06, 62.65, 70);
+    glowAtNight(lit.material = new THREE.MeshStandardMaterial({ color: 0x000000, transparent: true, depthWrite: false, alphaMap: null, map: lit.material.map, blending: THREE.AdditiveBlending, emissiveMap: lit.material.map }), 0xffffff, 1.6); T.add(lit);
   }
 
   // ---------- the podium and portico, 6 m proud of the tower ----------
   const P = new THREE.Group(); P.position.x = -30; L.add(P);
   {
-    const st = [], gl = [], lt = [];
+    const st = [], gl = [], lt = [], lobby = [];
     st.push(box(22, 9.4, 46, 0xd9a893, 18, 4.7, 70), box(22.6, 0.6, 46.6, 0xc98f7a, 18, 9.7, 70));                                  // rose-granite block with a cornice
     for (let y = 1.2; y < 9; y += 1.6) st.push(box(0.1, 0.1, 46.2, 0xc58f7b, 29.05, y, 70));                                       // ashlar joints
     for (let z = 47.6; z <= 92.4; z += 3.2) { if (z > 55 && z < 85) continue; gl.push(box(0.08, 0.9, 0.9, 0x39434d, 29.04, 7.2, z)); }  // the little square windows of the upper podium
-    for (let z = 47.6; z <= 92.4; z += 4.1) st.push(box(0.55, 9.2, 0.7, 0xdcbfae, 29.2, 4.6, z));                                  // pilasters
-    st.push(box(0.7, 0.35, 45.5, 0xe9d3c4, 29.3, 9.0, 70), box(0.5, 0.2, 45.4, 0xc19a86, 29.3, 4.5, 70));
+    for (let z = 47.6; z <= 92.4; z += 4.1) if (Math.abs(z - 70) > 8.6) st.push(box(0.55, 9.2, 0.7, 0xdcbfae, 29.2, 4.6, z));                                  // pilasters
+    st.push(box(0.7, 0.35, 45.5, 0xe9d3c4, 29.3, 9.0, 70), box(0.5, 0.2, 14.3, 0xc19a86, 29.3, 4.5, 54.45), box(0.5, 0.2, 14.3, 0xc19a86, 29.3, 4.5, 85.55));
     // the portico: a deep flat roof with a green terrace on top, a pyramid skylight, six round columns and a pale fascia
     st.push(box(9.5, 0.5, 28, 0xe6d0c1, 34.0, 5.8, 70), box(9.6, 0.25, 28.1, 0xc9a08c, 34.0, 5.45, 70), box(0.5, 0.9, 28.2, 0xf0e2d6, 38.8, 5.9, 70));
     for (let k = 0; k < 6; k++) st.push(cyl(0.4, 0.4, 5.4, 0xdcbfae, 38.2, 2.9, 57.6 + k * 4.96, 12), cyl(0.55, 0.55, 0.3, 0xcaa593, 38.2, 0.4, 57.6 + k * 4.96, 12));
-    st.push(box(9.2, 0.26, 27.2, 0xd8cab4, 34.0, 6.2, 70), box(9.2, 0.7, 0.8, 0x3f7d30, 34.0, 6.7, 56.8), box(9.2, 0.7, 0.8, 0x3f7d30, 34.0, 6.7, 83.2), box(0.8, 0.7, 25.6, 0x3f7d30, 38.2, 6.7, 70), box(1.2, 0.5, 25, 0xcfc0aa, 30.2, 6.5, 70));
+    st.push(box(9.2, 0.26, 27.2, 0xd8cab4, 34.0, 6.2, 70), box(1.2, 0.5, 25, 0xcfc0aa, 30.2, 6.5, 70));
     for (let z = 56.8; z <= 83.3; z += 1.6) st.push(box(0.24, 0.9, 0.24, 0xe9d3c4, 38.6, 6.85, z));                        // a stone balustrade round the terrace
     st.push(box(0.2, 0.14, 26.6, 0xf0e4d7, 38.6, 7.36, 70), box(6.6, 0.3, 6.6, 0xe9d3c4, 33.6, 7.95, 70), box(6.9, 0.18, 6.9, 0xc9a08c, 33.6, 8.15, 70));
-    gl.push(box(6, 1.4, 6, 0xa8d8e0, 33.6, 7.25, 70), box(0.12, 4.4, 16, 0x2d3a44, 29.1, 2.7, 70));                          // a low glass lantern on the terrace
-    lt.push(box(0.14, 3.4, 15, 0xffd9a0, 29.0, 2.6, 70), box(9.2, 0.1, 0.1, 0xffe3b5, 33.6, 5.3, 58), box(9.2, 0.1, 0.1, 0xffe3b5, 33.6, 5.3, 82));
+    gl.push(box(6, 1.4, 6, 0xa8d8e0, 33.6, 7.25, 70));                          // a low glass lantern on the terrace
+    // the entrance front: a bronze frame, eight tall panes with a transom light over each, and two pairs of doors with long pulls
+    st.push(box(0.5, 0.3, 16.6, 0x5d4636, 29.3, 5.0, 70), box(0.4, 0.22, 16.4, 0x5d4636, 29.3, 0.62, 70));
+    for (let k = 0; k <= 8; k++) st.push(box(0.36, 4.5, 0.2, 0x5d4636, 29.32, 2.8, 62 + k * 2));
+    st.push(box(0.3, 0.14, 16.2, 0x5d4636, 29.34, 3.85, 70));
+    for (let k = 0; k < 8; k++) { const z = 63 + k * 2, door = k === 3 || k === 4; (k % 3 === 1 || door ? lobby : gl).push(box(0.1, 3.1, 1.8, 0x4a666e, 29.38, 2.28, z)); (k % 2 ? lobby : gl).push(box(0.1, 0.95, 1.8, 0x4a666e, 29.38, 4.4, z));
+      if (door) { st.push(box(0.14, 3.1, 0.08, 0x5d4636, 29.42, 2.28, z)); for (const e of [-0.16, 0.16]) st.push(box(0.06, 1.1, 0.05, 0xd8b06a, 29.52, 1.9, z + e)); } }
+     lt.push(box(9.2, 0.1, 0.1, 0xffe3b5, 33.6, 5.3, 58), box(9.2, 0.1, 0.1, 0xffe3b5, 33.6, 5.3, 82));
     for (let k = 0; k < 4; k++) st.push(box(0.6, 0.14 + k * 0.14, 16, 0xd5b9a8, 29.8 + k * 0.55, 0.1 + k * 0.07, 70));              // steps
+    for (const x of [31.4, 34, 36.6]) for (let z = 58.8; z < 82; z += 3.2) lt.push(box(0.5, 0.05, 0.5, 0xffe3b5, x, 5.31, z));                       // downlights in the portico ceiling
     // Romanesque touches (reviews: cream pillars, Eurasian Art Deco): tall arched windows between the pilasters at both ends of the podium, capitals on the portico columns, carriage lamps by the doors
     for (const z of [49.65, 53.75, 86.25, 90.35]) { gl.push(box(0.12, 3.0, 1.3, 0x2d3a44, 29.07, 3.6, z), cyl(0.65, 0.65, 0.12, 0x2d3a44, 29.07, 5.1, z, 14, 0, Math.PI / 2)); st.push(box(0.2, 0.18, 1.8, 0xf0e2d6, 29.14, 2.05, z)); }
     for (let k = 0; k < 6; k++) st.push(box(1.25, 0.32, 1.25, 0xe9d3c4, 38.2, 5.45, 57.6 + k * 4.96), cyl(0.55, 0.4, 0.34, 0xe9d3c4, 38.2, 5.15, 57.6 + k * 4.96, 12));
     for (const z of [58.5, 81.5]) { st.push(box(0.12, 0.12, 0.5, 0x59636b, 29.2, 4.2, z)); lt.push(box(0.22, 0.4, 0.3, 0xffe3b5, 29.25, 3.9, z)); }
-    P.add(mesh(merge(st), std({ roughness: 0.75 })), mesh(merge(gl), glassMaterial()), mesh(merge(lt), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffd9a0, 2.2)));
-    const fs = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.8), letters('LOTTE HOTEL', 58));
+    P.add(mesh(merge(st), glowAtNight(std({ roughness: 0.75 }), 0xffa070, 0.2)), mesh(merge(gl), std({ roughness: 0.1, metalness: 0.55 })), mesh(merge(lt), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffd9a0, 1.3)), mesh(merge(lobby), glowAtNight(std({ roughness: 0.1, metalness: 0.5 }), 0xffc98a, 0.75)));
+    const fs = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 1.55), letters('LOTTE HOTELS & RESORTS', 32));
     fs.material.color = new THREE.Color(0x5a463c); fs.rotation.y = Math.PI / 2; fs.position.set(39.1, 5.92, 70); P.add(fs);
+    const halo = new THREE.Mesh(fs.geometry, glowAtNight(new THREE.MeshStandardMaterial({ color: 0, transparent: true, depthWrite: false, map: fs.material.map, emissiveMap: fs.material.map, blending: THREE.AdditiveBlending }), 0xffe2b8, 1.8)); halo.rotation.y = Math.PI / 2; halo.position.set(39.13, 5.92, 70); P.add(halo);
+    const hg = new THREE.Group(); hg.position.y = 6.15; hg.add(hedges([[37.9, 57, 37.9, 83, 0.9], [30, 56.9, 37.4, 56.9, 0.9], [30, 83.1, 37.4, 83.1, 0.9]], 25)); P.add(hg);                    // planting on the terrace (it was green boxes)
+    P.add(lightPools([58, 64, 70, 76, 82].map((z) => ({ x: 34, y: 0.3, z, r: 6, halo: 0.35, hy: 4.8 })), { power: 0.6, color: 0xffd9a0 }));
   }
 
   // ---------- the court (not shifted): lawn, fountain, drive loop, statues, flags, fence, hedges, palms ----------
   {
-    const gr = [], stn = [], wat = [], jet = [], cob = [], fn = [], fp = [], fl = [], hg = [], lion = [];
+    const gr = [], stn = [], wat = [], jet = [], cob = [], fn = [], fp = [], runs = [];
     const CX = 23, CZ = 70, RING = 9;
-    for (let k = 0; k < 12; k++) gr.push(box(39, 0.16, 46 / 12 + 0.02, k % 2 ? 0x5f9f45 : 0x57973e, 18.5, 0.08, 47 + (k + 0.5) * 46 / 12));   // mown stripes
+    gr.push(box(39, 0.14, 46, 0x4f7f38, 18.5, 0.08, 70)); L.add(turf([[-1, 47], [38, 47], [38, 93], [-1, 93]], 0.16, 0x679a3e));   // an open lawn, as in the photo (it was twelve flat stripes)
+    // the granite floor under the portico and the way in from the ring
+    cob.push(box(10.2, 0.1, 33.6, 0x9a8c78, 4.4, 0.16, 70));
+    for (let x = -0.4; x < 9.2; x += 1.2) for (let z = 53.6; z < 86.6; z += 1.2) cob.push(box(1.17, 0.12, 1.17, [0xcdb9a6, 0xc4af9b, 0xd6c4b2][Math.abs(Math.round(x * 5 + z * 3)) % 3], x, 0.17, z));
+    cob.push(box(5.4, 0.12, 5.2, 0xbcae99, 11.6, 0.2, 70));
     // the cobbled drive: a ring round the pool, plus the approach from the gate; pink kerb stones either side
-    for (let i = 0; i < 72; i++) {
-      const a = (i / 72) * Math.PI * 2, px = CX + RING * Math.cos(a), pz = CZ + RING * Math.sin(a);
-      cob.push(box(3.7, 0.12, 1.1, [0xbfb09a, 0xb4a690, 0xc8baa4][i % 3], px, 0.19, pz, -a));
-      for (const o of [-1.95, 1.95]) fn.push(box(0.25, 0.2, 1.1, 0xdcbfae, CX + (RING + o) * Math.cos(a), 0.2, CZ + (RING + o) * Math.sin(a), -a));
-    }
-    cob.push(box(8.6, 0.12, 4.2, 0xbcae99, 33.7, 0.21, 70));
-    for (const sz of [-2.2, 2.2]) fn.push(box(8.6, 0.2, 0.25, 0xdcbfae, 33.7, 0.24, 70 + sz));
+    const gate = (a) => Math.abs(Math.sin(a)) < 0.22;                                                              // the kerb opens at the gate and at the doors
+    cob.push(cyl(RING + 1.9, RING + 1.9, 0.1, 0x9a8c78, CX, 0.18, CZ, 72)); L.add(mesh(merge(ringPave(CX, CZ, 7.05, 9.0, 0.245, 48, [0xc8b8a2, 0xbdac95, 0xd0c1ac]).concat(ringPave(CX, CZ, 9.03, 10.85, 0.245, 60, [0xbdac95, 0xd0c1ac, 0xc8b8a2]))), std({ roughness: 0.9 })));
+    fn.push(...ringKerb(CX, CZ, RING + 1.95, 0.22, 0xdcbfae, gate), ...ringKerb(CX, CZ, RING - 2.05, 0.22, 0xdcbfae));
+    // the way in, laid through to the road (it used to stop in the grass behind the fence line)
+    for (let x = 34.3; x < 46.6; x += 1.24) for (let k = 0; k < 4; k++) cob.push(box(1.2, x > 43.6 ? 0.36 : 0.16, 1.06, [0xc8b8a2, 0xbdac95, 0xd0c1ac][(Math.round(x * 3) + k * 2) % 3], x, 0.19, 68.36 + k * 1.09));
+    for (const sz of [-2.3, 2.3]) fn.push(box(10.6, 0.22, 0.25, 0xdcbfae, 38.9, 0.24, 70 + sz));
     // the round fountain pool with a tall jet and a ring of small ones
     stn.push(cyl(6.7, 6.7, 0.62, 0xd8c3b0, CX, 0.4, CZ, 44), cyl(6.2, 6.2, 0.7, 0x7fb4c0, CX, 0.4, CZ, 44));
     wat.push(cyl(5.9, 5.9, 0.7, 0x2f93ac, CX, 0.44, CZ, 44));   // water 3 cm over the pale basin floor, in a stone lip
     stn.push(cyl(0.5, 0.65, 1.3, 0xcfc2b0, CX, 1.0, CZ, 14), cyl(1.9, 0.9, 0.38, 0xd8cbb8, CX, 1.55, CZ, 20), cyl(1.15, 0.55, 0.3, 0xd8cbb8, CX, 2.35, CZ, 16), cyl(0.3, 0.4, 1.2, 0xcfc2b0, CX, 2.2, CZ, 10), cyl(0.7, 0.4, 0.22, 0xd8cbb8, CX, 3.1, CZ, 12));
     jet.push(cyl(0.04, 0.09, 2.2, 0xeaf7fb, CX, 4.3, CZ, 6));
     for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; jet.push(cyl(0.03, 0.06, 1.7, 0xeaf7fb, CX + 3.4 * Math.cos(a), 1.35, CZ + 3.4 * Math.sin(a), 6)); }
-    // two bronze lions couchant on stepped stone plinths flanking the pool
-    for (const z of [52, 88]) {
-      const f = z < 70 ? 1 : -1, BR = 0x6b4f2a, BR2 = 0x7d5e33;
-      stn.push(box(2.8, 0.5, 1.9, 0xb9a98f, 23, 0.4, z), box(2.4, 0.5, 1.5, 0xc6b79d, 23, 0.9, z), box(2.5, 0.12, 1.6, 0xa89a82, 23, 1.22, z));
-      lion.push(ball(0.62, BR, 23, 1.75, z, 2, 1.7, 0.62, 0.72), ball(0.5, BR2, 23 + f * 0.0, 1.78, z + f * 0.82, 2, 0.9, 0.95, 0.95), ball(0.36, BR, 23, 2.2, z + f * 0.9, 2),
-        ball(0.2, BR2, 23 + 0.22, 2.4, z + f * 0.95, 1), ball(0.2, BR2, 23 - 0.22, 2.4, z + f * 0.95, 1), ball(0.16, BR, 23, 2.15, z + f * 1.22, 1),
-        cyl(0.13, 0.15, 0.55, BR, 23 + 0.3, 1.55, z + f * 0.6, 6), cyl(0.13, 0.15, 0.55, BR, 23 - 0.3, 1.55, z + f * 0.6, 6), cyl(0.13, 0.17, 0.5, BR, 23 + 0.32, 1.52, z - f * 0.7, 6), cyl(0.13, 0.17, 0.5, BR, 23 - 0.32, 1.52, z - f * 0.7, 6),
-        cyl(0.05, 0.07, 1.1, BR, 23 + 0.35, 1.45, z - f * 1.3, 6, 1.3, 0));
-    }
-    // a short row of flagpoles down the lawn's south side, flags hanging in soft folds
-    for (let k = 0; k < 5; k++) { const z = 83 + k * 2.7; fp.push(cyl(0.05, 0.07, 6.4, 0xcfd3d6, 28, 3.4, z, 6), ball(0.1, 0xe3c46a, 28, 6.65, z, 1)); fl.push(box(0.04, 1.0, 1.6, [0xb3262f, 0xece8e0, 0x24407a, 0xb3262f, 0xece8e0][k], 28.05 + (k % 2) * 0.05, 5.55, z + 0.85, 0, 0.05 * (k % 2 ? 1 : -1), 0)); }
+    L.add(lotteHorses([[24, 53.6, 0], [24, 86.4, Math.PI]]));
+    L.add(flags([0xb3262f, 0xece8e0, 0x24407a, 0xb3262f, 0xece8e0].map((c, k) => [33.4, 80.4 + k * 2.6, c])));
+    const iron = (z0, z1) => { for (let z = z0 + 0.1; z < z1; z += 0.17) fp.push(box(0.03, 0.95, 0.03, 0x4a3226, 38, 1.2, z)); for (const y of [0.85, 1.55]) fp.push(box(0.05, 0.05, z1 - z0, 0x4a3226, 38, y, (z0 + z1) / 2)); };   // brown iron railings on the low wall
     // the pink stone fence with pyramid-capped posts, and the hedges behind it
-    for (const [z0, z1] of [[47, 62.5], [77.5, 93]]) { fn.push(box(0.5, 0.7, z1 - z0, 0xd2a592, 38, 0.38, (z0 + z1) / 2)); hg.push(box(1.0, 0.95, z1 - z0 - 1, 0x2e6a28, 37, 0.7, (z0 + z1) / 2)); }
+    for (const [z0, z1] of [[47, 62.5], [77.5, 93]]) { fn.push(box(0.5, 0.7, z1 - z0, 0xd2a592, 38, 0.38, (z0 + z1) / 2)); runs.push([36.9, z0 + 0.6, 36.9, z1 - 0.6]); iron(z0, z1); }
     for (let z = 47.5; z <= 93; z += 6.5) if (z < 62.5 || z > 77.5) fn.push(box(1.0, 1.6, 1.0, 0xd2a592, 38, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 38, 1.95, z, 4));
-    hg.push(box(1.5, 0.9, 30, 0x2e6a28, 10, 0.55, 70));                                                                         // the clipped hedge along the portico front
+    runs.push([10, 55, 10, 66.4], [10, 73.6, 10, 85]);                                                                         // the clipped hedge along the portico front
     const lampsL = [], headsL = [], pools = [];
     for (let i = 0; i < 10; i++) {                                                                                         // carriage lamps and a flower ring round the drive
       const a = 0.45 + (i / 10) * (Math.PI * 2 - 0.9), x = CX + (RING + 4.1) * Math.cos(a), z = CZ + (RING + 4.1) * Math.sin(a);
-      lampsL.push(cyl(0.07, 0.1, 3.4, 0x2f3a40, x, 1.9, z, 8), cyl(0.2, 0.12, 0.3, 0x2f3a40, x, 3.7, z, 8)); headsL.push(ball(0.3, 0xfff1d0, x, 4.0, z, 1)); pools.push({ x, y: 0.3, z, r: 5, halo: 0.4, hy: 4 });
+      lampsL.push(cyl(0.07, 0.1, 3.4, 0x2f3a40, x, 1.9, z, 8), cyl(0.2, 0.12, 0.3, 0x2f3a40, x, 3.7, z, 8)); headsL.push(ball(0.3, 0xfff1d0, x, 4.0, z, 2)); pools.push({ x, y: 0.3, z, r: 5, halo: 0.4, hy: 4 });
     }
-    for (let i = 0; i < 64; i++) {                                                                                       // a low clipped hedge ring round the drive, open at the gate
-      const a = (i / 64) * Math.PI * 2; if (Math.cos(a) > 0.82 && Math.abs(Math.sin(a)) < 0.5) continue;
-      hg.push(box(0.9, 0.62, 1.5, i % 3 ? 0x2f6a2a : 0x35742e, CX + (RING + 2.7) * Math.cos(a), 0.45, CZ + (RING + 2.7) * Math.sin(a), -a));
+    for (let i = 0; i < 44; i++) {   // a low clipped hedge ring round the drive, open at the gate and toward the doors
+      const a = (i / 44) * Math.PI * 2, b = ((i + 1) / 44) * Math.PI * 2, m = (a + b) / 2; if (Math.abs(Math.sin(m)) < 0.36) continue;
+      runs.push([CX + (RING + 2.7) * Math.cos(a), CZ + (RING + 2.7) * Math.sin(a), CX + (RING + 2.7) * Math.cos(b), CZ + (RING + 2.7) * Math.sin(b), 0.8]);
     }
     for (const z of [58, 82]) { lampsL.push(cyl(0.1, 0.13, 6.4, 0x59636b, 38.9, 3.3, z, 8), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z + 0.9), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z - 0.9)); headsL.push(box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z + 1.8), box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z - 1.8)); pools.push({ x: 37.5, y: 0.3, z, r: 9, halo: 0.5, hy: 6.3 }); }
-    L.add(mesh(merge(gr), std({ roughness: 0.95 })), mesh(merge(hg), std({ roughness: 0.95 })), mesh(merge(cob), std({ roughness: 0.95 })), mesh(merge(fn), std({ roughness: 0.9 })),
+    L.add(mesh(merge(gr), std({ roughness: 0.95 })), hedges(runs, 21), mesh(merge(cob), std({ roughness: 0.95 })), mesh(merge(fn), std({ roughness: 0.9 })),
       mesh(merge(stn), std({ roughness: 0.8 })), mesh(merge(wat), poolWater(0.78)), mesh(merge(jet), std({ roughness: 0.2, transparent: true, opacity: 0.6 })),
-      mesh(merge(lion), std({ roughness: 0.45, metalness: 0.5 })), mesh(merge(fp), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(fl), std({ roughness: 0.8 })), mesh(merge(lampsL), std({ roughness: 0.5, metalness: 0.5 })),
+      mesh(merge(fp), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(lampsL), std({ roughness: 0.5, metalness: 0.5 })),
       mesh(merge(headsL), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xfff1d0, 3)));
     L.add(lightPools(pools.concat([{ x: CX, y: 0.4, z: CZ, r: 12, halo: 0.5, hy: 3 }, { x: 9, y: 0.3, z: 70, r: 9, halo: 0.5, hy: 5 }]), { power: 0.5, color: 0xffd9a0 }));
-
-    // leaf-card shrubs: a clipped row at the portico front, and round the drive's outer edge (leaving the gate open)
-    const bush = [];
-    for (let z = 56; z <= 84; z += 2.2) bush.push({ x: 10, y: 0.15, z, ry: z * 1.3, s: 1.2 });
-    for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2, x = CX + 11.8 * Math.cos(a), z = CZ + 11.8 * Math.sin(a); if (x > 29 && Math.abs(z - 70) < 4.5) continue; bush.push({ x, y: 0.15, z, ry: i * 2.1, s: 1.0 + (i % 3) * 0.1 }); }
-    L.add(instances(shrub(52, [0x2a6a22, 0x347a28, 0x3f8a2a, 0x57a030]), leafMaterial, bush, false));
 
     // tall king palms in tight clusters on both sides of the court, a few more by the portico
     const palms = [];                                                                                                    // two staggered avenues of king palms flank the court, a few more by the portico (photo)
@@ -170,19 +147,16 @@ export function lotteHotel() {
     // soft pale-pink flower clumps along the fence and the portico hedge instead of bright balls
     const bloom = [];
     for (let z = 49; z <= 91; z += 3.4) if (z < 61.5 || z > 78.5) bloom.push({ x: 36.1, y: 0.15, z, ry: z, s: 0.8 });
-    for (let z = 58; z <= 82; z += 3.2) bloom.push({ x: 9.2, y: 0.15, z, ry: z * 2, s: 0.7 });
+    for (let z = 58; z <= 82; z += 3.2) if (Math.abs(z - 70) > 3.6) bloom.push({ x: 9.2, y: 0.15, z, ry: z * 2, s: 0.7 });
     L.add(instances(flowerClump(43, 0xf3c0cf), leafMaterial, bloom, false));
 
-    // round clipped topiary in stone pots at the doors, and the white shuttle van waiting under the portico
-    const tp = [], van = [];
-    for (const z of [65.5, 74.5]) tp.push(cyl(0.55, 0.45, 0.8, 0xc9b49a, 8.8, 0.6, z, 12), cyl(0.12, 0.12, 1.1, 0x5a4630, 8.8, 1.4, z, 6), ball(0.75, 0x2f6a2a, 8.8, 2.3, z, 2), ball(0.5, 0x3f8a34, 8.8, 3.1, z, 2));
-    van.push(box(5.2, 1.7, 2.0, 0xf2f2f0, 4.6, 1.1, 70.5, Math.PI / 2), box(1.5, 0.5, 1.9, 0x39434d, 4.6, 1.85, 68.0, Math.PI / 2), box(2.4, 0.4, 1.9, 0xdadada, 4.6, 2.05, 71.2, Math.PI / 2));
-    L.add(mesh(merge(tp), std({ roughness: 0.85 })), mesh(merge(van), std({ roughness: 0.4 })));
+    // trimmed trees in blue glazed pots at the doors
+    L.add(pottedTrees([[9.2, 63.6], [9.2, 76.4], [9.2, 54], [9.2, 86]]));
   }
 
   // ---------- the poolside garden south of the lawn (hotel site: "the largest outdoor pool in the area", a lush garden, a pool bar, a kids' pool) ----------
   {
-    const deck = [], cope = [], wat = [], flo = [], lounge = [], par = [], bar = [], fnz = [], hgz = [];
+    const deck = [], cope = [], wat = [], flo = [], lounge = [], par = [], bar = [], fnz = [];
     const ZC = 113;
     const ring = (R, tube, y, color, x, z, sy = 1) => { const g = new THREE.TorusGeometry(R, tube, 8, 40); g.rotateX(Math.PI / 2); g.scale(1, sy, 1); g.translate(x, y, z); return paint(g, color); };
     const tile = [], lip = [], rail = [], towel = [], cab = [], drape = [], jetz = [], flo2 = [];
@@ -229,11 +203,12 @@ export function lotteHotel() {
     bar.push(box(9, 3.2, 5.4, 0xe9ddc6, 30, 1.7, 124), box(10.4, 0.5, 6.8, 0x7a5a48, 30, 3.5, 124), box(8.4, 1.1, 0.5, 0x4a3a2c, 30, 0.9, 121.2), box(8.4, 0.12, 0.5, 0xe6d9c0, 30, 1.5, 121.2));
     fnz.push(box(0.5, 0.7, 36, 0xd2a592, 38, 0.38, 112));
     for (let z = 95; z <= 130; z += 6.5) fnz.push(box(1.0, 1.6, 1.0, 0xd2a592, 38, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 38, 1.95, z, 4));
-    hgz.push(box(1.0, 0.95, 34, 0x2e6a28, 37, 0.7, 112), box(46, 1.0, 1.0, 0x2e6a28, 13, 0.6, 130.4));
+    for (let z = 94.4; z < 130; z += 0.17) fnz.push(box(0.03, 0.95, 0.03, 0x4a3226, 38, 1.2, z)); for (const y of [0.85, 1.55]) fnz.push(box(0.05, 0.05, 36, 0x4a3226, 38, y, 112));
+    L.add(hedges([[37, 95, 37, 129], [-10, 130.4, 36, 130.4]], 22));
     L.add(mesh(merge(deck), std({ roughness: 0.9 })), mesh(merge(cope), std({ roughness: 0.85 })), mesh(merge(flo), std({ roughness: 0.6 })), mesh(merge(wat), poolWater(0.78)),
       mesh(merge(flo2), std({ roughness: 0.6 })), mesh(merge(lip), std({ roughness: 0.6 })), mesh(merge(tile), std({ roughness: 0.35 })), mesh(merge(rail), std({ roughness: 0.25, metalness: 0.7 })),
       mesh(merge(towel), std({ roughness: 0.9 })), mesh(merge(cab), std({ roughness: 0.75 })), mesh(merge(drape), std({ roughness: 0.95 })), mesh(merge(jetz), std({ roughness: 0.15, transparent: true, opacity: 0.55 })),
-      mesh(merge(lounge), std({ roughness: 0.7 })), mesh(merge(par), std({ roughness: 0.8 })), mesh(merge(bar), std({ roughness: 0.8 })), mesh(merge(fnz), std({ roughness: 0.9 })), mesh(merge(hgz), std({ roughness: 0.95 })));
+      mesh(merge(lounge), std({ roughness: 0.7 })), mesh(merge(par), std({ roughness: 0.8 })), mesh(merge(bar), std({ roughness: 0.8 })), mesh(merge(fnz), std({ roughness: 0.9 })));
     const pp = [];
     for (let i = 0; i < 9; i++) pp.push({ x: -8 + i * 5.2, y: 0.2, z: 129 - (i % 2) * 1.4, ry: i * 2.4, s: 1.1 + (i % 3) * 0.1 });
     for (const z of [97.5, 128.5]) pp.push({ x: 37, y: 0.2, z, ry: z, s: 1.2 });
@@ -252,19 +227,19 @@ export function lotteHotel() {
       c.fillStyle = 'rgba(255,255,255,0.05)'; c.fillRect(0, 0, w, h / 2);                                                // a mown stripe
     });
     grass.repeat.set(2, 24);
-    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 100), new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }));
-    lawn.rotation.x = -Math.PI / 2; lawn.position.set(41.4, 0.09, 88); lawn.receiveShadow = true;
+    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 100), new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }));
+    lawn.rotation.x = -Math.PI / 2; lawn.position.set(40.9, 0.09, 88); lawn.receiveShadow = true;
     L.add(lawn);
     const pave = [], hedge = [], kerb = [];
     pave.push(box(2.6, 0.3, 100, 0xd6cfc0, 45.7, 0.19, 88));
     for (let z = 38.8; z < 138; z += 1.6) pave.push(box(2.6, 0.04, 0.05, 0xb5ae9f, 45.7, 0.35, z));                    // paving joints
     kerb.push(box(0.35, 0.34, 100, 0xece6d8, 47.15, 0.2, 88));
-    for (const [z0, z1] of [[38.5, 62], [78, 127], [132, 138]]) hedge.push(box(0.9, 0.7, z1 - z0, 0x2f6a2a, 43.6, 0.45, (z0 + z1) / 2));
-    L.add(mesh(merge(pave), std({ roughness: 0.9 })), mesh(merge(kerb), std({ roughness: 0.8 })), mesh(merge(hedge), std({ roughness: 0.95 })));
+    for (const [z0, z1] of [[38.5, 62], [78, 127], [132, 138]]) hedge.push([43.6, z0, 43.6, z1, 0.85]);
+    L.add(mesh(merge(pave), std({ roughness: 0.9 })), mesh(merge(kerb), std({ roughness: 0.8 })), hedges(hedge, 23));
     const trees = [], beds = [], tufts = [];
     for (let z = 44; z <= 134; z += 11) trees.push({ x: 45.7, y: 0.34, z: z === 132 ? 136 : z + ((z * 7) % 3), ry: z, s: 0.85 + ((z * 3) % 4) * 0.05 });
     for (let z = 40; z <= 136; z += 2.6) if (z < 62 || (z > 78 && z < 121)) beds.push({ x: 42.4, y: 0.1, z, ry: z * 3, s: 0.85 }, { x: 40.6, y: 0.1, z: z + 1.3, ry: z, s: 0.6 });
-    for (let z = 39; z < 122; z += 3.7) tufts.push({ x: 39.6 + ((z * 5) % 3) * 0.1, y: 0.1, z, ry: z * 2, s: 0.55 });
+    for (let z = 39; z < 122; z += 3.7) if (Math.abs(z - 70) > 3.2) tufts.push({ x: 39.6 + ((z * 5) % 3) * 0.1, y: 0.1, z, ry: z * 2, s: 0.55 });
     L.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees), instances(flowerClump(47, 0xf1b8c8), leafMaterial, beds, false), instances(shrub(61, [0x4f8c3a, 0x5f9f45, 0x6aab4e]), leafMaterial, tufts, false));
   }
 
@@ -272,9 +247,9 @@ export function lotteHotel() {
   {
     const pv = [], hd = [], bn = [];
     for (let i = 0; i < 26; i++) { const t = i / 25, x = 10 + t * 34, z = 33 + Math.sin(t * Math.PI * 1.4) * 3.2; pv.push(box(2.2, 0.1, 1.6, i % 2 ? 0xd8cdbb : 0xcfc3b0, x, 0.17, z, -Math.cos(t * Math.PI * 1.4) * 0.35)); }
-    hd.push(box(14, 0.6, 0.8, 0x2f6a2a, 22, 0.4, 27.5), box(12, 0.6, 0.8, 0x2f6a2a, 36, 0.4, 39.5));
+    hd.push([15, 27.5, 29, 27.5, 0.85], [30, 39.5, 42, 39.5, 0.85]);
     for (const [x, z] of [[18, 36.4], [32, 29.8]]) bn.push(box(1.8, 0.1, 0.5, 0x8a6a48, x, 0.55, z), box(1.8, 0.4, 0.06, 0x8a6a48, x, 0.8, z + 0.25), box(0.08, 0.4, 0.4, 0x4a4a4a, x - 0.8, 0.3, z), box(0.08, 0.4, 0.4, 0x4a4a4a, x + 0.8, 0.3, z));
-    L.add(mesh(merge(pv), std({ roughness: 0.85 })), mesh(merge(hd), std({ roughness: 0.95 })), mesh(merge(bn), std({ roughness: 0.8 })));
+    L.add(mesh(merge(pv), std({ roughness: 0.85 })), hedges(hd, 24), mesh(merge(bn), std({ roughness: 0.8 })));
     const trees = [], beds = [], tufts = [], palms = [];
     for (const [x, z] of [[14, 29], [26, 38.5], [40, 33], [20, 41], [34, 26]]) trees.push({ x, y: 0.1, z, ry: x * z, s: 0.95 + ((x * 3) % 4) * 0.05 });
     for (let x = 11; x < 46; x += 2.3) beds.push({ x, y: 0.1, z: 31.6 + Math.sin(((x - 10) / 34) * Math.PI * 1.4) * 3.2 + ((x * 7) % 2 ? 1.6 : -1.6), ry: x, s: 0.8 });

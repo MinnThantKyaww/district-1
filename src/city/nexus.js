@@ -10,6 +10,7 @@ import { plant, youngTree, shadeTree, palm, shrub, flowerClump, leafMaterial } f
 import { lightPools } from './glow.js';
 import { glowAtNight, boostAtNight } from './paint.js';
 import { lotteHotel } from './lotte.js';
+import { busStop } from './busStop.js';
 import { nexusFront } from './nexusFront.js';
 import { leMeridien, baseBays, baseMeshes, newBase } from './lemeridien.js';
 import { wornPaint } from './roadwear.js';
@@ -258,8 +259,7 @@ export function roadside() {
     g.add(mesh(merge(zb), wornPaint(std({ roughness: 0.85 }), { wear: 0.85, seed: 55 })));
   }
   // a bus stop with a glass shelter, half way along
-  const sx = -214.4, sz = 30;
-  posts.push(box(4.2, 0.2, 1.6, 0x4d6f86, sx, 2.6, sz, -0.1), box(0.1, 2.5, 1.5, 0x9db6c4, sx - 0.9, 1.35, sz, -0.1), box(0.1, 2.5, 1.5, 0x9db6c4, sx + 0.9, 1.35, sz, -0.1), box(2.2, 0.12, 0.4, 0x8c6a46, sx, 0.65, sz, -0.1));
+  g.add(busStop(-214.4, 0.33, 30, NEXUS.ry));
   if (paving.length) g.add(mesh(merge(paving), std({ roughness: 0.9 })));
   g.add(mesh(merge(posts), std({ roughness: 0.5, metalness: 0.4 })));
   if (trees.length) g.add(plant(shadeTree(81, [0x4a9a20, 0x5aa824]), trees));

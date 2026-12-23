@@ -9,12 +9,14 @@ const RY = -0.3416, C = Math.cos(RY), S = Math.sin(RY);
 const frame = (X, Z) => (x, z) => [X + x * C + z * S, Z - x * S + z * C];
 const HOTEL = frame(-250.9, -12.5), NEXUS = frame(-259.5, 41.7);   // the same middles and turn as MER and NEXUS in nexus.js
 
+const LOTTE = (x, z) => { const c = Math.cos(0.0633), s = Math.sin(0.0633), X = 26 - (29 * c + 70 * s), Z = 70 - (-29 * s + 70 * c); return NEXUS(X + x * c + z * s, Z - x * s + z * c); };   // lotte.js
+
 export function forecourtCars() {
   const g = new THREE.Group(); g.name = 'forecourtCars';
   const at = (f, x, z, y, turn, color) => { const [X, Z] = f(x, z); return { x: X, y, z: Z, ry: RY + turn, color }; };
   for (const [parts, list] of [
-    [sedan(), [at(HOTEL, 21.6, 4.6, 0.47, Math.PI, 0x15171b), at(NEXUS, 30.2, 13.2, 0.42, Math.PI, 0xe9e9e6)]],
-    [suv(), [at(HOTEL, 21.6, -3.4, 0.47, Math.PI, 0xe6e4de), at(NEXUS, 30.2, -4.4, 0.42, Math.PI, 0x23272d)]],
+    [sedan(), [at(HOTEL, 21.6, 4.6, 0.47, Math.PI, 0x15171b), at(NEXUS, 30.2, 13.2, 0.42, Math.PI, 0xe9e9e6), at(LOTTE, 5.4, 74.6, 0.23, 0.063, 0x1b1d22)]],
+    [suv(), [at(HOTEL, 21.6, -3.4, 0.47, Math.PI, 0xe6e4de), at(NEXUS, 30.2, -4.4, 0.42, Math.PI, 0x23272d), at(LOTTE, 5.4, 63.6, 0.23, 0.063, 0xf1f0ec)]],
     [taxi(), [at(HOTEL, 25.8, -13.4, 0.47, Math.PI, 0x17b3a6)]],
   ]) for (const { geo, mat, tinted } of parts) g.add(instances(geo, mat, tinted ? list : list.map(({ color, ...p }) => p)));
   return g;
@@ -43,10 +45,14 @@ export function forecourtPeople(crowd) {
     });
   };
   walk(NEXUS, [[39.2, -20], [39.2, 19]], 0.42, 0.1); walk(NEXUS, [[39.8, 18], [39.5, -19]], 0.42, 0.9); walk(NEXUS, [[27.2, 6.2], [21.4, 2.2], [21.2, 1.9]], 0.42, 0.3);
+  // Lotte: two doormen, guests arriving, people by the pool and the horses
+  put(LOTTE, 2.2, 67.4, 0.24, R, 'stand', plain); put(LOTTE, 2.2, 72.4, 0.24, R, 'stand', plain); put(LOTTE, 7.4, 68.6, 0.24, -R, 'phone', plain); put(LOTTE, 7.6, 60.4, 0.24, -0.4, 'stand', plain); put(LOTTE, 7.2, 61.4, 0.24, Math.PI - 0.4, 'crossed');
+  put(LOTTE, 27.6, 57.8, 0.18, -2.4, 'phone'); put(LOTTE, 28.6, 57.4, 0.18, -2.2, 'stand');
   // the river walk from the bridge garden past the jetty, both ways, and the jetty itself (world metres)
   const WORLD = (x, z) => [x, z], OUT = [[-207.1, 133.5], [-186.1, 57.5], [-180.1, 36.6], [-177, 29.4], [-175.1, 19.4], [-158.1, -37.6]], IN = [[-205.8, 134], [-184.8, 58], [-178.8, 37], [-175.8, 30], [-173.8, 20], [-156.8, -37]];
   for (const s of [0.08, 0.52, 1.3]) walk(WORLD, OUT, 0.35, s); for (const s of [0.27, 0.8, 1.7]) walk(WORLD, IN, 0.35, s);
   walk(WORLD, [[-187.5, 86.4], [-145.4, 93.6]], 0.44, 0.35);
   put(WORLD, -141, 94.6, 0.44, 1.742, 'stand'); put(WORLD, -140.8, 93.9, 0.44, 1.742, 'phone');
+  walk(LOTTE, [[45.9, 40], [45.9, 136]], 0.36, 0.2); walk(LOTTE, [[45.2, 135], [45.2, 42]], 0.36, 0.7); walk(LOTTE, [[36.5, 70.8], [30.6, 72.4], [27.8, 78.2], [18, 79], [13.6, 74], [8.6, 71]], 0.3, 0.4);
   walk(HOTEL, [[43.6, -15], [44, 30]], 0.45, 0.6); walk(HOTEL, [[27, 9.4], [18.6, 9.4]], 0.47, 1.2);
 }
