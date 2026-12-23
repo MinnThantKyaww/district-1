@@ -1,4 +1,4 @@
-import './actions.js';
+import { setGameMode } from './actions.js';
 import { setupQuality } from './quality.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -186,12 +186,12 @@ const VIEWS = {
   funpark: [...life.tunnelView, 64],          // the D-Joy light tunnel
   taxi: [[16, 5.2, 19], [0, 2.0, 0], 56],     // beside the river taxi (measured from the boat)
   galleria: [[322, 40, 20], [430, 24, 96], 62], // The Galleria Residence from the riverside park
-  marina: [[-40, 14, -60], [-165, 55, -225], 60],    // Saigon Marina IFC and its plaza, from over the river (City tour, District 1)
+  marina: [[135, 60, -6], [-169, 105, -224], 72],    // Saigon Marina IFC and its plaza, from over the river (City tour, District 1)
   d1skyline: [[-120, 30, 560], [-300, 20, 520], 58], // the District 1 skyline over the Bạch Đằng landing, from over the river
 };
 // the words shown for each view: [title, two short lines]
 const STORIES = {
-  marina: ['Saigon Marina', 'Two tall glass towers, a stage\nand a fountain plaza by the river.'],
+  marina: ['Saigon Marina', 'Sky gardens step out over the glass.\nBelow, the plaza opens to the river.'],
   wharfgate: ['Through the\nflower arch', 'Bougainvillea over the gate\nto the District 1 riverside.'],
   d1skyline: ['District 1\nfrom the river', 'Yellow waterbuses at the landing,\nthe old centre rising behind.'],
   d1walk: ['The ferry\npromenade', 'Shade trees and flower beds\nbeside the speed ferry terminal.'],
@@ -291,8 +291,12 @@ backButton.onclick = () => {
   restoring = false;
 };
 function setView(name, instant) {
-  // Bike is the tourist on the motorbike, Game on or off; with Game on, Walk is the same tourist on foot (player.js)
-  const game = name === 'bike' || (gameOn() && name === 'walk');
+  // A bike deep link enters the game even before the first switch click.
+  if (name === 'bike' && !gameOn()) {
+    sightseeing = current;
+    setGameMode(true);
+  }
+  const game = gameOn() && (name === 'bike' || name === 'walk');
   if (readyForHistory && !restoring && current !== name) {
     historyViews.push(current);
     if (historyViews.length > 80) historyViews.shift();
@@ -402,6 +406,7 @@ controls.addEventListener('start', () => { flight = null; });
 const held = new Set();
 document.getElementById('game-mode').addEventListener('click',()=>{
   held.clear();
+  setGameMode(!gameOn(), true);
   if(gameOn()){
     sightseeing=current;
     setView('walk',true);
@@ -487,14 +492,12 @@ function leavePlay() {
   player.exit();
   playKeys.classList.remove('on');
 }
-// Esc: with Game on, turn Game off (back to sightseeing); with Game off (on the bike), back to the view before
+// Exit through the same switch from every game view, including Drone and River.
+function exitGame() {
+  if (gameOn()) document.getElementById('game-mode').click();
+}
 addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || !player.active) return;
-  if (gameOn()) return document.getElementById('game-mode').click();
-  restoring = true;
-  setView(historyViews.pop() ?? 'drone');
-  restoring = false;
-  backButton.disabled = !historyViews.length;
+  if (e.key === 'Escape' && !e.repeat && !document.body.classList.contains('picking')) exitGame();
 });
 addEventListener('keydown', (e) => {
   if (e.code !== 'KeyB' || !player.active || e.repeat || e.metaKey || e.ctrlKey) return;
@@ -509,7 +512,7 @@ function changeBike() {
   bikeButton.textContent = riding ? 'Get off' : 'Ride';
 }
 bikeButton.onclick = changeBike;
-pad.querySelector('[data-exit]').onclick = leavePlay;
+pad.querySelector('[data-exit]').onclick = exitGame;
 const touches = new Map();
 function releasePad(id) {
   for (const [pointer, button] of touches) {
@@ -567,7 +570,7 @@ for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => cha
 // [ and ] step back and forward through Sky, Walk and River (Ctrl is already the spin key, so no Ctrl combos)
 addEventListener('keydown', (e) => {
   if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey) return;
-  const order = Object.keys(MODES), i = order.indexOf(modeOf(current));
+  const order = Object.keys(MODES).filter(mode => gameOn() || mode !== "bike"), i = order.indexOf(modeOf(current));
   setView(MODES[order[(i + (e.key === ']' ? 1 : -1) + order.length) % order.length]].go);
 });
 addEventListener('keydown', (e) => e.key === 'z' && !e.metaKey && !e.ctrlKey && changeLight(LIGHTS[(LIGHTS.indexOf(wantLight) + 1) % 3]));

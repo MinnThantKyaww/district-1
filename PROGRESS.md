@@ -4072,6 +4072,48 @@ No route blocker was found for the D2 outdoor pass. Desktop performance and the 
 - Checked: both street corners and from above, by day before and after and by night (tmp/glass/landmark-sides-before-after.png); npm run check on rampview and redroad × 3 lights.
 - Still weak: the roof is still a plain parapet; at night every window of the row is lit evenly (the row's style).
 
+## Phone holder polish
+- Used the user's bike screenshot for placement and RAM Quick-Grip RAM-B-149Z-PD3U for rubber ball and socket construction. Kept the existing four claws and adapted the base as a compact split clamp.
+- src/city/phonemount.js adds a socket lip, tapered collar, recessed hex bolts and a shaped lower jaw. Reduced grain strength from .5 to .22 after inspecting the speckled surface at 2x. src/city/delivery.css adjusts the hardware for sunset and night.
+- Checked the isolated holder at 2x and bike view at 774 × 805 in Light mode at day, sunset and night. Build passed. Placement and integration 9/10 (258px phone, controls clear), silhouette, proportion and construction 8 (socket visibly seats the ball), materials, colour and lighting 8 (distinct steel highlights and matte rubber), beauty 8 (uncluttered outline). The bar still fades at both ends. No FPS comparison or moving ride test.
+
+### Holder follow-up
+- Compared the finish with the RAM Quick-Grip product photo. In phonemount.js and delivery.css, replaced the fading bar with a continuous 23px curved tube, widened the rubber pads to 13 × 20 and softened reflections after spotting bands at 2x.
+- Day and sunset at 1280 × 720, night at 774 × 805, build passed. Integration 9/10 (bar reaches the bottom), materials 8/10 (matte pads, satin tube). Still a screen overlay with fixed reflections.
+
+### Three.js holder
+- Google Images GUB P10 and RAM Quick-Grip references. Replaced SVG artwork with mount3d.js, a phone-local WebGL scene with four padded jaws, a ball joint, fluted knob, clamp and bent tube. delivery.js, delivery.css and phonemount.js retain the interactive screen and spring motion.
+- The city sun and hemisphere lights drive standard materials. A procedural reflection map turns with bike heading. Reflections do not include individual buildings. Separate WebGL context, no FPS benchmark.
+- Build and diff checks passed. Checked 774×805 day/sunset/night, riding turn and Start delivery through offer state. Isolated resize from 258 to 458px kept the grips aligned. Construction 9 (separate jaws, fasteners and collar), materials and lighting 8 (warm edge at sunset, steel readable at night), integration 9 (buttons clear).
+
+### 3D handset and delivery HUD
+- handset.js and mount3d.js use a bevelled extrusion, gasket, side keys, lens and glass shader with a depth-only opening for native HTML controls. Reflections approximate the sky and skyline using heading, lean, pitch and city light colours. No live scene capture.
+- phonemount.js keeps the phone on foot. delivery.css and delivery.js give the guide extra clearance and move obscured waypoints and their distance labels inward.
+- Verified 774×805 Light day, sunset and night, riding turn, Start delivery, Accept, header toggle and dismount. Confirmed the previously clipped pickup label now fits beside the phone. Build passed. Integration 9/10 (live click targets), materials 8/10 (subtle rim and glass), lighting 8/10 (sky changes, no exact building reflections). FPS and physical touch devices untested.
+
+### Game UI closeout
+- Checked the revised shopping bag and house icons, start, accept, expand and cancel. Cancel returned to the waiting state.
+- delivery.css fixes the collapsed phone-width route banner, map and phone overlap, landscape order placement and loading text over the dock. Small screens suppress redundant hints and short landscape panels scroll to Cancel.
+- Tested saved live DOM states (idle, offer, pickup and expanded route) at 1280×720, 774×805, 390×844, 320×640 and 844×390. No remaining detected control overlaps in those 20 checks. WebGL was tested separately in the live game. Production build and diff checks passed. No physical touchscreen test or FPS benchmark.
+
+### District 1 • Saigon Marina IFC
+- References and limits in docs/CHECKLIST_D1_MARINA.md. In src/city/main.js the Marina tour moves back over the river so the crown and water fit. In src/city/marina.js the tower keeps its footprint and 238 m roof datum. Nine decks span 34 m, all nine with narrow warm edge lights. Recessed decks and planting use the same offsets. Added an 8.2 m louver screen, dark reveal, vertical lighting, bronze door frames, glass, canopy and a paved link to the fountain. The animated red Vietnam display stays fully lit throughout the night.
+- Checked 15 frames in Light mode at 960×680, plus the National Day transition. No browser errors reported. Production build and git diff --check passed. Screenshots in tmp/marina. No FPS baseline or Full mode comparison.
+- Visual scores out of 10: placement 8 (unchanged site), silhouette 9 (whole crown visible), proportion 8 (shorter cap), construction 8 (fins and stepped slabs), materials 7 (doors still dark), colour 8 and lighting 8 (cool shaft and warm edges), life 8 (fountain and fireworks), integration 8 (approach connects), beauty 8 (bridge and river frame the tower). Performance unscored.
+- Extended the Vietnam display to the roofline and kept it lit throughout the night. Added recessed reflective glazing and denser planting to the sky gardens using the supplied reference.
+- Grounded the bridge-side glass skirt and separated the lawn from the gravel garden. Captured the sky gardens, plaza, Ba Son approach, tour, river, crown and ground views in daylight and at night. Production build and diff checks passed.
+
+### District 1 • Marina tower base, stage sound towers, fountain and lawn (2026-12-23)
+- Why: Min saw an untidy ground, a sound box beside the stage hanging in the air, and low-quality water and lawn in front of the Marina, and asked for water that reflects like the river.
+- References (looked at, not used as textures): saigonoffice.com.vn aerial, mia.vn river-front podium photo, baodautu.vn street view, maisonoffice.vn and NAI interior photos. Names shown: Marina Central, Saigon Marina IFC.
+- `src/city/marina.js`, stage: the line arrays hang from lattice towers with ballast, stays and chains, the box stacks stand on the paving, and the LED columns are clear of the stage.
+- `src/city/marina.js`, ground: mown striped lawn with grass tufts, paths that meet, the pavilion, beds and trees moved off the stage forecourt.
+- `src/city/marina.js`, fountain: the outer pool is a real mirror with the river's waves. Soft moving splashes replace flat white rings.
+- `src/city/marina.js`, tower: near-black glass, five deep cream planted terraces, a double-height lit lobby with gold arches, a roof plant room in place of the helipad, MARINA CENTRAL letters, and a glass entrance whose frame follows the slope.
+- `src/city/riverWaves.js`: `reflectingPond` takes a mirror strength (the park ponds keep 1). `src/city/water.js`: the river averages its reflection where waves squeeze it, so tower fins no longer break into scribbled lines. `src/city/treefix.js`: six city trees inside the podium switched off.
+- Guesses: fountain position and jets, lobby layout, terrace and plant room sizes.
+- Still weak: the fountain mirror costs a second render within 48 m, faint speckle remains round the lobby arches, and the entrance paving looks blue in shade.
+- Checked: Marina stage, plaza, fountain and tour views in day, sunset and night; lobby, sound boxes and tower base in day and night. `npm run check` passed: build, 11 views in three lights, no console errors. Headless speed 8 to 22 fps (bird lowest). Marina views by day, before and after: stage 18.9 to 14.5, plaza 15.1 to 16.4, tour 15.2 to 13.2 fps; the Mac was busy, so these are rough. Not checked in a real window.
 ## 2026-12-23: Marina stage front cleared (trees and white plate)
 - User: a white plate showed under the Marina stage front, and trees covered the stage; remove them.
 - Trees: the young riverside trees in front of the stage (marina.js quay row, now only where |z| > 20, with their fairy lights) and seven city trees standing in front of the LED wall (added to `SPOTS` in treefix.js) are gone. The edge trees beside the side columns stay.

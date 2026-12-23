@@ -85,7 +85,7 @@ export function riverSurface(material, trail = null, mirror = null) {
     shader.fragmentShader = RIVER_WAVES + `
       varying vec3 vWaterWorld;
       uniform float uWaterTime;
-      ${mirror ? 'varying vec4 vReflection; uniform sampler2D uMirror; uniform float uNear;' : ''}
+      ${mirror ? 'varying vec4 vReflection; uniform sampler2D uMirror; uniform float uNear, uGain;' : ''}
       ${trail ? 'uniform vec4 uTrail[16];' : ''}
     ` + shader.fragmentShader.replace('#include <normal_fragment_maps>', `
       #include <normal_fragment_maps>
@@ -138,16 +138,18 @@ const POND_REFLECTION = `
     vec3 reflected = texture2D(uMirror, at).rgb;
     float facing = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
     float fresnel = 0.08 + 0.43 * pow(1.0 - facing, 3.0);
-    outgoingLight = mix(outgoingLight, reflected, fresnel * uNear);
+    outgoingLight = mix(outgoingLight, reflected, min(fresnel * uGain, 0.8) * uNear);
   }
 `;
 
-export function reflectingPond(geometry, material) {
+// gain: how strong the mirror is (1 = the park ponds)
+export function reflectingPond(geometry, material, gain = 1) {
   const pond = new Reflector(geometry, { textureWidth: 512, textureHeight: 512, multisample: 0, clipBias: 0.002 });
   const mirror = {
     uProjection: pond.material.uniforms.textureMatrix,
     uMirror: pond.material.uniforms.tDiffuse,
     uNear: { value: 0 },
+    uGain: { value: gain },
   };
   pond.material.dispose();
   pond.material = riverSurface(material, null, mirror);

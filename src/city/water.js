@@ -174,8 +174,11 @@ const shader = {
       vec2 coord = uv + smoothstep(vec2(0.0), vec2(0.065), border) * shift / (1.0 + 15.0 * length(shift));
       vec2 px = 1.0 / vec2(textureSize(tDiffuse, 0));
       float spread = smoothstep(1.0, 75.0, path);
-      vec2 dx = vec2(px.x * (0.52 + 0.42 * spread), 0.0);
-      vec2 dy = vec2(0.0, px.y * (0.6 + spread * (0.85 + 1.25 * uNight)));
+      // Where a wave squeezes many reflected pixels into one, thin things (tower fins, leaves) broke into scribbled lines:
+      // widen the taps there, so they melt into a soft tone. Calm water is untouched.
+      vec2 squeeze = clamp(max(abs(dFdx(coord)), abs(dFdy(coord))) / px, 1.0, 9.0);
+      vec2 dx = vec2(px.x * (0.52 + 0.42 * spread) * squeeze.x, 0.0);
+      vec2 dy = vec2(0.0, px.y * (0.6 + spread * (0.85 + 1.25 * uNight)) * squeeze.y);
       // A narrow core keeps quay edges sharp. Longer vertical taps soften distant lights.
       vec3 centre = texture2D(tDiffuse, coord).rgb;
       vec3 sides = texture2D(tDiffuse, coord - dx).rgb + texture2D(tDiffuse, coord + dx).rgb;

@@ -21,7 +21,9 @@ Scores are for the glass look, judged from screenshots, not measured.
 - Number scan of the site (x -300 to -40, z -330 to -20): the only sunk items are the quay piles and river props at the water line (y about -2.4, which is correct) and four light pools at -0.5 under the quay. The floating hits are window panes, ledges and lamp heads on walls, not props in the air. Nothing to move.
 - Fixed: the apartment glass read pale grey-blue once mirrored. The photo notes in marina.js say near-black glass, so the panes are deep navy now, and dark glass gets a softer mirror (×0.3 to 1.0 by how blue it is). Before and after: tmp/glass/marina-apartment-glass-before-after.png.
 
-## Known and left
-- The LED "VIỆT NAM" skin already shows faintly at sunset (night level 0.3). That's by design.
-- The glass reflects sky, skyline and land, not the towers next to it.
-- No real photos were viewed: the photo sites are blocked in this cloud session (the request to allow them was declined). Compare with photos on the desktop when you can.
+## Marina Central Tower follow-up
+- [x] Checked the [BM Windows elevation](https://bmwindows.vn/en/saigon-marina-ifc) and [night street photo](https://commons.wikimedia.org/wiki/File:Blue_Oblong.jpg). The first shows planted projecting terraces, the second shows five strong gold lines and blue vertical lighting around a dark upper band.
+- [x] Restored a full-height tour composition. Split the metalwork, podium and door glazing away from the illuminated window shader. Checked the terrace profile, crown louvers and fountain approach.
+- [x] Captured tour, river, crown, lobby and ground views in three moods, plus the festival sequence, under tmp/marina.
+- [x] 2026-12-23: near-black glass, deep planted terraces, a lit lobby interior (layout guessed), roof plant room, sound towers standing on the ground, mirrored fountain, mown lawn. See the last PROGRESS.md entry.
+- Remaining limits: the lobby layout is a guess. The glass uses skyline reflections without individual neighbouring towers. The red Vietnam display stays on throughout the night.

@@ -89,7 +89,7 @@ body.in-play #phone{display:block}
 #phone .sig i:nth-child(2){height:6px}
 #phone .sig i:nth-child(3){height:8px}
 #phone button{border:0;border-radius:14px;padding:13px;font:600 14px system-ui;cursor:pointer;color:inherit;width:100%}
-#phone button.dispatch{display:flex;align-items:center;text-align:left;gap:8px;padding:0 0 9px;height:72px;background:none}
+#phone button.dispatch{display:flex;align-items:center;text-align:left;gap:8px;padding:0 14px 9px;height:72px;background:none}
 #phone .brand{display:flex;flex:1;flex-direction:column;min-width:0;text-shadow:0 1px 8px #0a162fcc}
 #phone .brand b{font:750 21px/1.25 system-ui;letter-spacing:-.04em}
 /* the status line, led by a dot in the phase colour (the same light as the mount's lock ring) */
@@ -145,7 +145,6 @@ body.in-play #phone{display:block}
 #phone button.accept::before{content:"";position:absolute;inset:0;z-index:-1;background:#00000024;transform-origin:left;transform:scaleX(calc(1 - var(--k,1)))}
 #phone.up .countdown{display:none}
 #phone .route.card{padding:14px}
-#phone .route.card::before{left:18px;top:22px;bottom:40px}
 #phone .route.card small{margin-top:3px}
 #phone .secs{font:600 12px system-ui;font-style:normal;opacity:.65}
 #phone .stars{color:#ffd49a;letter-spacing:.08em}#phone .stars i{font-style:normal;color:#ffffff30}
@@ -173,10 +172,11 @@ body.in-play #phone{display:block}
 #phone .tag small{font:500 10.5px system-ui;opacity:.85}
 #phone .tag.rush{background:#ff5d47;color:#fff}#phone .tag.tip{background:var(--ok);color:#141b12}#phone .tag.fragile{background:#6fb8ff;color:#0c1a2c}
 #phone .route{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;position:relative}
-#phone .route::before{content:"";position:absolute;left:4px;top:10px;bottom:12px;border-left:2px dotted #ffffff30}
-#phone .route li{display:flex;gap:10px;align-items:flex-start}
-#phone .route li i{flex:none;width:10px;height:10px;margin-top:4px;border-radius:50%;background:var(--app)}
-#phone .route li+li i{border-radius:2px;background:var(--ok)}
+#phone .route li{position:relative;display:flex;gap:9px;align-items:flex-start}
+#phone .route li:not(:last-child)::before{content:"";position:absolute;left:11px;top:28px;bottom:-6px;border-left:2px dotted #ffffff45}
+#phone .stop-icon{flex:none;box-sizing:border-box;width:24px;height:24px;padding:3px;border-radius:50%;background:#ffa640;fill:none;stroke:#18213a;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+#phone .stop-icon.drop{background:var(--ok)}
+#phone .job .stop-icon{position:absolute;top:12px;left:12px}
 #phone .route span{display:flex;flex-direction:column;min-width:0}#phone .route small{font-size:12px;color:var(--mute)}
 #phone .route b{font-weight:600;font-size:13px;line-height:1.3}#phone .route b::first-letter{text-transform:uppercase}
 #phone .pay{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid #ffffff24}
@@ -189,8 +189,8 @@ body.in-play #phone{display:block}
 #phone .steps li.done::before{background:var(--ok)}
 #phone .steps li.now::before{background:var(--app);animation:now 1.2s ease-in-out infinite alternate}
 @keyframes now{to{opacity:.4}}
-#phone .job{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:16px;background:var(--card)}
-#phone .job small{font:600 12px system-ui;color:var(--app)}
+#phone .job{position:relative;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:16px;background:var(--card)}
+#phone .job small{padding-left:30px;font:600 12px/24px system-ui;color:var(--app)}
 #phone[data-phase="drop"] .job small{color:var(--ok)}
 #phone .job b{font:600 17px/1.25 system-ui}#phone .job b::first-letter{text-transform:uppercase}
 #phone .job .live{font:500 12px system-ui;color:var(--mute)}
@@ -230,6 +230,7 @@ body.quiet #waypoint{display:none!important}
 #waypoint.off .pin{top:-17px}
 #waypoint.off .lbl{top:-21px}
 #waypoint.off .pin{animation:none}
+#waypoint.inward .lbl{left:auto;right:24px;text-align:right}
 #waypoint.near{opacity:.0;transition:opacity .3s}
 
 /* a pop of what just happened, in the upper middle: rises and fades */
@@ -312,7 +313,7 @@ body.quiet #coach{display:none}
 @media(max-height:560px){
   :root{--map-size:84px;--dial-size:58px}
   #phone .bezel{background-size:100% 72px}
-  #phone button.dispatch{height:42px;padding:0}
+  #phone button.dispatch{height:42px;padding-bottom:0}
   #phone .brand b{font-size:15px}
   #phone.up .target,#phone.up progress{display:none}
   #phone.up .bezel{max-height:calc(100dvh - 60px)}
@@ -322,7 +323,11 @@ body.quiet #coach{display:none}
 
 /* The handlebar mount (phonemount.js): corner claws round the phone and the stand under it, outside the phone's
    interactive surface. Mounted, the phone keeps one width open or tucked so the stand stays centred under it. */
-#phone .cradle{display:none}
+/* CSS frame remains available if WebGL is unavailable. The DOM owns all input. */
+#phone.has-device{background:none;box-shadow:0 20px 36px -12px #030915ab}
+#phone.has-device::before,#phone.has-device::after,#phone.has-device .glare{display:none}
+#phone.has-device .notch{visibility:hidden}
+#phone.has-device .bezel{border-color:transparent;background-clip:padding-box}
 #phone.mounted,#phone.mounted.up{width:300px}
 #phone.mounted{
   --mount-height:100px;
@@ -331,13 +336,7 @@ body.quiet #coach{display:none}
   translate:0 calc(var(--mount-height) * .86 - var(--mount-height) + 14px)   /* scaled round the clamp, so keep the stand's foot near the screen edge */
 }
 #phone.mounted .bezel{max-height:calc(100dvh - 160px)}
-#phone.mounted .cradle{display:block;position:absolute;inset:0;pointer-events:none;z-index:3}
-#phone .claw{position:absolute;width:64px;height:64px;overflow:visible;filter:drop-shadow(0 1px 1.5px #0009)}
-#phone .claw.tl{left:-8px;top:-8px}#phone .claw.tr{right:-8px;top:-8px}
-#phone .claw.bl{left:-8px;bottom:-8px}#phone .claw.br{right:-8px;bottom:-8px}
-#phone .stand{position:absolute;left:50%;top:calc(100% - 1px);width:300px;height:88px;margin-left:-150px;z-index:-1;
-  filter:drop-shadow(0 7px 7px #00000070)}
-#phone .stand .lamp{fill:var(--lamp);filter:drop-shadow(0 0 2.5px var(--lamp));transition:fill .3s}
+#phone .cradle{display:block;position:absolute;left:-20px;top:-20px;width:calc(100% + 40px);height:calc(100% + 170px);pointer-events:none;z-index:3;filter:drop-shadow(0 3px 3px #0008)}
 #phone[data-phase=wait]{--lamp:#80ceff}
 #phone[data-phase=pickup]{--lamp:#ffa640}
 #phone:is([data-phase=offer],[data-phase=drop],[data-phase=rated]){--lamp:var(--ok)}
@@ -345,7 +344,6 @@ body.quiet #coach{display:none}
 #phone.mounted.up .bezel{animation:mountOpen .34s cubic-bezier(.2,1.25,.35,1)}
 @keyframes mountOpen{from{transform:translateY(16px) scale(.975);opacity:.85}}
 @media(prefers-reduced-motion:no-preference){
-  #phone.mounted[data-phase=offer] .stand .lamp{animation:incomingOrder .6s ease-in-out 3}
   #phone.mounted[data-phase=offer] .line::before{animation:incomingOrder .6s ease-in-out 3}
   @keyframes incomingOrder{50%{opacity:.3}}
 }
@@ -353,7 +351,7 @@ body.quiet #coach{display:none}
   #phone *,#phone *::after{animation:none!important;transition:none!important}
 }
 /* the guide and the order panel keep their small-screen places */
-@media(max-width:960px){#coach{bottom:286px}}
+@media(max-width:960px){#coach{bottom:312px}}
 @media(max-width:680px){
   #coach{bottom:362px}
   body.on-job #order{top:128px;min-width:0;width:calc(100vw - 58px)}
@@ -378,4 +376,40 @@ body.quiet #coach{display:none}
   #coach{top:115px;max-width:calc(100vw - 48px)}
   #coach .say small{display:none}
   #phone.mounted:not(.up) :is(.target,progress){display:none}
+}
+
+/* Reserve space for the route, dock and map around the handset. */
+@media(max-width:680px){
+  body.in-play #playkeys,body.in-play #peoplepill{display:none!important}
+  body.on-job #order{width:calc(100vw - 24px);max-width:none;box-sizing:border-box;gap:9px;padding:8px 12px}
+  #order .what b{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:16px}
+  #order .nums b{font-size:18px}
+  #phone.mounted{right:0;bottom:104px}
+  body.game-on #phone.mounted .cradle{clip-path:inset(0 0 138px)}
+  body.phone-up.on-job #order{display:none}
+  #phone.up .bezel{max-height:calc(100dvh - 212px)}
+  #phone:not(.up) .dispatch{padding-inline:6px}
+}
+@media(max-width:410px){
+  #phone.mounted:not(.up){scale:.75;right:-15px;bottom:114px}
+  #phone.mounted:not(.up) .target{font-size:12px}
+}
+@media(max-width:355px){
+  :root{--map-size:66px;--map-left:8px;--dial-size:54px}
+  #phone.mounted:not(.up){scale:.69;right:-26px;bottom:120px}
+  #phone:not(.up) .start kbd{display:none}
+}
+@media(min-width:681px) and (max-height:580px){
+  body.on-job #order{left:calc(50% - 110px);min-width:0;width:min(310px,calc(100vw - 470px));max-width:none;gap:8px}
+  #order .what b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #order .nums b{font-size:17px}
+  body.in-play #charchip{right:330px;top:auto;bottom:116px}
+  body.in-play #playkeys{display:none}
+  #phone.mounted.up{bottom:30px}
+  #phone.mounted.up .bezel{max-height:calc(100dvh - 108px)}
+  #phone.up .steps{display:none}
+  #phone.up .screen{gap:8px;padding-top:8px}
+  #phone.up .job{padding-block:8px}
+  #phone.up .job .stop-icon{top:8px}
+  #phone.up .job b{font-size:15px}
 }
