@@ -96,7 +96,7 @@ export function forecourtPeople(crowd) {
   put(WORLD, -596.9, 986.5, 0.02, W + 1.6, 'sit', plain); put(WORLD, -590.95, 986.8, 0.02, W - 1.6, 'sit', plain); put(WORLD, -587.9, 987.1, 0.02, W + 1.6, 'sit', plain); put(WORLD, -600.5, 985.6, 0.05, W + 3, 'stand', plain);
   walk(WORLD, [[-503, 929], [-520, 947], [-535, 964]], 0.08, 0.5); walk(WORLD, [[-618, 985.4], [-640, 983.5], [-656, 982.6]], 0.08, 1.2);
   { const [x, z] = walkSpot(-305, 1.2), [p, q] = walkSpot(-305, 2.6); put(WORLD, x, z, 0.08, W + Math.atan2(p - x, q - z), 'stand', plain); put(WORLD, p, q, 0.08, W + Math.atan2(x - p, z - q), 'phone', plain); }
-  put(WORLD, -350.2, 775.6, 0.34, W + 1.2, 'stand', plain); put(WORLD, -339.6, 686.6, 0.34, W + 1.5, 'stand', plain); put(WORLD, -338.9, 663.4, 0.34, W + 1.5, 'stand', plain);
+  put(WORLD, -350.2, 775.6, 0.34, W + 1.2, 'stand', plain); put(WORLD, -342.4, 687.2, 0.33, W + 1.5, 'stand', plain); put(WORLD, -340.8, 661.6, 0.18, W + 1.5, 'stand', plain);
   put(WORLD, -413.4, 537.2, 0.43, W + R, 'stand', plain); put(WORLD, -413.5, 539.3, 0.43, W + R, 'stand', plain); put(WORLD, -411.5, 537.4, 0.43, W - R, 'stand', plain);
   // the Renaissance: two doormen on the step, a guest arriving, two in the lobby
   const REN = (x, z) => { const c = Math.cos(1.5), s = Math.sin(1.5); return [-351.5 + x * c + z * s, 627.2 - x * s + z * c]; }, RF = W + 1.5;

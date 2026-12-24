@@ -8,6 +8,7 @@
 // Place: OSM "Cầu tàu số 1" at (-254, 522); the water edge is x about -253; the Trần Hưng Đạo statue stands across the road at (-327, 520).
 // Local frame: origin on the quay edge at world (BD.x, BD.z); +x points at the river (east), +z runs south along the bank;
 // the road-side hedge wall is at local x -26 (world -279).
+import { friendship, onFriendship, RING } from './friendship.js';
 import { beds, bench, coping } from './underBridge.js';
 import { MAT } from './materials.js';
 import * as THREE from 'three';
@@ -992,6 +993,7 @@ function cruiseBoat() {
 // a pier: plaza, gangway and floating pontoon with a canopy. Pier no. 3 beside Bitexco (-312, 910) has a cruise boat alongside; with `small`
 // it is the second wharf (PIER2) with a ticket pavilion and two small sightseeing boats
 const PAVING = grainGround(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+const OVER_LAWN = grainGround(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2.4, polygonOffsetUnits: -8 }));   // drawn in front of the park lawns, which are themselves pulled forward (far.js)
 // a long low ticket hall: white columns, glass and dark open bays, red ticket banners, a flat roof with the name standing on it, a picture
 // board at the north end and a dark steel canopy at the south end. Route names are public place names; no operator brands.
 function speedTerminal(g, parts, plaza) {
@@ -1092,6 +1094,7 @@ function pier3(P = PIER3, small = false) {
   const seats = small ? [-15, -6, 7, 17] : [-12, -6, 6, 12];
   const bulbs = [], pools = [], flowers = [];
   for (const z of seats) {
+    if (!small && z < 0) continue;   // the friendship ring stands there
     const x = small ? -14.6 : -10;
     for (let i = 0; i < 5; i++)
       parts.push(box(0.1, 0.06, 2.65, i % 2 ? 0x955b32 : 0xaf7547, x - 0.24 + i * 0.12, 0.54, z));
@@ -1160,7 +1163,7 @@ function pier3(P = PIER3, small = false) {
     g.add(boat);
   }
   // laid paving: slabs, joints and stains from the shared ground shader, not one flat grey
-  g.add(new THREE.Mesh(merge(plaza.map(clean)), PAVING), mesh(merge(parts.map(clean))));
+  g.add(new THREE.Mesh(merge(plaza.map(clean)), OVER_LAWN), mesh(merge(parts.map(clean))));
   if (glazing.length) g.add(new THREE.Mesh(merge(glazing.map(clean)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.55 })));
   if (planted.length) g.add(plant(shadeTree(97, [0x3f8a2a, 0x58a522]), planted), instances(shrub(98, [0x4a9a2a, 0x62ad34, 0xe8559b]), leafMaterial, shrubs));
   g.children[0].receiveShadow = true;
@@ -1469,6 +1472,9 @@ function riversidePark() {
   for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; pole.push(cyl(0.1, 0.1, 3, 0xf4f3ee, sx + Math.cos(a) * 3.1, 1.55, sz + Math.sin(a) * 3.1, 8)); }
   for (let z = z0 + 2; z < z1 - 1; z += 6) { palms.push({ x: x0 + 1.5, y: 0.05, z, ry: z, s: 0.85 }); flowers.push({ x: px(z + 3) - 1.8, y: 0.05, z: z + 3, ry: z, s: 0.9 }, { x: px(z + 3) + 1.5, y: 0.05, z: z + 3.6, ry: z, s: 0.9 }); }
   for (let i = 0; i < 16; i++) { const z = z0 + 2 + random() * (z1 - z0 - 4), side = random() < 0.5 ? -1 : 1; (i % 3 ? trees : bushes).push({ x: px(z) + side * (4 + random() * 3), y: 0.05, z, ry: random() * 6, s: 0.7 + random() * 0.3 }); }
+  // keep the friendship ring's round terrace open (after the draws, so the rest stay put)
+  for (const list of [trees, palms, bushes, flowers]) for (let i = list.length - 1; i >= 0; i--) if (Math.hypot(list[i].x - RING.x, list[i].z - RING.z) < (list === trees ? 13 : 8)) list.splice(i, 1);
+  for (const list of [pave, seat, pole, lamp]) for (let i = list.length - 1; i >= 0; i--) { list[i].computeBoundingBox(); const c = list[i].boundingBox.getCenter(new THREE.Vector3()); if (onFriendship(c.x, c.z)) list.splice(i, 1); }
   g.add(mesh(merge(pave.map(clean))), mesh(merge(seat.map(clean))), mesh(merge(pole.map(clean))), mesh(merge(roof.map(clean))));
   g.add(new THREE.Mesh(merge(lamp.map(clean)), warmGlow()));
   g.add(instances(flowerClump(85, 0xf2c230), leafMaterial, flowers), instances(shrub(86, [0x4a9a2a, 0x62ad34]), leafMaterial, bushes));
@@ -1598,7 +1604,7 @@ export function bachDang(crowd) {
     b.updateMatrix();
     return b;
   });
-  group.add(...boats, pier3(), pier3(PIER2, true), southQuay(), flagpole(), cornerGarden(), northBlock(), majesticPark(), walkStreet(), riversidePark());
+  group.add(...boats, pier3(), pier3(PIER2, true), southQuay(), flagpole(), cornerGarden(), northBlock(), majesticPark(), walkStreet(), riversidePark(), friendship());
   // night light for pier 3 and the flagpole: pools on the pontoon and plaza, a glow along the cruise boat's glass, a lit plinth
   group.add(lightPools([...[-12, 0, 12].map((z) => ({ x: PIER3.x + 16, y: DOCK + 0.055, z: PIER3.z + z, r: 7, halo: 0.5, hy: 3.2 })), { x: PIER3.x - 6, y: 0.09, z: PIER3.z, r: 9, halo: 0, hy: 4 }, { x: PIER3.x + 22.7, y: 1.4, z: PIER3.z + 4, r: 8, halo: 0.15, hy: 4.6 }, { x: -311, y: 0.6, z: 952, r: 9, halo: 0.5, hy: 5 }, ...[-12, 0, 12].map((z) => ({ x: PIER2.x + 16, y: DOCK + 0.055, z: PIER2.z + z, r: 6, halo: 0.45, hy: 3.2 })), { x: PIER2.x - 6, y: 0.21, z: PIER2.z, r: 7, halo: 0, hy: 4 }], { power: 0.42, color: 0xffe0a8 }));
   // the wharf across from the statue: soft pools under the shades and along the stone path, so it is not a dark patch after sunset

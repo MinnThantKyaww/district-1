@@ -15,9 +15,26 @@ import { glowAtNight, floodlit } from './paint.js';
 import { coatedGlass } from './materials.js';
 import { arch } from './melinhhotels.js';
 import { shopPane, shopMaterial } from './melinhsquare.js';
+import { tiledRoof } from './harbourCorner.js';
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, side: THREE.DoubleSide, ...o });
 export const clean = (p) => { const f = p.index ? p.toNonIndexed() : p; f.deleteAttribute('uv'); return f; };
+
+// a small leafy plant for boxes and roofs, called like box(): pointed leaves in three greens that arch out of the soil, now and then a flower.
+// About 30 triangles, so it costs little more than the green blocks it replaces.
+let leafNo = 0;
+export function tuft(w, h, d, color, x = 0, y = 0, z = 0, ry = 0) {
+  const p = [], c = [], n = [], q = rng(1000 + (leafNo++ % 97)), base = new THREE.Color(color), bloom = new THREE.Color([0xe2557a, 0xf6c945, 0xffffff, 0xe8743e][leafNo % 4]), A = new THREE.Vector3(), B = new THREE.Vector3(), N = new THREE.Vector3(), flowers = leafNo % 3 === 0;
+  for (let i = 0; i < 15; i++) {
+    const a = ry + i * 2.4 + q() * 0.6, out = 0.25 + q() * 0.5, up = -0.5 + (1 - out * 0.7) * (0.85 + q() * 0.4), len = 0.42 + q() * 0.25, co = Math.cos(a), si = Math.sin(a), wide = 0.15 + q() * 0.07;
+    const root = [co * out * 0.35, -0.5 + q() * 0.25, si * out * 0.35], tip = [co * (out + len * 0.5), up, si * (out + len * 0.5)], mid = [(root[0] + tip[0]) / 2, (root[1] + tip[1]) / 2 + 0.16, (root[2] + tip[2]) / 2];
+    const l = [mid[0] - si * wide, mid[1], mid[2] + co * wide], r = [mid[0] + si * wide, mid[1], mid[2] - co * wide], P = [root, l, r, l, tip, r].map(([u, v, t]) => [x + u * w * 1.15, y + v * h * 1.25, z + t * d * 1.15]);
+    const tone = flowers && i % 4 === 0 ? bloom : base.clone().multiplyScalar(0.75 + q() * 0.55);
+    A.set(P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]); B.set(P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2]); N.crossVectors(A, B).normalize(); if (N.y < 0) N.negate(); N.y += 0.5; N.normalize();
+    P.forEach((v, k) => { p.push(...v); n.push(N.x, N.y, N.z); const f = k === 0 ? 0.55 : 1; c.push(tone.r * f, tone.g * f, tone.b * f); });
+  }
+  const g = new THREE.BufferGeometry(); for (const [k, v] of [['position', p], ['normal', n], ['color', c]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, 3)); return g;
+}
 
 // a street front as a line of points with a rounded corner; at(s) gives the place s metres along it, turned so +z looks at the street
 export function front(a, b, corner, c, d) {   // with two points only: a straight front
@@ -94,7 +111,16 @@ function backs(K, ring, i, floors, y0, step, skip = () => false) {
       K.window(F, s, y, 1.45, 1.9);
       K.add(F, s, [box(1.9, 0.14, 0.34, T, 0, y - 1.05, 0.14), box(1.8, 0.18, 0.28, T, 0, y + 1.1, 0.12), ...[-1, 1].flatMap((d) => [box(0.62, 1.9, 0.07, SH, d * 1.08, y, 0.07), ...[-0.6, -0.2, 0.2, 0.6].map((v) => box(0.5, 0.05, 0.05, 0x527264, d * 1.08, y + v, 0.12))])]);
     }
-    K.stone.push(F.band(0, 0.6, 0.14, 0, D, 0xb9a988));
+    K.stone.push(F.band(0, 0.6, 0.14, 0, D, 0xb9a988), F.band(y0 + (floors - 0.5) * step - 0.1, 0.3, 0.4, 0, D, 0xf6f0e2));
+    // between the windows: flat pilasters with a cap, a sunk panel on each floor; on some a bougainvillea climbs up from the ground
+    for (let k = 1; k < n; k++) {
+      const s = k * D / n, top = y0 + (floors - 0.5) * step, vine = (k + i) % 3 === 0;
+      K.add(F, s, [box(0.5, top - 0.6, 0.12, 0xf6f0e2, 0, (top + 0.6) / 2, 0.05), box(0.72, 0.36, 0.26, 0xf6f0e2, 0, top - 0.3, 0.1), box(0.66, 0.5, 0.22, 0xe4d9be, 0, 0.85, 0.08)]);
+      if (!vine) { K.add(F, s, [box(0.12, 0.34, 0.24, 0x2f3431, 0, 2.95, 0.22)]); K.add(F, s, [box(0.2, 0.3, 0.2, 0xffe4b0, 0, 2.66, 0.3)], K.glow); continue; }
+      const q = rng(i * 31 + k), tall = step * (2.1 + q() * 1.1);
+      for (let v = 0.2; v < tall; v += 0.24) { const wide = 0.95 - 0.5 * v / tall; for (const e of [-1, 0, 1]) if (q() < 0.8) K.add(F, s, [tuft(0.62, 0.55, 0.4, v > tall * 0.3 && q() < 0.42 ? (q() < 0.5 ? 0xd23c7e : 0xe86aa0) : q() < 0.5 ? 0x4d7a35 : 0x6a9440, e * wide * 0.62 + (q() - 0.5) * 0.25, v, 0.3, q() * 6)]); }
+      K.add(F, s, [box(1.5, 0.42, 0.62, 0xb5a68e, 0, 0.21, 0.32)]);
+    }
     for (const s of [0.35, D - 0.35]) for (let v = 0.9; v < y0 + (floors - 0.5) * step; v += 0.9) K.add(F, s, [box(v % 1.8 < 0.9 ? 0.7 : 0.5, 0.5, 0.12, 0xf6f0e2, 0, v, 0.05)]);   // corner stones
     for (let f = 1; f < floors; f++) K.stone.push(F.band(y0 + (f - 0.5) * step - 0.1, 0.2, 0.12, 0, D, 0xf6f0e2));
   }
@@ -109,7 +135,7 @@ export const kit = () => {
   };
   L.add = (F, s, list, into = L.stone) => into.push(...list.map((g) => clean(F.put(s, g))));
   L.meshes = (tint, wash) => [
-    L.stone.length && mesh(merge(L.stone), floodlit(std({ color: tint }), 0xffb060, wash * 4, 14, 0.3)),
+    L.stone.length && mesh(merge(L.stone), floodlit(std({ color: tint }), 0xffcb86, wash * 4, 14, 0.3)),
     L.iron.length && mesh(merge(L.iron), std({ roughness: 0.45, metalness: 0.5 }), false),
     L.pane.length && mesh(merge(L.pane), coatedGlass({ vertexColors: true, roughness: 0.06, color: 0xd2d8de, mirror: 1.5 }), false),
     L.room.length && mesh(merge(L.room), glowAtNight(coatedGlass({ vertexColors: true, roughness: 0.06, color: 0xd2d8de, mirror: 1.5 }), 0xffc27a, 0.75), false),
@@ -164,7 +190,7 @@ export function majesticHotel() {
   for (let s = 19; s < END - 1; s += 1.3) if (Math.abs(s - m) > 8) K.add(F, s, [box(0.05, 0.9, 0.05, 0x2f3431, 0, H + 0.7, -1.15), box(1.3, 0.05, 0.05, 0x2f3431, 0, H + 1.12, -1.15)], K.iron);
   // the roof terrace along the river: timber floor, two canvas shades on slim posts, tables, clipped green in long boxes
   const rt = rng(41); for (let s = m + 10; s < END - 3; s += 4.6) {
-    K.add(F, s, [box(4.5, 0.12, 6.2, 0xa9825a, 0, H + 0.08, -4.6), box(3.6, 0.5, 0.6, 0x8a6a48, 0, H + 0.3, -1.9), ...[-1.4, -0.7, 0, 0.7, 1.4].map((u) => box(0.62, 0.62, 0.55, rt() < 0.5 ? 0x4d7a35 : 0x6a9440, u, H + 0.78, -1.9, rt() * 3, 0.5)), cyl(0.5, 0.5, 0.06, 0x6b4a2c, 0, H + 0.85, -4.2, 14), cyl(0.05, 0.05, 0.75, 0x3a3f3c, 0, H + 0.48, -4.2, 6), ...[-0.95, 0.95].flatMap((u) => [box(0.45, 0.08, 0.45, 0x8f5a34, u, H + 0.55, -4.2), box(0.06, 0.5, 0.45, 0x8f5a34, u * 1.24, H + 0.8, -4.2)])]);
+    K.add(F, s, [box(4.5, 0.12, 6.2, 0xa9825a, 0, H + 0.08, -4.6), box(3.6, 0.5, 0.6, 0x8a6a48, 0, H + 0.3, -1.9), ...[-1.4, -0.7, 0, 0.7, 1.4].map((u) => tuft(0.72, 0.7, 0.62, rt() < 0.5 ? 0x4d7a35 : 0x6a9440, u, H + 0.78, -1.9, rt() * 3, 0.5)), cyl(0.5, 0.5, 0.06, 0x6b4a2c, 0, H + 0.85, -4.2, 14), cyl(0.05, 0.05, 0.75, 0x3a3f3c, 0, H + 0.48, -4.2, 6), ...[-0.95, 0.95].flatMap((u) => [box(0.45, 0.08, 0.45, 0x8f5a34, u, H + 0.55, -4.2), box(0.06, 0.5, 0.45, 0x8f5a34, u * 1.24, H + 0.8, -4.2)])]);
     K.add(F, s, [box(4.2, 0.08, 2.4, 0xf4ecd8, 0, H + 3.1, -3.4, 0, 0.16), box(4.2, 0.08, 2.4, 0xf4ecd8, 0, H + 3.1, -5.7, 0, -0.16), ...[-2, 2].flatMap((u) => [-2.4, -6.7].map((z) => box(0.08, 2.8, 0.08, 0x5a4632, u, H + 1.5, z)))]);
     K.add(F, s, [box(3.8, 0.05, 0.05, 0xffe4b0, 0, H + 2.75, -2.5)], K.glow);
   }
@@ -213,9 +239,22 @@ export function riversideHotel() {
   K.add(F, C, [-3.05, -1.5, 1.5, 3.05].map((x) => box(0.22, 0.42, 0.22, 0xffe4b0, x, 3.0, 0.42)), K.glow);
   g.add(stand(F, C, board(['RIVERSIDE HOTEL'], 7.4, 0.7, '#fff1c4', '#1f6a66'), 3.95, 2.64), stand(F, C, board(['RIVERSIDE HOTEL'], 5.6, 0.5, '#6a5438', '#f6f0e2'), G + 3 * FL - 0.06, 0.45));
   // roof: red tiles behind the parapet, as on the satellite, and a stair house
-  K.stone.push(solid([...F.inset(1.4), ...RIV_RING.slice(2)], H, H + 0.5, 0xa9553a), clean(box(9, 1.8, 30, 0xa9553a, -353, H + 1.2, 690, 0.067)), clean(box(6, 2.6, 6, 0xd9cfba, -363, H + 1.6, 694, 0.067)));
+  K.stone.push(solid([...F.inset(1.4), ...RIV_RING.slice(2)], H, H + 0.5, 0xa9553a), ...tiledRoof(11, 33, 2.4, -352.5, H + 0.5, 690.5, 0.067).map(clean), ...stairHouse(-363, H + 0.5, 694, 6, 6, 2.6, 0.067));
   g.add(...K.meshes(0xffffff, 0.09));
   return g;
+}
+
+// the little house over a stair or lift on a flat roof: a door with a hood, louvres, a cap that throws a shadow, a tank and fans beside it
+function stairHouse(x, y, z, w, d, h, ry) {
+  const out = [], add = (g) => out.push(clean(g.rotateY(ry).translate(x, y, z)));
+  add(box(w, h, d, 0xe2d8c4, 0, h / 2, 0)); add(box(w + 0.5, 0.2, d + 0.5, 0xf3ecdc, 0, h + 0.1, 0)); add(box(w + 0.16, 0.3, d + 0.16, 0xb9ae99, 0, 0.15, 0));
+  for (const s of [-1, 1]) {
+    add(box(1.0, 2.05, 0.1, 0x3f6a5c, -w * 0.2 * s, 1.05, s * (d / 2 + 0.04))); add(box(1.5, 0.1, 0.7, 0x8d978f, -w * 0.2 * s, 2.25, s * (d / 2 + 0.35)));
+    for (let i = 0; i < 6; i++) { add(box(w * 0.36, 0.06, 0.12, 0x9aa19a, w * 0.24 * s, 1.0 + i * 0.2, s * (d / 2 + 0.05))); add(box(0.12, 0.06, d * 0.5, 0x9aa19a, s * (w / 2 + 0.05), 1.0 + i * 0.2, 0)); }
+  }
+  add(cyl(0.75, 0.75, 1.5, 0xc9ced0, w * 0.22, h + 0.95, d * 0.2, 18)); add(cyl(0.5, 0.75, 0.3, 0xb6bcbe, w * 0.22, h + 1.85, d * 0.2, 18));
+  add(box(1.3, 0.9, 1.1, 0xd4d6d2, -w * 0.24, h + 0.65, -d * 0.2)); add(cyl(0.4, 0.4, 0.06, 0x3c4347, -w * 0.24, h + 1.13, -d * 0.2, 16));
+  return out;
 }
 
 export function runamCorner() {
@@ -232,9 +271,13 @@ export function runamCorner() {
       const y = G + f * FL + 1.95;
       K.window(F, s, y, w - 0.7, 2.3, -0.5);
       if ((i + f) % 3 === 0) K.add(F, s, [box(w - 0.5, 0.75, 0.1, TRIM, 0, y - 1.5, 0.2), ...[-1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2].map((u) => box(0.1, 0.7, 0.16, SHADE, u, y - 1.5, 0.22))]);   // ribbed parapet panels, as on some floors of the real one
-      if ((i * 3 + f) % 5 === 1) K.add(F, s, [box(1.8, 0.35, 0.5, 0x9a6a4a, 0, y - 1.1, 0.35), ...[-0.65, -0.2, 0.3, 0.7].map((u, k) => box(0.42, 0.42, 0.42, k % 2 ? 0x4d7a35 : 0x638f3d, u, y - 0.8, 0.36, 0.6 + k, 0.5))]);
+      if ((i * 3 + f) % 5 === 1) K.add(F, s, [box(1.8, 0.35, 0.5, 0x9a6a4a, 0, y - 1.1, 0.35), ...[-0.65, -0.2, 0.3, 0.7].map((u, k) => tuft(0.55, 0.55, 0.5, k % 2 ? 0x4d7a35 : 0x638f3d, u, y - 0.8, 0.36, 0.6 + k, 0.5))]);
     }
-    if (i % 4 === 2) K.add(F, s, [box(w - 0.5, G - 0.9, 0.3, 0xb8714d, 0, (G - 0.9) / 2, 0.02)]);
+    if (i % 4 === 2) {   // the house door: warm timber leaves with sunk panels, a lit fanlight, a lamp and a leafy pot on each side
+      const W = w - 0.5, T = 0x8a5532, D = 0x5e3820, L = 0xa56a40;
+      K.add(F, s, [box(W, G - 0.9, 0.3, 0xe4d9be, 0, (G - 0.9) / 2, 0.02), box(1.9, 2.75, 0.1, T, 0, 1.45, 0.2), box(0.05, 2.7, 0.05, D, 0, 1.45, 0.27), ...[-0.47, 0.47].flatMap((u) => [[0.6, 0.7], [1.45, 0.7], [2.3, 0.6]].map(([y, h]) => box(0.66, h, 0.05, L, u, y, 0.26))), box(0.05, 0.4, 0.09, 0xd8b45c, 0.09, 1.35, 0.32), box(2.2, 0.16, 0.24, 0xf6f0e2, 0, 3.5, 0.2), box(0.14, 3.5, 0.2, 0xf6f0e2, -1.05, 1.75, 0.2), box(0.14, 3.5, 0.2, 0xf6f0e2, 1.05, 1.75, 0.2), box(2.2, 0.12, 0.6, 0xcfc4a8, 0, 0.06, 0.4), ...[-1.38, 1.38].flatMap((u) => [cyl(0.24, 0.18, 0.5, 0x4a5358, u, 0.25, 0.42, 12), tuft(0.62, 0.95, 0.6, 0x5f8f3a, u, 0.95, 0.42)])]);
+      K.add(F, s, [box(1.9, 0.5, 0.08, 0xffe0a8, 0, 3.15, 0.2), ...[-1.38, 1.38].map((u) => box(0.18, 0.34, 0.18, 0xffe4b0, u, 2.45, 0.26))], K.glow);
+    }
     else { K.shop.push(F.put(s, shopPane(w - 0.7, 3.1, 0, 1.85, 0.12, i))); K.add(F, s, [box(w - 0.6, 0.3, 0.2, DEEP, 0, 0.15, 0.14), box(0.08, 3.1, 0.1, 0x3a3026, 0, 1.85, 0.16), box(w - 0.7, 0.08, 0.1, 0x3a3026, 0, 2.7, 0.16)]); }
     if (i % 4 !== 2) K.add(F, s, [box(w - 0.4, 0.08, 1.4, [0xf2ead8, 0x8f3f36, 0x3f6b57][i % 3], 0, 3.55, 0.75, 0, 0.32)]);
   }
@@ -244,9 +287,9 @@ export function runamCorner() {
   K.stone.push(F.sweep([[0, G - 0.5], [3.0, G - 0.35], [3.0, G + 0.75], [0, G + 0.9]], A - 2, B + 2, TRIM), F.band(0, 0.75, 0.45, A - 1, B + 1, GREEN), F.band(3.55, 0.5, 0.3, A - 1, B + 1, GREEN));
   K.glow.push(F.band(G - 0.44, 0.05, 1.2, A - 1, B + 1, 0xffe2ae));
   for (const u of [-5.4, -2.7, 0, 2.7, 5.4]) { K.shop.push(F.put(m + u, shopPane(2.3, 2.9, 0, 2.15, 0.2, u > 0 ? 1 : 0))); K.add(F, m + u + 1.35, [box(0.4, 3.6, 0.5, GREEN, 0, 1.8, 0.15)]); K.add(F, m + u, [box(0.08, 2.9, 0.1, DEEP, 0, 2.15, 0.26), box(2.3, 0.08, 0.1, DEEP, 0, 2.9, 0.26)]); }
-  const r = rng(77); for (let s = A - 1; s < B + 1; s += 0.42) if (Math.abs(s - m) > 1.5) K.add(F, s, [box(0.5, 0.5 + r() * 0.3, 0.45, r() < 0.5 ? 0x4d7a35 : 0x6a9440, 0, 0.95, 0.5, r() * 3, 0.5)]);
+  const r = rng(77); for (let s = A - 1; s < B + 1; s += 0.42) if (Math.abs(s - m) > 1.5) K.add(F, s, [tuft(0.6, 0.65 + r() * 0.3, 0.55, r() < 0.5 ? 0x4d7a35 : 0x6a9440, 0, 0.95, 0.5, r() * 3, 0.5)]);
   letters(g, 'RUNAM', F, m, G + 0.22, 3.1, 1.05, 0.72, '#4a3423');
-  K.stone.push(solid([...F.inset(1.2), ...RUN_RING.slice(F.pts.length)], H, H + 0.25, 0xbfc7b4), ...[[-353, 722, 5, 7, 2.6], [-386, 706, 9, 5, 2.4]].map(([x, z, w, d, h]) => clean(box(w, h, d, WALL, x, H + h / 2, z, -0.74))));
+  K.stone.push(solid([...F.inset(1.2), ...RUN_RING.slice(F.pts.length)], H, H + 0.25, 0xcdc4b2), ...[[-353, 722, 5, 7, 2.6], [-386, 706, 9, 5, 2.4]].flatMap(([x, z, w, d, h]) => stairHouse(x, H + 0.2, z, w, d, h, -0.74)));
   backs(K, RUN_RING, F.pts.length, 5, 2.4, 3.55, (a, b) => a[0] > -366 || b[0] > -350);
   g.add(...K.meshes(0xffffff, 0.08));
   return g;
@@ -256,6 +299,15 @@ export function libertyHotel() {
   const g = new THREE.Group(), K = kit(), F = LIB, C = F.mid, STEEL = 0x55677a, DARK = 0x2f3b47, PALE = 0xe9ebe8, W = 20.6, P = 21.5, FL = 3.15, N = 20, H = P + N * FL;
   K.stone.push(solid(LIB_RING, 0, P, STEEL));
   K.add(F, C, [box(W, H - P, 18.5, 0x8894a0, 0, (H + P) / 2, -12), box(0.5, H - P + 5.5, 19, PALE, -W / 2 - 0.2, (H + P + 5.5) / 2, -12), box(0.5, H - P + 1.2, 19, PALE, W / 2 + 0.2, (H + P + 1.2) / 2, -12)]);   // local -x is south: the blank white wall with the name
+  // both side walls: white metal panels with open joints, a slim strip of landing windows, a lit edge (the photos show them blank but panelled)
+  for (const s of [-1, 1]) {
+    const X = s * (W / 2 + 0.47), top = H + (s < 0 ? 5 : 0.8);
+    for (let y = P + FL; y < top; y += FL) K.add(F, C, [box(0.04, 0.09, 18.9, 0xb4bcc0, X, y, -12)]);
+    for (const z of [-20.4, -17.2, -14, -6.4]) K.add(F, C, [box(0.04, top - P, 0.09, 0xb4bcc0, X, (P + top) / 2, z)]);
+    K.add(F, C, [box(0.12, H - P, 0.35, STEEL, X, (P + H) / 2, -11.6), box(0.12, H - P, 0.35, STEEL, X, (P + H) / 2, -9), box(0.5, H - P, 0.5, 0x8a99a6, X, (P + H) / 2, -2.8)]);
+    for (let f = 0; f < N; f++) { (f % 3 ? K.pane : K.room).push(clean(F.put(C, box(0.1, 2.1, 2.1, 0x5a6b78, X, P + (f + 0.5) * FL, -10.3)))); K.add(F, C, [box(0.14, 0.5, 2.3, 0x9fb0be, X, P + f * FL + 0.1, -10.3)]); }
+    K.glow.push(clean(F.put(C, box(0.12, top - P, 0.12, 0xffeccc, X + s * 0.05, (P + top) / 2, -21.4))));
+  }
   // glass front of the lower five floors: three bays between steel fins, a big dark window over the canopy
   for (const u of [-6.9, 0, 6.9]) {
     for (const [y, h] of [[9.6, 7.6], [16.0, 2.9], [19.3, 2.6]]) { const o = clean(F.put(C, box(6.0, h, 0.12, 0x5a6b78, u, y, 0.08))); (y > 15 && u ? K.room : K.pane).push(o); }
@@ -292,7 +344,7 @@ export function roofDress(ring, y, keep, seed, bag = null) {   // bag: collect s
     if (!ok(x, z, 1.5)) continue;
     st.push(box(2.5, 0.05, 2.5, q() < 0.5 ? 0xd8cdb8 : 0xcabfa9, x, y + 0.04, z));
     const edge = !ok(x, z, 3.6), k = q();
-    if (edge && k < 0.42) { st.push(box(2.2, 0.5, 0.9, 0xb5a68e, x, y + 0.3, z)); for (const o of [-0.7, 0, 0.7]) gr.push(new THREE.IcosahedronGeometry(0.42 + q() * 0.12, 1).translate(x + o, y + 0.78, z)); }
+    if (edge && k < 0.42) { st.push(box(2.2, 0.5, 0.9, 0xb5a68e, x, y + 0.3, z)); for (const o of [-0.7, 0, 0.7]) gr.push(tuft(0.85, 0.8 + q() * 0.5, 0.85, q() < 0.5 ? 0x4d7a35 : 0x6a9440, x + o, y + 0.85, z)); }
     else if (!edge && k < 0.07) for (const o of [-0.62, 0.62]) dk.push(box(1.1, 0.07, 2.1, 0x24466e, x + o, y + 0.75, z, 0, 0.22), box(0.06, 0.6, 0.06, 0x8a9094, x + o, y + 0.35, z));
     else if (!edge && k < 0.13) dk.push(box(1.5, 1.0, 1.1, 0xd9dcda, x, y + 0.55, z), cyl(0.36, 0.36, 0.08, 0x4b5357, x, y + 1.08, z, 14));
     else if (!edge && k < 0.16) dk.push(cyl(0.85, 0.85, 1.5, 0xdfe6e8, x, y + 1.2, z, 16), cyl(0.9, 0.9, 0.5, 0x6a7276, x, y + 0.25, z, 16));
@@ -301,7 +353,7 @@ export function roofDress(ring, y, keep, seed, bag = null) {   // bag: collect s
 }
 export function roofMeshes({ st, gr, dk }, g = new THREE.Group()) {
   if (st.length) g.add(mesh(merge(st), std({ roughness: 0.9 }), false)); if (dk.length) g.add(mesh(merge(dk), std({ roughness: 0.45, metalness: 0.3 })));
-  if (gr.length) g.add(new THREE.Mesh(mergeGeometries(gr), new THREE.MeshStandardMaterial({ color: 0x5a8a3a, flatShading: true, roughness: 0.9 })));
+  if (gr.length) g.add(new THREE.Mesh(mergeGeometries(gr), std({ roughness: 0.85 })));
   return g;
 }
 const away = (list) => (x, z) => list.every(([a, b, r]) => Math.hypot(x - a, z - b) > r);

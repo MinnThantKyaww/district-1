@@ -19,7 +19,8 @@ import { stagePark } from './stage.js';
 import { residence } from './residence.js';
 import { galleria } from './galleria.js';
 import { metropole } from './metropole.js';
-import { streets, STREET_WAYS } from './streets.js';
+import { streets, STREET_WAYS, treePits } from './streets.js';
+import { treeRemoved } from './treefix.js';
 import { exhibition, EXHIBITION } from './exhibition.js';
 import { marina, glassMaterial, MARINA, onParkPath } from './marina.js';
 import { marinaRoad, marinaRoadDrawn } from './marinaRoad.js';
@@ -182,7 +183,8 @@ export async function buildFar(map) {
   g.add(slabMesh);
   await breathe();
 
-  g.add(flatPolygons(map.green.filter((r) => !r.every(detailed) && !outside(r[0][0], r[0][1]) && r[0][0] !== MELINH_LOT[0][0]), 0.03, flat(0x4c8226)));   // Glass House greens, not neon (was 0x52a62a)
+  g.add(flatPolygons(map.green.filter((r) => !r.every(detailed) && !outside(r[0][0], r[0][1]) && r[0][0] !== MELINH_LOT[0][0]), 0.03, Object.assign(flat(0x4c8226), { polygonOffset: true, polygonOffsetFactor: -1.6, polygonOffsetUnits: -4 })));   // in front of the city paving (0.022, offset -1): that drew over these lawns when seen from the pavement
+  // (Glass House greens, not neon: was 0x52a62a)
   g.add(flatPolygons(map.water.filter((r) => clear(r) && !r.some(([x, z]) => inNexusBlock(x, z) || inSouthRow(x, z)) && !inCentral(r[0][0], r[0][1]) && !r.some(([x, z]) => Math.hypot(x - STATUE.x, z - STATUE.z) < 52) && r.every(([x, z]) => inSlab(x, z))), 0.25, riverSurface(new THREE.MeshStandardMaterial({ color: 0x2f8f94, roughness: 0.3 }))));
   const roads = [], paths = [], marked = [];
   for (const [ri, r] of map.roads.entries()) {
@@ -583,6 +585,13 @@ function trees(g, map, random) {
       break;
     }
   }
+  // District 1 is paved from house to house: its street trees stand in square soil beds, turned to the nearest street, not straight in the stone
+  const paved = forestSpots.filter((p) => p.x > -640 && p.x < -150 && p.z > -140 && p.z < 1080 && !treeRemoved(p.x, p.z) && !map.green.some((r) => inside(r, p.x, p.z)));
+  for (const p of paved) {
+    let best = 1e9;
+    for (const [[ax, az], [bx, bz]] of asphalt) { const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz || 1, k = Math.min(1, Math.max(0, ((p.x - ax) * dx + (p.z - az) * dz) / l)), d = Math.hypot(p.x - ax - dx * k, p.z - az - dz * k); if (d < best) { best = d; p.along = Math.atan2(dx, dz); } }
+  }
+  g.add(treePits(paved, 0.03));
   const forest = parkForest(forestSpots);
   g.add(forest);
   return forest;

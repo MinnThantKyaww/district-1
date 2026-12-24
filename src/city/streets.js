@@ -376,7 +376,7 @@ function crossingOn(n, a, out, ramps) {
 // a square pit round each street tree, the usual Saigon footway pit: a low granite frame 1.3 m across, square to
 // the kerb and 4 cm proud of the paving, round dark soil (the leaves round each tree fall on it too)
 let pitSoil = null;
-function treePits(trees, y) {
+export function treePits(trees, y) {
   const g = new THREE.Group();
   if (!trees.length) return g;
   const W = 1.3, T = 0.12, H = 0.06;

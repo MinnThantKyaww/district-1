@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { box, cyl, ball, rod, paint, merge, mesh, canvasTexture, instances, rng, v3 } from './kit.js';
 import { soft, orb } from './shape3d.js';
 import { coatedGlass, MAT } from './materials.js';
-import { glowAtNight } from './paint.js';
+import { floodlit, glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
 import { turf, coping, beds, bench } from './underBridge.js';
 import { shrub, flowerClump, leafMaterial, plant, palm, shadeTree } from './plants.js';
@@ -27,7 +27,7 @@ export function kitOf() {
 }
 export function finish(G, P, mirror = 1.7) {
   const add = (l, m, cast = true) => { if (l.length) G.add(mesh(merge(l), m, cast)); };
-  add(P.frame, std({ roughness: 0.72 })); add(P.stone, std({ roughness: 0.82 })); add(P.dark, std({ roughness: 0.6 })); add(P.metal, std({ roughness: 0.35, metalness: 0.65 }));
+  add(P.frame, floodlit(std({ roughness: 0.72 }), 0xffd8a4, 0.4, 20, 0.35)); add(P.stone, std({ roughness: 0.82 })); add(P.dark, std({ roughness: 0.6 })); add(P.metal, std({ roughness: 0.35, metalness: 0.65 }));
   add(P.glass, coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror })); add(P.lit, glowAtNight(coatedGlass({ vertexColors: true, roughness: 0.07, color: 0xd2d8de, mirror: mirror * 0.8 }), 0xffd3a0, 0.55));
   add(P.rail, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.08, transparent: true, opacity: 0.42, depthWrite: false }), false);
   add(P.blue, glowAtNight(std({ roughness: 0.45 }), 0x1f63c4, 0.9)); add(P.warm, glowAtNight(std({ roughness: 0.6 }), 0xffc88a, 1.2)); add(P.blind, glowAtNight(std({ roughness: 0.95 }), 0xffcf9a, 0.22), false);

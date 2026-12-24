@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, box, cyl, mesh, instances, paint } from './kit.js';
 import { grain3d } from './textures.js';
 import { MAT } from './materials.js';
+import { shrub, leafMaterial } from './plants.js';
 import { shopPane, shopMaterial } from './melinhsquare.js';
 
 const random = rng(2026);
@@ -135,10 +136,42 @@ const steel = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.
 // each building keeps the painted colours it had before: [wall, windows]
 const LOOKS = [
   [0xfbeccb, 0x3f7fa8], [0xf3bc94, 0x3d6f98], [0xcfe6da, 0x2f7a98],
-  [0xfff6e6, 0x4f98c4], [0x79bce0, 0x4f98c4], [0xf6dc92, 0x4a8290],
+  [0xfff6e6, 0x4f98c4], [0xc3d8dc, 0x4f98c4], [0xf6dc92, 0x4a8290],
 ];
 const BLUE_GLASS = 4;
 const SHOPS = [0xb8231c, 0x14609c, 0x1d7a4c, 0xe8a014, 0x7a2a6e, 0xd85a18, 0x1f2a44];
+
+// A glass block is dressed as one of four kinds, picked from where it stands (no random number, so the other fronts stay as they were):
+// white fins that rise past the roof, a warm stone grid with a two-floor crown, bronze piers with planted ledges, pale slabs with open corners.
+const DRESS = [
+  { glass: 0x5f9fc0, pier: 0xf2f3ef, band: 0xdfe4e6, corner: 0xf2f3ef, base: 0xcfc6b4 },
+  { glass: 0x4c8f98, pier: 0xe3cfae, band: 0xefe0c4, corner: 0xd8c19c, base: 0xb9a07c },
+  { glass: 0x6d93a6, pier: 0x8a6a4c, band: 0xb8956e, corner: 0x6f543c, base: 0xd9cdb8 },
+  { glass: 0x86aebd, pier: 0xc7ced2, band: 0xf4f2ea, corner: 0xaeb8be, base: 0x9aa2a6 },
+];
+const dressOf = (cx, cz) => Math.abs(Math.round(cx * 3 + cz * 5)) % DRESS.length;
+function dressFront(kind, o, trims, glows, leaves) {   // one straight front: o = { at(u, out) => [x, z], length, height, ry, width, bays }
+  const D = DRESS[kind], { length: L, height: H, ry, width, bays } = o, put = (list, w, h, d, color, u, y, out) => { const [x, z] = o.at(u, out); list.push(box(w, h, d, color, x, y, z, ry)); };
+  const top = SHOP + Math.floor((H + 0.4 - SHOP) / FLOOR) * FLOOR, step = kind === 1 ? 3 : 2;
+  for (let b = 0; b <= bays; b += 1) if (b % step === 0 || b === bays) {
+    const u = -L / 2 + b * width;
+    if (kind === 0) put(trims, 0.32, H - SHOP + 3.2, 0.85, D.pier, u, SHOP + (H - SHOP + 3.2) / 2, 0.4);
+    if (kind === 1) put(trims, 0.95, H - SHOP + 0.4, 0.6, D.pier, u, SHOP + (H - SHOP) / 2, 0.28);
+    if (kind === 2) put(trims, 0.5, H - SHOP + 1.4, 0.7, D.pier, u, SHOP + (H - SHOP + 1.4) / 2, 0.33);
+  }
+  let f = 0; for (let y = SHOP; y <= top; y += FLOOR, f++) {
+    if (kind === 1 && f % 3 === 0) put(trims, L + 0.5, 0.95, 0.75, D.band, 0, y, 0.34);
+    if (kind === 3) put(trims, L + 0.9, 0.62, 0.95, D.band, 0, y, 0.42);
+    if (kind === 2 && f && f % 5 === 0 && y < H - 4) {   // a planted ledge
+      put(trims, L - 0.6, 0.55, 1.3, D.band, 0, y + 0.2, 0.65); put(glows, L - 1, 0.08, 0.08, 0xffd9a0, 0, y - 0.14, 1.2);
+      for (let u = -L / 2 + 0.9; u < L / 2 - 0.6; u += 1.15) { const [x, z] = o.at(u + Math.sin(u * 5) * 0.25, 0.85); leaves.push({ x, y: y + 0.45, z, ry: u * 2.3, s: 0.8 + 0.35 * Math.abs(Math.sin(u * 3.1)) }); }
+    }
+  }
+  if (kind === 0) put(trims, L, 0.35, 0.5, D.band, 0, H + 3, 0.4);
+  if (kind === 1) { put(trims, L + 0.7, 1.5, 0.9, D.band, 0, H - 0.1, 0.36); put(trims, L + 1.3, 0.3, 1.3, 0xfaf0da, 0, H + 0.8, 0.4); }
+  if (kind === 3) put(trims, L + 1.6, 0.35, 1.9, 0xfaf8f0, 0, H + 1, 0.6);
+  put(trims, L + 0.5, 0.75, 1, D.base, 0, SHOP - 0.1, 0.45); put(glows, L, 0.1, 0.1, 0xffdcae, 0, H + (kind === 0 ? 2.72 : 0.5), kind === 0 ? 0.7 : 1.1);
+}
 
 export function facades(group, list) {
   const tiles = new Map();
@@ -149,10 +182,10 @@ export function facades(group, list) {
     if (!tiles.has(key)) tiles.set(key, { window: [], balcony: [], curtain: [], shop: [], arch: [], shutter: [], ribbon: [], unit: [], tank: [], centre: new THREE.Vector3((Math.floor(x / TILE) + 0.5) * TILE, 0, (Math.floor(z / TILE) + 0.5) * TILE) });
     return tiles.get(key);
   };
-  const walls = [], trims = [];
+  const walls = [], trims = [], glows = [], leaves = [];
 
   for (const { ring, height, look, gone } of list) {
-    const kept = [walls.length, trims.length];
+    const kept = [walls.length, trims.length, glows.length, leaves.length];
     hidden = gone ? { window: [], balcony: [], curtain: [], shop: [], arch: [], shutter: [], ribbon: [], unit: [], tank: [] } : null;
     let area = 0;
     ring.forEach(([x, z], i) => {
@@ -161,7 +194,7 @@ export function facades(group, list) {
     });
     const out = area > 0 ? 1 : -1; // which way is outside
     const tall = look === BLUE_GLASS && height > 30, mid = height > 19;
-    const [wallColour, glassColour] = LOOKS[look];
+    const kind = tall ? dressOf(ring[0][0], ring[0][1]) : 0, wallColour = LOOKS[look][0], glassColour = tall ? DRESS[kind].glass : LOOKS[look][1];
     // a mix of window styles so a row of blocks does not repeat: arched colonial fronts on the cream and yellow ones, shutters on the low pastel houses,
     // ribbon windows on the plain offices, balconies on the mid-rise flats
     const roll = random(), warm = look === 0 || look === 5 || look === 1;
@@ -188,6 +221,7 @@ export function facades(group, list) {
       const bays = Math.floor(length / 2.4);
       if (!bays) return;
       const width = length / bays;
+      if (tall) dressFront(kind, { at: (u, d) => [mx + (dx / length) * u + nx * d, mz + (dz / length) * u + nz * d], length, height, ry, width, bays }, trims, glows, leaves);
       for (let b = 0; b < bays; b++) {
         const k = (b + 0.5) / bays, x = ax + dx * k, z = az + dz * k;
         const tile = tileAt(x, z);
@@ -205,7 +239,7 @@ export function facades(group, list) {
     const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
     if (tall) {
-      if (ring.length <= 16) ring.forEach(([x, z]) => trims.push(box(0.9, height + 0.4, 0.9, 0x4f5c66, x, (height + 0.4) / 2, z)));
+      if (ring.length <= 16) ring.forEach(([x, z]) => trims.push(box(1.1, height + 0.4, 1.1, DRESS[kind].corner, x, (height + 0.4) / 2, z)));
       // the crown: a plant enclosure with louvres, a setback above it and a mast
       const e = THREE.MathUtils.clamp(Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) * 0.4, 4, 14);
       trims.push(box(e, 3.4, e, 0xcfd4d9, cx, height + 2.3, cz), box(e * 0.6, 1.4, e * 0.6, 0xe4e7ea, cx, height + 4.7, cz), cyl(0.07, 0.1, 6, 0xb9bfc7, cx, height + 8.4, cz, 6));
@@ -215,11 +249,13 @@ export function facades(group, list) {
       const x = cx + random.range(-4, 4), z = cz + random.range(-4, 4);
       tileAt(x, z).tank.push({ x, y: height, z, ry: random() * 6.3 });
     }
-    if (gone) [walls.length, trims.length] = kept;
+    if (gone) [walls.length, trims.length, glows.length, leaves.length] = kept;
   }
 
   if (walls.length) group.add(mesh(mergeGeometries(walls), wall));
   if (trims.length) group.add(mesh(mergeGeometries(trims), concrete));
+  if (glows.length) group.add(mesh(mergeGeometries(glows), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), 0xffcf96, 1.1), false));
+  if (leaves.length) group.add(instances(shrub(419, [0x3f7a2c, 0x568f36]), leafMaterial, leaves, false));
 
   // each tile has a full-detail set and, for far away, the glass alone
   const levels = [];

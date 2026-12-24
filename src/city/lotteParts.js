@@ -63,7 +63,7 @@ export function lotteTower() {
   }
   line(-6.5, 113, 22, 30, HW + 0.2, TRIM, 0.5, 0.6); line(-6.5, 113, 22, 30, HW + 0.85, 0xfadcc6, 0.9, 0); line(-6.5, 113, 22, 30, HW + 1.35, CAP, 0.2, 0.2); cap.push(box(7, 2.4, 8, 0xeed5c2, -8.5, HW + 2, 113));
 
-  g.add(mesh(merge(wall), floodlit(std({ roughness: 0.92 }), 0xffa93a, 0.72, 26, 0.36)), mesh(merge(trim.concat(cap)), floodlit(std({ roughness: 0.85 }), 0xffb044, 0.8, 26, 0.5)), mesh(merge(frame), floodlit(std({ roughness: 0.8 }), 0xffb044, 0.75, 26, 0.45), false), mesh(merge(rail), std({ roughness: 0.4, metalness: 0.6 })));
+  g.add(mesh(merge(wall), floodlit(std({ roughness: 0.92 }), 0xffcf78, 0.66, 24, 0.34)), mesh(merge(trim.concat(cap)), floodlit(std({ roughness: 0.85 }), 0xffd888, 0.95, 26, 0.5)), mesh(merge(frame), floodlit(std({ roughness: 0.8 }), 0xffd888, 0.85, 26, 0.45), false), mesh(merge(rail), std({ roughness: 0.4, metalness: 0.6 })));
   g.add(mesh(merge(dark), pane(), false), mesh(merge(lit), glowAtNight(pane(), 0xffcf90, 0.75), false));
   return g;
 }

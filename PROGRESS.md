@@ -4588,3 +4588,35 @@ Looked at 15 spots by day between the riverside road, the Ba Son bridge and the 
 **Own design:** all of the above rooms, walls, roofs and beds.
 **Checked:** tree and post scan of the river front (Ba Son bridge to Hàm Nghi); nothing is left at the two Customs House spots or on the road by Vietcombank. Looked along the whole front from above by day, and at the Majestic park in day, sunset and night. Seven walking routes: six clear; the seventh was drawn through the park's planting and stopped there, the real path beside it is clear. melinhfront, redroad, marina, drone in three lights: no console errors, 6 to 13 fps headless on a busy Mac; melinhfront at night read 0 fps once and 10 when run alone. Drone 33.3 to 34.8M triangles (33.5 to 34.4 before).
 **Still weak:** the Majestic's upper walls to the park are plain between the windows; roof planters are simple round bushes; the old trees elsewhere keep the flat leaves.
+
+## 2026-12-24 (19): District 1 river front at eye height: Majestic back walls, leafy planters, tree beds, lawn layering
+**Reference:** no new photos; faults found by walking the front at eye height (north half at sunset, south half at night) and from ray tests.
+**Changed**
+- `cornerHotels.js`: new `tuft()` (a leafy plant called like `box()`, about 30 triangles) replaces the green blocks and balls in the planters of RuNam, the Majestic terrace, the low blocks and the roofs. `backs()`: pilasters, a cornice, wall lamps and climbing bougainvillea. The blank brown panels among the RuNam shops are house doors.
+- `streets.js` / `far.js`: the older street trees of District 1 on paving stand in square soil beds turned to the street (`treePits`), as the newer ones did.
+- `far.js`: the mapped lawns drew behind the city paving when seen from the pavement (same height, weaker offset); they now draw in front. This shows the lawn beside the Majestic park again, so five of the seven flower beds of entry 18 were taken out (`harbourCorner.js`).
+- `forecourtLife.js`: the Riverside Hotel doorman stood on the road; he and the one at Liberty Central stand by their doors.
+**Own design:** the climbers, pilasters, doors and planting.
+**Checked:** the front at eye height, north half at sunset and night, south half at sunset and night, by day from the check pictures and close-ups of what changed. Walks: park paving, park to court and both sides of the lamp post at the Riverside Hotel are clear (a straight line along that pavement runs into the lamp). melinhfront, redroad, marina, drone in three lights: no console errors, 9 to 18 fps headless; drone 33.4 to 34.3M triangles (33.3 to 34.8 before).
+**Still weak:** Lotte's entrance is about 22 m north of the real one; the low blocks between the Majestic and Hàm Nghi are not from photos; the small grass triangle by the Customs House is plain.
+
+## 2026-12-24 (20): District 1 front buildings scored and the weakest rebuilt; gold floodlights at night
+**Reference (looked at on Bing Images):** hanoidep.vn (Customs House with the blue tower and the teal one behind), dtex.vn (Renaissance from the river), benthanhgroup.com and booking.com (Renaissance and Lotte at night), bevivu.com and libertycentralsaigon.com (Liberty Central). Every front building was photographed from the river by day and scored; these were the lowest.
+**Changed**
+- `harbourCorner.js`: `office()` rebuilt: cream corner piers that stand above the roof, strips of blue glass, a grey frame like an upturned U round a deep glass band, small white ledges, a round emblem (no real crest), a raked louvre screen and mast; light lines at night. The teal tower uses the same parts in white. `tiledRoof()`: courses of clay tiles and ridge tiles on the Customs House.
+- `renaissance.js`: wide three-pane teal windows between cream bands (`PITCH`, `ROOM`), a row of small square windows, a sloping crest with the R on both long sides; warmer cream.
+- `cornerHotels.js`: Liberty Central's blank side walls are white panels with joints, a strip of landing windows and a lit edge.
+- `facades.js`: the plain blue glass blocks get one of four dresses (`DRESS`, `dressFront`): white fins, a stone grid, bronze piers with planted ledges, or pale slabs. The bright blue low house is a soft grey-blue.
+- Night: the flood lights of Lotte, the Renaissance, the Majestic row and the Customs House are gold instead of salmon; The Landmark's frame is lit.
+**Own design:** the four dresses, the panel joints, the light lines, the back and top of the office towers.
+
+## 2026-12-24 (21): Melinh Point on its whole plot, the friendship ring and ASEAN flags, roofs from Liberty Central to the Majestic
+**Reference:** the owner's Street View (April 2026) of Melinh Point's front and side and of the flag row; Google pin 10.771807, 106.7065754; satellite view; photos on tuoitre.vn, nguoiquansat.vn, vietnamtourism.gov.vn, thoibaonganhang.vn (the ring); OSM building 124 (Melinh Point).
+**Changed**
+- `melinhsquare.js` / `circletowers.js`: Melinh Point was a 29 m square block with blank paving before and behind it. It now fills its mapped plot (about 49 m deep): the front stands nearer the square, five arches along each side, a lower rear wing with a roof garden back to Hotel Grand Saigon, a detailed tower roof. `MELINH` holds the sizes; the walls for the player follow. The name board is silver-grey as in the photo; motorbikes stand along the side.
+- `friendship.js` (new): the bronze ring (one band with a half turn, a coloured star at its foot) on a steel disc with city plates and water lines; eleven waving flags on a red granite plinth in the order of the photo. Called from `bachdang.js`; the ring's round terrace is kept free of grass (`carpet.js`), trees, two planters and lamps.
+- `bachdang.js`: the plaza of Pier 3 was hidden by the park lawn seen from a distance (a side effect of entry 19); it now draws in front (`OVER_LAWN`).
+- `cornerHotels.js`: the Riverside Hotel's flat red slab is a hipped roof of clay tiles; the blank boxes on two roofs are stair houses with doors, louvres and tanks (`stairHouse`).
+**Own design:** Melinh Point's rear wing, roof garden and side shops; the round terrace and its lights; which cities the plates name; the hedge and flowers by the flags. The ring stands about 7 m north of the pin, so the way to Pier 3 stays open.
+**Checked:** melinhfront, redroad, marina, drone in day, sunset and night: no console errors, 12 to 22 fps headless; drone 33.96 to 34.70M triangles. Close up: Melinh Point's front by day and night, side, lane and back by day; the ring in three lights; the flags by day and night; Liberty Central to the Majestic by day and partly at sunset. Walks round Melinh Point, the ring and the flags are clear; one line on the road side of the flags ran into a lamp post, both sides of it are clear. The shop names on Melinh Point were matched to their rooms after the full check (one more look by day).
+**Still weak:** the gangway of Pier 3 cannot be walked; Melinh Point's plinth is a plain rectangle, the real plot narrows at the front.

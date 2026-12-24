@@ -21,7 +21,9 @@ export const hotelRing = ({ x, z, ry }) => { const c = Math.cos(ry), s = Math.si
 // The satellite view (2026) shows a long tower whose wide face runs along Tôn Đức Thắng, a narrow end on the square and a wing behind that
 // widens to the south along Ngô Đức Kế: the plot is a wedge. S: how far the front moved out when the tower got its real length.
 const W = 33, D = 20, S = W / 2 - 16.5, G1 = 6.2, G2 = 12.2, BASE = 17.6, TOP = 77.5, FL = 3.3;
-const CREAM = 0xf1e7d2, SHADE = 0xdccdb0, ROSE = 0xcb8a72, DEEP = 0xad6f59, PINK = 0xdca58c, BRONZE = 0x4d3a30, PANE = 0x4f8a8c;
+const CREAM = 0xf0dfc4, SHADE = 0xdcc6a4, ROSE = 0xcb8a72, DEEP = 0xad6f59, PINK = 0xdca58c, BRONZE = 0x4d3a30, PANE = 0x3f9496;
+// one room: a wide window in three panes with slim bronze bars, standing in a shallow cream frame over a sill
+const PITCH = 3.72, ROOM = 2.9;
 
 function medallion(r) {
   const g = new THREE.Group(), face = (glowOnly) => canvasTexture(512, 512, (c) => {
@@ -46,6 +48,7 @@ export function renaissance({ x, z }, ry) {
   // ---- the tower and its stepped top ----
   cream.push(box(W, TOP - BASE, D, CREAM, 0, (BASE + TOP) / 2, 0), box(W + 1, 0.9, D + 1, SHADE, 0, BASE + 1, 0));
   cream.push(box(W + 1.4, 0.8, D + 1.4, SHADE, 0, TOP - 1.4, 0), box(W + 0.7, 1.7, D + 0.7, CREAM, 0, TOP, 0), box(W * 0.74, 2.2, D + 0.3, CREAM, 0, TOP + 1.9, 0), box(W + 0.3, 2.2, D * 0.74, CREAM, 0, TOP + 1.9, 0), box(W * 0.44, 5.4, D + 0.5, CREAM, 0, TOP + 3.4, 0), box(W + 0.5, 5.4, D * 0.46, CREAM, 0, TOP + 3.4, 0), box(W * 0.46, 0.5, D + 1, SHADE, 0, TOP + 6.2, 0), box(W + 1, 0.5, D * 0.48, SHADE, 0, TOP + 6.2, 0), box(W - 12, 4.4, D - 12, SHADE, 0, TOP + 6.6, 0));
+  for (const s of [-1, 1]) { const crest = new THREE.Shape([[-W / 2 - 0.3, 0], [W / 2 + 0.3, 0], [W / 2 + 0.3, 1.6], [2, 6.4], [-W * 0.18, 7.4], [-W * 0.18, 5.4], [-W / 2 - 0.3, 2.4]].map(([a, b]) => new THREE.Vector2(a, b))); cream.push(tint(new THREE.ExtrudeGeometry(crest, { depth: 0.9, bevelEnabled: false }).translate(0, TOP + 0.6, s > 0 ? D / 2 - 0.35 : -D / 2 - 0.55), CREAM)); warm.push(box(W * 0.5, 0.12, 0.12, 0xffd9a0, 0, TOP + 0.7, s * (D / 2 + 0.75))); }
   onFaces([rose, cream, glass, shop, metal, warm], W, D, ([ro, cr, gl, sh, me, wa], wide, half, k) => {
     const o1 = half + 1.5, o2 = half + 1.15, o3 = half + 0.7, front = k === 1, bays = Math.round(wide / 5.4), pitch = (wide + 1) / bays;
     for (const [o, y0, y1, w] of [[o1, 1.4, G1 - 0.5, wide + 3], [o2, G1 + 1.6, G2 - 0.3, wide + 2.3], [o3, G2 + 1.2, BASE - 0.9, wide + 1.4]]) for (let y = y0; y < y1; y += 1.2) if (!(front && o === o1)) ro.push(box(w - 0.1, 0.045, 0.03, DEEP, 0, y, o + 0.005));   // the joints between the granite courses
@@ -67,7 +70,13 @@ export function renaissance({ x, z }, ry) {
     }
     // the tower: small windows in pairs, sills, and slim piers; on the entrance end the middle is a curved bay
     const bayHalf = front ? 6.6 : 0;
-    for (let y = BASE + 3; y < TOP - 3; y += FL) for (let u = -wide / 2 + 1.7; u <= wide / 2 - 1.6; u += 2.48) if (Math.abs(u) > bayHalf) { gl.push(box(1.5, 2, 0.14, PANE, u, y, half + 0.04)); cr.push(box(1.8, 0.16, 0.3, SHADE, u, y - 1.09, half + 0.1), box(0.07, 2, 0.06, CREAM, u, y, half + 0.13)); }
+    const nW = Math.floor((wide - 1.6) / PITCH), last = BASE + 3 + FL * Math.floor((TOP - 9 - BASE) / FL);
+    for (let y = BASE + 3; y <= last; y += FL) {
+      cr.push(box(wide - 0.4, 0.75, 0.34, CREAM, 0, y - 1.52, half + 0.06), box(wide - 0.4, 0.12, 0.44, SHADE, 0, y - 1.1, half + 0.1));
+      for (let i = 0; i < nW; i++) { const u = (i - (nW - 1) / 2) * PITCH; if (Math.abs(u) < bayHalf + 1.5 && front) continue; gl.push(box(ROOM, 2, 0.14, PANE, u, y, half + 0.02)); for (const e of [-0.72, 0.72]) me.push(box(0.07, 2, 0.08, BRONZE, u + e, y, half + 0.12)); me.push(box(ROOM, 0.06, 0.08, BRONZE, u, y + 0.45, half + 0.12)); cr.push(box(PITCH - ROOM, 2.1, 0.3, CREAM, u + PITCH / 2, y, half + 0.08)); }
+    }
+    // the plain band under the crest with its row of small dark square windows
+    for (let i = 0; i < nW; i++) { const u = (i - (nW - 1) / 2) * PITCH; if (!front || Math.abs(u) > bayHalf + 1.2) { gl.push(box(1.25, 1.25, 0.14, 0x2c5a5e, u, last + FL + 0.5, half + 0.02)); cr.push(box(1.7, 0.16, 0.26, SHADE, u, last + FL - 0.3, half + 0.08), box(1.7, 0.16, 0.26, SHADE, u, last + FL + 1.3, half + 0.08)); } }
     for (const u of [-wide / 2 + 0.4, -wide / 5, wide / 5, wide / 2 - 0.4]) if (Math.abs(u) > bayHalf) cr.push(box(0.6, TOP - BASE - 1.6, 0.4, CREAM, u, (BASE + TOP) / 2, half + 0.16));
     if (front) {
       const Y0 = BASE + 4.6, Y1 = TOP - 2.6, tube = (list, rr, y0, y1, c) => list.push(cyl(rr, rr, y1 - y0, c, 0, 0, 0, 36).scale(1, 1, 0.5).translate(0, (y0 + y1) / 2, half));
@@ -85,8 +94,8 @@ export function renaissance({ x, z }, ry) {
     cream.push(prism(WING, BASE, top - BASE, CREAM), prism(grow(0.7), top - 1.6, 0.8, SHADE));
     sides(WING, ({ L, nz, put }) => {
       if (nz > 0.8 || L < 6) return;   // the side against the tower and the short nib
-      const n = Math.floor((L - 1.6) / 2.48), o = (L - (n - 1) * 2.48) / 2, m = Math.round(L / 5.4);
-      for (let y = BASE + 3; y < top - 3; y += FL) for (let k = 0; k < n; k++) { put(glass, 1.5, 2, 0.14, PANE, o + k * 2.48, y, 0.04); put(cream, 1.8, 0.16, 0.3, SHADE, o + k * 2.48, y - 1.09, 0.12); }
+      const n = Math.floor((L - 1.6) / PITCH), o = (L - (n - 1) * PITCH) / 2, m = Math.round(L / 5.4);
+      for (let y = BASE + 3; y < top - 3; y += FL) { put(cream, L - 0.4, 0.75, 0.3, CREAM, L / 2, y - 1.52, 0.06); put(cream, L - 0.4, 0.12, 0.4, SHADE, L / 2, y - 1.1, 0.1); for (let k = 0; k < n; k++) { put(glass, ROOM, 2, 0.14, PANE, o + k * PITCH, y, 0.04); for (const e of [-0.72, 0.72]) put(metal, 0.07, 2, 0.08, BRONZE, o + k * PITCH + e, y, 0.13); } }
       for (let k = 0; k <= 4; k++) put(cream, 0.6, top - BASE - 1.6, 0.4, CREAM, 0.4 + (k / 4) * (L - 0.8), (BASE + top) / 2, 0.16);
       for (let k = 0; k < m; k++) {
         const u = (k + 0.5) * (L / m);
@@ -110,7 +119,7 @@ export function renaissance({ x, z }, ry) {
   for (const q of [-7.2, 7.2]) { metal.push(box(0.2, 0.9, 0.3, BRONZE, 18.3 + S, 3.5, q)); lamp.push(box(0.16, 0.6, 0.22, 0xffe0a8, 18.42 + S, 3.5, q)); }
   const word = sign('RENAISSANCE', 6.2, 0.95, '#f3e8d6', 0, 0, 0), word2 = sign('RIVERSIDE HOTEL SAIGON', 9.6, 0.8, '#f3e8d6', 0, 0, 0), hang = (o, X, y, Z, t) => { o.position.set(X, y, Z); o.rotation.y = t; g.add(o); };
   const F = W / 2 + 0.78; hang(word, F, 14.7, 0, Math.PI / 2); hang(word2, F, 13.75, 0, Math.PI / 2); hang(medallion(1.75), W / 2 + 1.5, 17.5, 0, Math.PI / 2);
-  hang(medallion(1.9), 0, TOP + 3.4, D / 2 + 0.26, 0); hang(medallion(1.9), W / 2 + 0.26, TOP + 3.4, 0, Math.PI / 2); hang(medallion(1.9), 0, TOP + 3.4, -D / 2 - 0.26, Math.PI);
+  hang(medallion(2.1), -1.4, TOP + 4.2, D / 2 + 0.62, 0); hang(medallion(1.9), W / 2 + 0.26, TOP + 3.4, 0, Math.PI / 2); hang(medallion(2.1), -1.4, TOP + 4.2, -D / 2 - 0.62, Math.PI);
   // planting on the ledge over the entrance and along the river side
   for (let q = -D / 2 - 1; q <= D / 2 + 1; q += 0.62) (r() < 0.2 ? blooms : shrubs).push({ x: 18.6 + S, y: G1 + 0.98, z: q, ry: r() * 6, s: r.range(0.5, 0.75) });
   for (let q = -W / 2 - 0.5; q <= W / 2 + 0.5; q += 0.62) (r() < 0.2 ? blooms : shrubs).push({ x: q, y: G1 + 0.98, z: D / 2 + 2, ry: r() * 6, s: r.range(0.5, 0.75) });
@@ -121,8 +130,8 @@ export function renaissance({ x, z }, ry) {
   }
   for (const q of [-9.1, -3.7, 2.9, 11.1]) { cream.push(box(0.7, 0.3, 0.7, 0xf3efe6, 22.6 + S, 0.16, q), box(0.42, 2, 0.42, 0xf3efe6, 22.6 + S, 1.25, q), box(0.7, 0.14, 0.7, 0xf3efe6, 22.6 + S, 2.3, q), cyl(0.06, 0.52, 0.36, 0xf3efe6, 22.6 + S, 3.06, q, 4, 0, 0)); lamp.push(box(0.34, 0.5, 0.34, 0xffe8c0, 22.6 + S, 2.63, q)); }
   const mirror = () => coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), one = (list, mat, cast = true) => g.add(mesh(merge(list.map(clean)), mat, cast));
-  one(rose, std({ roughness: 0.6 })); one(cream, floodlit(std({ roughness: 0.66 }), 0xffb468, 0.4, 24, 0.55)); one(metal, std({ roughness: 0.45, metalness: 0.35 })); one(wood, boostAtNight(std({ emissive: 0xffa860, roughness: 0.6 }), 0.03, 0.26));
-  one(glass, lightWindows(mirror(), 2.48, FL, true)); one(shop, glowAtNight(mirror(), 0xffc878, 0.35)); one(clear, std({ transparent: true, opacity: 0.16, roughness: 0.04, depthWrite: false }), false);
+  one(rose, floodlit(std({ roughness: 0.6 }), 0xffc98c, 0.55, 12, 0.25)); one(cream, floodlit(std({ roughness: 0.66 }), 0xffd488, 0.6, 26, 0.5)); one(metal, std({ roughness: 0.45, metalness: 0.35 })); one(wood, boostAtNight(std({ emissive: 0xffa860, roughness: 0.6 }), 0.03, 0.26));
+  one(glass, lightWindows(mirror(), PITCH, FL, true)); one(shop, glowAtNight(mirror(), 0xffc878, 0.35)); one(clear, std({ transparent: true, opacity: 0.16, roughness: 0.04, depthWrite: false }), false);
   one(warm, boostAtNight(std({ emissive: 0xffc98a, roughness: 0.7 }), 0.35, 1), false); one(lamp, glowAtNight(std({ roughness: 0.4 }), 0xffd898, 2.4), false);
   g.add(instances(shrub(627, [0x1f5a22, 0x2a6a28, 0x34752c]), leafMaterial, shrubs, false), instances(flowerClump(628, 0xf0587a), leafMaterial, blooms, false));
   g.add(lightPools([{ x: 20.4 + S, y: 0.1, z: 0, r: 6.5, halo: 0 }], { power: 0.7, color: 0xffd9a0 }));

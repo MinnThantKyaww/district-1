@@ -17,7 +17,7 @@ import { surfaced } from './textures.js';
 import { shadeTree, plant } from './plants.js';
 import { hamNghi, NHU_LAN } from './hamNghi.js';
 import { turf, coping, beds, bench, CORAL, WHITE, GOLD, MAGENTA } from './underBridge.js';
-import { front, solid, kit, clean, board, stand, roofDress, roofMeshes } from './cornerHotels.js';
+import { front, solid, kit, clean, board, stand, roofDress, roofMeshes, tuft } from './cornerHotels.js';
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, side: THREE.DoubleSide, ...o });
 const edges = (ring) => ring.map((a, i) => front(a, ring[(i + 1) % ring.length]));   // every ring here runs so that a front looks outwards
@@ -70,23 +70,58 @@ function customs() {
     }
   }
   // the entrance on the river road: two leaves of iron, a cream hood; a flag over it
-  const roofs = [hip(20, 53.2, 5.4, -386.9, H, 969, 0.03, 0xc8683a), hip(18, 38, 5.4, -396.6, H, 986.2, Math.PI / 2 + 0.02, 0xc8683a)];
-  const tiles = std({ roughness: 0.9 }); g.add(mesh(mergeGeometries(roofs), tiles));
+  const roofs = [...tiledRoof(20, 53.2, 5.4, -386.9, H, 969, 0.03), ...tiledRoof(18, 38, 5.4, -396.6, H, 986.2, Math.PI / 2 + 0.02)];
+  g.add(mesh(mergeGeometries(roofs.map((q) => { q = clean(q); return q.index ? q.toNonIndexed() : q; })), std({ roughness: 0.9 })));
   g.add(...K.meshes(0xffffff, 0.16)); return g;
 }
 
-function office(OFFICE, H, CREAM, GREY, GLASS) {
-  const g = new THREE.Group(), K = kit(), glass = [], cx = OFFICE.reduce((s, p) => s + p[0], 0) / OFFICE.length, cz = OFFICE.reduce((s, p) => s + p[1], 0) / OFFICE.length;
-  K.stone.push(solid(OFFICE, 0, 11, CREAM), solid(OFFICE.map(([x, z]) => [cx + (x - cx) * 0.72, cz + (z - cz) * 0.72]), H, H + 6.5, CREAM));
-  glass.push(solid(OFFICE.map(([x, z]) => [cx + (x - cx) * 0.95, cz + (z - cz) * 0.95]), 11, H, GLASS));
-  for (const F of edges(OFFICE)) {
-    K.stone.push(F.band(10.7, 0.5, 0.35, 0, F.L, 0xf3e7cd), F.band(H - 0.4, 1.2, 0.3, 0, F.L, CREAM), F.band(4.6, 0.3, 0.2, 0, F.L, 0xf3e7cd));
-    const n = Math.max(2, Math.round((F.L - 5) / 5));
-    K.add(F, 1.35, [box(2.7, H - 10, 1.3, CREAM, 0, H / 2 + 5, -0.4)]); K.add(F, F.L - 1.35, [box(2.7, H - 10, 1.3, CREAM, 0, H / 2 + 5, -0.4)]);
-    for (let i = 1; i < n; i++) K.add(F, 2.7 + i * (F.L - 5.4) / n, [box(1.1, H - 11, 0.9, GREY, 0, H / 2 + 5.5, -0.2)]);
-    for (let i = 0; i < Math.floor(F.L / 3.4); i++) { const s = (i + 0.5) * F.L / Math.floor(F.L / 3.4); K.shop.push(F.put(s, shopPane(2.6, 3.2, 0, 2.2, 0.08, i * 5 + 1))); K.window(F, s, 7.6, 2.2, 3.2); }
+// rows of clay tiles over a hipped roof: shallow courses up each slope, fat ridge tiles, a cream gutter
+export function tiledRoof(w, L, h, x, y, z, ry) {
+  const parts = [hip(w, L, h, x, y, z, ry, 0xb9582f)], a = w / 2, b = L / 2, r = Math.max(b - a, 0.1), tones = [0xc06238, 0xba5c34, 0xc5693d, 0xb85a33], q = rng(L * 7 + w);
+  const put = (g) => clean(g.rotateY(ry).translate(x, y, z)), N = Math.round(Math.hypot(a, h) / 0.52);
+  for (let i = 0; i < N; i++) {
+    const k = i / N, lift = k * h + 0.1, half = a * (1 - k), long = b - (b - r) * k, tilt = Math.atan2(h, a), tiltE = Math.atan2(h, b - r);
+    for (const s of [-1, 1]) {
+      for (let c = 0; c < 6; c++) parts.push(put(box(0.5, 0.13, long / 3 - 0.02, tones[Math.floor(q() * 4)], s * (half - 0.16), lift, -long + (c + 0.5) * long / 3, 0, 0, -s * tilt * 0.78)));
+      if (half > 0.5) for (let c = 0; c < 2; c++) parts.push(put(box(half - 0.02, 0.13, 0.5, tones[Math.floor(q() * 4)], (c - 0.5) * half, lift, s * (long - 0.16), 0, s * tiltE * 0.78, 0)));
+    }
   }
-  g.add(mesh(mergeGeometries(glass.map((p) => p.index ? p.toNonIndexed() : p)), glassMaterial(true, true)), ...K.meshes(0xffffff, 0.06)); return g;
+  const up = new THREE.Vector3(0, 1, 0), ridge = (A, B) => { const d = B.clone().sub(A), g = new THREE.CylinderGeometry(0.24, 0.24, d.length(), 8); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.clone().normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2 + 0.12, (A.z + B.z) / 2); parts.push(put(paint(g, 0xd98a5c))); };
+  const V = (X, Y, Z) => new THREE.Vector3(X, Y, Z);
+  ridge(V(0, h, -r), V(0, h, r)); for (const s of [-1, 1]) for (const e of [-1, 1]) ridge(V(s * a, 0, e * b), V(0, h, e * r));
+  return parts;
+}
+
+// A bank or office tower as in the photos: cream piers up the corners that stand above the roof, strips of blue glass beside them, and in the
+// middle of each long face a grey frame, like an upturned U, round a deep band of darker glass. Little white ledges tick up the frame.
+function office(RING, H, { pier, frame, glass, deep, emblem, crown }) {
+  const g = new THREE.Group(), K = kit(), panes = [], cx = RING.reduce((s, p) => s + p[0], 0) / RING.length, cz = RING.reduce((s, p) => s + p[1], 0) / RING.length, FL = 3.6, Y = 11;
+  const inner = (k) => RING.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]);
+  K.stone.push(solid(RING, 0, Y, pier), solid(inner(0.93), Y, H, frame), solid(inner(0.9), H, H + 0.4, 0xcfcabd), solid(inner(0.5), H, H + 5, frame), solid(inner(0.54), H + 5, H + 5.4, pier));
+  for (const F of edges(RING)) {
+    const L = F.L, long = L > 25, c = L / 2, P = long ? 3 : 2.2, mid = long ? L * 0.24 : 0, fr = long ? 2.7 : 0, bay = Math.max(2, Math.round((L - 2 * P) / 1.45));
+    K.stone.push(F.band(10.6, 0.6, 0.4, 0, L, 0xf3e7cd), F.band(4.6, 0.3, 0.25, 0, L, 0xf3e7cd));
+    for (const s of [P / 2, L - P / 2]) { K.add(F, s, [box(P, H - Y + (long ? 4.5 : 3), 1.6, pier, 0, (H + Y) / 2 + (long ? 2.25 : 1.5), -0.6), box(P + 0.3, 0.35, 1.9, 0xfaf1dc, 0, H + (long ? 4.6 : 3.1), -0.6)]); for (let y = Y + FL; y < H + 2; y += FL) K.add(F, s, [box(P + 0.02, 0.06, 1.64, 0xb9a988, 0, y, -0.6)]); }
+    panes.push(clean(F.put(c, box(L - 2 * P, H - Y - 2, 0.3, glass, 0, (H + Y) / 2 - 1, -0.55))));
+    // mullions and floor lines over the glass
+    for (let i = 0; i <= bay; i++) { const u = -(L - 2 * P) / 2 + (i * (L - 2 * P)) / bay; if (!long || Math.abs(u) < mid - 0.2 || Math.abs(u) > mid + fr) K.add(F, c + u, [box(0.09, H - Y - 2, 0.16, 0xc8d4dc, 0, (H + Y) / 2 - 1, long && Math.abs(u) < mid ? 0.05 : -0.36)], K.iron); }
+    for (let y = Y + FL; y < H - 2; y += FL) K.add(F, c, [box(L - 2 * P, 0.42, 0.14, deep, 0, y, -0.38), box(L - 2 * P, 0.07, 0.2, 0xc8d4dc, 0, y + 0.24, -0.36)], K.iron);
+    K.add(F, c, [box(L - 2 * P, 2.2, 0.8, frame, 0, H - 0.9, -0.4), box(L - 2 * P + 0.4, 0.3, 1.1, 0xfaf1dc, 0, H + 0.3, -0.4)]);
+    if (long) {
+      for (const s of [-1, 1]) K.add(F, c + s * (mid + fr / 2), [box(fr, H - Y - 1, 1.5, frame, 0, (H + Y) / 2 - 0.5, -0.1)]);
+      K.add(F, c, [box(2 * (mid + fr), 6.4, 1.5, frame, 0, H - 4.2, -0.1), box(2 * (mid + fr) + 0.3, 0.3, 1.8, 0xeef0ee, 0, H - 0.9, -0.1)]);
+      panes.push(clean(F.put(c, box(2 * mid, H - Y - 8, 0.3, deep, 0, (H + Y) / 2 - 4, -0.14))));
+      for (let y = Y + FL * 0.7; y < H - 8; y += FL) for (const s of [-1, 1]) { K.add(F, c + s * (mid + 0.45), [box(0.9, 0.16, 0.5, 0xf5f4ee, 0, y, 0.8)]); K.add(F, c + s * (mid + fr - 0.45), [box(0.9, 0.16, 0.5, 0xf5f4ee, 0, y, 0.8)]); }
+      K.glow.push(clean(F.put(c - mid - fr - 0.12, box(0.55, H - Y - 4, 0.3, 0xffe2b0, 0, (H + Y) / 2, 0.82))), clean(F.put(c + mid + fr + 0.12, box(0.55, H - Y - 4, 0.3, 0xffe2b0, 0, (H + Y) / 2, 0.82))), clean(F.put(c, box(2 * mid, 0.55, 0.3, 0xffe2b0, 0, H - 7.5, 0.82))));
+      if (emblem) K.add(F, c, [new THREE.CylinderGeometry(1.5, 1.5, 0.2, 28).rotateX(Math.PI / 2).translate(0, H - 4, 0.72), new THREE.TorusGeometry(1.5, 0.16, 8, 32).translate(0, H - 4, 0.82)].map((q, i) => paint(q, i ? 0xe2b04a : 0x2f66a8)));
+    }
+    const m = Math.floor(L / 3.4); for (let i = 0; i < m; i++) { const s = ((i + 0.5) * L) / m; K.shop.push(F.put(s, shopPane(2.6, 3.2, 0, 2.2, 0.08, i * 5 + 1))); K.window(F, s, 7.6, 2.2, 3.2); if (i) K.add(F, (i * L) / m, [box(0.5, 10.3, 0.3, 0xf3e7cd, 0, 5.2, 0.12)]); }
+  }
+  // the roof: a raked screen of white louvres, cooling plant, a rail and a mast
+  const F = edges(RING).find((f) => f.L > 25), T = (list, into) => K.add(F, F.L / 2, list, into);
+  if (crown) for (let i = 0; i < 9; i++) T([box(7.5, 0.16, 0.7, 0xf2f3ee, 1.5, H + 5.6 + i * 0.5, -8 + i * 0.42, 0, 0.5)]); 
+  T([-6, -2, 2].map((u) => box(2.6, 1.8, 2.6, 0xc9cdcb, u, H + 1.4, -13.5)).concat([new THREE.CylinderGeometry(0.08, 0.14, 9, 8).translate(5, H + 9.6, -9)].map((q) => paint(q, 0xd9dddc))));
+  g.add(mesh(mergeGeometries(panes.map((q) => (q.index ? q.toNonIndexed() : q))), glassMaterial(true, true)), ...K.meshes(0xffffff, 0.09)); return g;
 }
 
 function ifc() {
@@ -137,7 +172,7 @@ function midBlocks() {
         K.shop.push(F.put(s, shopPane(w - 0.7, 3.0, 0, 1.7, 0.1, i * 5 + e))); K.add(F, s, [box(w - 0.6, 0.55, 0.22, a, 0, 3.55, 0.12), box(0.08, 3, 0.1, 0x3a3026, 0.4, 1.7, 0.14), box(w - 0.5, 0.07, 1.3, i % 3 ? a : 0xf2ead8, 0, 3.05, 0.75, 0, 0.3)]); K.add(F, s - w / 2, [box(0.45, H, 0.3, c, 0, H / 2, 0.08)]);
         for (let f = 1; f < n; f++) {
           const y = 4.2 + (f - 1) * FL + 1.6; K.window(F, s, y, Math.min(2.1, w - 1), deep ? 2.3 : 1.6);
-          if (deep) { K.add(F, s, [box(w - 0.25, 0.06, 0.06, 0x3c4340, 0, y - 0.55, 1.02), ...Array.from({ length: 7 }, (_, k) => box(0.035, 0.85, 0.035, 0x3c4340, (k - 3) * (w - 0.4) / 6.2, y - 1.0, 1.02))], K.iron); if (r() < 0.35) K.add(F, s, [box(1.2, 0.3, 0.35, 0xa86a48, 0.3, y - 1.3, 0.8), ...[-0.35, 0, 0.35].map((u) => box(0.4, 0.4, 0.35, r() < 0.5 ? 0x4d7a35 : 0x6a9440, u + 0.3, y - 1.0, 0.8, 0.7, 0.5))]); }
+          if (deep) { K.add(F, s, [box(w - 0.25, 0.06, 0.06, 0x3c4340, 0, y - 0.55, 1.02), ...Array.from({ length: 7 }, (_, k) => box(0.035, 0.85, 0.035, 0x3c4340, (k - 3) * (w - 0.4) / 6.2, y - 1.0, 1.02))], K.iron); if (r() < 0.35) K.add(F, s, [box(1.2, 0.3, 0.35, 0xa86a48, 0.3, y - 1.3, 0.8), ...[-0.35, 0, 0.35].map((u) => tuft(0.52, 0.55, 0.48, r() < 0.5 ? 0x4d7a35 : 0x6a9440, u + 0.3, y - 1.0, 0.8, 0.7, 0.5))]); }
           else K.add(F, s, [box(2.3, 0.12, 0.3, TRIM, 0, y - 0.9, 0.12)]);
         }
       }
@@ -159,7 +194,7 @@ function forecourt() {
   });
   for (let i = 0; i < 3; i++) { const z = 953 + i * 14; bed([[-373.4, z], [-371.2, z], [-371.5, z + 9.5], [-373.7, z + 9.5]], i + 4); bench(-374.6, 0.05, z + 4.7, -Math.PI / 2, wood, metal, 2.2); }
   // flower beds round the street trees between the shops and the Majestic park: they stood straight in the paving
-  [[-409.9, 830.9], [-403.7, 800.4], [-412.7, 819.9], [-419.3, 814.7], [-419.6, 823.4], [-398.5, 790.9], [-400.2, 833.9]].forEach(([x, z], i) => {
+  [[-419.6, 823.4], [-398.5, 790.9]].forEach(([x, z], i) => {
     const c = Math.cos(0.73), s = Math.sin(0.73); bed([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [x + u * c - v * s, z + u * s + v * c]), i + 8);
   });
   g.add(plant(shadeTree(99, [0x4a9a22, 0x6aa828]), trees, false), mesh(mergeGeometries(stone.map((p) => (p.index ? p.toNonIndexed() : p))), surfaced(std())), mesh(merge(wood), std({ roughness: 0.65 })), mesh(merge(metal), std({ roughness: 0.45, metalness: 0.4 })));
@@ -172,4 +207,4 @@ function nhuLan() {   // 50 Hàm Nghi: cream walls, red awnings, a red lettered 
   return g;
 }
 
-export function harbourCorner() { const g = new THREE.Group(); g.name = 'harbourCorner'; g.add(customs(), office(OFFICE, 82, 0xe6cda3, 0xaab4be, 0x4f86c6), office(TEAL, 62, 0xf1efe6, 0xe4e6e0, 0x3f8f98), ifc(), midBlocks(), forecourt(), nhuLan(), hamNghi()); return g; }
+export function harbourCorner() { const g = new THREE.Group(); g.name = 'harbourCorner'; g.add(customs(), office(OFFICE, 82, { pier: 0xecd29f, frame: 0xa9b0b6, glass: 0x4f86c6, deep: 0x2c5290, emblem: true, crown: true }), office(TEAL, 62, { pier: 0xf4f3ec, frame: 0xe9ebe6, glass: 0x4a9ca0, deep: 0x2b7078, emblem: false, crown: false }), ifc(), midBlocks(), forecourt(), nhuLan(), hamNghi()); return g; }

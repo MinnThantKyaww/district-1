@@ -17,7 +17,10 @@ import { stationWalls } from './nguyenHue.js';
 import { harbourCorner, harbourWalls, inHarbourCorner } from './harbourCorner.js';
 import { majesticHotel, riversideHotel, runamCorner, libertyHotel, cornerWalls, inCornerRow, hotelRoofs } from './cornerHotels.js';
 import { poolWater, poolJets } from './poolwater.js';
-import { melinhPoint, PIERS, shopPane, shopMaterial } from './melinhsquare.js';
+import { friendshipWalls } from './friendship.js';
+import { parkedBikes } from './parking.js';
+import { motorbike } from './vehicles.js';
+import { melinhPoint, MELINH, PIERS, shopPane, shopMaterial } from './melinhsquare.js';
 import { renaissance, hotelRing } from './renaissance.js';
 import { hiltonSaigon } from './hilton.js';
 import { treasury, timesSquare, treasuryWalls, inTreasury } from './treasury.js';
@@ -30,7 +33,7 @@ export const BITEXCO = { x: -551, z: 900 };      // Bitexco Financial Tower, 2 H
 // the other buildings round the square, from OSM names and positions (Overpass) and the mapped footprints' orientation
 const OTHERS = {
   renaissance: { x: -351.5, z: 627.2, ry: 1.5 },   // Khách sạn Renaissance Riverside Sài Gòn, 21 floors: the wide face runs along the river road (satellite 2026)
-  melinh: { x: -403, z: 610, ry: 2.42 },         // Mê Linh Point
+  melinh: { x: -401.5, z: 608.3, ry: 2.42 },         // Mê Linh Point: front on the mapped line towards the square, rear wing towards Hotel Grand Saigon (OSM way 124, satellite 2026)
   grand: { x: -371, z: 722, ry: -0.74 },          // the block with the RuNam café (cornerHotels.js builds it on its plot; this is only the skip point)
   majestic: { x: -386, z: 781, ry: -0.73 },       // Hotel Majestic (the same)
   sunwah: { x: -685.5, z: 698, ry: 0.18 },        // Sunwah Tower, mapped footprint 1221; 115 Nguyễn Huệ
@@ -39,7 +42,7 @@ const OTHERS = {
 };
 // outlines the player cannot walk through: the mapped plots of these towers are skipped above, so their walls are listed here
 const wall = ({ x, z, ry }, q) => { const c = Math.cos(ry), s = Math.sin(ry); return q.map(([u, v]) => [x + u * c + v * s, z - u * s + v * c]); };
-export const towerWalls = () => [...cornerWalls(), ...treasuryWalls(), ...harbourWalls(), ...stationWalls(), hotelRing(OTHERS.renaissance), wall(OTHERS.melinh, [[-15.9, -15.9], [15.9, -15.9], [15.9, 12.3], [-15.9, 12.3]]), ...PIERS.map(([u, w]) => { const a = (u - w / 2) * 0.92, b = (u + w / 2) * 0.92; return wall(OTHERS.melinh, [[a, 12], [b, 12], [b, 16.2], [a, 16.2]]); }), wall(VCB, [[-13, -18], [13, -18], [15, -8], [16.5, 19.5], [-16.5, 19.5], [-15, -8]])];
+export const towerWalls = () => [...cornerWalls(), ...treasuryWalls(), ...harbourWalls(), ...stationWalls(), hotelRing(OTHERS.renaissance), wall(OTHERS.melinh, [[-14.4, -32.6], [14.4, -32.6], [14.4, 17], [-14.4, 17]]), ...PIERS.map(([u, w]) => { const a = (u - w / 2) * MELINH.sx, b = (u + w / 2) * MELINH.sx; return wall(OTHERS.melinh, [[a, 16.8], [b, 16.8], [b, 21], [a, 21]]); }), ...friendshipWalls(), wall(VCB, [[-13, -18], [13, -18], [15, -8], [16.5, 19.5], [-16.5, 19.5], [-15, -8]])];
 // mapped footprints those buildings replace (skip rule used by far.js)
 export const inCircleTowers = (x, z) => inCornerRow(x, z) || inTreasury(x, z) || inHarbourCorner(x, z) || Math.hypot(x - BITEXCO.x, z - BITEXCO.z) < 52 || Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || (Math.hypot(x - STATUE.x, z - STATUE.z) < 47 && x < STATUE.x + 8);
 // the pavement in front of Melinh Point's doors: no street trees there, only its own planters (Street View)
@@ -599,6 +602,10 @@ export function circleTowers() {
   g.add(vietcombank(), hiltonSaigon(), statue(), bitexco(), sunwahTower());
   // front faces: Melinh Point to the statue, the Renaissance to Tôn Đức Thắng and the river
   g.add(renaissance(OTHERS.renaissance, OTHERS.renaissance.ry), melinhPoint(OTHERS.melinh, OTHERS.melinh.ry));
+  // motorbikes side by side at the foot of Mê Linh Point's long side, as in the owner's Street View of April 2026
+  { const { x, z, ry } = OTHERS.melinh, c = Math.cos(ry), s = Math.sin(ry), q = rng(1240), spots = [];
+    for (let v = -26; v < 8; v += 0.84) if (Math.abs(v + 10) > 2 && q() < 0.88) spots.push({ x: x + 17.2 * c + v * s, y: 0.05, z: z - 17.2 * s + v * c, ry: ry - Math.PI / 2 });
+    g.add(parkedBikes(motorbike(), spots, [0xb3202a, 0x23262b, 0xe9e7e0, 0x2f5f9e, 0x5c6670, 0x2e7d62], q)); }
   g.add(mystHotel(OTHERS.myst, OTHERS.myst.ry), grandSaigon(OTHERS.grandsg, OTHERS.grandsg.ry));
   g.add(treasury(), timesSquare(), hotelRoofs());   // the low Treasury in front of Bitexco; Times Square on its real plot across Nguyễn Huệ
   g.add(majesticHotel(), riversideHotel(), runamCorner(), libertyHotel(), harbourCorner());

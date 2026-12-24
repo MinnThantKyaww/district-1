@@ -191,12 +191,12 @@ function frontage(st, gl, lamps, out, ag = gl, pics = []) {
 // the signs that belong to the front
 function frontSigns(out) {
   const plate = board(11.4, 1.85, 0, 10.55, out + 1.35, (c, w, h) => {
-    c.fillStyle = '#343d3b'; c.fillRect(0, 0, w, h);
-    c.strokeStyle = '#8a8c80'; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10);
-    words(c, 'M', w * 0.135, h * 0.5, h * 0.82, '#e6c98a', 'Georgia, serif', 400);
-    words(c, 'ELINH', w * 0.335, h * 0.56, h * 0.58, '#e6c98a', 'Georgia, serif', 400);
-    words(c, 'P', w * 0.585, h * 0.52, h * 0.78, '#e6c98a', 'Georgia, serif', 400);
-    words(c, 'OINT', w * 0.755, h * 0.56, h * 0.58, '#e6c98a', 'Georgia, serif', 400);
+    c.fillStyle = '#b4b8b6'; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#e6e8e4'; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10);
+    words(c, 'M', w * 0.135, h * 0.5, h * 0.82, '#2c2f31', 'Georgia, serif', 400);
+    words(c, 'ELINH', w * 0.335, h * 0.56, h * 0.58, '#2c2f31', 'Georgia, serif', 400);
+    words(c, 'P', w * 0.585, h * 0.52, h * 0.78, '#2c2f31', 'Georgia, serif', 400);
+    words(c, 'OINT', w * 0.755, h * 0.56, h * 0.58, '#2c2f31', 'Georgia, serif', 400);
   }, 0.8);
   const frasers = board(4.6, 1.42, -11.6, 5.75, out + 0.4, (c, w, h) => {
     c.fillStyle = '#f4f2ec'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3c2f22'; c.lineWidth = 16; c.strokeRect(8, 8, w - 16, h - 16);
@@ -217,9 +217,12 @@ function frontSigns(out) {
   return [plate, frasers, vib(4.6, 1.42, 11.6, 5.75, out + 0.4), vib(2.1, 2.1, 17.0, 6.2, out + 1.5, true), coffee, screen];
 }
 
+// The satellite shows a long block running back from the square nearly to Hotel Grand Saigon: a tower on a five-floor base, then a lower rear wing.
+export const MELINH = { deep: 44, wing: 13, sx: 0.83, sy: 0.93, sz: 0.9 };
 export function melinhPoint({ x, z }, ry) {
-  const g = new THREE.Group(), stone = [], glass = [], lit = [], arched = [], pics = [];
-  const W = 32, D = 32, BASE = 21, TOP = 74, FL = 3.5;
+  const g = new THREE.Group(), stone = [], glass = [], lit = [], arched = [], pics = [], roofGreen = [];
+  const W = 32, D = MELINH.deep, BASE = 21, TOP = 74, FL = 3.5;
+  const bays = (wide) => (wide > 40 ? [-16, -8, 0, 8, 16] : wide < 20 ? [-3.4, 3.4] : [-12, -4, 4, 12]);
   const RED = 0x9a4a37, DEEP = 0x946c61, CREAM = 0xead9bd, TERRA = 0xc96f45, PANE = 0x39545e, TEAL = 0x4d8f93, COPPER = 0xc98548;
 
   // the five-floor base and the shaft
@@ -230,17 +233,14 @@ export function melinhPoint({ x, z }, ry) {
   // the open loggia floor over the base: pink granite piers, rust panels, gaps at the corners, a second cornice
   stone.push(box(W + 1.2, 5.2, D + 1.2, 0x9d4c30, 0, BASE + 3.0, 0), box(W + 2.8, 0.8, D + 2.8, 0x7d4238, 0, BASE + 5.8, 0), box(W + 2.4, 0.22, D + 2.4, CREAM, 0, BASE + 6.3, 0));
   onFaces([stone], W, D, ([st], wide, half) => {
-    for (const u of [-wide / 2 - 0.3, -wide / 2 + 4.6, -8.6, -2.9, 2.9, 8.6, wide / 2 - 4.6, wide / 2 + 0.3]) st.push(box(1.3, 5.2, 0.5, 0xb9a096, u, BASE + 3.0, half + 0.75));
+    for (const u of [-wide / 2 - 0.3, -wide / 2 + 4.6, -8.6, -2.9, 2.9, 8.6, wide / 2 - 4.6, wide / 2 + 0.3, ...(wide > 40 ? [-13.2, 13.2] : [])]) st.push(box(1.3, 5.2, 0.5, 0xb9a096, u, BASE + 3.0, half + 0.75));
     for (const s of [-1, 1]) st.push(box(3.4, 2.6, 0.14, 0x1f2a33, s * (wide / 2 - 2.15), BASE + 2.4, half + 0.65), box(3.6, 0.3, 0.45, CREAM, s * (wide / 2 - 2.15), BASE + 1.0, half + 0.75));
   });
 
-  onFaces([stone, glass, lit, arched, pics], W, D, ([st, gl, lamps, ag, pc], wide, half, k) => {
-    const out = half + 1.0;
-    if (k === 0) frontage(st, gl, lamps, out, ag, pc);
-    else {
+  const shops = (st, gl, lamps, pc, wide, out, k) => {
       // the long sides (corner photo): a row of cream arches with terracotta panels, a shop under each with a dark board or a striped awning
       const rim = (u, w, h) => st.push(arch(w, h, 0.7, 0xeee6d6, u, 0.6, out, 0.95), arch(w + 0.4, h + 0.2, 0.9, 0xe0d3bd, u, 0.6, out, 0.25), arch(w, h, 1.0, 0xeee6d6, u, 0.6, out, 0.14));
-      [-12, -4, 4, 12].forEach((u, n) => {
+      bays(wide).forEach((u, n) => {
         const w = 5.8;
         portal(st, u, w, 9.8, out, rim);
         st.push(box(w, 7.4, 0.1, 0x33251f, u, 4.2, out + 0.03), box(0.1, 4.4, 0.1, 0x3a3d40, u - 0.95, 2.85, out + 0.2), box(0.1, 4.4, 0.1, 0x3a3d40, u + 0.95, 2.85, out + 0.2), box(w, 0.55, 0.4, 0x6b4439, u, 0.5, out + 0.15));
@@ -250,12 +250,16 @@ export function melinhPoint({ x, z }, ry) {
         lamps.push(box(w - 1.2, 0.07, 0.1, 0xffd9a0, u, 7.4, out + 0.3));
       });
       // over the arches: beige and mauve granite strips, tall windows in two rows with a crossed panel between
-      for (let u = -14; u <= 14.1; u += 4) {
+      for (let u = 2 - wide / 2; u <= wide / 2 - 1.9; u += wide < 20 ? 3 : 4) {
         for (const du of [-1.15, 1.15]) st.push(box(0.6, 7.0, 0.28, 0xcdb9a6, u + du, 17.0, out + 0.08));
         for (const y of [15.5, 19.0]) { gl.push(box(1.45, 2.3, 0.14, PANE, u, y, out + 0.06)); st.push(box(0.08, 2.3, 0.1, 0x2c3a45, u, y, out + 0.16), box(1.6, 0.14, 0.3, 0xcdb9a6, u, y - 1.22, out + 0.1)); }
         for (const a of [0.6, -0.6]) st.push(box(1.45, 0.08, 0.07, 0x4a3530, u, 17.25, out + 0.14, 0, 0, a));
       }
-    }
+  };
+  onFaces([stone, glass, lit, arched, pics], W, D, ([st, gl, lamps, ag, pc], wide, half, k) => {
+    const out = half + 1.0;
+    if (k === 0) frontage(st, gl, lamps, out, ag, pc);
+    else if (k !== 2) shops(st, gl, lamps, pc, wide, out, k);
     // the shaft: deep-set square windows with pale sills, brick piers between pairs
     for (let y = BASE + 8.1; y < TOP - 1.5; y += FL) for (let u = -wide / 2 + 1.9; u <= wide / 2 - 1.8; u += 2.85) {
       gl.push(box(1.55, 1.95, 0.16, PANE, u, y, half + 0.04));
@@ -263,6 +267,22 @@ export function melinhPoint({ x, z }, ry) {
     }
     for (const u of [-wide / 2 + 0.45, -wide / 2 + 6.2, wide / 2 - 6.2, wide / 2 - 0.45]) st.push(box(0.75, TOP - BASE, 0.4, DEEP, u, (BASE + TOP) / 2, half + 0.12));
   });
+
+  // the lower rear wing: the same arches and granite strips, a roof garden on top
+  { const L = MELINH.wing, back = -(D / 2 + 1) - L / 2, w = W - 1, H = BASE - 2.6, part = [[], [], [], [], []];
+    part[0].push(box(w, H, L, DEEP, 0, H / 2, 0), box(w + 0.7, 0.5, L + 0.7, 0x5f3a30, 0, 0.25, 0), box(w + 2.4, 0.8, L + 1.4, 0x7d4238, 0, H + 0.4, 0), box(w + 1.6, 1.0, L + 0.6, 0x9d4c30, 0, H + 1.2, 0), box(w + 2, 0.2, L + 1, CREAM, 0, H + 1.8, 0));
+    onFaces(part, w - 1, L - 1, ([st, gl, lamps, , pc], wide, half, k) => { if (k) shops(st, gl, lamps, pc, wide, half + 0.5, k); });
+    [stone, glass, lit, arched, pics].forEach((to, i) => { for (const q of part[i]) to.push(q.translate(0, 0, back)); });
+    roofGreen.push([w / 2 - 1.4, L / 2 - 1.2, H + 1.9, back]);
+    for (const s of [-1, 1]) for (let u = 0; u < 7; u++) stone.push(box(0.16, 0.2, 5.4, 0x9a6a3c, s * 8 + (u - 3) * 0.8, H + 4.7, back));
+    for (const s of [-1, 1]) for (const a of [-2.8, 2.8]) for (const b of [-2.4, 2.4]) stone.push(box(0.2, 2.8, 0.2, 0x8a5d34, s * 8 + a, H + 3.3, back + b));
+    for (const s of [-1, 1]) stone.push(box(4.6, 0.5, 0.9, 0xc9b48f, s * 8, H + 2.1, back), box(1.5, 0.5, 0.9, 0xefe6d2, s * 8, H + 2.55, back)); }
+  // the tower roof: a parapet, cooling towers, a stair house and louvres, so it is not a bare slab from the air
+  { const y = TOP + 12.9, w = W - 13, d = D - 13;
+    for (const s of [-1, 1]) stone.push(box(0.3, 1.1, d, RED, s * w / 2, y + 0.55, 0), box(w, 1.1, 0.3, RED, 0, y + 0.55, s * d / 2));
+    stone.push(box(w - 0.6, 0.06, d - 0.6, 0x9f9a90, 0, y + 0.06, 0), box(6, 3.4, 7, DEEP, -4.6, y + 1.7, -8), box(6.6, 0.3, 7.6, CREAM, -4.6, y + 3.5, -8));
+    for (let i = 0; i < 3; i++) stone.push(box(4, 2.2, 4, 0xc3c8c9, 5, y + 1.3, -10 + i * 5.2), cyl(1.5, 1.6, 0.6, 0x7d868a, 5, y + 2.7, -10 + i * 5.2, 20), cyl(1.2, 1.2, 0.05, 0x3c4347, 5, y + 3.02, -10 + i * 5.2, 20));
+    for (let i = 0; i < 9; i++) stone.push(box(0.14, 1.8, 5, 0xb4aca0, -7.4 + i * 0.75, y + 0.95, 3)); }
 
   // the curved glass bay up the front, ringed every third floor, with slim mullions
   const R = 7.4, Z = D / 2, BOW = 0.36, bay = (r, y0, y1, color) => paint(new THREE.CylinderGeometry(r, r, y1 - y0, 40, 1, false, -Math.PI / 2, Math.PI).scale(1, 1, BOW).translate(0, (y0 + y1) / 2, Z), color);
@@ -303,17 +323,21 @@ export function melinhPoint({ x, z }, ry) {
     dial, sign('MELINH POINT', 12, 1.8, '#f6dfa4', 0, TOP + 9.5, Z + (R + 0.5) * BOW + 0.3), ...frontSigns(D / 2 + 1.0));
   g.add(new THREE.Mesh(mergeGeometries(pics), shopMaterial()));
   // names on the dark boards along the sides (own design: plain Vietnamese shop words, no brands)
-  const NAMES = ['CÀ PHÊ', 'NHÀ SÁCH', 'HOA TƯƠI'];
-  for (let k = 1; k < 4; k++) {
-    const side = new THREE.Group(); side.rotation.y = k * Math.PI / 2;
-    [-12, -4, 4, 12].forEach((u, n) => { if ((n + k) % 2 === 0) side.add(board(4.2, 0.85, u, 6.3, D / 2 + 1.35, (c, w, h) => { c.fillStyle = '#efe6d2'; c.fillRect(0, 0, w, h); words(c, NAMES[(n + k * 2) % 3], w / 2, h * 0.54, h * 0.6, '#3c2a20', 'Georgia, serif', 600); }, 0.35)); });
-    g.add(side);
-  }
+  const NAMES = { 2: 'CÂY CẢNH', 4: 'TIỆM BÁNH', 6: 'HOA TƯƠI' };   // plants, bakery, flowers: the painted room behind the glass is number k + n
+  const names = (k, us, out, dz) => {
+    const side = new THREE.Group(); side.rotation.y = k * Math.PI / 2; const row = new THREE.Group(); row.position.z = dz;
+    us.forEach((u, n) => { if ((n + k) % 2 === 0) side.add(board(4.2, 0.85, u, 6.3, out + 0.35, (c, w, h) => { c.fillStyle = '#efe6d2'; c.fillRect(0, 0, w, h); words(c, NAMES[n + k], w / 2, h * 0.54, h * 0.6, '#3c2a20', 'Georgia, serif', 600); }, 0.35)); });
+    row.add(side); g.add(row);
+  };
+  const back = -(D / 2 + 1) - MELINH.wing / 2;
+  for (const k of [1, 3]) { names(k, bays(D), W / 2 + 1, 0); names(k, bays(MELINH.wing - 1), W / 2 - 0.5, back); }
+  names(2, bays(W - 2), MELINH.wing / 2, back);
   // grey-green bushes in the planters
   const r = rng(735), green = [];
   for (const u of PLANTERS) for (let e = -1; e <= 1.01; e += 0.4) for (const f of [-0.28, 0.28]) green.push({ x: u + e + r.range(-0.08, 0.08), y: 1.0, z: D / 2 + 4.4 + f, ry: r() * 6, s: r.range(1.1, 1.5) });
+  for (const [a, b, y, z0] of roofGreen) for (let u = -a; u <= a; u += 1) for (const s of [-1, 1]) green.push({ x: u, y, z: z0 + s * b, ry: r() * 6, s: r.range(1.0, 1.35) });
   g.add(instances(shrub(736, [0x47663f, 0x5f7f55, 0x7a9670]), leafMaterial, green, false));
   batch(g);
-  g.position.set(x, 0, z); g.rotation.y = ry; g.scale.set(0.92, 0.97, 0.92);   // so its plinth stays inside the mapped plot, off Ngô Đức Kế street
+  g.position.set(x, 0, z); g.rotation.y = ry; g.scale.set(MELINH.sx, MELINH.sy, MELINH.sz);   // the plinth stays inside the mapped plot, a pavement's width off Ngô Đức Kế and Huấn Nghiệp streets
   return g;
 }
