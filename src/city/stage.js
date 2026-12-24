@@ -14,7 +14,7 @@ import { inStage } from './layout.js';
 import { stageGarden } from './stageGarden.js';
 import { turf } from './underBridge.js';
 import { lightPools } from './glow.js';
-import { glowAtNight } from './paint.js';
+import { glowAtNight, boostAtNight } from './paint.js';
 import { surfaced } from './textures.js';
 import { coatedGlass, mirrored } from './materials.js';
 
@@ -132,7 +132,7 @@ function lettering(ring, y, h, text) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
-  return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.9 }));
+  return new THREE.Mesh(g, boostAtNight(new THREE.MeshStandardMaterial({ color: 0xc4c0b8, map, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: map }), 0.15, 0.6));
 }
 
 function hall(g, ring) {

@@ -290,7 +290,7 @@ export function runamCorner() {
   const r = rng(77); for (let s = A - 1; s < B + 1; s += 0.42) if (Math.abs(s - m) > 1.5) K.add(F, s, [tuft(0.6, 0.65 + r() * 0.3, 0.55, r() < 0.5 ? 0x4d7a35 : 0x6a9440, 0, 0.95, 0.5, r() * 3, 0.5)]);
   letters(g, 'RUNAM', F, m, G + 0.22, 3.1, 1.05, 0.72, '#4a3423');
   K.stone.push(solid([...F.inset(1.2), ...RUN_RING.slice(F.pts.length)], H, H + 0.25, 0xcdc4b2), ...[[-353, 722, 5, 7, 2.6], [-386, 706, 9, 5, 2.4]].flatMap(([x, z, w, d, h]) => stairHouse(x, H + 0.2, z, w, d, h, -0.74)));
-  backs(K, RUN_RING, F.pts.length, 5, 2.4, 3.55, (a, b) => a[0] > -366 || b[0] > -350);
+  backs(K, RUN_RING, F.pts.length - 1, 5, 2.4, 3.55, (a, b) => a[0] > -366 || b[0] > -350);
   g.add(...K.meshes(0xffffff, 0.08));
   return g;
 }

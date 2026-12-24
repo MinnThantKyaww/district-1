@@ -116,8 +116,8 @@ function sign(g, parts) {
     c.font = '800 70px "Avenir Next", Arial, sans-serif';
     c.fillText('Asian Izakaya', 512, 420, 700);
   }, { repeat: false });
-  const material = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
-  boostAtNight(material, 0.35, 0.25); // the white block name is lit from within at night
+  const material = new THREE.MeshStandardMaterial({ color: 0xb9b4ac, map, emissiveMap: map, emissive: 0xffffff, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
+  boostAtNight(material, 0.12, 0.45); // the white block name is lit from within at night
   const [x, z] = at(Math.PI, -0.1);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 2.8), material);
   board.position.set(x, 6.9 + 1.4, z);

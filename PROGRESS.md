@@ -1,4 +1,25 @@
 # START HERE (new chat)
+
+## Handover, 2026-12-24 (work moves to another device)
+**Where it stands:** District 1 (river side from under the Ba Son bridge to Hàm Nghi, ending at the Hồ Tùng Mậu crossing) and District 2 (the Thủ Thiêm river side) are built and polished. No known console errors. Everything is committed; the live site is https://saigon-riverside.pages.dev. Full story of the last round: the entry "2026-12-24 (25)" at the end of this file. Scores and open items: `docs/CHECKLIST_D1_D2_WEAK3D.md`.
+
+**Set up on the new device**
+1. Clone or pull `main` from GitHub, then run `npm install` (Node 24 was used here).
+2. `npx vite --port 5175 --strictPort`, open http://localhost:5175 (or start the preview called "saigon" from `.claude/launch.json`).
+3. `npm run check` needs a Chrome: pass `--chrome="<path>"` if it finds none, and `--port=5175` when the server is already open. Run one check at a time, and do not edit `src` while it runs.
+4. The rules in `CLAUDE.md` and the skills in `.claude/skills/` come with the repository. Claude's own memory notes and the sign-ins (GitHub, Cloudflare) do not: sign in again there.
+5. Publish: `npx vite build`, then `npx wrangler pages deploy dist --project-name saigon-riverside`. Pushing to GitHub does not update the live site.
+
+**How the owner likes to work:** short plain words, a ✅ checklist, and the localhost link in every finishing message. Ask before committing, publishing or downloading. Say what is my own design and what is still weak.
+
+**Start next with (small things, nothing is broken)**
+1. Look at The METT garden and the sports yard under the bridge up close: they were not seen in the last round (the test cameras stood in the wrong place).
+2. The teal office on Hàm Nghi behind the Customs towers: its height and front are guesses. Look for a photo.
+3. Known and left: a corner of the Renaissance and one of Vietcombank stand 3 to 6 m outside their plots; the glass fronts of Le Méridien and The Nexus are 2 to 6 m behind the real line.
+4. Speed: 15 to 22 fps in headless Chrome on an 8 GB Mac. Never measured in a normal window; measure it on the new device first.
+
+The notes below are older. Where they disagree with this section, this section is right.
+
 **Desktop only: we do not build a mobile or phone version** (owner's decision, 2026-12-18). No phone layouts, touch controls or phone-width checks; check at 1280 x 720 and wider.
 
 Read `docs/ART_DIRECTION.md` (the standing rules), then the sections below, and the newest notes at the end of this file (last: 2026-12-11). Done so far: roads, playground, rocket ride, carousel, drop tower, facades and tower crowns, material library (`src/city/materials.js`), street furniture. Next priorities: vehicles and people materials, far skyline, trees and understorey, decor.js props, window and balcony modules, water, night check of lamp pools, tone-mapping decision.
@@ -4652,3 +4673,16 @@ References: OSM outlines and service roads (bason.json) put in Lotte's own frame
 Own design: jets in the crescent, the pavilion's windows, the fountain court, the narrow houses' order, colours and words, the two pictures.
 Still weak: the other low blocks between Nguyễn Huệ and Hàm Nghi are still my own design; plain side walls show above the lower narrow houses.
 Checked: melinhfront, redroad, marina, drone in day, sunset, night: no console errors, 11-21 fps headless. Twelve walks clear; on Lotte's pavement a street tree stands in the middle, both sides pass.
+
+## 2026-12-24 (25): real towers at Nguyễn Huệ, Hotel Grand Saigon rebuilt, District 1 and 2 weak-3D round
+**References (looked at in the browser, nothing downloaded):** Harbour View Tower and 19-25 Nguyễn Huệ (maisonoffice.vn, officesaigon.vn, galaxyoffice.vn, meoffice.vn, thanhnien.vn), Vinatex Tower (Google Maps pin 10.7729102, 106.7052853), Hotel Grand Saigon (booking.com, historichotelsthenandnow.com, pexels.com, famoushotels.org, hotelgrandsaigon.com), Starbucks Waterbus (cafef.vn, kenh14.vn, caubason.com), Google satellite.
+**Changed**
+- `hueTowers.js` (new): Harbour View Tower (OSM 240), the green glass no. 19-25 (155), the white block (206), Vinatex Tower (181 + 182). They replace four of my own repeated blocks in `harbourCorner.js` MID. TEAL (538) is 36 m, not 62 m: the photo it came from shows no. 19-25; its real height is a guess.
+- `haiTrieu.js`: the corner of Nguyễn Huệ belongs to Harbour View Tower, so the red house now stands first in the row (its plot is a guess) and the pale grey block is gone. Side walls above lower neighbours have windows, shutters, floor lines, a pipe and a climbing plant.
+- `grandSaigon.js` (new): Hotel Grand Saigon on its whole plot (OSM 127): white 1930 wing, domed corner tower, marquee, tiled roof, new wing. It was a sand-coloured box (look score 4). The old version is out of `melinhhotels.js`, its planters out of `hotelBack.js`.
+- `cornerHotels.js`: the RuNam building's west wall was skipped by `backs()`, now dressed.
+- `starbucks.js`: clear mirrored glass, brass foot, a working bar (machines, cakes, tills, pendants), staff and guests, real shrubs in the planters.
+- `highlands.js`: a full satin bow instead of rings of tube; softer sign by day. `lar.js`, `stage.js`: roof letters no longer burn out by day. `exhibition.js`: name wall raised above its flowers. `decor.js`: the temple's two blue jars are turned, glazed and planted.
+**Known:** shop pieces of the neighbouring block stand inside Vinatex's solid back wall (not visible).
+**Still weak:** see docs/CHECKLIST_D1_D2_WEAK3D.md.
+**Checked:** `npm run check` on melinhfront, redroad, marina and drone in day, sunset and night: no console errors, 15 to 22 fps headless (melinhfront/day showed 0 fps in the full run and 18 fps when run alone). Walk tests: clear round Hotel Grand Saigon, Vinatex, Harbour View Tower, Hải Triều and the white block; test lines through a tree or a lamp stop, the pavement beside them is clear. Close-up photos: Grand, Starbucks in three lights; new towers and the bow by day and night; RuNam wall, Exhibition wall and jars by day only.

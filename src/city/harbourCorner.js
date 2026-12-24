@@ -4,8 +4,8 @@
 //   The office tower behind it (ring 676): the same photos: cream corner piers, grey fins, blue glass.
 //   IFC One Saigon, 34 Tôn Đức Thắng (rings 215 and 1040): photos on meoffice.vn, saigonoffice.com.vn, odinland.com and thuviennhadat: a round tower,
 //   flat towards Hàm Nghi, wrapped in a net of triangular metal scales over glass, with two dark plant floors; about 195 m tall.
-//   The low blocks between Nguyễn Huệ, Hải Triều and the Majestic park (rings 206, 155, 240, 1009, 540, 1008, 181, 182): mapped plots; the corner of
-//   Hải Triều is built from street photos (haiTrieu.js), the others are my own design.
+//   The low blocks between Nguyễn Huệ, Hải Triều and the Majestic park (rings 206, 155, 240, 1009, 540, 1008, 181, 182): mapped plots; the towers and
+//   houses at the river end of Nguyễn Huệ are built from photos (hueTowers.js, haiTrieu.js), the others are my own design.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, merge, mesh, paint, rng, inside } from './kit.js';
@@ -18,6 +18,7 @@ import { surfaced } from './textures.js';
 import { shadeTree, plant } from './plants.js';
 import { hamNghi, NHU_LAN } from './hamNghi.js';
 import { haiTrieu, HAI_TRIEU } from './haiTrieu.js';
+import { hueTowers, HUE_PLOTS } from './hueTowers.js';
 import { turf, coping, beds, bench, CORAL, WHITE, GOLD, MAGENTA } from './underBridge.js';
 import { front, solid, kit, clean, board, stand, roofDress, roofMeshes, tuft } from './cornerHotels.js';
 
@@ -28,18 +29,14 @@ const CUSTOMS = [[-377, 944], [-379, 995], [-415, 994], [-414, 978], [-396, 978]
 const OFFICE = [[-414.5, 946], [-415.5, 977], [-433.5, 977], [-432, 945.5]];
 const IFC = (() => { const c = new THREE.CatmullRomCurve3([[-467, 1069], [-438, 1070], [-409, 1071], [-402.8, 1079], [-404, 1096], [-413, 1110], [-429, 1116.5], [-445, 1116], [-460, 1108], [-470, 1093], [-472, 1077]].map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal'); return c.getSpacedPoints(72).slice(0, 72).map((p) => [p.x, p.z]); })();
 const MID = [
-  { q: [[-412, 910], [-387, 934], [-398, 946], [-434, 945], [-434, 933]], n: 7, c: 0xf1e6cf, a: 0x2f6b62 },
-  { q: [[-430, 893], [-417, 905], [-433, 922], [-446, 910], [-441, 905]], n: 6, c: 0xdce5dd, a: 0x9c4a38 },
   { q: [[-446, 910], [-433, 922], [-440, 930], [-453, 930], [-452, 912]], n: 5, c: 0xf4f0e6, a: 0xb5803a },
-  { q: [[-402, 786], [-427, 815], [-444, 800], [-421, 774], [-419, 772]], n: 8, c: 0xf3ead6, a: 0x3f7358 },
-  { q: [[-421, 774], [-444, 800], [-454, 792], [-451, 789], [-436, 772], [-431, 766]], n: 7, c: 0xe6cdb2, a: 0x54586a },
 ];
 MID.push({ q: [[-487, 959], [-481, 960], [-473, 960], [-470, 964], [-471, 992], [-488, 992]].reverse(), n: 9, c: 0xf1e4cc, a: 0x9c4a38 }, { q: [[-441, 937], [-441, 948], [-500, 946], [-500, 935]], n: 6, c: 0xe3e6dc, a: 0x35607a });
 for (const m of MID) if (m.q.reduce((s, p, i) => { const b = m.q[(i + 1) % m.q.length]; return s + p[0] * b[1] - b[0] * p[1]; }, 0) < 0) m.q.reverse();
 MID.push({ q: [...NHU_LAN], n: 5, c: 0xf5ead2, a: 0xc0392b });
 [[5.6, 4, 0xf3ead4, 0x35607a], [4.8, 3, 0xe9c9a6, 0x3f7358], [6.2, 5, 0xd5e0da, 0x9c4a38], [5, 4, 0xf4f0e6, 0xb5803a], [5.4, 3, 0xeed79a, 0x54586a], [6, 5, 0xd9c3b0, 0x2f6b62], [5.2, 4, 0xcfd9df, 0x9c3b30]].reduce((x, [w, n, c, a]) => { const z = (u) => 982.4 + (u + 620) * 0.075; MID.push({ q: [[x - w, z(x - w) - 15], [x, z(x) - 15], [x, z(x)], [x - w, z(x - w)]], n, c, a, row: true }); return x - w - 0.03; }, -620.1);   // a row of shophouses west of Như Lan; the map has no outlines here, the satellite view shows small roofs
-const TEAL = [[-442, 952.5], [-442.5, 993], [-465, 992], [-464, 951.5]];   // ring 538: the white and green glass tower beside the blue one in the same photos
-export const harbourWalls = () => [CUSTOMS, OFFICE, TEAL, IFC, ...HAI_TRIEU, ...MID.map((m) => m.q)];
+const TEAL = [[-442, 952.5], [-442.5, 993], [-465, 992], [-464, 951.5]];   // ring 538: a flat grey roof on the satellite view, no photo; 36 m is a guess (it was 62 m, taken from a photo that in fact shows no. 19-25 Nguyễn Huệ)
+export const harbourWalls = () => [CUSTOMS, OFFICE, TEAL, IFC, ...HAI_TRIEU, ...HUE_PLOTS, ...MID.map((m) => m.q)];
 export const inHarbourCorner = (x, z) => [[-396, 969], [-424, 967], [-437, 1093], [-434, 1091], [-436, 1084], [-411, 928], [-431, 907], [-449, 889], [-443, 920], [-459, 921], [-479, 911], [-423, 793.5], [-437.5, 783], [-452, 963], [-453, 972], [-479, 976], [-485, 972], [-470, 942]].some(([a, b]) => Math.hypot(x - a, z - b) < 3.5);
 
 // a hipped roof over a rectangle: long side L along local z
@@ -216,4 +213,4 @@ function nhuLan() {   // 50 Hàm Nghi: cream walls, red awnings, a red lettered 
   return g;
 }
 
-export function harbourCorner() { const g = new THREE.Group(); g.name = 'harbourCorner'; g.add(customs(), office(OFFICE, 82, { pier: 0xefc7a0, frame: 0xa9b0b6, glass: 0x4f86c6, deep: 0x2c5290, emblem: true, crown: true }), office(TEAL, 62, { pier: 0xf4f3ec, frame: 0xe9ebe6, glass: 0x4a9ca0, deep: 0x2b7078, emblem: false, crown: false }), ifc(), midBlocks(), haiTrieu(), forecourt(), nhuLan(), hamNghi()); return g; }
+export function harbourCorner() { const g = new THREE.Group(); g.name = 'harbourCorner'; g.add(customs(), office(OFFICE, 82, { pier: 0xefc7a0, frame: 0xa9b0b6, glass: 0x4f86c6, deep: 0x2c5290, emblem: true, crown: true }), office(TEAL, 36, { pier: 0xf4f3ec, frame: 0xe9ebe6, glass: 0x4a9ca0, deep: 0x2b7078, emblem: false, crown: false }), ifc(), midBlocks(), haiTrieu(), hueTowers(), forecourt(), nhuLan(), hamNghi()); return g; }

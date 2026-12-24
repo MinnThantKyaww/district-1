@@ -14,19 +14,7 @@ const HOTELS = [[-120, -24], [-120, 36], [-120, 48], [-120, 120], [-108, 0], [-1
 
 // the same beds on the bare paving round Hotel Grand Saigon and behind Vietcombank (world metres; at least 7 m off mapped buildings, 5 m off roads)
 const SQUARE = [[-464, 630], [-444, 614], [-484, 690], [-472, 678], [-460, 690], [-448, 690], [-440, 738], [-440, 754], [-432, 726], [-420, 718], [-416, 754], [-428, 742], [-544, 398], [-540, 410], [-528, 410], [-524, 390], [-512, 402], [-500, 390], [-556, 430], [-544, 430], [-548, 730], [-544, 754], [-532, 746], [-520, 758]];
-export const squareTrees = () => { const g = hotelBack(SQUARE, { x: 0, z: 0, ry: 0 }); g.add(grandPlanters()); return g; };
-// stone planters with clipped green and flowers under the arches of Hotel Grand Saigon, open at the doors in the middle of each side
-function grandPlanters() {
-  const g = new THREE.Group(), stone = [], green = [], bloom = [], r = rng(921); g.position.set(-434, 0, 650); g.rotation.y = 2.454;
-  const row = (along, u0, u1, v) => { for (let u = u0; u + 4 <= u1 + 0.01; u += 5.2) {
-    const m = u + 2, [x, z] = along ? [m, v] : [v, m]; stone.push(box(along ? 4 : 0.95, 0.5, along ? 0.95 : 4, 0xd6cdbb, x, 0.27, z), box(along ? 4.1 : 1.05, 0.07, along ? 1.05 : 4.1, 0xe9e2d3, x, 0.53, z), box(along ? 3.8 : 0.75, 0.03, along ? 0.75 : 3.8, 0x4a3a2a, x, 0.565, z));
-    for (let k = 0; k < 7; k++) { const t = -1.65 + k * 0.55, p = (o) => ({ x: x + (along ? t : o), y: 0.54, z: z + (along ? o : t), ry: r() * 6 }); green.push({ ...p(0), s: 0.36 + r() * 0.06 }); for (const o of [-0.28, 0.28]) bloom.push({ ...p(o), s: 0.5 }); }
-  } };
-  for (const v of [-14.2, 14.2]) { row(true, -21, -5, v); row(true, 5, 21, v); }
-  for (const v of [-26.2, 26.2]) { row(false, -9.6, -4, v); row(false, 5, 9.2, v); }
-  g.add(mesh(merge(stone), MAT.stone()), instances(shrub(922, [0x2f6d24, 0x4a8c30]), leafMaterial, green, false), instances(flowerClump(923, 0xef6a50), leafMaterial, bloom, false));
-  return g;
-}
+export const squareTrees = () => { return hotelBack(SQUARE, { x: 0, z: 0, ry: 0 }); };
 export function hotelBack(SPOTS = HOTELS, at = LOTTE) {
   const g = new THREE.Group(); g.name = 'hotelBack'; g.position.set(at.x, 0, at.z); g.rotation.y = at.ry;
   const posts = [], globes = [], pools = [], kerb = [], wood = [], iron = [], trees = [], green = [], white = [], pink = [], r = rng(907), std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });

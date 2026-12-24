@@ -246,7 +246,7 @@ export function exhibition() {
   g.add(mesh(merge(planters)), mesh(merge(lampPts), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0d0, roughness: 0.4 }), 0xffc878, 1.8), false));
   g.add(instances(shrub(143, [0x3f8f2a, 0x6cb424]), leafMaterial, bush));
   for (let k = 0; k < 3; k++) slab(13 - k, 0.15, 0.55, 0xdedacd, 0, 3.2 - k * 0.5, 0.28 + k * 0.13);
-  slab(11, 1.25, 0.5, 0x3a424b, -9.5, 6, 0.7);
+  slab(11.4, 0.35, 0.8, 0xcfc9ba, -9.5, 6, 0.2); slab(11, 1.6, 0.5, 0x3a424b, -9.5, 6, 1.1);
   const name = canvasTexture(1024, 112, (c) => {
     c.fillStyle = '#3a424b';
     c.fillRect(0, 0, 1024, 112);
@@ -259,7 +259,7 @@ export function exhibition() {
     c.fillText('CITY PLANNING EXHIBITION CENTER', 512, 86, 980);
   }, { repeat: false });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.14), boostAtNight(new THREE.MeshStandardMaterial({ map: name, emissive: 0xffffff, emissiveMap: name }), 0.2, 0.9));
-  sign.position.copy(put(-9.5, 6.27, 0.72));
+  sign.position.copy(put(-9.5, 6.27, 1.2));
   sign.rotation.y = turn;
   g.add(sign);
   // three flagpoles: a bolted base plate, a tapered pole with a collar and a gold finial, a halyard rope, and cloth flags that wave (a 16 x 6 grid

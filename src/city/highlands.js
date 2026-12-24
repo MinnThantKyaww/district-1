@@ -95,21 +95,20 @@ function rosette(parts, a) {
   parts.push(merge(local).rotateY(ry).translate(x, 4.55, z));
 }
 
-// the big red ribbon bow of the festive roof: two loops, a knot and two tails, drawn in glowing red tube
+// the big red bow of the festive roof: two wide satin loops, a pinched knot and two tails with swallow ends
 function bow(g, a) {
-  const ry = facing(a, OVER), [x, z] = at(a, OVER + 0.4), tube = [];
-  for (const side of [-1, 1]) {
-    tube.push(new THREE.TorusGeometry(0.8, 0.07, 8, 40).scale(1.25, 1, 1).rotateZ(side * 0.42).translate(side * 1.05, 0.35, 0));
-    tube.push(new THREE.TorusGeometry(0.5, 0.055, 8, 32).scale(1.25, 1, 1).rotateZ(side * 0.42).translate(side * 1.0, 0.33, 0));
-    const tail = new THREE.CylinderGeometry(0.07, 0.07, 1.9, 8).rotateZ(side * 0.26).translate(side * 0.38, -1.2, 0);
-    tube.push(tail, new THREE.CylinderGeometry(0.05, 0.05, 1.7, 8).rotateZ(side * 0.26).translate(side * 0.58, -1.2, 0));
+  const ry = facing(a, OVER), [x, z] = at(a, OVER + 0.4), pos = [];
+  const sheet = (f, n, m) => { for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { const A = f(i / n, k / m), B = f((i + 1) / n, k / m), C = f((i + 1) / n, (k + 1) / m), D = f(i / n, (k + 1) / m); pos.push(...A, ...B, ...C, ...A, ...C, ...D); } };
+  for (const s of [-1, 1]) {
+    // a puffed loop: narrow and creased at the knot, full in the middle, rounded at the end
+    sheet((u, k) => { const v = k * 2 - 1, open = Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.82 + 0.08)), 0.75); return [s * 1.75 * Math.sin(u * Math.PI / 2) * (1 - 0.16 * v * v * u), 0.3 + 0.42 * u + v * 0.72 * open, 0.42 * Math.cos(v * Math.PI / 2) * Math.sin(Math.PI * (u * 0.9 + 0.05)) + 0.07 * Math.sin(v * 10) * (1 - u)]; }, 22, 16);
+    // a tail that widens to a swallow end
+    sheet((u, k) => { const v = k * 2 - 1; return [s * (0.15 + 0.85 * u + 0.1 * Math.sin(u * 6)) + v * (0.1 + 0.24 * u), 0.2 - (1.9 + 0.25 * Math.abs(v)) * u, 0.1 * Math.sin(u * 7) + 0.05 * Math.cos(v * 5)]; }, 16, 6);
   }
-  tube.push(new THREE.SphereGeometry(0.34, 16, 12).translate(0, 0.3, 0));
-  const bowMesh = new THREE.Mesh(merge(tube.map((t) => (t.index ? t.toNonIndexed() : t))), new THREE.MeshStandardMaterial({ color: 0xff3b2e, emissive: 0xff1c10, emissiveIntensity: 1.5 }));
-  bowMesh.position.set(x, 5.5, z);
-  bowMesh.rotation.y = ry;
-  bowMesh.scale.setScalar(1.25);
-  g.add(bowMesh);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+  const red = glowAtNight(new THREE.MeshPhysicalMaterial({ color: 0xc81f1c, roughness: 0.34, sheen: 0.6, sheenColor: new THREE.Color(0xff9a8a), side: THREE.DoubleSide }), 0xff4a30, 0.5), bag = new THREE.Group();
+  bag.add(new THREE.Mesh(geo, red), new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 14).scale(0.85, 1, 1.25).translate(0, 0.28, 0), red)); bag.traverse((m) => { m.castShadow = true; });
+  bag.position.set(x, 5.5, z); bag.rotation.y = ry; bag.scale.setScalar(1.15); g.add(bag);
 }
 
 // a curtain of hanging red and orange baubles under the eave, as on the real festive roof
@@ -226,10 +225,10 @@ function sign(g, parts) {
     c.fillText('HIGHLANDS', 512, 100, 950);
   }, { repeat: false });
   // angles run backwards so the name reads left to right from the plaza
-  g.add(new THREE.Mesh(strip(OVER + 0.14, 4.32, 5.4, Math.PI + 0.72, Math.PI + 0.02, 32), printed(name, 0.4)));
+  g.add(new THREE.Mesh(strip(OVER + 0.14, 4.32, 5.4, Math.PI + 0.72, Math.PI + 0.02, 32), printed(name, 0.12)));
   const logo = badge();
   const a = Math.PI - 0.24, [x, z] = at(a, OVER + 0.3);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.92, 40), printed(logo, 0.45));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.92, 40), printed(logo, 0.12));
   disc.position.set(x, 4.7, z);
   disc.rotation.y = facing(a, OVER);
   g.add(disc);

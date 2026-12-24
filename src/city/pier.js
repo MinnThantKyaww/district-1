@@ -11,7 +11,7 @@ import { lookFor } from './people.js';
 import { PIER, pierAt, WATERBUS } from './layout.js';
 import { corner } from './corner.js';
 import { phucLong } from './phuclong.js';
-import { starbucks } from './starbucks.js';
+import { starbucks, STARBUCKS_PEOPLE } from './starbucks.js';
 import { pierNightLights } from './pierlight.js';
 import { picnicGroups } from './picnic.js';
 import { canopy, kiosk, fittings, balusters, gangwayExtras } from './stationroof.js';
@@ -327,6 +327,7 @@ function waiting(crowd, boat) {
     if (i % 5 !== 4) stand(x - 0.7, GROUND, z, Math.PI / 2, { pose: 'sit', backpack: false, hat: null });
     if (i % 3 !== 1) stand(x + 0.7, GROUND, z, -Math.PI / 2, { pose: 'sit', backpack: false, hat: null });
   });
+  STARBUCKS_PEOPLE.forEach(([x, z, f], i) => stand(x, GROUND + 0.14, z, f * Math.PI / 2, { pose: i === 4 ? 'phone' : 'stand', hat: null, backpack: false }));
   for (const z of [8, 18.4, 23.6]) stand(-19.4, GROUND, z + 0.4, -Math.PI / 2, { pose: 'sit', backpack: false });
   // people strolling along the front
   for (let i = 0; i < 7; i++) {

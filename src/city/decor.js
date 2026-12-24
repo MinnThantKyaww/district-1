@@ -6,7 +6,7 @@ import { KITE_MATS } from './picnicLayout.js';
 // Everything repeated is instanced, so thousands of pieces stay cheap.
 import { butterflyMaterials, butterflyWing } from './butterfly.js';
 import * as THREE from 'three';
-import { v3, box, cyl, rod, merge, mesh, solid, instances, inside, distToLine, rng } from './kit.js';
+import { v3, box, cyl, rod, merge, mesh, solid, instances, inside, distToLine, rng, paint } from './kit.js';
 import { STREET_WAYS } from './streets.js';
 import { shrub, flowerClump, shadeTree, plant, leafMaterial } from './plants.js';
 import {
@@ -161,7 +161,10 @@ function shrine(out) {
   for (const x of [-30.5, -34.5, -38.5, -42.5]) for (const z of [-8.4, 8.4]) {
     const [wx, wz] = at(x, z);
     if (x === -30.5 || x === -38.5) {
-      out.parts.push(cyl(0.7, 0.45, 0.9, 0x2f5f8f, wx, 0.8, wz, 20), cyl(0.75, 0.75, 0.12, CREAM, wx, 1.28, wz, 20));
+      const jar = (pts, color) => out.parts.push(paint(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 28).translate(wx, 0.34, wz), color));
+      jar([[0.4, 0], [0.44, 0.06], [0.56, 0.22], [0.7, 0.46], [0.72, 0.62], [0.64, 0.78], [0.6, 0.84]], 0x2f5f8f); jar([[0.6, 0.82], [0.74, 0.86], [0.76, 0.93], [0.66, 0.97], [0.62, 0.9]], CREAM); for (const [r, y] of [[0.575, 0.22], [0.725, 0.54], [0.665, 0.76]]) jar([[r, y - 0.025], [r + 0.02, y], [r, y + 0.025]], CREAM);
+      out.parts.push(cyl(0.63, 0.63, 0.04, 0x4a3a2a, wx, 1.22, wz, 24));
+      for (let i = 0; i < 7; i++) { const a = i * 0.9, d = i ? 0.38 : 0; out.leaves.push({ x: wx + Math.cos(a) * d, y: 1.28, z: wz + Math.sin(a) * d, s: 0.55, ry: a }); if (i) bloom(out, 1, wx + Math.cos(a + 0.4) * 0.42, 1.5, wz + Math.sin(a + 0.4) * 0.42, 0.6); }
       blossom(out, 1, wx, wz, 0.21, 1.1);
     } else pot(out, wx, 0.34, wz, 1, 1.4);
   }
