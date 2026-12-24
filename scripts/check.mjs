@@ -98,6 +98,11 @@ while (!(await run('!!(window.__w && window.__w.view)').catch(() => false))) {
   await sleep(500);
 }
 await sleep(10000); // models, textures and plants arrive after the scene object
+// the first view used to be measured while the city was still being put together (0-1 fps for a sound view): wait until 3 s pass with no stall over 1 s
+for (let i = 0, calm = 0; i < 25 && calm < 3; i++) {
+  const stall = await run(`new Promise((done) => { let last = performance.now(), worst = 0; const t0 = last; const tick = () => { const t = performance.now(); worst = Math.max(worst, t - last); last = t; t - t0 < 1000 ? requestAnimationFrame(tick) : done(worst); }; requestAnimationFrame(tick); })`);
+  calm = stall < 1000 ? calm + 1 : 0;
+}
 await run(`document.head.insertAdjacentHTML('beforeend', '<style>body>*:not(canvas){display:none!important}</style>')`);
 const known = await run('window.__w.views');
 const report = { date: new Date().toISOString(), shots: [], problems };

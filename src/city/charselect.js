@@ -3,6 +3,7 @@
 // a tag and one line about it. 1-4 or ← → pick (the new one goes on at once, so you see it in the city), Enter or Esc
 // close. Portraits are drawn once per character, off screen, when its model has loaded.
 import * as THREE from 'three';
+import { sfx } from './sound.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 const INFO = {
@@ -94,8 +95,8 @@ export function buildCharSelect({ renderer, player }) {
     card.style.setProperty('--tint', info.tint);
     card.innerHTML = `<span class="num">${i + 1}</span><span class="pic"><img data-pic="${key}" alt=""><i class="wait"></i></span>`
       + `<span class="txt"><b>${name}</b><small>${info.tag}</small><em>${info.line}</em></span><span class="sel">Riding</span>`;
-    card.onclick = () => { pick(key); close(); };
-    card.onmouseenter = () => focus(i);
+    card.onclick = () => { pick(key); close(true); };   // the rider's own sound is enough
+    card.onmouseenter = () => { if (open && i !== at) sfx('card', i); focus(i); };
     row.appendChild(card);
   });
   const veil = document.createElement('div');
@@ -114,17 +115,19 @@ export function buildCharSelect({ renderer, player }) {
     for (const c of cards) c.classList.toggle('on', c.dataset.key === cur);
   };
   const focus = (i) => { at = (i + cards.length) % cards.length; cards.forEach((c, k) => c.classList.toggle('focus', k === at)); };
-  const pick = (key) => { C.choose(key); sync(); };
+  const pick = (key) => { sfx(key); C.choose(key); sync(); };
   const show = () => {
     if (open) return;
     open = true;
     C.list.forEach(({ key }) => draw(key));
     focus(Math.max(0, C.list.findIndex((c) => c.key === C.current)));
     sheet.classList.add('open');
+    sfx('cards');
     document.body.classList.add('picking');
   };
-  const close = () => {
+  const close = (quiet) => {
     if (!open) return;
+    if (quiet !== true) sfx('cardsaway');
     open = false;
     sheet.classList.remove('open');
     document.body.classList.remove('picking');
@@ -147,7 +150,7 @@ export function buildCharSelect({ renderer, player }) {
     e.stopPropagation();
   }, true);
   // leaving Game mode closes the cards
-  new MutationObserver(() => { if (!document.body.classList.contains('game-on')) close(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { if (!document.body.classList.contains('game-on')) close(true); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   sync();
   draw(C.current);

@@ -59,6 +59,8 @@ export function d1Streets(map) {
         const qx = px + s.ux * len * k, qz = pz + s.uz * len * k;
         return segs.some((o) => {
           if (o === s) return false;
+          const mx = qx - o.ax - o.ux * o.L / 2, mz = qz - o.az - o.uz * o.L / 2, far = (o.L + o.w) / 2 + 1;
+          if (mx * mx + mz * mz > far * far) return false;   // too far to reach
           const t = Math.max(0, Math.min(o.L, (qx - o.ax) * o.ux + (qz - o.az) * o.uz));
           return Math.hypot(qx - o.ax - o.ux * t, qz - o.az - o.uz * t) < o.w / 2 - inset;
         });
@@ -186,6 +188,8 @@ export function d1Infill(map) {
   const near = (x, z) => {   // clearance past the nearest kerb, and that street's direction
     let best = 1e9, seg = segs[0];
     for (const s of segs) {
+      const mx = x - s.ax - s.ux * s.L / 2, mz = z - s.az - s.uz * s.L / 2, far = best + s.hw + s.L / 2;
+      if (far > 0 && mx * mx + mz * mz > far * far) continue;   // cannot be nearer than the best so far
       const t = Math.min(s.L, Math.max(0, (x - s.ax) * s.ux + (z - s.az) * s.uz));
       const d = Math.hypot(x - s.ax - s.ux * t, z - s.az - s.uz * t) - s.hw;
       if (d < best) { best = d; seg = s; }

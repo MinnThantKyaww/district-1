@@ -11,6 +11,8 @@ import { soft, orb } from './shape3d.js';
 import { shrub, shadeTree, plant, flowerClump, grassTuft, leafMaterial, grassMaterial } from './plants.js';
 import { lookFor } from './people.js';
 import { inStage } from './layout.js';
+import { stageGarden } from './stageGarden.js';
+import { turf } from './underBridge.js';
 import { lightPools } from './glow.js';
 import { glowAtNight } from './paint.js';
 import { surfaced } from './textures.js';
@@ -327,27 +329,14 @@ function grounds(g) {
 
   // planting beds in rows beside the road: granite-edged raised beds, each a layered planting of clipped shrubs,
   // flowers in drifts, ornamental grass and a mulched edge (not a flat green slab)
-  const bushes = [], trees = [], flowers = [[], [], []], reeds = [], hedge = [];
-  const rb = rng(6006);
+  const bushes = [], trees = [], flowers = [[], [], []];
   for (let col = 0; col < 3; col++) {
     for (let row = 0; row < 2; row++) {
       const x = 106 + col * 10.5 - row * 6, z = 398 + row * 21, ry = -0.32, cs = Math.cos(ry), sn = Math.sin(ry);
       const at = (lx, lz) => [x + lx * cs + lz * sn, z - lx * sn + lz * cs];
       parts.push(box(8.8, 0.5, 17.2, 0xb4ab98, x, 0.5, z, ry), box(9.0, 0.08, 17.4, 0xd9d0bd, x, 0.78, z, ry), box(8.0, 0.1, 16.4, 0x4a3524, x, 0.78, z, ry));
-      const tone = (col + row) % 3;
-      // a clipped hedge along the back, rounded shrubs in the middle, drifts of flowers in front
-      for (let i = 0; i < 7; i++) { const [hx, hz] = at(-3.2, -7.2 + i * 2.4); hedge.push({ x: hx, y: 0.8, z: hz, s: 1.05 + rb() * 0.2, ry: rb() * 6 }); }
-      for (let i = 0; i < 9; i++) { const [bx, bz] = at(rb.range(-2.2, 1.2), rb.range(-7.4, 7.4)); bushes.push({ x: bx, y: 0.8, z: bz, s: rb.range(0.8, 1.4), ry: rb() * 6 }); }
-      for (let d = 0; d < 3; d++) {
-        const cz = -5.5 + d * 5.5 + rb.range(-0.8, 0.8);
-        for (let i = 0; i < 14; i++) { const [fx, fz] = at(rb.range(1.0, 3.6), cz + rb.range(-2, 2)); flowers[(tone + d) % 3].push({ x: fx, y: 0.84, z: fz, s: rb.range(0.8, 1.3), ry: rb() * 6 }); }
-      }
-      for (let i = 0; i < 14; i++) { const [gx, gz] = at(rb.range(-3.6, 3.6), rb.range(-7.8, 7.8)); reeds.push({ x: gx, y: 0.82, z: gz, s: rb.range(0.9, 1.6), ry: rb() * 6 }); }
     }
   }
-  g.add(instances(shrub(97, [0x2f7a24, 0x3f8f2a]), leafMaterial, hedge));
-  [0xffd23a, 0xff8fc0, 0xb48cff].forEach((c, i) => g.add(instances(flowerClump(70 + i, c), leafMaterial, flowers[i], false)));
-  g.add(instances(grassTuft(12), grassMaterial, reeds, false));
   // the stone sculpture garden (Maps: a roundish lawn ringed by one pale loop path, a few big stones, a dense wall of trees)
   const random = rng(83), GC = [166, 428], SG = -0.25;
   const glowAt = [];
@@ -355,8 +344,8 @@ function grounds(g) {
   const toil = (rx, rz, n = 56) => Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2, px = Math.cos(t) * rx, pz = Math.sin(t) * rz; return [GC[0] + px * Math.cos(SG) - pz * Math.sin(SG), GC[1] + px * Math.sin(SG) + pz * Math.cos(SG)]; });
   const loc = (u, v) => [GC[0] + u * Math.cos(SG) - v * Math.sin(SG), GC[1] + u * Math.sin(SG) + v * Math.cos(SG)];
   // base lawn, mown patches in two greens, the loop path and a cross path out to the lane
-  g.add(floor(toil(34, 23), 0.34, 0x6aa63a), floor(toil(25.2, 16.8), 0.36, 0xcfc6b2), floor(toil(24.7, 16.3), 0.37, 0xe0d8c6), floor(toil(22.6, 14.4), 0.38, 0x6eac3c));
-  for (let k = 0; k < 9; k++) { const [px, pz] = loc(random.range(-16, 16), random.range(-9, 9)); g.add(floor(oval(px, pz, random.range(2.5, 5), random.range(1.8, 3.4), 18), 0.39, k % 2 ? 0x5f9c33 : 0x7bb845)); }
+  g.add(turf(toil(34, 23), 0.34), floor(toil(25.2, 16.8), 0.36, 0xcfc6b2), floor(toil(24.7, 16.3), 0.37, 0xe0d8c6), turf(toil(22.6, 14.4), 0.38, 0x669a3c));
+  for (let k = 0; k < 45; k++) random();   // (the light green patches that lay here looked like painted discs)
   g.add(floor([loc(22, -1.2), loc(34, -1.6), loc(34, 1.6), loc(22, 1.2)], 0.37, 0xe0d8c6), floor([loc(-23, -1.0), loc(-33, -1.2), loc(-33, 1.2), loc(-23, 1.0)], 0.37, 0xe0d8c6));
   // carved stones on the lawn: tall pieces on low plinths, plus rough boulders
   const spots = [[-12, -5], [-6, 4], [0, -6], [5, 5], [11, -3], [-14, 5], [14, 6], [2, 0], [-3, -2]];
@@ -402,19 +391,14 @@ function grounds(g) {
     }
   }
   g.add(instances(shrub(91, [0x4a9a20, 0x6cb424]), leafMaterial, bushes));
+  [0xffd23a, 0xff8fc0, 0xb48cff].forEach((c, i) => flowers[i].length && g.add(instances(flowerClump(70 + i, c), leafMaterial, flowers[i], false)));
   g.add(plant(shadeTree(53, [0x4a9a20, 0x62ad24]), trees.filter((t) => Math.hypot((t.x - 112) / 15.5, (t.z - 369) / 13) > 1)));
   g.add(mesh(merge(parts)));
 }
 
 // the tree-lined car park east of the lane
 function carPark(g) {
-  g.add(floor([[234, 356], [306, 356], [286, 420], [213, 420]], 0.31, 0xd6ccb6));
-  const trees = [], parts = [];
-  for (let row = 0; row < 6; row++) {
-    for (let i = 0; i < 9; i++) trees.push({ x: 236 + i * 7.6 - row * 3.4, z: 361 + row * 11, s: 0.34, ry: row + i });
-    parts.push(box(70, 0.04, 0.2, 0xf3f1ea, 266 - row * 3.4, 0.34, 366.5 + row * 11));
-  }
-  g.add(plant(shadeTree(57, [0x58a522, 0x7cb52c]), trees), mesh(merge(parts)));
+  g.add(floor([[234, 356], [306, 356], [286, 420], [213, 420]], 0.31, 0xd6ccb6), stageGarden());
 }
 
 // OpenStreetMap's two round outlines here: the big hall and a small pavilion

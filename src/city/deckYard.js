@@ -171,7 +171,8 @@ export function deckYard() {
 }
 
 // five children run a loop round the right-hand half and pass the ball ahead to one another; every fifth throw is a shot at the hoop
-const RUN = { n: 5, t: 0, a: 4.1, b: 2.9, x: 4.4, speed: 0.42, beat: 1.5 };
+const RUN = { n: 5, t: 0, a: 4.1, b: 2.9, x: 4.4, speed: 0.7, beat: 1.4 };
+const TILT = new THREE.Matrix4().makeRotationX(0.13);
 function runner(k, t) {
   const w = t * RUN.speed + (k / RUN.n) * Math.PI * 2, r = 1 + 0.08 * Math.sin(t * 0.7 + k * 2);
   const x = RUN.x + Math.cos(w) * RUN.a * r, z = Math.sin(w) * RUN.b * r, dx = -Math.sin(w) * RUN.a, dz = Math.cos(w) * RUN.b;
@@ -198,7 +199,8 @@ export function deckYardPeople(crowd) {
   const put = (look, x, z, face, y) => { const [X, Z] = toWorld(x, z), matrix = new THREE.Matrix4().makeRotationY(RY + face).setPosition(X, y, Z), phase = seed++; crowd.add(look, () => ({ matrix, phase })); };
   const one = (x, z, face, pose = 'stand', y = FY) => put(lookFor(seed, { pose, ...plain }), x, z, face, y), kid = (x, z, face, y = FY) => put(childLook(seed), x, z, face, y);
   one(-7.8, 3.4, R, 'crossed', CY); one(6.2, 7.4, Math.PI, 'stand', CY); kid(7.4, 7.5, Math.PI, CY);
-  for (let k = 0; k < RUN.n; k++) { const m = new THREE.Matrix4(); crowd.add(childLook(seed++, { pose: 'walk' }), (t) => { RUN.t = t; const [x, z, face, gone] = runner(k, t), [X, Z] = toWorld(x, z); return { matrix: m.makeRotationY(RY + face).setPosition(X, CY, Z), phase: gone * 4.2 + k * 1.3 }; }); }
+  for (let k = 0; k < RUN.n; k++) { const m = new THREE.Matrix4(); crowd.add(childLook(seed++, { pose: 'walk' }), (t) => { RUN.t = t; const [x, z, face, gone] = runner(k, t), [X, Z] = toWorld(x, z); const phase = gone * 3.4 + k * 1.3;   // a jog: long quick strides, leaning in, a small bounce at every step
+      return { matrix: m.makeRotationY(RY + face).multiply(TILT).setPosition(X, CY + Math.abs(Math.sin(phase)) * 0.055, Z), phase }; }); }
   one(-33.5, -4.2, R); one(-29.5, -4.0, -R); one(-33.5, 4.4, R); kid(-29.5, 4.2, -R);
   for (const [x, s] of [[-4.6, 1], [-3.8, 1], [2.4, 1], [-1.6, -1], [5.2, -1]]) one(x, s * 8.62, s > 0 ? Math.PI : 0, 'sit', FY + 0.06);
   one(31.9, 3.6, Math.PI - 0.6, 'phone'); one(31, -7.2, 0); one(39.4, 7.2, Math.PI);

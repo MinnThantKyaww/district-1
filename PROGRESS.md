@@ -4359,3 +4359,42 @@ Looked at 15 spots by day between the riverside road, the Ba Son bridge and the 
 - **My own design**: Starbucks' road side, Phúc Long's back, the Exhibition Center's benches and flower bed, the mosaic pattern.
 - **Checked**: `npm run check` for expo, pier, stage and drone in day, sunset and night: no console errors, 2-14 fps headless with the Mac busy (drone day 31.27M tris, was 32.12M). Five straight walking lines tested with rays: clear, except one hit near a café table on the plaza. Exhibition Center and the station's road side seen in all three lights; plaza paving day and night; basketball day only; parked bikes night only.
 - **Still weak**: the Exhibition Center reads greyer than the real one when its river side is in shade; the children walk rather than run; frame rate in a normal window was not measured.
+
+## 2026-12-24 (2): District 2 river front, last weak spots
+- **Found** by looking at nine river-front places at night (they had only been seen by day): the village temple was nearly black, the Opera Residence balconies burned out to white, the paving between the lotus beds and LĀR was empty. Highlands, Katinat, LĀR, Riverstage and SKY LED looked good. The Galleria shot was blocked by a tree, so it was not judged at night.
+- **Temple** (`temple.js`): the buildings are floodlit after dark, each part in its own colour, fading towards the ridge.
+- **Opera Residence** (`residence.js`): `glazing()` has a `glow` setting; the balcony rooms are softer and warmer.
+- **Paving by LĀR** (`riverPark.js`, `STAGE_SEATS`): two shade trees with round timber benches in stone rings.
+- **Exhibition Center** (`exhibition.js`): a little lift by day so the shaded river side stays pale silver.
+- **Children** (`deckYard.js`): they jog now: faster, longer strides, leaning in, a small bounce.
+- **My own design**: the two tree benches and the temple's floodlighting (no new photos were looked up for this round).
+
+## 2026-12-24 (3): the grounds round the Tôn Đức Thắng Museum, and The Landmark's entrance tidied
+- **Asked** (user screenshot): untidy tree and lamp post at The Landmark's entrance, too much empty space beside the building; check the map.
+- **References** (looked at, none downloaded): Google satellite view of the block (a drive from Tôn Đức Thắng along the museum's south side and round behind, lawns, hedges and big trees between it and the old barracks, a planted strip on The Landmark's side); VnStay photos of The Landmark on Bing Images (low stone wall and lawn by the pavement, stone portico); museum photos on Bing Images.
+- **Errors found by the scan**: a street tree and an 11 m lamp mast 3 m apart in front of the portico; a strip of grass between the kerb and the road.
+- **Rules changed**: `treeAt()` in `tdtrow.js` (no street tree in front of the portico, the museum gate or the drive); the mast moved 10 m up the road (`roadlight.js`); a granite gutter and kerb close the grass strip, with a dropped kerb at the drive.
+- **New** (`museumYard.js`): the drive with stone kerbs, five lawns with flowers and hedges, nine big trees, a paved bay with a lotus bowl and two benches, a low wall with rails and gate piers, six globe lamps. Grass blades through `museumYardLawn` (`carpet.js`).
+- **My own design**: the lotus bowl, benches, flowers, lamps, exact outlines, and where the drive ends at the square by the red café (in reality it loops round the forecourt).
+- **Glass glare at night** (`materials.js`, `coatedGlass`): the sun's or moon's glint (direct 0.8) and the brightest mirror reflections (1.3) are capped; they burst into white flares on the Galleria and other towers at night.
+- **Checked**: `npm run check` for wharf, redroad, galleria and drone in day, sunset and night before the glass change: no console errors, 12-26 fps headless. Ten walking lines tested with rays: clear (the end of one is The Landmark's glass door, one brushes the sunflower planter). Flicker scan of the block: 0. Grounds seen in day, sunset and night.
+- **Still weak**: the wide paving behind the museum, between the small shop house and the tower, is plain; the towers behind are simple boxes.
+- **Checked again after the glass change**: marina, galleria, redroad and drone in day, sunset and night: no console errors, 14-28 fps headless, drone day 32.15M triangles. Looked at the Marina (three lights) and the Galleria by day. To look at later: a bright white light low in the sky left of the Marina tower at night (moon or lamp, not traced).
+
+## 2026-12-24 (4): District 2, the ground round the Riverstage (1-area-qa, 1-scene-tidy, 1-hifi-polish)
+- **Found from the air and at eye height**: six stone planters mostly bare soil; empty paving south of them; the SKY LED car park was sand with dots of bushes and no cars; flat green discs painted on the sculpture lawn; its edging flowers were never drawn (their instances were made before the list was filled).
+- **References**: the earlier satellite note (car park lined with rows of trees) and Bing Images of raised planters with tropical planting and timber seat edges (thumbnails only). Google satellite did not load today, so the layout was not compared again.
+- **New** (`stageGarden.js`, called from `carPark` in `stage.js`): planters filled with lilies, shrubs, flowers, palms and a timber seat edge; a round lotus court with four benches; an asphalt car park with kerbed tree rows, bays, parked cars and a drive in from the street; a garden with a stone path south of the bays. Grass blades through `stageLawn` (`carpet.js`).
+- **My own design**: all of the planting, the lotus court, the bay layout, the drive's position and the garden path.
+- **Checked**: `npm run check` for stage, expo, opera, drone in day, sunset and night: no console errors. **The stage view ran at 0-1 fps** (solved in (6) below) right after loading (17M triangles, the others 6-19 fps); the stage day picture was taken before the camera arrived. Not yet traced; the many new planting shapes in `stageGarden.js` being simplified at load is a guess. Fix before publishing.
+
+## 2026-12-24 (5): sounds for choosing a character, and a play-through of the game
+- **New** (`sound.js` `sfx`, called from `charselect.js`): cards sliding in and out, a tick from card to card, and one sound per rider: camera shutter (Tourist), plucked chord (Minn), servo and blips (Cyborg), sleigh bells (Santa). All made in code, no downloads. M mutes them.
+- **Checked** with scripts in headless Chrome: each sound measured playing (nobody has listened to them yet), all four riders on foot and on the bike, walk, jump, ride, bike jump, horn, mute, one whole delivery (order, shop, customer, pay), Esc leaves; no errors.
+
+## 2026-12-23 (6): slow first view, the block behind the museum, plain blocks behind the river front
+- **Slow stage view, cause**: it was the first view measured, while the city was still being put together (stalls until about 40 s). The Riverstage planting was not to blame (same speed with it hidden). `far.js keepClear` tested every point against every road and building: roads now sorted into 40 m squares, buildings have boxes; `d1streets.js` skips far streets. Same answers, `buildFar` 29.8 s -> 7.3 s in the profile (headless, busy Mac). `scripts/check.mjs` now waits for 3 calm seconds before the first view.
+- **False gaps by the museum** (owner's screenshot): the map has no heights, and random ones had made 74-79 m glass towers on the museum's own plot and a low block to the south. Reference: Google satellite view, 10.77765, 106.7069. New `museumBlock.js`: back building with brown flat roof, blue-roofed market hall, red-roofed block, narrow houses packed to Thi Sach and across it. Own design: every narrow house. Our museum still stands about 18 m nearer the road than on the map.
+- **Glass style on the river front only** (owner's rule): `RIVER_FRONT = 170` m in `far.js`; mapped blocks further back get the plain painted front, dim windows at night (`lightWindows(..., 'far')`). Hand-built landmarks keep their glass. No clear speed gain was measured.
+- **Checked**: `npm run check` stage, wharf, redroad, drone in three lights: no errors, 9-17 fps; stage 16/14/13. After the balcony rails and dimmer windows: redroad and stage by day, redroad and drone at sunset and night.
+- **Weak**: wide plain paving round the new houses; not walked in the game.

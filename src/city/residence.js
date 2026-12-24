@@ -41,7 +41,7 @@ const tone = (hex, l) => new THREE.Color(hex).offsetHSL(0, 0, l).getStyle();
 // pane has its own tint and leans a little (the normal map), so the sky it
 // catches changes from pane to pane as on real glass; some have blinds down,
 // some the light on after dark
-function glazing({ frame, tints, panes, mull = 3, spandrel = 18, lit, sheer = 0.22, spandrelColor = '#1b232c' }) {
+function glazing({ frame, tints, panes, mull = 3, spandrel = 18, lit, sheer = 0.22, spandrelColor = '#1b232c', glow: power = 1.7 }) {
   const S = 512, cw = S / panes, ch = S / 4, cells = [];
   for (let y = 0; y < 4; y++) {
     for (let x = 0; x < panes; x++) {
@@ -125,7 +125,7 @@ function glazing({ frame, tints, panes, mull = 3, spandrel = 18, lit, sheer = 0.
   }, { srgb: false });
   // real glass: a clear reflection that grows toward grazing angles (Fresnel), not a tinted metal
   const m = coatedGlass({ map, normalMap, roughnessMap, emissiveMap: glow, side: THREE.DoubleSide, color: 0x6c7682, mirror: 2.1 });
-  return glowAtNight(m, 0xffffff, 1.7); // lit rooms read clearly from far, like the real tower photos
+  return glowAtNight(m, power < 1 ? 0xffdcb0 : 0xffffff, power); // lit rooms read clearly from far, like the real tower photos
 }
 
 // walls round a ring of [x, z] points, with the picture measured in metres
@@ -435,7 +435,7 @@ const GLASS_IN = 3.6; // how far the glass stands back behind the floor edges
 function podium() {
   const g = new THREE.Group(), sides = uSides, inset = insetU;
   const shops = glazing({ frame: '#2a2520', tints: ['#c9a476', '#a88458', '#d8b88a', '#7d8a8c'], panes: 6, mull: 4, spandrel: 0, lit: 0.95, sheer: 0.05 });
-  const upper = glazing({ frame: '#4a4640', tints: ['#5d7f95', '#4b6a80', '#6a8ea4', '#3f5a6c'], panes: 8, mull: 5, spandrel: 0, lit: 0.4 });
+  const upper = glazing({ frame: '#4a4640', tints: ['#5d7f95', '#4b6a80', '#6a8ea4', '#3f5a6c'], panes: 8, mull: 5, spandrel: 0, lit: 0.4, glow: 0.5 });   // softer: seen from the pavement these balconies burned out to white
   const back = inset(GLASS_IN);
   g.add(shell(walls(back, 0, 5, 14, 20, PASS), shops), shell(walls(back, 5, BASE, 16, 16), upper));
 

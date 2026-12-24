@@ -44,3 +44,11 @@ Scores are judged from screenshots, not measured. The third part (below) adds th
 
 - Scans: road cover 0; sunk 0; floating 22 hits, the first 14 read (planters and tree crowns); flicker 3 pairs of 5 mm at first, 0 after the layers were raised.
 - Walk test: pavement past the barracks to the square, along the shops, round the corner, coffee door, barracks yard, Lotte garden, Nexus pavement: all clear. It first stopped at a utility cabinet in the pavement, now against the wall.
+
+## 2026-12-24: The Landmark's entrance and the museum grounds (scores judged from screenshots)
+- [x] The Landmark's entrance: portico clear of trees and lamp posts (day, night), 7
+- [x] Museum grounds: drive, lawns, trees, lotus bay (day, sunset, night), 7
+- [x] Pavement edge: grass strip closed with a granite gutter and kerb (day), 7
+- [~] Wide paving behind the museum: plain, 5
+- [~] Towers and small houses behind the block: simple boxes, 4 (outside this round)
+- Scans: walking lines clear, flicker 0

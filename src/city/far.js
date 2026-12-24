@@ -25,6 +25,7 @@ import { marina, glassMaterial, MARINA, onParkPath } from './marina.js';
 import { marinaRoad, marinaRoadDrawn } from './marinaRoad.js';
 import { marinaCourt } from './marinaCourt.js';
 import { underBridge } from './underBridge.js';
+import { museumBlock, museumBlockRings, inMuseumBlock } from './museumBlock.js';
 import { nexus, inNexusBlock, roadside, waterfront, inWaterfront, merRoadClear, lotteRoadClear } from './nexus.js';
 import { southRow, inSouthRow } from './tdtrow.js';
 import { inBachDang } from './bachdang.js';
@@ -279,7 +280,7 @@ export async function buildFar(map) {
   await breathe();
   g.add(exhibition(), skyled());
   await breathe();
-  g.add(marinaRoad(), marinaCourt(), underBridge());
+  g.add(marinaRoad(), marinaCourt(), underBridge(), museumBlock());
   const harbour = marina();
   g.add(harbour);
   g.userData.marina = harbour.userData.update;
@@ -344,6 +345,7 @@ function doubled(rings) {
   return { drop, tower };
 }
 
+const RIVER_FRONT = 170;   // metres from the bank: about the first two blocks
 function buildings(g, map, random, clear) {
   const { drop, tower } = doubled(map.buildings);
   const styles = [
@@ -351,7 +353,7 @@ function buildings(g, map, random, clear) {
   ].map(([wall, glass]) => {
     const tex = facade(wall, glass, random);
     tex.repeat.set(1 / 13, 1 / 13);
-    return lightWindows(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
+    return lightWindows(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }), 3.25, 3.25, 'far');
   });
   // roof coverings: pale concrete, weathered grey, soft terracotta tile, green-grey membrane, whitewashed
   const roofs = [0xc9c3b4, 0x9a968c, 0xc4876a, 0x7f9a90, 0xe2dccb, 0x6d7076].map(flat);
@@ -395,6 +397,7 @@ function buildings(g, map, random, clear) {
       if (Math.hypot(dx, dz) < 165 && dx * 0.971 + dz * 0.238 > -45) continue;
     }
     if (Math.hypot(cx+345.45,cz-1120)<2 || inMetropole(cx, cz) || cx > 378 && cx < 385 && cz > 160 && cz < 170) undo = mark();   // the second test: the Galleria's third building
+    if (!undo && inMuseumBlock(cx, cz)) undo = mark(true);   // the low houses behind the museum, built by hand (museumBlock.js)
     if (!undo && (drop.has(at) || CLASH.some(([x, z]) => Math.hypot(cx - x, cz - z) < 2))) undo = mark(true);
     if (!undo) SOLID.push(ring);
     const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
@@ -422,9 +425,15 @@ function buildings(g, map, random, clear) {
         ? 4
         : Math.abs(Math.round(cx * 11 + cz * 7)) % styles.length)
       : style;
-    if (!ring.filler && (Math.hypot(cx - 60, cz - 60) < 850 || d1River)) detailed3d.push({ ring, height, look: facadeStyle });
-    else {
-      byStyle[style].push(extrude(ring, height));
+    let plain;   // false: a river-front block with real windows; true: one behind it
+    if (!ring.filler && (Math.hypot(cx - 60, cz - 60) < 850 || d1River)) {
+      // framed windows and mirror glass only on the blocks along the river (the owner's rule, 2026-12-23); the ones behind get the plain painted
+      // front. facades.js still draws its random numbers for them, so the river blocks stay as they were
+      plain = distToLine(map.river[0], cx, cz) > RIVER_FRONT;
+      detailed3d.push({ ring, height, look: facadeStyle, gone: plain });
+    }
+    if (ring.filler || plain !== false) {
+      byStyle[plain && facadeStyle === 4 ? [0, 2, 3, 5][at % 4] : plain ? facadeStyle : style].push(extrude(ring, height));
       // distant blocks are no longer bare boxes: a darker stone base, a cornice band under the roof and a parapet lip (grown 0.2-0.35 m past the wall)
       const grow = (m) => { const gx = ring.reduce((a, p) => a + p[0], 0) / ring.length, gz = ring.reduce((a, p) => a + p[1], 0) / ring.length; return ring.map(([x, z]) => { const d = Math.hypot(x - gx, z - gz) || 1; return [x + ((x - gx) / d) * m, z + ((z - gz) / d) * m]; }); };
       const slab = (r, y0, h, c) => { const e = extrude(r, h); e.translate(0, y0, 0); trims.push(paint(e, c)); };
@@ -449,6 +458,7 @@ function buildings(g, map, random, clear) {
     }
   }
   takeBack();
+  SOLID.push(...museumBlockRings());
   byStyle.forEach((list, i) => {
     if (list.length) g.add(mesh(mergeKeepUv(list), styles[i]));
   });
@@ -635,13 +645,26 @@ function keepClear(map) {
   // filler towers stay off every mapped road and building (a tower's podium reaches ~0.9 w)
   const segs = [];
   for (const r of map.roads) for (let i = 1; i < r.pts.length; i++) segs.push([r.pts[i - 1], r.pts[i]]);
-  const roadNear = (x, z, pad) => segs.some(([[ax, az], [bx, bz]]) => {
+  // thousands of points ask this: the roads are sorted into 40 m squares and each building has its box, so only what is close is measured
+  const CELL = 40, cells = new Map(), key = (i, j) => i * 4096 + j;
+  for (const s of segs) {
+    const [[ax, az], [bx, bz]] = s;
+    for (let i = Math.floor(Math.min(ax, bx) / CELL); i <= Math.floor(Math.max(ax, bx) / CELL); i++) for (let j = Math.floor(Math.min(az, bz) / CELL); j <= Math.floor(Math.max(az, bz) / CELL); j++) {
+      const k = key(i, j); if (cells.has(k)) cells.get(k).push(s); else cells.set(k, [s]);
+    }
+  }
+  const boxes = map.buildings.map((b) => { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of b) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { b, x0, x1, z0, z1 }; });
+  const roadNear = (x, z, pad) => {
+    for (let i = Math.floor((x - pad) / CELL); i <= Math.floor((x + pad) / CELL); i++) for (let j = Math.floor((z - pad) / CELL); j <= Math.floor((z + pad) / CELL); j++) if (cells.get(key(i, j))?.some((s) => segNear(s, x, z, pad))) return true;
+    return false;
+  };
+  const segNear = ([[ax, az], [bx, bz]], x, z, pad) => {
     if (Math.min(ax, bx) > x + pad || Math.max(ax, bx) < x - pad || Math.min(az, bz) > z + pad || Math.max(az, bz) < z - pad) return false;
     const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz || 1;
     const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l));
     return Math.hypot(x - ax - dx * t, z - az - dz * t) < pad;
-  });
-  const builtNear = (x, z, pad) => map.buildings.some((b) => b.some(([bx, bz]) => Math.abs(bx - x) < pad && Math.abs(bz - z) < pad) || inside(b, x, z));
+  };
+  const builtNear = (x, z, pad) => boxes.some(({ b, x0, x1, z0, z1 }) => x > x0 - pad && x < x1 + pad && z > z0 - pad && z < z1 + pad && (b.some(([bx, bz]) => Math.abs(bx - x) < pad && Math.abs(bz - z) < pad) || inside(b, x, z)));
   return { roadNear, builtNear };
 }
 

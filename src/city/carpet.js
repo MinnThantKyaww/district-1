@@ -21,6 +21,8 @@ import { ruinLawn } from './ruinGarden.js';
 import { deckLawn } from './deckYard.js';
 import { merLawn } from './lemeridien.js';
 import { lotteLawn } from './lotte.js';
+import { museumYardLawn } from './museumYard.js';
+import { stageLawn } from './stageGarden.js';
 import { operaPaved } from './residence.js';
 
 const CELL = 0.55;   // one tuft per cell
@@ -107,7 +109,7 @@ export function buildCarpet(map, openGround = () => true) {
     let v = lawn.get(key);
     if (v === undefined) {
       const x = (i + 0.5) * CELL, z = (j + 0.5) * CELL;
-      v = operaPaved(x, z) || riverParkPaved(x, z) ? false : ruinLawn(x, z) ?? deckLawn(x, z) ?? marinaLawn(x, z) ?? courtLawn(x, z) ?? underBridgeLawn(x, z) ?? operaGardenLawn(x, z) ?? merLawn(x, z) ?? lotteLawn(x, z) ?? ((inside(ZONE, x, z) ? isOpen(x, z, -0.6) : d1(x, z)) && openGround({ x, z }));   // a number: mown lawn at that height
+      v = operaPaved(x, z) || riverParkPaved(x, z) ? false : ruinLawn(x, z) ?? deckLawn(x, z) ?? marinaLawn(x, z) ?? courtLawn(x, z) ?? underBridgeLawn(x, z) ?? operaGardenLawn(x, z) ?? merLawn(x, z) ?? lotteLawn(x, z) ?? museumYardLawn(x, z) ?? stageLawn(x, z) ?? ((inside(ZONE, x, z) ? isOpen(x, z, -0.6) : d1(x, z)) && openGround({ x, z }));   // a number: mown lawn at that height
       lawn.set(key, v);
     }
     return v;

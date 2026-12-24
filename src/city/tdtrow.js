@@ -10,6 +10,7 @@ import { box, cyl, ball, rod, paint, merge, mesh, canvasTexture, instances, fest
 import { glassMaterial } from './marina.js';
 import { riversideOffice, landmark, museum, sunflowers } from './landmark.js';
 import { busStop } from './busStop.js';
+import { museumYard } from './museumYard.js';
 import { barracks, eggCafe } from './barracks.js';
 import { creamBlock, redCafe, barracksYard } from './cornerCafes.js';
 import { plant, shadeTree, palm, youngTree, shrub, flowerClump, climber, leafMaterial } from './plants.js';
@@ -52,6 +53,8 @@ const board = (w, h, px, paint) => {
   p.rotation.y = Math.PI / 2;
   return p;
 };
+// where the street trees stand, every 13 m: none before a door, a gate or the drive (The Landmark's portico z 107-123, the museum gate, the drive z 198-203)
+const treeAt = (z) => z !== 160 && z !== 264 && Math.abs(z - 170.5) > 6 && Math.abs(z + ((z * 7) % 5) - 115) > 11 && Math.abs(z + ((z * 7) % 5) - 200.9) > 4;
 const FX = -21;           // the front line of the west-side blocks (a 4 m footway off the road edge)
 
 // a floor-by-floor facade on the +x face: window bays over sills between solid end bays
@@ -164,7 +167,7 @@ export function southRow() {
   }
 
   // the office, The Landmark and the museum with its garden: landmark.js
-  riversideOffice(G); landmark(G); museum(G);
+  riversideOffice(G); landmark(G); museum(G); museumYard(G);
   {
     const BX = FX - 8;
     // the guard booth at the barracks' north end
@@ -275,13 +278,15 @@ export function southRow() {
   for (const [L, zc] of [[160, 124], [90, 249]]) G.add(mesh(paint(new THREE.PlaneGeometry(4.16, L).rotateX(-Math.PI / 2), 0xcdbfa9).translate(FX + 2, 0.39, zc), surfaced(std({ roughness: 0.86 }), 'paver'), false));
   { const t = Math.atan(0.348 / 6), g = paint(new THREE.PlaneGeometry(4.16, 6.0).rotateX(-Math.PI / 2), 0xcdbfa9).translate(0, 0.104, 0).rotateX(t).translate(FX + 2, 0.106, 297), e = [-1.9, 1.9].map((x) => box(0.26, 0.03, 6.0, 0xe0d8c8, x, 0.104, 0).rotateX(t).translate(FX + 2, 0.106, 297));   // the ramp down to the square, paved like the rest
     for (let i = 0; i < 2; i++) e.push(box(4.18, 0.03, 0.4, 0xe9e2d3, 0, 0.106, i ? 2.7 : -2.7).rotateX(t).translate(FX + 2, 0.106, 297)); G.add(mesh(g, surfaced(std({ roughness: 0.86 }), 'paver'), false), mesh(merge(e), std({ roughness: 0.8 }), false)); }
+  // a granite gutter closes the thin strip of grass between the kerb and the road
+  G.add(mesh(paint(new THREE.PlaneGeometry(1.3, 153.8).rotateX(-Math.PI / 2), 0xb5ada0).translate(FX + 4.75, 0.385, 120.9), surfaced(std({ roughness: 0.9 }), 'paver'), false), mesh(merge([box(0.3, 0.4, 153.8, 0xd2cabb, FX + 5.5, 0.2, 120.9), box(1.8, 0.3, 6.4, 0xb9b0a0, FX + 4.97, 0.07, 201, 0, 0, -0.19)]), std({ roughness: 0.85 })));
   const bands = [], pits = []; for (let z = 49.5; z < 292; z += 13) bands.push(box(4.18, 0.02, 0.5, 0xe9e2d3, FX + 2, 0.398, z)); for (const x of [FX + 0.12, FX + 3.95]) bands.push(box(0.26, 0.02, 160, 0xe0d8c8, x, 0.396, 124), box(0.26, 0.02, 90, 0xe0d8c8, x, 0.396, 249));
-  for (let z = 56; z < 293; z += 13) if (z !== 160 && z !== 264 && Math.abs(z - 170.5) > 6) { const tz = z + ((z * 7) % 5), x = FX + 3.0; pits.push(box(1.7, 0.02, 1.9, 0x4a4640, x, 0.398, tz)); for (const q of [-1, 1]) bands.push(box(1.8, 0.05, 0.1, 0xb9b0a0, x, 0.402, tz + q * 0.98)); bands.push(box(0.1, 0.05, 1.9, 0xb9b0a0, x - 0.88, 0.402, tz)); }
+  for (let z = 56; z < 293; z += 13) if (treeAt(z)) { const tz = z + ((z * 7) % 5), x = FX + 3.0; pits.push(box(1.7, 0.02, 1.9, 0x4a4640, x, 0.398, tz)); for (const q of [-1, 1]) bands.push(box(1.8, 0.05, 0.1, 0xb9b0a0, x, 0.402, tz + q * 0.98)); bands.push(box(0.1, 0.05, 1.9, 0xb9b0a0, x - 0.88, 0.402, tz)); }
   G.add(mesh(merge(bands), std({ roughness: 0.8 }), false), mesh(merge(pits), std({ roughness: 1 }), false));
 
   // shade trees and palms on the footway, king palms by the museum lawn
   const trees = [];
-  for (let z = 56; z < 303; z += 13) if (z !== 160 && z !== 264 && Math.abs(z - 170.5) > 6) trees.push({ x: FX + 3.3, y: 0.3, z: z + ((z * 7) % 5), ry: z, s: 0.95 + ((z * 3) % 4) * 0.06 });
+  for (let z = 56; z < 303; z += 13) if (treeAt(z)) trees.push({ x: FX + 3.3, y: 0.3, z: z + ((z * 7) % 5), ry: z, s: 0.95 + ((z * 3) % 4) * 0.06 });
   G.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees));
 
   // ---------- the river side: the platform on piles, with a band of trees on the bank ----------

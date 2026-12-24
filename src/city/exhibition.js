@@ -327,8 +327,10 @@ export function exhibition() {
   g.add(lightPools([-12, -4, 4, 12].map((side) => { const p = put(side, 6, 0.35); return { x: p.x, y: p.y, z: p.z, r: 9 }; }), { power: 0.6, color: 0xffd9a0 }));
   // night: the panel skin is lit cold blue-white from below, the roof edges carry an LED line, and a row of uplights along
   // each base edge throws light up the slanted walls
-  boostAtNight(skin, 0.06, 0.6); // by day it keeps its old faint tint; 1.0 to 0.6 at night so the wash reads as uplight, not a glowing box
-  skin.emissive.set(0x7fa0d8);
+  boostAtNight(skin, 0.27, 0.3);   // (a little lift by day, so the river side stays pale silver in its own shade)
+  // by day it keeps its old faint tint; 1.0 to 0.6 at night so the wash reads as uplight, not a glowing box
+  skin.emissive.set(0xa3b6d6);
+  lattice.emissive.set(0xa3b6d6); lattice.emissiveMap = meshMap; boostAtNight(lattice, 0.2, 0.12);
   const edge = glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xbfe0ff, emissiveIntensity: 0.3 }), 0xbfe0ff, 3.4);
   const tops = [NWt, NEt, SEt, SWt];
   g.add(new THREE.Mesh(merge(tops.map((p, i) => rod(p, tops[(i + 1) % 4], 0.12, 0.12, 0xffffff, 6))), edge));

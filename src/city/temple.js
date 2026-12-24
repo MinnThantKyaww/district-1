@@ -322,7 +322,12 @@ export function temple(crowd) {
   }));
   const weathered = surfaced(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }), 'old');
   const dressed = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.46 });
-  group.add(mesh(flat(paving), weathered), mesh(flat(out.parts), weathered), mesh(flat(out.smooth), dressed), mesh(flat(out.gold), gilt));
+  // the buildings are floodlit from the court after dark: each part shows its own colour (red lacquer, stone, roof tile), strongest low down, fading to the ridge
+  const floodlit = boostAtNight(surfaced(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, emissive: 0xffc890 }), 'old'), 0, 1.15);
+  const surface = floodlit.onBeforeCompile;
+  floodlit.onBeforeCompile = (shader, renderer) => { surface(shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= diffuseColor.rgb * mix(1.0, 0.45, smoothstep(2.0, 12.0, vSurf.y));'); };
+  floodlit.customProgramCacheKey = () => 'temple-floodlit';
+  group.add(mesh(flat(paving), weathered), mesh(flat(out.parts), floodlit), mesh(flat(out.smooth), dressed), mesh(flat(out.gold), gilt));
   group.add(new THREE.Mesh(flat(out.lamps), boostAtNight(new THREE.MeshStandardMaterial({ color: 0xff6a3a, emissive: 0xff3a10, emissiveIntensity: 0.6 }), 0.6, 2.2)));
   // night light, all local to the temple: red halos at the hall lanterns, floodlit boards and facades, a warm glow over the court
   const lanterns = [];

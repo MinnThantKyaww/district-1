@@ -371,6 +371,31 @@ export function sfx(kind, n = 0) {
     case 'offline':
       bell(1568, t, 0.4, 0.05); bell(1047, t + 0.12, 0.6, 0.05);
       break;
+    // choosing a character (charselect.js): the cards slide in and out, a soft tick from card to card (n: which card), and each rider's own sound
+    case 'cards':
+      hiss(t, 0.26, 0.07, 700, 1.1, 3.2); tone(587, t + 0.06, 0.3, 0.035, 'triangle'); tone(880, t + 0.13, 0.4, 0.035, 'triangle');
+      break;
+    case 'cardsaway':
+      hiss(t, 0.18, 0.05, 2000, 1.1, 0.35); tone(587, t + 0.02, 0.18, 0.025, 'triangle', 0.8);
+      break;
+    case 'card':
+      tone([1175, 1319, 1568, 1760][n] ?? 1175, t, 0.06, 0.03); hiss(t, 0.015, 0.015, 3600, 2);
+      break;
+    case 'hiker':    // the Tourist: a camera, its shutter opening and closing, then a small happy note
+      hiss(t, 0.03, 0.12, 3800, 1.6); tone(1900, t, 0.02, 0.04, 'square'); hiss(t + 0.075, 0.045, 0.1, 2400, 1.4); tone(1300, t + 0.075, 0.025, 0.035, 'square');
+      bell(1568, t + 0.2, 0.5, 0.065);
+      break;
+    case 'avatar':   // Minn: a warm chord, plucked from low to high
+      [392, 494, 587, 784].forEach((f, i) => { tone(f, t + i * 0.055, 0.7 - i * 0.06, 0.09, 'triangle'); tone(f * 2, t + i * 0.055, 0.25, 0.014); });
+      break;
+    case 'cyborg':   // the Cyborg: a servo winding up and two clean electronic blips
+      tone(140, t, 0.3, 0.05, 'sawtooth', 3.4); hiss(t, 0.24, 0.025, 900, 4, 4);
+      tone(988, t + 0.24, 0.07, 0.035, 'square'); tone(1480, t + 0.33, 0.13, 0.035, 'square');
+      break;
+    case 'santa':    // Santa: sleigh bells, two shakes, bright and many at once
+      for (const [s, k] of [[0, 1], [0.17, 0.7], [0.34, 1]]) for (let i = 0; i < 6; i++) tone(3300 + i * 610 + Math.random() * 260, t + s + Math.random() * 0.035, 0.16 + Math.random() * 0.1, 0.018 * k);
+      bell(1047, t + 0.36, 0.7, 0.04);
+      break;
     default: chime(kind);
   }
 }

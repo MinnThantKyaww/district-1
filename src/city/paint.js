@@ -40,6 +40,7 @@ export function boostAtNight(material, base, extra) {
   return material;
 }
 
+// (calm: true = warm lamps only; 'far' = fewer and fainter too, for the blocks behind the river front)
 // rooms with the light on, one window cell at a time, on any upright wall
 export function lightWindows(material, wide = 3.25, tall = 3.25, calm = false) {
   const before = material.onBeforeCompile, key = material.customProgramCacheKey();
@@ -66,9 +67,9 @@ export function lightWindows(material, wide = 3.25, tall = 3.25, calm = false) {
         float tb = fract(sin(dot(floor(vRoom.xz / 46.0), vec2(3.1, 7.7))) * 913.1);
         if (!${calm ? 'true' : 'false'}) lamp = mix(lamp, tb > 0.94 ? vec3(1.0, 0.25, 0.4) : tb > 0.89 ? vec3(0.35, 0.6, 1.0) : tb > 0.85 ? vec3(1.0, 0.4, 0.8) : lamp, tb > 0.85 ? 0.8 : 0.0);
         float fade = 1.0 - smoothstep(0.5, 1.4, max(fwidth(cell.x), fwidth(cell.y)));
-        totalEmissiveRadiance += lamp * uNight * mix(0.1, pane * step(0.5, r) * ${calm ? '0.95' : '1.35'}, fade);
+        totalEmissiveRadiance += lamp * uNight * mix(0.1, pane * step(${calm === 'far' ? '0.7' : '0.5'}, r) * ${calm === 'far' ? '0.42' : calm ? '0.95' : '1.35'}, fade);
       }`);
   };
-  material.customProgramCacheKey = () => `${key}|rooms ${wide} ${tall}${calm ? ' calm' : ''}`;
+  material.customProgramCacheKey = () => `${key}|rooms ${wide} ${tall}${calm ? ` calm ${calm}` : ''}`;
   return material;
 }

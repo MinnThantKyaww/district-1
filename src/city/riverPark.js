@@ -12,6 +12,8 @@ import { flowerClump, shrub, leafMaterial, shadeTree, plant } from './plants.js'
 
 const SUN = { x: 79, z: 238, r: 4.3 };
 export const SEATS = [[-150.5, -5], [-133, -28], [-104, -27], [-178, -31], [-165, 62]].map(([x, z]) => { const c = Math.cos(-0.35), n = Math.sin(-0.35); return [320 + x * c + z * n, 279 - x * n + z * c]; });
+// two more on the empty paving between the lotus beds and LĀR; the Riverstage paving is 0.27 m higher
+const STAGE_SEATS = [[141.4, 393.6, 0.27], [132.3, 409.7, 0.27]];
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, ...o });
 // for carpet.js: no blades through the plaza's paving
 export const riverParkPaved = (x, z, pad = 0) => Math.hypot(x - SUN.x, z - SUN.z) < SUN.r + 1.1 + pad || distToLine(FOOTWAY, x, z) < 2.35 + pad * 0.2;
@@ -74,14 +76,14 @@ function sunflower() {
 // raised round beds with a shade tree and a ring bench, set in an inlaid granite rose
 function treeSeats() {
   const g = new THREE.Group(), stone = [], wood = [], metal = [], trees = [], bloom = [], pools = [], lamp = [], r = rng(5109);
-  SEATS.forEach(([X, Z], n) => {
+  [...SEATS, ...STAGE_SEATS].forEach(([X, Z, up = 0], n) => {
     for (const [r0, r1, k, tones] of [[2.1, 3.0, 24, [0xe2d9c8, 0xd2c7b3]], [3.02, 3.4, 30, [0x77716a, 0x857f77]], [3.42, 4.5, 36, [0xd8cdb9, 0xc6baa5]]]) for (let i = 0; i < k; i++) {
-      const a = (i + 0.5) / k * Math.PI * 2, m = (r0 + r1) / 2; stone.push(box(r1 - r0, 0.05, m * Math.PI * 2 / k - 0.03, tones[i % 2], X + Math.cos(a) * m, 0.09, Z + Math.sin(a) * m, -a));
+      const a = (i + 0.5) / k * Math.PI * 2, m = (r0 + r1) / 2; stone.push(box(r1 - r0, 0.05, m * Math.PI * 2 / k - 0.03, tones[i % 2], X + Math.cos(a) * m, up + 0.09, Z + Math.sin(a) * m, -a));
     }
-    stone.push(cyl(1.42, 1.5, 0.62, 0xcfc6b5, X, 0.38, Z, 40), cyl(1.3, 1.3, 0.04, 0x4a3b2a, X, 0.7, Z, 32));
-    for (let i = 0; i < 40; i++) { const a = (i + 0.5) / 40 * Math.PI * 2; wood.push(box(0.56, 0.06, 0.27, i % 2 ? 0xa87545 : 0x9a6a3c, X + Math.cos(a) * 1.82, 0.56, Z + Math.sin(a) * 1.82, -a)); if (i % 5 === 2) { metal.push(box(0.4, 0.44, 0.05, 0x34383c, X + Math.cos(a) * 1.8, 0.32, Z + Math.sin(a) * 1.8, -a)); lamp.push(box(0.05, 0.05, 0.3, 0xfff0d2, X + Math.cos(a) * 1.53, 0.47, Z + Math.sin(a) * 1.53, -a)); } }
-    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; bloom.push({ x: X + Math.cos(a) * 1.0, y: 0.68, z: Z + Math.sin(a) * 1.0, ry: r() * 6, s: 0.52 }); }
-    trees.push({ x: X, y: 0.64, z: Z, s: 1.15 + r() * 0.15, ry: n * 1.3 }); pools.push({ x: X, y: 0.14, z: Z, r: 4.6, halo: 0, hy: 1 });
+    stone.push(cyl(1.42, 1.5, 0.62, 0xcfc6b5, X, up + 0.38, Z, 40), cyl(1.3, 1.3, 0.04, 0x4a3b2a, X, up + 0.7, Z, 32));
+    for (let i = 0; i < 40; i++) { const a = (i + 0.5) / 40 * Math.PI * 2; wood.push(box(0.56, 0.06, 0.27, i % 2 ? 0xa87545 : 0x9a6a3c, X + Math.cos(a) * 1.82, up + 0.56, Z + Math.sin(a) * 1.82, -a)); if (i % 5 === 2) { metal.push(box(0.4, 0.44, 0.05, 0x34383c, X + Math.cos(a) * 1.8, up + 0.32, Z + Math.sin(a) * 1.8, -a)); lamp.push(box(0.05, 0.05, 0.3, 0xfff0d2, X + Math.cos(a) * 1.53, up + 0.47, Z + Math.sin(a) * 1.53, -a)); } }
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; bloom.push({ x: X + Math.cos(a) * 1.0, y: up + 0.68, z: Z + Math.sin(a) * 1.0, ry: r() * 6, s: 0.52 }); }
+    trees.push({ x: X, y: up + 0.64, z: Z, s: 1.15 + r() * 0.15, ry: n * 1.3 }); pools.push({ x: X, y: up + 0.14, z: Z, r: 4.6, halo: 0, hy: 1 });
   });
   g.add(mesh(merge(stone), std()), mesh(merge(wood), std({ roughness: 0.65 })), mesh(merge(metal), std({ roughness: 0.45, metalness: 0.4 })), farCopy(instances(flowerClump(5111, 0xfbf6ea), leafMaterial, bloom, false)));
   g.add(plant(shadeTree(5113, [0x3f8a26, 0x5aa032, 0x74b03c], [0xffe08a, 0xf6c84a]), trees, false));

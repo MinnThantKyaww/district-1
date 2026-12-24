@@ -86,6 +86,8 @@ export function coatedGlass({ mirror = 2.0, ...o } = {}) {
     metalness: 0, ior: 2.333, specularIntensity: 1, specularColor: new THREE.Color(2.6, 2.85, 3.1),
     roughness: 1, color: 0x8a929c, ...o,
   });
+  // the sun's or moon's own glint is capped: on panes this smooth it was far brighter than any lit window and burst into white flares at night
+  m.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.8));\n  reflectedLight.indirectSpecular = min(reflectedLight.indirectSpecular, vec3(1.3));'); };
   MIRRORS.push([m, mirror]);
   return m;
 }
