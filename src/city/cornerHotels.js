@@ -17,10 +17,10 @@ import { arch } from './melinhhotels.js';
 import { shopPane, shopMaterial } from './melinhsquare.js';
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, side: THREE.DoubleSide, ...o });
-const clean = (p) => { const f = p.index ? p.toNonIndexed() : p; f.deleteAttribute('uv'); return f; };
+export const clean = (p) => { const f = p.index ? p.toNonIndexed() : p; f.deleteAttribute('uv'); return f; };
 
 // a street front as a line of points with a rounded corner; at(s) gives the place s metres along it, turned so +z looks at the street
-function front(a, b, corner, c, d) {   // with two points only: a straight front
+export function front(a, b, corner, c, d) {   // with two points only: a straight front
   const pts = [a];
   if (!corner) pts.push(b); else for (let i = 0; i <= 14; i++) { const t = i / 14, u = 1 - t; pts.push([u * u * b[0] + 2 * u * t * corner[0] + t * t * c[0], u * u * b[1] + 2 * u * t * corner[1] + t * t * c[1]]); }
   if (corner) pts.push(d);
@@ -44,7 +44,7 @@ function front(a, b, corner, c, d) {   // with two points only: a straight front
   const inset = (d) => pts.map(([x, z], i) => { const a = at(Math.max(run[i] - 0.02, 0)), b = at(Math.min(run[i] + 0.02, run[run.length - 1])), X = a.nx + b.nx, Z = a.nz + b.nz, L = Math.hypot(X, Z); return [x - X / L * d, z - Z / L * d]; });
   return { pts, inset, L: run[run.length - 1], at, put, sweep, band, mid: corner ? (run[1] + run[run.length - 2]) / 2 : run[1] / 2 };
 }
-const solid = (ring, y0, y1, color) => clean(paint(new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0, 0), color));
+export const solid = (ring, y0, y1, color) => clean(paint(new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0, 0), color));
 
 const MAJ = front([-410.3, 725.3], [-366, 764.6], [-350.8, 778], [-352.3, 793], [-355.8, 835]);
 const MAJ_RING = [...MAJ.pts, [-378.3, 833.1], [-376.8, 812.4], [-381.6, 811.8], [-380.3, 797.8], [-381.4, 791.9], [-384.8, 787.6], [-392, 794.9], [-401.5, 786.6], [-386.7, 770.7], [-422.1, 737.8]];
@@ -67,7 +67,7 @@ function letters(list, text, F, s, y, out, size, pitch, ink = '#fff3cf') {   // 
   const m = glowAtNight(new THREE.MeshStandardMaterial({ map, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.5 }), 0xffd98a, 1.1); m.emissiveMap = map;
   list.add(new THREE.Mesh(mergeGeometries(parts), m));
 }
-function board(text, w, h, ink, bg, round) {
+export function board(text, w, h, ink, bg, round) {
   const map = canvasTexture(1024, Math.round(1024 * h / w), (c, cw, ch) => {
     c.clearRect(0, 0, cw, ch); c.fillStyle = bg; if (round) { c.beginPath(); c.ellipse(cw / 2, ch, cw / 2, ch, 0, Math.PI, 0); c.fill(); } else c.fillRect(0, 0, cw, ch);
     c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -76,7 +76,7 @@ function board(text, w, h, ink, bg, round) {
   const m = glowAtNight(new THREE.MeshStandardMaterial({ map, transparent: true, alphaTest: 0.4, roughness: 0.5 }), 0xfff0d0, 0.6); m.emissiveMap = map;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
 }
-const stand = (F, s, o, y, out) => { const p = F.at(s); o.position.set(p.x + p.nx * out, y, p.z + p.nz * out); o.rotation.y = p.ry; return o; };
+export const stand = (F, s, o, y, out) => { const p = F.at(s); o.position.set(p.x + p.nx * out, y, p.z + p.nz * out); o.rotation.y = p.ry; return o; };
 
 // plain windows on the walls that look into the courts behind, along the ring's edges from index i on
 function backs(K, ring, i, floors, y0, step, skip = () => false) {
@@ -87,7 +87,7 @@ function backs(K, ring, i, floors, y0, step, skip = () => false) {
     for (let f = 1; f < floors; f++) K.stone.push(F.band(y0 + (f - 0.5) * step - 0.1, 0.2, 0.12, 0, D, 0xf6f0e2));
   }
 }
-const kit = () => {
+export const kit = () => {
   const L = { stone: [], iron: [], pane: [], room: [], glow: [], shop: [] }, r = rng(925);
   // one window: white frame, two leaves, a room that is dark or lit after sunset
   L.window = (F, s, y, w, h, out = 0, round = false) => {
@@ -102,7 +102,7 @@ const kit = () => {
     L.pane.length && mesh(merge(L.pane), coatedGlass({ vertexColors: true, roughness: 0.06, color: 0xd2d8de, mirror: 1.5 }), false),
     L.room.length && mesh(merge(L.room), glowAtNight(coatedGlass({ vertexColors: true, roughness: 0.06, color: 0xd2d8de, mirror: 1.5 }), 0xffc27a, 0.75), false),
     L.glow.length && mesh(merge(L.glow), glowAtNight(std({ roughness: 0.5 }), 0xffc878, 0.8), false),
-    new THREE.Mesh(mergeGeometries(L.shop), shopMaterial())].filter(Boolean);
+    L.shop.length && new THREE.Mesh(mergeGeometries(L.shop), shopMaterial())].filter(Boolean);
   return L;
 };
 

@@ -30,6 +30,7 @@ import { nexus, inNexusBlock, roadside, waterfront, inWaterfront, merRoadClear, 
 import { southRow, inSouthRow } from './tdtrow.js';
 import { inBachDang } from './bachdang.js';
 import { BANK } from './riverwalk.js';
+import { streetShops } from './nguyenHue.js';
 import { circleTowers, inCircleTowers, inVcbFront, inMelinhDoors, inMeLinh, towerWalls, STATUE } from './circletowers.js';
 import { d1Streets, d1Infill } from './d1streets.js';
 import { squareTrees } from './hotelBack.js';
@@ -445,7 +446,7 @@ function buildings(g, map, random, clear) {
       if (height > 8) slab(grow(0.3), height - 0.6, 0.6, 0xe6dfcf);
       slab(grow(0.18), height, 0.5, 0xcfc8b6);
     }
-    tops.push({ ring, height, roof: Math.floor(random() * roofs.length) });
+    tops.push({ ring, height, roof: Math.floor(random() * roofs.length), plain });
     for (let k = 0; k < (size > 200 ? 3 : 1); k++) {
       const x = cx + random.range(-4, 4), z = cz + random.range(-4, 4);
       if (!inside(ring, x, z)) continue;
@@ -469,6 +470,7 @@ function buildings(g, map, random, clear) {
     const mine = tops.filter((t) => t.roof === i);
     g.add(flatPolygons(mine.map((t) => t.ring), mine.map((t) => t.height + 0.15), mat));
   });
+  g.add(streetShops(tops.filter((t) => t.plain).map((t) => t.ring)));
   if (clutter.length) g.add(mesh(merge(clutter)));
   if (trims.length) g.add(mesh(merge(trims)));
 

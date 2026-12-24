@@ -13,6 +13,8 @@ import { wornPaint } from './roadwear.js';
 import { shrub, shadeTree, plant, leafMaterial, youngTree, flowerClump, grassTuft, grassMaterial } from './plants.js';
 import { glassMaterial } from './marina.js';
 import { glowAtNight, lightWindows } from './paint.js';
+import { stationWalls } from './nguyenHue.js';
+import { harbourCorner, harbourWalls, inHarbourCorner } from './harbourCorner.js';
 import { majesticHotel, riversideHotel, runamCorner, libertyHotel, cornerWalls, inCornerRow } from './cornerHotels.js';
 import { poolWater, poolJets } from './poolwater.js';
 import { melinhPoint, PIERS, shopPane, shopMaterial } from './melinhsquare.js';
@@ -37,9 +39,9 @@ const OTHERS = {
 };
 // outlines the player cannot walk through: the mapped plots of these towers are skipped above, so their walls are listed here
 const wall = ({ x, z, ry }, q) => { const c = Math.cos(ry), s = Math.sin(ry); return q.map(([u, v]) => [x + u * c + v * s, z - u * s + v * c]); };
-export const towerWalls = () => [...cornerWalls(), hotelRing(OTHERS.renaissance), wall(OTHERS.melinh, [[-15.9, -15.9], [15.9, -15.9], [15.9, 12.3], [-15.9, 12.3]]), ...PIERS.map(([u, w]) => { const a = (u - w / 2) * 0.92, b = (u + w / 2) * 0.92; return wall(OTHERS.melinh, [[a, 12], [b, 12], [b, 16.2], [a, 16.2]]); }), wall(VCB, [[-13, -18], [13, -18], [15, -8], [16.5, 19.5], [-16.5, 19.5], [-15, -8]])];
+export const towerWalls = () => [...cornerWalls(), ...harbourWalls(), ...stationWalls(), hotelRing(OTHERS.renaissance), wall(OTHERS.melinh, [[-15.9, -15.9], [15.9, -15.9], [15.9, 12.3], [-15.9, 12.3]]), ...PIERS.map(([u, w]) => { const a = (u - w / 2) * 0.92, b = (u + w / 2) * 0.92; return wall(OTHERS.melinh, [[a, 12], [b, 12], [b, 16.2], [a, 16.2]]); }), wall(VCB, [[-13, -18], [13, -18], [15, -8], [16.5, 19.5], [-16.5, 19.5], [-15, -8]])];
 // mapped footprints those buildings replace (skip rule used by far.js)
-export const inCircleTowers = (x, z) => inCornerRow(x, z) || Math.hypot(x - BITEXCO.x, z - BITEXCO.z) < 52 || Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || (Math.hypot(x - STATUE.x, z - STATUE.z) < 47 && x < STATUE.x + 8);
+export const inCircleTowers = (x, z) => inCornerRow(x, z) || inHarbourCorner(x, z) || Math.hypot(x - BITEXCO.x, z - BITEXCO.z) < 52 || Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || (Math.hypot(x - STATUE.x, z - STATUE.z) < 47 && x < STATUE.x + 8);
 // the pavement in front of Melinh Point's doors: no street trees there, only its own planters (Street View)
 export const inMelinhDoors = (x, z) => { const dx = x - OTHERS.melinh.x, dz = z - OTHERS.melinh.z, r = OTHERS.melinh.ry, v = dx * Math.sin(r) + dz * Math.cos(r), u = dx * Math.cos(r) - dz * Math.sin(r); return v > 0 && (v < 34 && Math.abs(u) < 19 || v < 46 && Math.abs(u) < 9) || (x > -345 && x < -336 && (z > 648 && z < 672 || z > 685 && z < 698)); };   // the last test: the canopies of Liberty Central and the Riverside Hotel
 // the two zebra crossings over Tôn Đức Thắng beside the square, relative to the statue: [z, middle of the road there, slope of the road]
@@ -615,6 +617,6 @@ export function circleTowers() {
     const c = Math.cos(OTHERS.times.ry), s = Math.sin(OTHERS.times.ry);
     g.add(tower({ ...OTHERS.times, x: OTHERS.times.x + offset * c, z: OTHERS.times.z - offset * s }, times));
   }
-  g.add(majesticHotel(), riversideHotel(), runamCorner(), libertyHotel());
+  g.add(majesticHotel(), riversideHotel(), runamCorner(), libertyHotel(), harbourCorner());
   return g;
 }

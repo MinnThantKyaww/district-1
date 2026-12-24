@@ -8,6 +8,9 @@ import { surfaced } from './textures.js';
 import { MAT } from './materials.js';
 import { glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { front, clean } from './cornerHotels.js';
+import { shopPane, shopMaterial } from './melinhsquare.js';
 import { turf, coping, beds, bench, slabPath, lotusBowl, CORAL, WHITE, GOLD, MAGENTA } from './underBridge.js';
 import { shadeTree, plant, shrub, flowerClump, leafMaterial } from './plants.js';
 
@@ -38,23 +41,77 @@ export function majesticPark() {
 
 // ---- the walking street: a runs from the river inland, b across it (0 is the middle; the kerbs are at about 13 m)
 const T = [-0.7297, -0.6838], N = [0.6838, -0.7297], MID = -914.6, L = (a, b) => [a * T[0] + (MID + b) * N[0], a * T[1] + (MID + b) * N[1]], RY = Math.atan2(T[0], T[1]);
-const A0 = -318, A1 = -184;   // the round island by the river, and the last stones before Ngô Đức Kế
+const A0 = -318, A1 = -184, A2 = 52;   // the round island by the river, and the last stones before Ngô Đức Kế
 export const walkSpot = L;   // for the people in forecourtLife.js
-export const inWalkStreet = (x, z) => { const a = x * T[0] + z * T[1], b = x * N[0] + z * N[1] - MID; return a > A0 - 9 && a < A1 && Math.abs(b) < 9; };
+export const inWalkStreet = (x, z) => { const a = x * T[0] + z * T[1], b = x * N[0] + z * N[1] - MID; return a > A0 - 9 && a < A2 && Math.abs(b) < 13.3; };
+// the promenade in stretches between the crossings (a from, a to), and the middles of its flower beds
+const STRETCHES = [[A0 + 10, A1], [-162, -90], [-66, -14], [-2, 50]], BEDS = [...Array.from({ length: 6 }, (_, i) => A0 + 20 + i * 20.5), -150, -129.5, -109, -53, -32.5, 10, 30.5];
+// the two metro entrances: mapped outlines (OSM rings 228 and 229), low glass boxes in reality, not buildings
+const STATIONS = [-9.4, 9.4], SA = -78;
+export const stationWalls = () => STATIONS.map((b) => [[-9, -2.3], [9, -2.3], [9, 2.3], [-9, 2.3]].map(([p, q]) => L(SA + p, b + q)));
+export function metroEntrances() {   // photos on giaoducthudo and jamlos: glass sides in a slim steel frame, a grey roof that curves up over the mouth, a dark blue name board
+  const g = new THREE.Group(), steel = [], pane = [], dark = [], glow = [];
+  for (const b0 of STATIONS) {
+    const put = (list, w, h, d, c, a, y, b, tilt = 0) => { const [x, z] = L(SA + a, b0 + b), m = box(w, h, d, c, 0, 0, 0); m.rotateX(tilt).rotateY(RY).translate(x, y, z); list.push(m); };
+    put(steel, 4.6, 0.5, 18, 0xb9b4aa, 0, 0.27, 0); put(dark, 3.7, 0.06, 16.6, 0x23282b, 0.4, 0.54, 0);
+    const top = (a) => 2.55 + 0.95 * Math.pow((a + 9) / 18, 1.7);   // the roof line rises to the mouth at the inland end
+    for (let i = 0; i < 12; i++) { const a = -9 + 1.5 * i + 0.75, y = top(a), k = Math.atan2(top(a + 0.75) - top(a - 0.75), 1.5); put(steel, 5.1, 0.16, 1.56, 0x8f999e, a, y + 0.55, 0, -k); put(glow, 3.6, 0.04, 0.24, 0xeaf4ff, a, y + 0.44, 0, -k);
+      for (const s of [-1, 1]) { put(pane, 0.05, y - 0.05, 1.44, 0xbfd8dc, a, 0.5 + y / 2, s * 2.2); put(steel, 0.09, y, 0.08, 0x6d777c, a - 0.75, 0.5 + y / 2, s * 2.2); } }
+    put(pane, 4.3, 2.5, 0.05, 0xbfd8dc, -8.9, 1.75, 0); for (const s of [-1, 1]) put(steel, 0.16, 3.5, 0.16, 0x5d676c, 8.95, 2.25, s * 2.2);
+    for (let i = 0; i < 9; i++) put(steel, 3.5, 0.07, 0.3, 0xd8d2c6, 8.4 - i * 0.34, 0.56 - i * 0.005, 0);
+    const c = document.createElement('canvas'); c.width = 768; c.height = 128; const q = c.getContext('2d'); q.fillStyle = '#17346b'; q.fillRect(0, 0, 768, 128); q.fillStyle = '#fff'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = '600 58px Arial'; q.fillText('GA NHÀ HÁT THÀNH PHỐ', 384, 66, 720);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const [x, z] = L(SA + 9.2, b0), m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.7), new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.25, roughness: 0.5 })); m.position.set(x, 3.65, z); m.rotation.y = RY; g.add(m);
+  }
+  g.add(mesh(merge(steel), std({ roughness: 0.45, metalness: 0.35 })), mesh(merge(dark), std()), mesh(merge(glow), glowAtNight(std({ roughness: 0.5 }), 0xe8f2ff, 1.1), false), mesh(merge(pane), new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.36, roughness: 0.08, metalness: 0.2, depthWrite: false }), false));
+  return g;
+}
+
+// ---- shops at street level on the plain blocks that line Nguyễn Huệ and Đồng Khởi: a lit window, a door, piers, a lettered board, an awning
+const SHOPS = ['CÀ PHÊ', 'THỜI TRANG', 'NHÀ SÁCH', 'TRÀ', 'PHỞ', 'LỤA', 'HOA TƯƠI', 'QUÀ LƯU NIỆM'], TONES = ['#2f6b62', '#7c2f35', '#23405f', '#5b6b34', '#a0522d', '#5a3a62', '#2d5a3c', '#8a6a2c'], AWN = [0x2f6b62, 0x9c3b40, 0x35607a, 0x7f8f4a, 0xc07a4a, 0x7a5284, 0x3f7a52, 0xc09a4a];
+const STREETS = [[L(-205, -18.5), L(135, -18.5), 31], [L(-205, 18.5), L(135, 18.5), 31], [[-395, 722], [-650, 482], 31]];
+export function streetShops(rings) {
+  const g = new THREE.Group(), pane = [], trim = [], signs = []; g.name = 'streetShops';
+  let k = 0;
+  for (const ring of rings) {
+    const A = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0), R = A > 0 ? ring : [...ring].reverse();
+    R.forEach((a, i) => {
+      const b = R[(i + 1) % R.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 3.2) return;
+      const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, nx = (b[1] - a[1]) / len, nz = -(b[0] - a[0]) / len;
+      const seen = STREETS.some(([p, q, far]) => { const X = q[0] - p[0], Z = q[1] - p[1], t = ((mx - p[0]) * X + (mz - p[1]) * Z) / (X * X + Z * Z); if (t < 0 || t > 1) return false; const dx = p[0] + X * t - mx, dz = p[1] + Z * t - mz, D = Math.hypot(dx, dz); return D < far && (dx * nx + dz * nz) / D > 0.75; });
+      if (!seen) return;
+      const F = front(a, b), n = Math.max(1, Math.round(len / 4.4)), w = len / n, O = 0.42;
+      for (let j = 0; j < n; j++, k++) {
+        const s = (j + 0.5) * w, id = (k * 5 + 3) % 8, W = w - 0.55, put = (list, m) => list.push(clean(F.put(s, m)));
+        pane.push(F.put(s, shopPane(W, 2.65, 0, 1.6, O, k)));
+        put(trim, box(W + 0.1, 0.24, 0.16, 0x4d463d, 0, 0.14, O - 0.02)); put(trim, box(0.07, 2.65, 0.12, 0x3a332b, W * 0.18, 1.6, O + 0.03)); put(trim, box(W, 0.07, 0.12, 0x3a332b, 0, 2.3, O + 0.03));
+        put(trim, box(0.5, 3.5, 0.42, 0xe9e1cf, -w / 2, 1.75, O - 0.08)); if (j === n - 1) put(trim, box(0.5, 3.5, 0.42, 0xe9e1cf, w / 2, 1.75, O - 0.08));
+        const sg = new THREE.PlaneGeometry(W, 0.6).translate(0, 3.28, O + 0.09), uv = sg.attributes.uv; for (let v = 0; v < 4; v++) uv.setY(v, (uv.getY(v) + id) / 8); signs.push(F.put(s, sg));
+        if (k % 3) { const m = box(W + 0.1, 0.06, 1.35, AWN[7 - id], 0, 0, 0); m.rotateX(0.32).translate(0, 2.74, O + 0.68); put(trim, m); put(trim, box(W + 0.1, 0.2, 0.04, 0xf2ead8, 0, 2.44, O + 1.32)); }
+        if (k % 4 === 1) for (const u of [-W / 2 + 0.3, W / 2 - 0.3]) { put(trim, cyl(0.24, 0.18, 0.5, 0xa86a48, u, 0.27, O + 0.5, 10)); put(trim, cyl(0.05, 0.34, 0.8, 0x44702f, u, 0.9, O + 0.5, 7)); }
+      }
+    });
+  }
+  if (!pane.length) return g;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 1024; const q = c.getContext('2d'); q.textAlign = 'center'; q.textBaseline = 'middle';
+  SHOPS.forEach((t, i) => { const y = (7 - i) * 128; q.fillStyle = TONES[i]; q.fillRect(0, y, 512, 128); q.strokeStyle = 'rgba(255,240,210,.55)'; q.lineWidth = 4; q.strokeRect(8, y + 10, 496, 108); q.fillStyle = '#fff3dc'; q.font = '600 72px Georgia'; q.fillText(t, 256, y + 68, 440); });
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+  g.add(new THREE.Mesh(mergeGeometries(pane), shopMaterial()), mesh(merge(trim), std({ roughness: 0.75 })), new THREE.Mesh(mergeGeometries(signs), new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.22, roughness: 0.6 })));
+  return g;
+}
 
 export function walkStreet() {
   const g = new THREE.Group(), stone = [], wood = [], metal = [], posts = [], globes = [], pools = [], soil = [], r = rng(633); g.name = 'walkStreet';
   const put = (list, w, h, d, c, a, y, b, turn = 0) => { const [x, z] = L(a, b); list.push(box(w, h, d, c, x, y, z, RY + turn)); };
   // floor: pale panels between darker cross bands, a diamond in every second one
-  for (let a = A0 + 10, i = 0; a < A1; a += 6, i++) {
+  for (const [from, to] of STRETCHES) for (let a = from, i = 0; a < to - 2; a += 6, i++) {
     for (const b of [-2.15, 2.15]) put(stone, 4.24, 0.06, 5.4, [0xd9cfbd, 0xcfc4b0][(i + (b > 0 ? 1 : 0)) % 2], a + 3, 0.05, b);
     put(stone, 8.6, 0.064, 0.5, 0x8d7466, a, 0.052, 0);
     if (i % 2) { put(stone, 2.6, 0.07, 2.6, 0xa9705a, a + 3, 0.056, 0, Math.PI / 4); put(stone, 1.7, 0.076, 1.7, 0xe8dfcf, a + 3, 0.06, 0, Math.PI / 4); }
   }
   // long raised beds on both sides, one colour each, with a clipped green spine; a seat faces the middle at every bed
   const bloom = { coral: [], gold: [], white: [], pink: [] }, names = ['gold', 'coral', 'white', 'pink'], green = [];
-  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) {
-    const a = A0 + 20 + i * 20.5, b = s * 6.6, len = 14, tone = names[(i + (s > 0 ? 2 : 0)) % 4];
+  for (let i = 0; i < BEDS.length; i++) for (const s of [-1, 1]) {
+    const a = BEDS[i], b = s * 6.6, len = 14, tone = names[(i + (s > 0 ? 2 : 0)) % 4];
     put(soil, 2.4, 0.4, len, 0x4a3a2a, a, 0.24, b);
     for (const e of [-1, 1]) { put(stone, 0.28, 0.46, len + 0.56, 0xbfb5a4, a, 0.25, b + e * 1.3); put(stone, 0.36, 0.06, len + 0.64, 0xe2d9c9, a, 0.5, b + e * 1.3); put(stone, 2.4, 0.46, 0.28, 0xbfb5a4, a + e * (len / 2 + 0.14), 0.25, b); put(stone, 2.6, 0.06, 0.36, 0xe2d9c9, a + e * (len / 2 + 0.14), 0.5, b); }
     for (let k = -6.6; k <= 6.6; k += 0.52) {
@@ -74,7 +131,10 @@ export function walkStreet() {
   for (let i = 0; i < 40; i++) { const a = (i + 0.5) / 40 * Math.PI * 2; stone.push(box(1.0, 0.08, 0.44, i % 2 ? 0xd8cdb9 : 0xc6baa5, C[0] + Math.cos(a) * 3.05, 0.13, C[1] + Math.sin(a) * 3.05, -a)); }
   g.add(lotusBowl(C[0], 0.12, C[1], 2.6)); pools.push({ x: C[0], y: 0.18, z: C[1], r: 9, halo: 0 });
   const leaf = (geo, list) => farCopy(instances(geo, leafMaterial, list, false));
-  g.add(leaf(shrub(635, [0x2f6d24, 0x4a8c30]), green), ...names.map((k, i) => leaf(flowerClump(636 + i, { gold: GOLD, coral: CORAL, white: WHITE, pink: 0xe8559b }[k]), bloom[k])));
+  { // a tree row along each kerb, as in the photos
+    const row = []; for (let a = -300; a < 48; a += 10.25) for (const s of [-1, 1]) if (STRETCHES.some(([p, q]) => a > p + 1 && a < q - 1)) { const [x, z] = L(a, s * 11); row.push({ x, z, ry: r() * 6, s: r.range(0.82, 0.98) }); stone.push(box(1.7, 0.07, 1.7, 0x8d7466, x, 0.06, z, RY)); soil.push(box(1.35, 0.08, 1.35, 0x4a3a2a, x, 0.07, z, RY)); }
+    g.add(plant(shadeTree(98, [0x3f8a26, 0x5f9c30]), row, false)); }
+  g.add(metroEntrances(), leaf(shrub(635, [0x2f6d24, 0x4a8c30]), green), ...names.map((k, i) => leaf(flowerClump(636 + i, { gold: GOLD, coral: CORAL, white: WHITE, pink: 0xe8559b }[k]), bloom[k])));
   g.add(mesh(merge(stone), MAT.stone()), mesh(merge(soil), std()), mesh(merge(wood), std({ roughness: 0.65 })), mesh(merge(metal), std({ roughness: 0.45, metalness: 0.4 })), mesh(merge(posts), std({ roughness: 0.5, metalness: 0.4 })), mesh(merge(globes), glowAtNight(std({ roughness: 0.4 }), 0xffd9a0, 1.2), false), lightPools(pools, { power: 0.6, color: 0xffd9a0 }));
   return g;
 }

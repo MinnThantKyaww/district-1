@@ -12,7 +12,7 @@ import { inMelinhLot } from './melinhsite.js';
 // west of Tôn Đức Thắng's river frontage, from below the square to the bridge landing
 export const D1_PAVED = [[-520, -270], [-300, -270], [-262, -60], [-288, 380], [-292, 470], [-350, 640], [-520, 640]];
 // and the streets south of the square to beyond the Majestic (satellite: city blocks, no lawn): up to Tôn Đức Thắng's west kerb
-export const D1_SOUTH = [[-520, 640], [-520, -270], [-700, -270], [-700, 1000], [-366, 1000], [-357, 900], [-347.5, 776], [-341.5, 705], [-333.5, 594], [-341.5, 612], [-350, 640]];
+export const D1_SOUTH = [[-520, 640], [-520, -270], [-700, -270], [-700, 1000], [-560, 1000], [-560, 1150], [-482, 1156], [-474, 1158], [-424, 1137], [-403, 1122], [-390, 1097], [-382, 1060], [-368, 1036], [-363, 1003], [-361.5, 972], [-354.5, 900], [-347.5, 776], [-341.5, 705], [-333.5, 594], [-341.5, 612], [-350, 640]];
 export const inD1Paved = (x, z) => inside(D1_PAVED, x, z) || inside(D1_SOUTH, x, z);
 const inNorth = (x, z) => inside(D1_PAVED, x, z);
 

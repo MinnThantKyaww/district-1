@@ -4515,3 +4515,14 @@ Looked at 15 spots by day between the riverside road, the Ba Son bridge and the 
 **Checked:** day, sunset and night photos of the Majestic; day and night of the row and the walking street; park at sunset; walk routes along the river road pavement, both sides of Đồng Khởi, the Majestic front, the walking street and the park.
 **My own design:** the Đồng Khởi sides, court walls, Majestic roof terrace, shop interiors, bed layout, stone pattern, lotus bowls. **Real names on signs:** Hotel Majestic, Riverside Hotel, RuNam, Liberty Central.
 **Still weak:** flat roofs of the Majestic and the RuNam block; the walking street further inland than Ngô Đức Kế is bare; blue generic blocks behind the park; the south end of the river road towards Hàm Nghi not looked at closely yet.
+
+## 2026-12-24 (13) River road from Nguyễn Huệ to Hàm Nghi, and Nguyễn Huệ inland
+**References looked at:** Google satellite (Hàm Nghi, Nguyễn Huệ); Customs House photos on tienphong.vn and hanoidep.vn; IFC One Saigon on meoffice.vn, saigonoffice.com.vn, odinland.com, thuviennhadat; metro entrance on giaoducthudo and jamlos; Nguyễn Huệ on sacotravel.com and dienmaycholon.com.
+**What was wrong:** the frontage was generic blue glass blocks; two apartment blocks stood in the middle of the walking street (map outlines 228 and 229 are the metro entrances); Nguyễn Huệ inland was bare paving; the ground round 34 Tôn Đức Thắng was grass.
+**Changed**
+- `src/city/harbourCorner.js` (new): Customs House (ring 241), office tower (676), white and green tower (538), IFC One Saigon (215/1040, 192 m to the roof), nine low blocks on mapped plots, forecourt beds, trees and benches. Walls and skipped map blocks through `harbourWalls` / `inHarbourCorner` in circletowers.js.
+- `src/city/nguyenHue.js`: promenade carried on to a = 50 in stretches between the crossings, tree row along each kerb, `metroEntrances()`, `streetShops()` (shop fronts on the plain blocks facing Nguyễn Huệ and Đồng Khởi, called from far.js).
+- `cornerHotels.js`: helpers exported, empty shop list guarded. `d1streets.js`: paving round IFC. `forecourtLife.js`: walkers and sitters.
+**Traps:** `lightWindows(glassMaterial())` draws nothing at all: glassMaterial already lights its rooms, use it alone.
+**Own design:** the low blocks, all shop names, bed layouts, office tower backs, metro entrance size.
+**Still weak:** apartment blocks above the shops are plain; Hàm Nghi further west is plain; IFC is stiffer than the real round tower because the mapped plan is a rounded triangle.
