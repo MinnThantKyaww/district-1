@@ -27,16 +27,7 @@ export function lotteGarden() {
   // ---- the delivery bay at the end of the side road: two slatted shutters, a flat canopy, rubber buffers and bollards ----
   { const z = 50.2; P.stone.push(box(0.3, 5, 6.6, 0xb9ada0, X - 0.14, 2.5, z)); for (const e of [-1.55, 1.55]) { P.metal.push(box(0.12, 3.5, 2.7, 0x9aa1a5, X - 0.32, 2.05, z + e)); for (let i = 0; i < 22; i++) P.metal.push(box(0.05, 0.05, 2.66, 0x7f868a, X - 0.4, 0.4 + i * 0.158, z + e)); }
     P.metal.push(box(2.6, 0.24, 7, 0x59606a, X - 1.4, 4.3, z)); P.warm.push(box(1.6, 0.04, 5.6, 0xfff0d6, X - 1.4, 4.16, z)); for (const e of [-3.3, 0, 3.3]) P.dark.push(soft(0.3, 0.6, 0.24, 0.04, 0x26282a, X - 0.45, 0.7, z + e)); for (const e of [-3.5, 3.5]) { P.dark.push(cyl(0.09, 0.09, 1, 0xe0b52c, X - 1.4, 0.55, z + e, 12), cyl(0.095, 0.095, 0.16, 0x26282a, X - 1.4, 0.7, z + e, 12)); } pools.push({ x: X - 2, y: 0.36, z, r: 5, hy: 4, halo: 0.05 }); }
-  // ---- four lawns round the lotus bowl, their inner corners cut to a circle ----
-  const BX = -59, R = 6.2, HW = 1.7, X0 = -76, X1 = -47.5, Z0 = 58, Z1 = 92, trees = [], runs = [], rnd = [];
-  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const ex = sx < 0 ? X0 : X1, ez = sz < 0 ? Z0 : Z1, a0 = Math.asin(HW / R), q = [[ex, ez], [ex, C + sz * HW]]; for (let i = 0; i <= 8; i++) { const a = a0 + (Math.PI / 2 - 2 * a0) * i / 8; q.push([BX + sx * R * Math.cos(a), C + sz * R * Math.sin(a)]); } q.push([BX + sx * HW, ez]); if (sx * sz > 0) q.reverse();
-    G.add(turf(q, 0.13, 0x679a3e)); coping(q, 0.12, kerb); G.add(beds(q, 0.13, { seed: 131 + sx * 2 + sz, drift: 0.24 }));
-    const mx = (ex + BX + sx * 3) / 2, mz = (ez + C + sz * 3) / 2; trees.push({ x: mx, y: 0.1, z: mz, ry: mx + mz, s: 0.9 }); runs.push([ex, ez, ex, C + sz * 3, 0.8]);
-    const lx = BX + sx * (HW + 0.8), lz = ez - sz * 4; iron.push(cyl(0.13, 0.17, 0.34, 0x2f3a40, lx, 0.3, lz, 12), cyl(0.045, 0.07, 3.2, 0x2f3a40, lx, 1.9, lz, 10), cyl(0.2, 0.1, 0.12, 0x2f3a40, lx, 3.5, lz, 12), cyl(0.05, 0.26, 0.2, 0x2f3a40, lx, 4.02, lz, 12)); heads.push(cyl(0.2, 0.15, 0.38, 0xfff1d0, lx, 3.74, lz, 12)); pools.push({ x: lx, y: 0.3, z: lz, r: 7, hy: 3.7, halo: 0.25 }); }
-  G.add(lotusBowl(BX, 0.04, C, 1.9)); pools.push({ x: BX, y: 0.06, z: C, r: 7, hy: 1.4, halo: 0.05 });
-  for (const a of [0.79, 2.36, 3.93, 5.5]) bench(BX + Math.cos(a) * 4.9, 0.03, C + Math.sin(a) * 4.9, -a, wood, iron, 2.0);
-  for (let i = 0; i < 24; i++) { const a = (i + 0.5) / 24 * Math.PI * 2; rnd.push(box(1.35, 0.03, 0.5, i % 2 ? 0xe6dccb : 0xb98f7c, 0, 0, 0).rotateY(-a + Math.PI / 2).translate(BX + Math.cos(a) * 5.75, 0.045, C + Math.sin(a) * 5.75)); }
-  G.add(hedges(runs, 47), plant(shadeTree(94, [0x4a9a20, 0x5aa824]), trees), plant(palm(17), [[-44.4, 62], [-44.4, 68], [-44.4, 82], [-44.4, 88]].map(([x, z]) => ({ x, y: 0, z, ry: z, s: 0.8 }))),
-    mesh(merge(kerb), std({ roughness: 0.85 })), mesh(merge(rnd), std({ roughness: 0.85 }), false), mesh(merge(wood), std({ roughness: 0.7 })), mesh(merge(iron), std({ roughness: 0.45, metalness: 0.5 })), mesh(merge(heads), glowAtNight(std({ roughness: 0.5 }), 0xfff1d0, 2.4)), lightPools(pools, { power: 0.55, color: 0xffd9a0 }));
-  G.position.x = 4.5; finish(G, P, 1.4); return G;
+  // (the four lawns that stood here made way for the swimming pool, which the map and photos put behind the hotel)
+  G.add(plant(palm(17), [[-39.2, 62], [-39.2, 68], [-39.2, 82], [-39.2, 88]].map(([x, z]) => ({ x: x - 3.6, y: 0, z, ry: z, s: 0.8 }))), lightPools(pools, { power: 0.55, color: 0xffd9a0 }));
+  G.position.set(4.5, 0, 22); finish(G, P, 1.4); return G;
 }

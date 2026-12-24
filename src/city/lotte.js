@@ -4,13 +4,14 @@
 //    the top floor, two end pavilions with brown caps, and a lit white "LOTTE HOTELS" sign on the roof edge;
 //  - a three-storey rose-granite podium with a deep flat-roofed portico (green roof, glass pyramid skylight) on round columns;
 //  - a 12-floor pale-pink wing set back on the left;
-//  - a deep lawn with a round fountain pool in front of the portico, a cobbled drive that loops round it from the gate, two bronze
-//    horses on plinths, a row of flagpoles, tall king palms clustered on both sides, clipped hedges and a pink stone fence (lotteParts.js).
+//  - the front court (lotteCourt.js) follows the map: a drive curving in from the road to the portico and out to the side street, a crescent
+//    pool, one open lawn; the swimming pool lies behind. The hotel moved 22 m down the road on 2026-12-24 to stand on its mapped plot.
 // Local frame (before the group is placed): +x runs toward the road, +z along it; the road fence stands at x = 38 and the podium face at x = 3.5.
 import { MAT } from './materials.js';
 import { LOTTE, NEXUS, toLocal } from './d1Frames.js';
 import * as THREE from 'three';
-import { lottePool, lotteFountain } from './lottePool.js';
+import { lotteCourt } from './lotteCourt.js';
+export { lotteLawn } from './lotteCourt.js';
 import { box, cyl, ball, merge, mesh, canvasTexture, instances, paint } from './kit.js';
 import { plant, palm, shadeTree, shrub, flowerClump, leafMaterial } from './plants.js';
 import { lightPools } from './glow.js';
@@ -25,24 +26,13 @@ const letters = (text, size) => new THREE.MeshBasicMaterial({
   transparent: true, depthWrite: false, toneMapped: false,
 });
 
-// for the grass blades near the camera: a mown height on the lawns, false on paving, beds and pools, undefined outside
-const inLotte = toLocal(LOTTE);
-export function lotteLawn(X, Z) {
-  const [x, z] = inLotte(X, Z);
-  if (x < -1 || x > 41.5 || z < 47 || z > 118) return undefined;
-  if (Math.abs(z - 70) < 2.7 && x > 13) return false;
-  if (x > 37.6) return false;
-  if (z > 92.8 || x > 36.2 || (x < 15.2 && z > 53 && z < 87) || x < 5 || Math.hypot(x - 25.4, z - 70) < 12.4) return false;
-  return 0.16;
-}
-
 export function lotteHotel() {
   // placed square to the carriageway (d1Frames.js); it hangs in the Nexus group, so its place is worked out in that frame
   const L = new THREE.Group(), [px, pz] = toLocal(NEXUS)(LOTTE.x, LOTTE.z);
   L.position.set(px, 0, pz); L.rotation.y = LOTTE.ry - NEXUS.ry;
 
   // ---------- the tower and its end wing (its front stands on the map's line, x about -3) ----------
-  const T = new THREE.Group(); T.position.x = -17.5; L.add(T);
+  const T = new THREE.Group(); T.position.set(-17.5, 0, 22); L.add(T);
   {
     T.add(lotteTower()); L.add(lotteGarden());
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(17, 2.4), letters('LOTTE HOTELS', 62));
@@ -53,7 +43,7 @@ export function lotteHotel() {
   }
 
   // ---------- the podium and portico, 6 m proud of the tower ----------
-  const P = new THREE.Group(); P.position.x = -25.5; L.add(P);
+  const P = new THREE.Group(); P.position.set(-25.5, 0, 22); L.add(P);
   {
     const st = [], gl = [], lt = [], lobby = [];
     st.push(box(22, 9.4, 46, 0xd9a893, 18, 4.7, 70), box(22.6, 0.6, 46.6, 0xc98f7a, 18, 9.7, 70));                                  // rose-granite block with a cornice
@@ -89,79 +79,7 @@ export function lotteHotel() {
     P.add(lightPools([58, 64, 70, 76, 82].map((z) => ({ x: 34, y: 0.3, z, r: 6, halo: 0.35, hy: 4.8 })), { power: 0.6, color: 0xffd9a0 }));
   }
 
-  // ---------- the court (not shifted): lawn, fountain, drive loop, statues, flags, fence, hedges, palms ----------
-  {
-    const gr = [], cob = [], fn = [], fp = [], runs = [];
-    const CX = 25.4, CZ = 70, RING = 9;
-    gr.push(box(39, 0.14, 46, 0x4f7f38, 18.5, 0.08, 70)); L.add(turf([[-1, 47], [38, 47], [38, 93], [-1, 93]], 0.16, 0x679a3e));   // an open lawn, as in the photo (it was twelve flat stripes)
-    // the granite floor under the portico and the way in from the ring
-    cob.push(box(10.2, 0.1, 33.6, 0x9a8c78, 8.9, 0.16, 70));
-    for (let x = 4.1; x < 13.7; x += 1.2) for (let z = 53.6; z < 86.6; z += 1.2) cob.push(box(1.17, 0.12, 1.17, [0xcdb9a6, 0xc4af9b, 0xd6c4b2][Math.abs(Math.round(x * 5 + z * 3)) % 3], x, 0.17, z));
-    cob.push(box(3, 0.12, 5.2, 0xbcae99, 14.6, 0.2, 70));
-    // the cobbled drive: a ring round the pool, plus the approach from the gate; pink kerb stones either side
-    const gate = (a) => Math.abs(Math.sin(a)) < 0.22;                                                              // the kerb opens at the gate and at the doors
-    cob.push(cyl(RING + 1.9, RING + 1.9, 0.1, 0x9a8c78, CX, 0.18, CZ, 72)); L.add(mesh(merge(ringPave(CX, CZ, 7.05, 9.0, 0.245, 48, [0xc8b8a2, 0xbdac95, 0xd0c1ac]).concat(ringPave(CX, CZ, 9.03, 10.85, 0.245, 60, [0xbdac95, 0xd0c1ac, 0xc8b8a2]))), std({ roughness: 0.9 })));
-    fn.push(...ringKerb(CX, CZ, RING + 1.95, 0.22, 0xdcbfae, gate), ...ringKerb(CX, CZ, RING - 2.05, 0.22, 0xdcbfae));
-    // the way in, laid through to the road (it used to stop in the grass behind the fence line)
-    for (let x = 34.3; x < 41; x += 1.24) for (let k = 0; k < 4; k++) cob.push(box(1.2, x > 38.4 ? 0.36 : 0.16, 1.06, [0xc8b8a2, 0xbdac95, 0xd0c1ac][(Math.round(x * 3) + k * 2) % 3], x, 0.19, 68.36 + k * 1.09));
-    for (const sz of [-2.3, 2.3]) fn.push(box(5.2, 0.22, 0.25, 0xdcbfae, 36.2, 0.24, 70 + sz));
-    L.add(lotteFountain(CX, CZ));
-    L.add(lotteHorses([[24, 53.6, 0], [24, 86.4, Math.PI]]));
-    L.add(flags([0xb3262f, 0xece8e0, 0x24407a, 0xb3262f, 0xece8e0].map((c, k) => [35, 80.4 + k * 2.6, c])));
-    const iron = (z0, z1) => { for (let z = z0 + 0.1; z < z1; z += 0.17) fp.push(box(0.03, 0.95, 0.03, 0x4a3226, 38, 1.2, z)); for (const y of [0.85, 1.55]) fp.push(box(0.05, 0.05, z1 - z0, 0x4a3226, 38, y, (z0 + z1) / 2)); };   // brown iron railings on the low wall
-    // the pink stone fence with pyramid-capped posts, and the hedges behind it
-    for (const [z0, z1] of [[47, 62.5], [77.5, 93]]) { fn.push(box(0.5, 0.7, z1 - z0, 0xd2a592, 38, 0.38, (z0 + z1) / 2)); runs.push([36.9, z0 + 0.6, 36.9, z1 - 0.6]); iron(z0, z1); }
-    for (let z = 47.5; z <= 93; z += 6.5) if (z < 62.5 || z > 77.5) fn.push(box(1.0, 1.6, 1.0, 0xd2a592, 38, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 38, 1.95, z, 4));
-    runs.push([14.5, 55, 14.5, 63.2], [14.5, 76.8, 14.5, 85]);                                                                         // the clipped hedge along the portico front
-    const lampsL = [], headsL = [], pools = [];
-    for (let i = 0; i < 10; i++) {                                                                                         // carriage lamps and a flower ring round the drive
-      const a = 0.45 + (i / 10) * (Math.PI * 2 - 0.9), x = CX + (RING + 4.1) * Math.cos(a), z = CZ + (RING + 4.1) * Math.sin(a);
-      lampsL.push(cyl(0.07, 0.1, 3.4, 0x2f3a40, x, 1.9, z, 8), cyl(0.2, 0.12, 0.3, 0x2f3a40, x, 3.7, z, 8)); headsL.push(ball(0.3, 0xfff1d0, x, 4.0, z, 2)); pools.push({ x, y: 0.3, z, r: 5, halo: 0.4, hy: 4 });
-    }
-    for (let i = 0; i < 44; i++) {   // a low clipped hedge ring round the drive, open at the gate and toward the doors
-      const a = (i / 44) * Math.PI * 2, b = ((i + 1) / 44) * Math.PI * 2, m = (a + b) / 2; if (Math.abs(Math.sin(m)) < 0.36) continue;
-      runs.push([CX + (RING + 2.7) * Math.cos(a), CZ + (RING + 2.7) * Math.sin(a), CX + (RING + 2.7) * Math.cos(b), CZ + (RING + 2.7) * Math.sin(b), 0.8]);
-    }
-    for (const z of [58, 82]) { lampsL.push(cyl(0.1, 0.13, 6.4, 0x59636b, 38.9, 3.3, z, 8), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z + 0.9), box(0.1, 0.1, 1.8, 0x59636b, 38.9, 6.6, z - 0.9)); headsL.push(box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z + 1.8), box(0.4, 0.14, 0.5, 0xfff1d0, 38.9, 6.5, z - 1.8)); pools.push({ x: 37.5, y: 0.3, z, r: 9, halo: 0.5, hy: 6.3 }); }
-    L.add(mesh(merge(gr), std({ roughness: 0.95 })), hedges(runs, 21), mesh(merge(cob), std({ roughness: 0.95 })), mesh(merge(fn), std({ roughness: 0.9 })),
-      mesh(merge(fp), std({ roughness: 0.4, metalness: 0.6 })), mesh(merge(lampsL), std({ roughness: 0.5, metalness: 0.5 })),
-      mesh(merge(headsL), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xfff1d0, 3)));
-    L.add(lightPools(pools.concat([{ x: CX, y: 0.4, z: CZ, r: 12, halo: 0.5, hy: 3 }, { x: 13.5, y: 0.3, z: 70, r: 9, halo: 0.5, hy: 5 }]), { power: 0.5, color: 0xffd9a0 }));
-
-    // tall king palms in tight clusters on both sides of the court, a few more by the portico
-    const palms = [];                                                                                                    // two staggered avenues of king palms flank the court, a few more by the portico (photo)
-    for (let i = 0; i < 8; i++) { const x = 9 + i * 3.4; palms.push({ x, y: 0.2, z: 50.2 + (i % 2) * 2.6, ry: i * 1.9, s: 0.95 + (i % 3) * 0.06 }, { x: x + 0.8, y: 0.2, z: 89.8 - (i % 2) * 2.6, ry: i * 2.3, s: 0.95 + (i % 3) * 0.06 }); }
-    for (const z of [54.2, 85.8]) palms.push({ x: 14.6, y: 0.2, z, ry: z, s: 1.0 });
-    const greens = [0x2c7428, 0x37832e, 0x2a6b26];
-    L.add(plant(palm(7, greens), palms.filter((_, i) => i % 2 === 0)), plant(palm(13, greens), palms.filter((_, i) => i % 2 === 1)));
-    // soft pale-pink flower clumps along the fence and the portico hedge instead of bright balls
-    const bloom = [];
-    for (let z = 49; z <= 91; z += 3.4) if (z < 61.5 || z > 78.5) bloom.push({ x: 36.1, y: 0.15, z, ry: z, s: 0.8 });
-    for (let z = 58; z <= 82; z += 3.2) if (Math.abs(z - 70) > 6.6) bloom.push({ x: 13.7, y: 0.15, z, ry: z * 2, s: 0.7 });
-    L.add(instances(flowerClump(43, 0xf3c0cf), leafMaterial, bloom, false));
-
-    // trimmed trees in blue glazed pots at the doors
-    L.add(pottedTrees([[13.6, 62.6], [13.6, 77.4], [6, 54.4], [6, 85.6]]));
-  }
-
-  // ---------- the pool garden south of the lawn (lottePool.js) and its share of the road fence ----------
-  {
-    L.add(lottePool());
-    // a garden gate from the footway (z 98.4 to 101): the fence used to run unbroken, so from the road there was no way in to the pool
-    const G0 = 98.4, G1 = 101, fnz = [box(0.5, 0.7, G0 - 94, 0xd2a592, 38, 0.38, (94 + G0) / 2), box(0.5, 0.7, 117.4 - G1, 0xd2a592, 38, 0.38, (117.4 + G1) / 2)], gateIron = [];
-    fnz.push(box(0.8, 1.6, 0.8, 0xd2a592, 38, 0.8, G0 - 0.4), cyl(0.05, 0.62, 0.6, 0xcf9f8b, 38, 1.9, G0 - 0.4, 4));
-    for (let k = 0; k < 2; k++) fnz.push(box(1.22, 0.2, 2.3, [0xc8b8a2, 0xbdac95, 0xd0c1ac][k % 3], 37.9 + k * 1.25, 0.12 + Math.min(k, 4) * 0.03, 99.7));                         // stone slabs across the verge
-    for (const s of [-1, 1]) {                                                                                                                                                  // two iron leaves standing open, hung on the piers
-      const z = s < 0 ? G0 + 0.06 : G1 - 0.06, at = (d) => 37.75 - d;
-      for (let d = 0; d <= 1.2; d += 0.15) gateIron.push(box(0.035, 1.15 + 0.3 * Math.sin((d / 1.2) * Math.PI / 2), 0.035, 0x4a3226, at(d), 0.86 + 0.15 * Math.sin((d / 1.2) * Math.PI / 2), z));
-      for (const y of [0.42, 1.2]) gateIron.push(box(1.25, 0.06, 0.05, 0x4a3226, at(0.6), y, z));
-      gateIron.push(cyl(0.07, 0.07, 0.02, 0xc79a4a, at(1.15), 1.05, z + 0.03 * s, 10));
-    }
-    L.add(mesh(merge(gateIron), std({ roughness: 0.4, metalness: 0.6 })), lightPools([{ x: 39.6, y: 0.24, z: 99.7, r: 3, halo: 0.3, hy: 2 }], { power: 0.6, color: 0xffd9a0 }));
-    for (let z = 95; z <= 118; z += 6.5) fnz.push(box(1.0, 1.6, 1.0, 0xd2a592, 38, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 38, 1.95, z, 4));
-    for (let z = 94.4; z < 117.4; z += 0.17) if (z < G0 - 0.8 || z > G1) fnz.push(box(0.03, 0.95, 0.03, 0x4a3226, 38, 1.2, z)); for (const y of [0.85, 1.55]) fnz.push(box(0.05, 0.05, G0 - 94, 0x4a3226, 38, y, (94 + G0) / 2), box(0.05, 0.05, 117.4 - G1, 0x4a3226, 38, y, (117.4 + G1) / 2));
-    L.add(mesh(merge(fnz), std({ roughness: 0.9 })));
-  }
+  L.add(lotteCourt());
 
   // ---------- the footway between Lotte's fence and the kerb, with tree pits and a low flower strip along the wall ----------
   {

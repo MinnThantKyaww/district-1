@@ -998,7 +998,7 @@ const OVER_LAWN = grainGround(new THREE.MeshStandardMaterial({ vertexColors: tru
 // board at the north end and a dark steel canopy at the south end. Route names are public place names; no operator brands.
 function speedTerminal(g, parts, plaza) {
   const downlight = () => glowAtNight(std({ roughness: 0.5 }), 0xffdfad, 0.48);
-  const L = 38, FX = -7, D = 7.4, H = 4.0, cx = FX + D / 2, glass = [];
+  const L = 38, FX = -7, D = 7.4, H = 4.0, cx = FX + D / 2, glass = [], rooms = [];   // rooms: the waiting hall seen through the river windows
   plaza.push(box(D + 1.4, 0.16, L + 2, 0xb9b6ad, cx, 0.1, 0));
   // Central boarding passage aligns with the pontoon, keeping the roof intact.
   for (const side of [-1, 1]) {
@@ -1006,19 +1006,42 @@ function speedTerminal(g, parts, plaza) {
       box(D, 3.8, 0.14, 0xd2d0c8, cx, 2.05, side * 3.8),
       box(D, 0.045, 0.14, YELLOW, cx, 0.19, side * 1.55));
   }
+  // the passage walls: a timber slat dado with a rail, cream panels between slim posts, and framed pictures (the river line; the sea and the coast)
+  for (const side of [-1, 1]) {
+    const z = side * 3.7; parts.push(box(D - 0.5, 1.1, 0.05, 0x5f4431, cx, 0.75, z), box(D - 0.4, 0.09, 0.2, 0xefe8da, cx, 1.36, z - side * 0.05), box(D - 0.4, 0.14, 0.12, 0x3b4147, cx, 0.24, z - side * 0.03));
+    for (let x = FX + 0.35; x < FX + D - 0.3; x += 0.16) parts.push(box(0.09, 1.04, 0.07, 0xa9784c, x, 0.8, z - side * 0.04));
+    for (let k = 0; k <= 3; k++) parts.push(box(0.1, 2.1, 0.1, 0xf6f3ea, FX + 0.35 + k * (D - 0.7) / 3, 2.45, z - side * 0.02));
+    parts.push(box(D - 0.4, 0.12, 0.12, 0xf6f3ea, cx, 3.45, z - side * 0.02), box(3.0, 0.07, 0.42, 0xa9784c, cx, 0.62, z - side * 0.24), ...[-1.2, 1.2].map((o) => box(0.08, 0.34, 0.34, 0x3b4147, cx + o, 0.42, z - side * 0.22)));
+    const map = canvasTexture(1024, 256, (c, w, h) => {
+      const sky = c.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, side < 0 ? '#f7ecd6' : '#8cc7e6'); sky.addColorStop(1, side < 0 ? '#f1dfbd' : '#f7dfb4'); c.fillStyle = sky; c.fillRect(0, 0, w, h);
+      if (side < 0) {   // the river as a ribbon, its stops as dots
+        c.lineCap = 'round'; for (const [col, lw] of [['#bfe0ea', 58], ['#2f8fae', 34], ['#8fd0df', 5]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(-20, 190); c.bezierCurveTo(180, 40, 300, 60, 430, 150); c.bezierCurveTo(560, 235, 700, 220, 800, 120); c.bezierCurveTo(860, 60, 960, 60, 1050, 90); c.stroke(); }
+        for (const [x, y, n] of [[230, 92, 'Bình An'], [430, 150, 'Bạch Đằng'], [640, 208, 'Thủ Thiêm'], [812, 108, 'Cần Giờ']]) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 15, 0, 7); c.fill(); c.fillStyle = n === 'Bạch Đằng' ? '#d8352b' : '#24476a'; c.beginPath(); c.arc(x, y, 10, 0, 7); c.fill(); c.font = '600 30px "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'center'; c.fillText(n, x, y > 140 ? y - 32 : y + 50); }
+      } else {   // the sea, a green cape with a lighthouse, a white ferry
+        c.fillStyle = '#f9e9a8'; c.beginPath(); c.arc(760, 120, 36, 0, 7); c.fill(); c.fillStyle = '#5f9a6a'; c.beginPath(); c.moveTo(0, 170); c.quadraticCurveTo(110, 40, 250, 110); c.quadraticCurveTo(350, 150, 430, 172); c.fill(); c.fillStyle = '#3f7f58'; c.beginPath(); c.moveTo(0, 176); c.quadraticCurveTo(90, 110, 290, 172); c.fill();
+        c.fillStyle = '#fff'; c.fillRect(150, 34, 16, 48); c.fillStyle = '#d8352b'; c.fillRect(146, 26, 24, 9); c.fillStyle = '#2b93b0'; c.fillRect(0, 168, w, 90); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 4; for (let k = 0; k < 11; k++) { c.beginPath(); c.moveTo(40 + k * 93, 200 + (k % 3) * 16); c.lineTo(100 + k * 93, 200 + (k % 3) * 16); c.stroke(); }
+        c.fillStyle = '#fff'; c.beginPath(); c.moveTo(520, 158); c.lineTo(860, 158); c.lineTo(826, 192); c.lineTo(556, 192); c.fill(); c.fillRect(580, 130, 200, 30); c.fillStyle = '#24476a'; for (let k = 0; k < 8; k++) c.fillRect(592 + k * 23, 138, 14, 12); c.fillStyle = '#d8352b'; c.fillRect(545, 168, 292, 6);
+      }
+    }, { repeat: false });
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 1.55), new THREE.MeshStandardMaterial({ map, roughness: 0.5, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.22 })); pic.position.set(cx, 2.45, z - side * 0.1); pic.rotation.y = side > 0 ? Math.PI : 0; g.add(pic);
+    parts.push(box(6.36, 0.07, 0.1, 0x8a6240, cx, 3.25, z - side * 0.1), box(6.36, 0.07, 0.1, 0x8a6240, cx, 1.65, z - side * 0.1));
+  }
   parts.push(box(D, 0.07, 7.5, 0xe6e4d8, cx, 3.64, 0));
   g.add(new THREE.Mesh(merge([-1.55, 1.55].map(z => box(6.8, 0.04, 0.14, 0xffedc6, cx, 3.59, z)).map(clean)), downlight()));
   for (let z = -L / 2; z <= L / 2 + 0.1; z += 3.8) if (Math.abs(z) > 1) for (const x of [FX + 0.15, FX + D - 0.3]) parts.push(box(0.26, H, 0.26, 0xf1f0ea, x, H / 2, z));
   for (let z = -L / 2 + 1.9; z < L / 2; z += 3.8) {
     if (Math.abs(z) < 3) continue;
     const k = Math.round((z + L / 2) / 3.8);
-    if (k % 3 === 1) parts.push(box(0.1, 2.7, 3.4, 0x20262c, FX + 1.6, 1.55, z));   // an open bay
+    if (k % 3 === 1) {   // a ticket counter bay: a lit room above a timber counter
+      parts.push(box(0.1, 2.7, 3.4, 0x20262c, FX + 1.6, 1.55, z), box(0.5, 1.0, 3.3, 0xa9784c, FX + 1.25, 0.7, z), box(0.62, 0.06, 3.4, 0xefe8da, FX + 1.25, 1.22, z));
+      rooms.push(shopPane(3.3, 1.6, 0, 2.05, 0, 0).rotateY(-Math.PI / 2).translate(FX + 1.54, 0, z));
+    }
     else { glass.push(box(0.06, 2.7, 3.4, 0x86a6b4, FX + 0.5, 1.55, z)); for (const o of [-1.1, 0, 1.1]) parts.push(box(0.1, 2.7, 0.07, 0xdfe2e3, FX + 0.45, 1.55, z + o)); }
     parts.push(box(0.14, 0.08, 3.5, 0xf1f0ea, FX + 0.45, 2.95, z));
   }
   parts.push(box(D + 1.6, 0.3, L + 0.8, 0xe9e7e0, cx - 0.4, H + 0.15, 0), box(D + 1.4, 0.06, L + 0.6, 0x8b9096, cx - 0.4, H - 0.02, 0));
   // the river side is a window wall too, and the roof has its seams, an edge upstand and plant boxes (seen from above)
-  for (let z = -L / 2 + 1.9; z < L / 2; z += 3.8) { if (Math.abs(z) < 3) continue; glass.push(box(0.05, 1.7, 3.0, 0x8fb2c2, FX + D + 0.02, 2.0, z)); for (const o of [-1.5, -0.5, 0.5, 1.5]) parts.push(box(0.09, 1.8, 0.07, 0xdfe2e3, FX + D + 0.05, 2.0, z + o)); parts.push(box(0.12, 0.08, 3.1, 0xf1f0ea, FX + D + 0.05, 1.1, z), box(0.12, 0.08, 3.1, 0xf1f0ea, FX + D + 0.05, 2.9, z)); }
+  for (let z = -L / 2 + 1.9; z < L / 2; z += 3.8) { if (Math.abs(z) < 3) continue; rooms.push(shopPane(3.0, 1.7, 0, 2.0, 0.03, [11, 5, 1, 5][Math.abs(Math.round(z / 3.8)) % 4]).rotateY(Math.PI / 2).translate(FX + D, 0, z)); for (const o of [-1.5, -0.5, 0.5, 1.5]) parts.push(box(0.09, 1.8, 0.07, 0xdfe2e3, FX + D + 0.05, 2.0, z + o)); parts.push(box(0.12, 0.08, 3.1, 0xf1f0ea, FX + D + 0.05, 1.1, z), box(0.12, 0.08, 3.1, 0xf1f0ea, FX + D + 0.05, 2.9, z)); }
   for (let z = -L / 2 + 1; z < L / 2; z += 1.6) parts.push(box(D + 1.4, 0.05, 0.07, 0xc9c8c1, cx - 0.4, H + 0.32, z));
   for (const x of [cx - 0.4 - (D + 1.6) / 2, cx - 0.4 + (D + 1.6) / 2]) parts.push(box(0.14, 0.22, L + 0.8, 0xbdbcb5, x, H + 0.4, 0));
   for (const [z, w] of [[-12, 2.2], [-6, 1.6], [4, 2.4], [13, 1.8]]) parts.push(box(1.4, 0.7, w, 0xc3c7ca, cx + 1.2, H + 0.68, z), box(1.2, 0.04, w - 0.3, 0x50575c, cx + 1.2, H + 1.05, z));
@@ -1034,8 +1057,8 @@ function speedTerminal(g, parts, plaza) {
   glowAtNight(g.children.at(-1).material, 0xffeed2, 0.8);   // the dark roof letters read as lit after dark
   {   // the lit hall: a warm back wall behind the glass bays and lamps under the eave, dim by day
     const wall = [], lamps = [];
-    for (let z = -L / 2 + 1.9; z < L / 2; z += 3.8) { if (Math.abs(z) < 3) continue; if (Math.round((z + L / 2) / 3.8) % 3 !== 1) wall.push(box(0.04, 2.5, 3.4, 0xcdbb98, FX + 1.9, 1.5, z)); lamps.push(box(0.3, 0.04, 1.6, 0xfff0c8, FX - 0.45, H - 0.07, z)); }
-    g.add(new THREE.Mesh(merge(wall.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), 0xffcf8a, 0.9)), new THREE.Mesh(merge(lamps.map(clean)), downlight()));
+    for (let z = -L / 2 + 1.9; z < L / 2; z += 3.8) { if (Math.abs(z) < 3) continue; if (Math.round((z + L / 2) / 3.8) % 3 !== 1) { wall.push(box(0.04, 2.5, 3.4, 0xcdbb98, FX + 1.9, 1.5, z)); rooms.push(shopPane(3.4, 2.5, 0, 1.5, 0, [7, 1, 11][Math.abs(Math.round(z / 3.8)) % 3]).rotateY(-Math.PI / 2).translate(FX + 1.86, 0, z)); } lamps.push(box(0.3, 0.04, 1.6, 0xfff0c8, FX - 0.45, H - 0.07, z)); }
+    g.add(new THREE.Mesh(merge(wall.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), 0xffcf8a, 0.25)), new THREE.Mesh(merge(lamps.map(clean)), downlight()));
   }
   // the picture board: sky, river and a white ferry, drawn
   {
@@ -1058,7 +1081,17 @@ function speedTerminal(g, parts, plaza) {
   g.add(new THREE.Mesh(merge([-1.6, 1.6].flatMap((o) => [0, 1].map((k) => box(0.18, 0.05, 3.4, 0xfff0c8, cx - 0.4 + o, 3.56, zc - 2.5 + k * 5))).map(clean)), downlight()));
   g.add(lightPools([{ x: cx - 0.4, y: 0.2, z: zc - 2, r: 11, halo: 0 }, { x: cx - 0.4, y: 0.2, z: zc + 2.5, r: 11, halo: 0 }], { power: 0.7, color: 0xffe2b0, falloff: 1.4 }));
   g.add(new THREE.Mesh(merge(glass.map(clean)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.6 })));
-  g.add(new THREE.Mesh(merge([box(0.05, 0.12, L - 1, 0xfff0c8, FX + 0.1, H - 0.2, 0)].map(clean)), downlight()));
+  // both ends of the hall are closed walls with a lit window, so nobody looks at the backs of the boards inside
+  for (const e of [-1, 1]) {
+    const z = e * (L / 2 - 0.05), pane = shopPane(4.2, 1.9, 0, 1.95, 0.14, e > 0 ? 11 : 1);
+    parts.push(box(D - 0.2, H, 0.2, 0x3b4147, cx, H / 2, z), box(4.5, 0.1, 0.34, 0xf1f0ea, cx, 0.95, z), box(4.5, 0.1, 0.34, 0xf1f0ea, cx, 2.95, z), ...[-2.15, -0.7, 0.7, 2.15].map((o) => box(0.08, 1.95, 0.32, 0xf1f0ea, cx + o, 1.95, z)));
+    rooms.push((e > 0 ? pane : pane.rotateY(Math.PI)).translate(cx, 0, z));
+  }
+  g.add(new THREE.Mesh(merge(rooms), shopMaterial()));
+  // timber slats warm the dark river wall under the windows, a light line runs under the eave and pools fall on the boards
+  { const slat = []; for (const side of [-1, 1]) for (let k = 0; k < 50; k++) slat.push(box(0.05, 0.86, 0.16, k % 3 ? 0x9a6b42 : 0xa9784c, FX + D + 0.03, 0.6, side * 3.95 + side * k * 0.302)); parts.push(...slat); }
+  g.add(lightPools([-15, -9, 9, 15].map((z) => ({ x: FX + D + 1.4, y: 0.2, z, r: 5, halo: 0 })), { power: 0.5, color: 0xffdcab, falloff: 1.5 }));
+  g.add(new THREE.Mesh(merge([box(0.05, 0.12, L - 1, 0xfff0c8, FX + 0.1, H - 0.2, 0), box(0.08, 0.08, 14.6, 0xfff0c8, FX + D + 0.1, H - 0.32, 11.4), box(0.08, 0.08, 14.6, 0xfff0c8, FX + D + 0.1, H - 0.32, -11.4)].map(clean)), downlight()));
 }
 
 function pier3(P = PIER3, small = false) {

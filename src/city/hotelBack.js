@@ -31,6 +31,7 @@ export function hotelBack(SPOTS = HOTELS, at = LOTTE) {
   const g = new THREE.Group(); g.name = 'hotelBack'; g.position.set(at.x, 0, at.z); g.rotation.y = at.ry;
   const posts = [], globes = [], pools = [], kerb = [], wood = [], iron = [], trees = [], green = [], white = [], pink = [], r = rng(907), std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   SPOTS.forEach(([x, z], i) => {
+    if (at === LOTTE && x > -86 && x < -38 && z > 44 && z < 126) return;   // the hotel's own pool garden
     const h = 1.9, y = 0.34;
     g.add(turf([[x - h, z - h], [x + h, z - h], [x + h, z + h], [x - h, z + h]], y, 0x55803a));
     for (const e of [-1, 1]) kerb.push(box(h * 2 + 0.36, 0.42, 0.36, 0xd2c9b9, x, 0.21, z + e * h), box(0.36, 0.42, h * 2 - 0.36, 0xd2c9b9, x + e * h, 0.21, z));

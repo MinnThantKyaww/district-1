@@ -78,7 +78,7 @@ export function clearWater(cx, cz, a, b, y, { steps = [[0, 0], [0, 0]], rings = 
 }
 
 // falling and leaping water: streaks run along each tube or sheet
-const spray = (alpha = 1, sheet = false) => new THREE.ShaderMaterial({
+export const spray = (alpha = 1, sheet = false) => new THREE.ShaderMaterial({
   uniforms: { uTime: windTime, uNight: MOOD.uNight }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `uniform float uTime, uNight; varying vec2 vUv;
@@ -88,7 +88,7 @@ const spray = (alpha = 1, sheet = false) => new THREE.ShaderMaterial({
       #include <colorspace_fragment>
     }`,
 });
-const leap = (from, to, h, r) => new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, from.clone().lerp(to, 0.5).setY(Math.max(from.y, to.y) + h * 2), to), 22, r, 6);
+export const leap = (from, to, h, r) => new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, from.clone().lerp(to, 0.5).setY(Math.max(from.y, to.y) + h * 2), to), 22, r, 6);
 
 // the round fountain on the front lawn: a moulded basin, three turned bowls with water falling from each, a crown and a ring of arching jets
 export function lotteFountain(cx, cz) {

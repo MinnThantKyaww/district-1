@@ -4632,3 +4632,23 @@ Own design: the light colours, the fireworks, the cafés. The real IFC One Saigo
 Looked at: night (river, street, Bitexco, Marina), day (street, lobby, flags, Melinh Point), sunset (river, lobby). Walk test: 7 routes clear, repeated at the end. Full check (melinhfront, redroad, marina, drone x 3 lights): no console errors, 9 to 21 fps headless.
 Fixed on the way: the far blocks' walls had vanished (floating roofs) when `floodlit` was put over `lightWindows`: `uNight` was declared twice.
 Weak: Bitexco reads more white than coloured from far away.
+
+## 2026-12-24 (23): firework barges, Bitexco's colours, the speed ferry terminal
+Asked: do the remaining things. Reference: my earlier barge photos (TurboSquid, Dredge Brokers, Flickr mortar racks) and the user's Street View of the terminal (Jun 2024); no new photos looked up.
+- `barges.js` (new): the launch barge moved out of `marina.js`; two more at (-150, 900) and (-170, 1010), under the Bạch Đằng show (`circletowers.js`).
+- Bitexco: floor lines 0.4 to 0.75 m high, deeper azure, blue, violet and teal, so the colour reads from Thủ Thiêm.
+- `bachdang.js` `speedTerminal`: river windows, ticket windows and counter bays show lit rooms (`shopPane`) instead of blank or black panels; timber slats and an eave light on the river side; both ends of the hall closed with a lit window.
+- `layout.js` `pierFloor`: the passage through the terminal, its gangway and pontoon are walkable.
+Own design: the rooms, slats and closed ends of the terminal.
+- `bdpark.js`: a guest stood in the middle of the terminal doorway and blocked it; moved to the ticket counter.
+Checked: full check (melinhfront, redroad, marina, drone x 3 lights) no console errors, 10 to 20 fps headless; terminal looked at by day and night, not close up at sunset; walks: promenade, in through the terminal to the pontoon, and back.
+Weak: the terminal's passage walls are plain; Lotte's entrance is still about 22 m north of the real one.
+
+## 2026-12-24 (24): Lotte on its real entrance, the Hải Triều corner from photos, the ferry terminal's passage
+References: OSM outlines and service roads (bason.json) put in Lotte's own frame; Google satellite; Lotte front photos (lottesaigon.com, the hotel's Facebook page) and pool photos (agoda.com) through Bing Images; Hải Triều street photos on batdongsan.com.vn, cchouse.vn, nhatrungtam.com.
+- **Lotte** (`lotteCourt.js` new; `lotte.js`, `lotteParts.js`, `lotteGarden.js`, `lottePool.js`, `hotelBack.js`, `forecourtLife.js`): tower, podium and back front moved 22 m down the road (local z 70 -> 92). The wing is 10.6 m wide instead of 30 m. The front follows the map: drive in from the road at local z 74.6, under the portico, out to the south side street; crescent pool; open lawn; flagpoles at the south end; low north pavilion. The swimming pool garden, unchanged in design, turned a quarter and stands behind the hotel; the round fountain has a small court beside it. `lotteLawn` moved to `lotteCourt.js`. The four invented lawns behind the hotel are gone, and the tree beds inside the pool garden.
+- **Hải Triều corner** (`haiTrieu.js` new; `harbourCorner.js`): two matching blocks replaced by a red Thai-style corner house, a pale grey six-floor block, twelve narrow houses and one yard block, on the same mapped outlines.
+- **Ferry terminal passage** (`bachdang.js`): timber slats, a rail, two benches, a river-line picture and a sea picture.
+Own design: jets in the crescent, the pavilion's windows, the fountain court, the narrow houses' order, colours and words, the two pictures.
+Still weak: the other low blocks between Nguyễn Huệ and Hàm Nghi are still my own design; plain side walls show above the lower narrow houses.
+Checked: melinhfront, redroad, marina, drone in day, sunset, night: no console errors, 11-21 fps headless. Twelve walks clear; on Lotte's pavement a street tree stands in the middle, both sides pass.

@@ -20,6 +20,7 @@ import { poolWater, poolJets } from './poolwater.js';
 import { friendshipWalls } from './friendship.js';
 import { towerLight } from './towerlight.js';
 import { fireworks } from './fireworks.js';
+import { launchBarges } from './barges.js';
 import { parkedBikes } from './parking.js';
 import { motorbike } from './vehicles.js';
 import { melinhPoint, melinhWide, MELINH, PIERS, shopPane, shopMaterial } from './melinhsquare.js';
@@ -526,7 +527,7 @@ function bitexco() {
     if (prev) { steel.push(rod(prev, p, 0.34, 0.34, DARK, 5)); const lift = (q) => v3(q.x * 1.012, q.y + 1.1, q.z * 1.012); seam.push(rod(lift(prev), lift(p), 0.2, 0.2, 0xffe2b0, 5)); } prev = p;
   }
   // fine horizontal fins every few metres, like the real ribbed curtain wall
-  for (let y = 14; y < 150; y += 3.6) stone.push(cyl(R(y) + 0.2, R(y) + 0.2, 0.4, 0xb9cfde, 0, y, 0, 48));
+  for (let y = 14; y < 150; y += 3.6) stone.push(cyl(R(y) + 0.2, R(y) + 0.2, 0.75, 0xb9cfde, 0, y, 0, 48));
   // (the blade is a smooth half-shell; no round fins above the stem)
   const fins = stone.length, seams = steel.length;
   // podium: grey metal-panel mall with a dark glass band and a sloped glass entrance on the river side
@@ -558,7 +559,7 @@ function bitexco() {
   g.add(mesh(merge(mallGlass.map(clean)), glassMaterial(true)), mesh(merge(mallStone.map(clean)), pale()), mesh(merge(mallSteel.map(clean)), rib()));
   tower.add(mesh(merge(glass.slice(0, 1).map(clean)), glassMaterial(true, true, { tall: 3.6, k: 0.12, rooms: 0.5, lit: 0.2, cool: 0.2, from: 12 })),
     mesh(merge(glass.slice(1).map(clean)), glassMaterial(true, true, { tall: 3.6, k: 0.75, rooms: 0.5, lit: 0.6, cool: 1 })),   // the crown, lit whiter, as in the photos
-    mesh(merge(rings.map(clean)), towerLight(pale(), { x: BITEXCO.x, z: BITEXCO.z, low: 10, high: 190, colours: [[0.7, 0.88, 1], [0.16, 0.5, 1], [0.5, 0.3, 1], [0.1, 0.62, 0.95]], k: 1.5, turns: 0.7, speed: 0.016 })),   // every floor line is a fine thread of ice, azure and violet light
+    mesh(merge(rings.map(clean)), towerLight(pale(), { x: BITEXCO.x, z: BITEXCO.z, low: 10, high: 190, colours: [[0.1, 0.55, 1], [0.04, 0.2, 1], [0.5, 0.1, 1], [0.02, 0.75, 0.85]], k: 0.8, turns: 0.9, speed: 0.016 })),   // every floor line is a fine thread of ice, azure and violet light
     new THREE.Mesh(merge(seam.map(clean)), glowAtNight(std({ roughness: 0.4 }), 0xffc877, 1.5)),
     mesh(merge(stone.map(clean)), pale()), mesh(merge(steel.map(clean)), rib()), new THREE.Mesh(merge(lights.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)));
   g.position.set(BITEXCO.x, 0, BITEXCO.z);
@@ -614,7 +615,8 @@ export function circleTowers() {
     g.add(parkedBikes(motorbike(), spots, [0xb3202a, 0x23262b, 0xe9e7e0, 0x2f5f9e, 0x5c6670, 0x2e7d62], q)); }
   g.add(mystHotel(OTHERS.myst, OTHERS.myst.ry), grandSaigon(OTHERS.grandsg, OTHERS.grandsg.ry));
   // the New Year show over the Bạch Đằng side: two barges on the river, and a site behind Bitexco and the IFC so bursts open behind the towers
-  g.add(fireworks({ sites: [{ from: [-150, -2, 900], low: 120, high: 165, r: 40, across: [0.25, 1] }, { from: [-690, 2, 960], low: 215, high: 262, r: 58, across: [0, 1] }, { from: [-170, -2, 1010], low: 115, high: 150, r: 38, across: [0.3, 1] }] }));
+  g.add(launchBarges([[-150, 900], [-170, 1010]]));
+  g.add(fireworks({ sites: [{ from: [-150, 0.5, 900], low: 120, high: 165, r: 40, across: [0.25, 1] }, { from: [-690, 2, 960], low: 215, high: 262, r: 58, across: [0, 1] }, { from: [-170, 0.5, 1010], low: 115, high: 150, r: 38, across: [0.3, 1] }] }));
   g.add(treasury(), timesSquare(), hotelRoofs());   // the low Treasury in front of Bitexco; Times Square on its real plot across Nguyễn Huệ
   g.add(majesticHotel(), riversideHotel(), runamCorner(), libertyHotel(), harbourCorner());
   return g;

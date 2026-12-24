@@ -63,6 +63,14 @@ export function pierFloor(x, z, radius = 0.3) {
     if (u >= 13 + radius || v > 1.35 - radius) return null;
     return 0.06 - 1.56 * Math.max(0, Math.min(1, u / 13));
   }
+  // the speed ferry wharf (bachdang.js pier3(PIER2, true)): the open passage through the terminal, its gangway and the pontoon
+  if (x > -293.4 && x < -265 && Math.abs(z - 742) < 18) {
+    const u = x + 285, v = Math.abs(z - 742);
+    if (u >= 13 + radius && u <= 18.7 - radius && v <= 17.6 - radius) return -1.5;
+    if (u >= 13 + radius) return null;
+    if (u <= 0.95) return v < 3.6 - radius ? 0.18 : null;
+    return v > 1.35 - radius ? null : 0.18 - 1.68 * Math.min(1, (u - 0.95) / 12.05);
+  }
   const dx = x - PIER.x, dz = z - PIER.z;
   if (Math.abs(dx) > 75 || Math.abs(dz) > 60) return null;
   const c = Math.cos(PIER.ry), s = Math.sin(PIER.ry);
