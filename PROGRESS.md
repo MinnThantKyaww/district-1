@@ -4697,3 +4697,13 @@ Checked: melinhfront, redroad, marina, drone in day, sunset, night: no console e
 - Checked: `npm run check` on drone, street, bridge, meadow, harbourfront, hamnghi, pierthree, wharf, stage and opera in day, sunset and night: no console errors. Also a delivery started on the bike: offer, pickup, end of shift, no page errors.
 - Open: in the cloud machine (no graphics card) the far glass towers draw solid black, even by day. The published site and `95fe89d` do the same there, so the rebuild did not cause it. Look at it on a real graphics card.
 - Not checked: the sounds, the 2-minute light change happening by itself, people's talk bubbles, frame rate.
+
+## 2026-12-24: City tour: 11 new stops, and a best light for every stop
+- User: explore good viewpoints, decide day or night for each, add them to the list.
+- Every one of the 39 old stops was pictured in day, sunset and night and compared side by side; 24 new camera spots were tried and 11 kept. No outside reference: this is a choice of cameras in our own world.
+- **Best light** (`BEST` in `main.js`): 25 stops by day, 14 at sunset, 11 at night. Choosing a stop, pressing its key, Next or Back flies there and brings in that light; the A button's two minutes start again. A small sun, setting sun or moon in the list shows it (`skin.css`). Not in Game mode. `?view=`, `?light=` and `__w.view` do not change the light.
+- **New group "Best moments":** Golden hour, Rooftop view, Fireworks, Bridge lights, Cable fan, River island. **District 1:** Statue, Nguyễn Huệ, Flag quay, Friendship ring, Stone lions.
+- **Next** now follows the list (it used to walk through every camera name, listed or not).
+- `parkfront` (Bạch Đằng Park) was a flat look down at the lawn; now it looks along the quay wall to the city.
+- Files: `index.html`, `src/city/main.js`, `src/city/skin.css`.
+- Checked: the 11 new stops and parkfront in day, sunset and night (`npm run check`: no console errors; 0-1 fps, this machine has no graphics card). The list, a click, Next, Back and a number key each brought the right view and light. Weak: the frame rate and the far glass towers (black on this machine only?) still need a look on a real PC.
