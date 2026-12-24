@@ -574,14 +574,18 @@ function meadowDetail() {
 // real stones: a displaced, strata-banded rock, grey with a mossy top, lichen flecks and a dark wet foot; grouped three or four to a spot
 // with fern rosettes tucked in between (replaces the smooth green spheres)
 function rockGeo(seed) {
-  let geo = new THREE.IcosahedronGeometry(1, 3);
+  let geo = new THREE.IcosahedronGeometry(1, 6);
+  const h01 = (k) => { const s = Math.sin(k * 91.7 + seed * 17.3) * 43758.5; return s - Math.floor(s); };
+  const cuts = Array.from({ length: 11 }, (_, k) => { const a = k * 2.4 + h01(k), y = 1 - 1.7 * (k + 0.5) / 11, q = Math.sqrt(Math.max(0, 1 - y * y)); return [new THREE.Vector3(Math.cos(a) * q, y, Math.sin(a) * q), 0.7 + 0.2 * h01(k + 40)]; });
   geo.deleteAttribute('normal'); geo.deleteAttribute('uv');
   const p = geo.attributes.position, v = new THREE.Vector3();
   const nz = (x, y, z, k) => Math.sin(x * 2.3 + k) * Math.sin(y * 2.9 + k * 1.7) * Math.sin(z * 2.1 + k * 0.6) + 0.5 * Math.sin(x * 5.1 + y * 4.3 + k) * Math.sin(z * 5.7 - k);
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
     const r = 1 + 0.2 * nz(v.x, v.y, v.z, seed) + 0.07 * nz(v.x * 2.2, v.y * 2.2, v.z * 2.2, seed + 3);
-    v.multiplyScalar(r); v.y = Math.max(v.y * 0.72, -0.3); v.x *= 1.1;
+    v.multiplyScalar(r);
+    for (const [c, d] of cuts) { const over = v.dot(c) - d; if (over > 0) v.addScaledVector(c, -over * 0.88); }   // split faces, like broken granite
+    v.y = Math.max(v.y * 0.72, -0.3); v.x *= 1.1;
     p.setXYZ(i, v.x, v.y, v.z);
   }
   geo = mergeVertices(geo); geo.computeVertexNormals();

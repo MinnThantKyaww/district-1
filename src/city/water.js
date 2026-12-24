@@ -195,7 +195,9 @@ const shader = {
       vec3 shallow = mix(vec3(0.06, 0.60, 0.56), vec3(0.13, 0.66, 0.48), silt);
       vec3 near = shallow * (0.9 + 0.3 * heights.x);
       vec3 body = mix(near, vec3(0.02, 0.25, 0.52), smoothstep(70.0, 520.0, dist));
-      vec3 c = mix(body * uTint, refl, 0.105 + 0.735 * fres);
+      // after dark the river is deep ink and carries the city lights, as in the night photos (by day it stays the clear jade)
+      body = mix(body, body * vec3(0.22, 0.20, 0.36), uNight);
+      vec3 c = mix(body * uTint, refl, 0.105 + 0.735 * fres + uNight * 0.14 * (1.0 - fres));
       // the silver sheen on wave backs turned toward the sky, broken up by the larger ripples
       vec2 along = normalize(view.xz + 1e-5);
       float rolled = dot(g, along), broken = smoothstep(-0.16, 0.18, heights.y * 0.79 + heights.z * 0.49);

@@ -54,11 +54,11 @@ export function nexus() {
   solid.push(box(TA.w + 1.5, LOBBY, TA.d + 1.5, 0x2f5058, TA.x, 0.5 + LOBBY / 2, TA.z));      // the dark glass base of the back tower; a 4 m gap runs between the back and front towers (front toward the road)
         // the dark glass base of the front tower, now a 4 m gap north of the taller one                            // thin mint canopy edge
   // photos: clear blue mirror glass in a fine pane grid, a few pairs of dark fins running the full height, slim dark corners
-  const mirrorGlass = glassMaterial(true, true), panes = [], gridLines = [];
+  const mirrorGlass = glassMaterial(true, true), panes = [], gridLines = [], night = [];
   const litTex = canvasTexture(256, 192, (c, w, h) => {
     c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
     const rr = rng(14);
-    for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) if (rr() < 0.5) { c.fillStyle = rr() < 0.7 ? '#ffd9a0' : '#dfeaff'; c.fillRect(x * 64 + 6, y * 64 + 8, 52, 40); }
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) if (rr() < 0.5) { c.fillStyle = rr() < 0.7 ? '#ffd9a0' : '#dfeaff'; c.fillRect(x * 64 + 2, y * 64 + 12, 62, 28); }
   });
   for (const t of [TA, TB]) {
     const y0 = LOBBY + 1, cy = y0 + t.H / 2;
@@ -70,6 +70,9 @@ export function nexus() {
     const lit = litTex.clone(); lit.needsUpdate = true; lit.repeat.set(t.w / 16.8, t.H / 11.7);
     const lm = new THREE.Mesh(new THREE.BoxGeometry(t.w + 0.3, t.H, t.d + 0.3), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x000000, emissiveMap: lit, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, roughness: 1 }), 0xffffff, t === TB ? 0.12 : 0.45));
     lm.position.set(t.x, cy, t.z); g.add(lm);
+    // after dark thin white lines run up the corners and beside the fins (photos from the river)
+    for (const o of [-9, 0, 9]) for (const s of [-1, 1]) night.push(...(t === TB && s > 0 ? [] : [box(0.12, t.H, 0.2, 0xffffff, t.x + s * (t.w / 2 + 0.36), cy, t.z + o)]), box(0.2, t.H, 0.12, 0xffffff, t.x + o * 0.86, cy, t.z + s * (t.d / 2 + 0.36)));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) night.push(box(0.2, t.H, 0.2, 0xffffff, t.x + sx * (t.w / 2 + 0.2), cy, t.z + sz * (t.d / 2 + 0.2)));
     // pairs of dark fins between the pane bays, slim dark corners
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) solid.push(box(0.5, t.H + 0.8, 0.5, 0x1d2d39, t.x + sx * (t.w / 2 - 0.1), cy + 0.4, t.z + sz * (t.d / 2 - 0.1)));
     for (const o of [-0.75, 0.75]) for (const s of [-1, 1]) { solid.push(box(0.26, t.H, 0.5, 0x1d2d39, t.x + o, cy, t.z + s * (t.d / 2 + 0.05))); for (const u of [-9, 0, 9]) solid.push(box(0.5, t.H, 0.26, 0x1d2d39, t.x + s * (t.w / 2 + 0.05), cy, t.z + u + o)); }
@@ -115,6 +118,7 @@ export function nexus() {
     solid.push(box(TB.w - 1, 1, TB.d - 1, 0xc9d1d3, TB.x, tb + 0.5, TB.z), box(9, 2.5, 7, 0xdfe3e3, TB.x + 2, tb + 2.2, TB.z - 1));
     steel.push(box(TB.w, 2.2, 0.35, MINT, TB.x, tb + 1.1, TB.z + TB.d / 2 - 0.3), box(TB.w, 2.2, 0.35, MINT, TB.x, tb + 1.1, TB.z - TB.d / 2 + 0.3), box(0.35, 2.2, TB.d, MINT, TB.x + TB.w / 2 - 0.3, tb + 1.1, TB.z), box(0.35, 2.2, TB.d, MINT, TB.x - TB.w / 2 + 0.3, tb + 1.1, TB.z));
   }
+  g.add(mesh(merge(night), glowAtNight(std({ color: 0x8fa3b0, roughness: 0.4 }), 0xe6f0ff, 1.3), false));
   g.add(mesh(merge(panes), mirrorGlass), mesh(merge(gridLines), std({ roughness: 0.4, metalness: 0.5 })));
   g.add(mesh(merge(glassParts), glassMaterial(true)), mesh(merge(solid), std({ roughness: 0.75 })), mesh(merge(steel), std({ roughness: 0.4, metalness: 0.4 })));
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3030 }));

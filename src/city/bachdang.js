@@ -1601,6 +1601,8 @@ export function bachDang(crowd) {
   group.add(...boats, pier3(), pier3(PIER2, true), southQuay(), flagpole(), cornerGarden(), northBlock(), majesticPark(), walkStreet(), riversidePark());
   // night light for pier 3 and the flagpole: pools on the pontoon and plaza, a glow along the cruise boat's glass, a lit plinth
   group.add(lightPools([...[-12, 0, 12].map((z) => ({ x: PIER3.x + 16, y: DOCK + 0.055, z: PIER3.z + z, r: 7, halo: 0.5, hy: 3.2 })), { x: PIER3.x - 6, y: 0.09, z: PIER3.z, r: 9, halo: 0, hy: 4 }, { x: PIER3.x + 22.7, y: 1.4, z: PIER3.z + 4, r: 8, halo: 0.15, hy: 4.6 }, { x: -311, y: 0.6, z: 952, r: 9, halo: 0.5, hy: 5 }, ...[-12, 0, 12].map((z) => ({ x: PIER2.x + 16, y: DOCK + 0.055, z: PIER2.z + z, r: 6, halo: 0.45, hy: 3.2 })), { x: PIER2.x - 6, y: 0.21, z: PIER2.z, r: 7, halo: 0, hy: 4 }], { power: 0.42, color: 0xffe0a8 }));
+  // the wharf across from the statue: soft pools under the shades and along the stone path, so it is not a dark patch after sunset
+  group.add(lightPools([[-270, 527], [-276, 540], [-284, 531], [-290, 545], [-296, 533]].map(([x, z]) => ({ x, y: 0.24, z, r: 8, halo: 0 })), { power: 0.5, color: 0xffd9a0, falloff: 1.5 }));
   group.add(lightPools([...[-24, -8, 8, 24].map((z) => ({ x: BD.x + 9.6, y: 0.2, z: BD.z + z, r: 7, halo: 0.5, hy: 4.6 })), { x: BD.x - 14, y: 0.3, z: BD.z + 5, r: 13, halo: 0.5, hy: 4.2 }, { x: BD.x - 18, y: 0.3, z: BD.z + 21, r: 8, halo: 0.5, hy: 5 }], { power: 0.55, color: 0xffd9a0 }));
   let seed = 7700;
   const stand = (lx, y, lz, face, extra) => {

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { coatedGlass } from './materials.js';
 
 import { box, cyl, merge, mesh, canvasTexture, instances, rng } from './kit.js';
-import { glowAtNight, lightWindows, boostAtNight } from './paint.js';
+import { glowAtNight, lightWindows, boostAtNight, floodlit } from './paint.js';
 import { lightPools } from './glow.js';
 import { shrub, flowerClump, leafMaterial } from './plants.js';
 import { clean, std, onFaces, sign } from './melinhsquare.js';
@@ -121,8 +121,8 @@ export function renaissance({ x, z }, ry) {
   }
   for (const q of [-9.1, -3.7, 2.9, 11.1]) { cream.push(box(0.7, 0.3, 0.7, 0xf3efe6, 22.6 + S, 0.16, q), box(0.42, 2, 0.42, 0xf3efe6, 22.6 + S, 1.25, q), box(0.7, 0.14, 0.7, 0xf3efe6, 22.6 + S, 2.3, q), cyl(0.06, 0.52, 0.36, 0xf3efe6, 22.6 + S, 3.06, q, 4, 0, 0)); lamp.push(box(0.34, 0.5, 0.34, 0xffe8c0, 22.6 + S, 2.63, q)); }
   const mirror = () => coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), one = (list, mat, cast = true) => g.add(mesh(merge(list.map(clean)), mat, cast));
-  one(rose, std({ roughness: 0.6 })); one(cream, std({ roughness: 0.66 })); one(metal, std({ roughness: 0.45, metalness: 0.35 })); one(wood, boostAtNight(std({ emissive: 0xffa860, roughness: 0.6 }), 0.03, 0.26));
-  one(glass, lightWindows(mirror(), 2.48, FL)); one(shop, glowAtNight(mirror(), 0xffc878, 0.35)); one(clear, std({ transparent: true, opacity: 0.16, roughness: 0.04, depthWrite: false }), false);
+  one(rose, std({ roughness: 0.6 })); one(cream, floodlit(std({ roughness: 0.66 }), 0xffb468, 0.4, 24, 0.55)); one(metal, std({ roughness: 0.45, metalness: 0.35 })); one(wood, boostAtNight(std({ emissive: 0xffa860, roughness: 0.6 }), 0.03, 0.26));
+  one(glass, lightWindows(mirror(), 2.48, FL, true)); one(shop, glowAtNight(mirror(), 0xffc878, 0.35)); one(clear, std({ transparent: true, opacity: 0.16, roughness: 0.04, depthWrite: false }), false);
   one(warm, boostAtNight(std({ emissive: 0xffc98a, roughness: 0.7 }), 0.35, 1), false); one(lamp, glowAtNight(std({ roughness: 0.4 }), 0xffd898, 2.4), false);
   g.add(instances(shrub(627, [0x1f5a22, 0x2a6a28, 0x34752c]), leafMaterial, shrubs, false), instances(flowerClump(628, 0xf0587a), leafMaterial, blooms, false));
   g.add(lightPools([{ x: 20.4 + S, y: 0.1, z: 0, r: 6.5, halo: 0 }], { power: 0.7, color: 0xffd9a0 }));

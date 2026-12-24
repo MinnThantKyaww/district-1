@@ -3,13 +3,13 @@
 // Seen there: a wide glass base about ten floors tall filling the plot, a slimmer glass tower on it, a white blade at every floor whose line
 // bends across the long face, the bend sliding from floor to floor; planted balconies cut into the top of the base; the back of the tower
 // stopping lower than the front; an open crown of white blades with the name on it; a thin white canopy with glass panels, a white soffit
-// that rises along the front above it, a tall lit lobby and black planter boxes. After dark a blue line runs along every blade.
+// that rises along the front above it, a tall lit lobby and black planter boxes. After dark a gold line runs along every blade (skyline photos of 2025; an earlier photo showed it blue).
 // Guesses: the lobby's inside, the back and the roof plant, the exact floor heights.
 // Everything is in world coordinates; the base follows the mapped outline (OSM building ring 297).
 import * as THREE from 'three';
 import { box, cyl, rod, v3, merge, mesh, paint, canvasTexture, instances } from './kit.js';
 import { coatedGlass, MAT } from './materials.js';
-import { glowAtNight, boostAtNight, lightWindows } from './paint.js';
+import { glowAtNight, boostAtNight, floorLight } from './paint.js';
 import { lightPools } from './glow.js';
 import { plant, youngTree, shrub, leafMaterial } from './plants.js';
 
@@ -179,10 +179,10 @@ export function hiltonSaigon() {
   // ---- one mesh per material ----
   const one = (list, material, cast = true) => { if (list.length) g.add(mesh(merge(list.map(clean)), material, cast)); };
   const pane = () => coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.7 });
-  one(glass, lightWindows(pane(), 3.1, FL, true)); one(low, lightWindows(pane(), 2.9, PF, true));
+  one(glass, floorLight(pane(), { tall: FL, line: [1, 0.62, 0.22], k: 1.0, rooms: 0.6, lit: 0.3, cool: 0.05 })); one(low, floorLight(pane(), { tall: PF, line: [1, 0.62, 0.22], k: 0.8, rooms: 0.8, lit: 0.45, cool: 0.05 }));   // dark glass, warm rooms
   one(white, std({ roughness: 0.5 })); one(dark, std({ roughness: 0.45, metalness: 0.4 })); one(stone, MAT.stone()); one(timber, std({ roughness: 0.65 }));
   one(warm, boostAtNight(std({ emissive: 0xffc98a, roughness: 0.8 }), 0.16, 0.6), false);
-  one(blue, glowAtNight(std({ roughness: 0.4 }), 0x4a9cff, 1.5), false);
+  one(blue, glowAtNight(std({ roughness: 0.4 }), 0xffb04a, 2.2), false);
   one(lamp, glowAtNight(std({ roughness: 0.4 }), 0xffdfa8, 3), false);
   one(frost, boostAtNight(std({ emissive: 0xffe6c4, roughness: 0.35, transparent: true, opacity: 0.88 }), 0.05, 0.3));
   one(clear, std({ transparent: true, opacity: 0.18, roughness: 0.04, metalness: 0.1, depthWrite: false }), false);

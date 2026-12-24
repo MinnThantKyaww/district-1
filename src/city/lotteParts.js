@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { coatedGlass } from './materials.js';
 import { box, cyl, ball, rod, v3, merge, mesh, instances, farCopy, paint, rng } from './kit.js';
 import { shrub, leafMaterial } from './plants.js';
-import { glowAtNight } from './paint.js';
+import { glowAtNight, floodlit } from './paint.js';
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 const CREAM = 0xffe4c6, TRIM = 0xfff3df, SHADE = 0xe9cfae, CAP = 0x7a5a48;
@@ -63,7 +63,7 @@ export function lotteTower() {
   }
   line(-6.5, 113, 22, 30, HW + 0.2, TRIM, 0.5, 0.6); line(-6.5, 113, 22, 30, HW + 0.85, 0xfadcc6, 0.9, 0); line(-6.5, 113, 22, 30, HW + 1.35, CAP, 0.2, 0.2); cap.push(box(7, 2.4, 8, 0xeed5c2, -8.5, HW + 2, 113));
 
-  g.add(mesh(merge(wall), glowAtNight(std({ roughness: 0.92 }), 0xffb070, 0.17)), mesh(merge(trim.concat(cap)), glowAtNight(std({ roughness: 0.85 }), 0xffb878, 0.24)), mesh(merge(frame), glowAtNight(std({ roughness: 0.8 }), 0xffb878, 0.2), false), mesh(merge(rail), std({ roughness: 0.4, metalness: 0.6 })));
+  g.add(mesh(merge(wall), floodlit(std({ roughness: 0.92 }), 0xffa93a, 0.72, 26, 0.36)), mesh(merge(trim.concat(cap)), floodlit(std({ roughness: 0.85 }), 0xffb044, 0.8, 26, 0.5)), mesh(merge(frame), floodlit(std({ roughness: 0.8 }), 0xffb044, 0.75, 26, 0.45), false), mesh(merge(rail), std({ roughness: 0.4, metalness: 0.6 })));
   g.add(mesh(merge(dark), pane(), false), mesh(merge(lit), glowAtNight(pane(), 0xffcf90, 0.75), false));
   return g;
 }

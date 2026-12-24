@@ -12,7 +12,7 @@ import { riverSurface, reflectingPond } from './riverWaves.js';
 import { grainGround } from './textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { v3, box, cyl, ball, rod, merge, mesh, canvasTexture, rng, instances, paint, distToLine } from './kit.js';
-import { glowAtNight, boostAtNight, lightWindows, MOOD } from './paint.js';
+import { glowAtNight, boostAtNight, lightWindows, MOOD, floorLight } from './paint.js';
 import { lightPools } from './glow.js';
 import { lookFor, childLook } from './people.js';
 import { onMarinaRoad } from './marinaRoad.js';
@@ -36,7 +36,7 @@ const emissive = (color, glow, boost = 0) => {
 
 // the same window-grid glass the far skyline uses, so the new towers sit in it
 // quiet: for the Marina towers. Large calm panes with hairline joints and thin floor lines, each pane tilted a hair, so the mirror reads first
-export function glassMaterial(calm = false, quiet = false) {
+export function glassMaterial(calm = false, quiet = false, runs = null) {
   // a curtain wall, not a mosaic: slim aluminium mullions every 1.3 m, a dark spandrel band at each floor slab,
   // calm glass that shifts tone a little floor by floor, and sky reflected more strongly at glancing angles
   // coated mirror glass (materials.js): the real sky, skyline and land in the panes; mullions and spandrels are masked
@@ -78,6 +78,7 @@ export function glassMaterial(calm = false, quiet = false) {
       }`);
   };
   glazed.customProgramCacheKey = () => 'curtain-wall-mirror' + (quiet ? '-quiet' : '');
+  if (runs) return floorLight(glazed, runs);
   return lightWindows(glazed, 2.6, 3.4, calm);   // calm: warm, softer window lights, no pink or blue tower tint (Nexus, Waterfront, Le Meridien)
 }
 

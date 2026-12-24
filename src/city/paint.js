@@ -73,3 +73,44 @@ export function lightWindows(material, wide = 3.25, tall = 3.25, calm = false) {
   material.customProgramCacheKey = () => `${key}|rooms ${wide} ${tall}${calm ? ` calm ${calm}` : ''}`;
   return material;
 }
+
+// an office tower after dark, as in photos of the real skyline: whole runs of a floor lit together, not scattered dots, and a line of light
+// along every floor slab. tall = floor height, line = colour of the slab lights, k = their strength, rooms = strength of the lit offices,
+// lit = share of runs that are lit, cool = share with cool white lamps
+export function floorLight(material, { tall = 3.6, line = [0.75, 0.88, 1], k = 0.8, rooms = 0.7, lit = 0.42, cool = 0.6, from = 0 } = {}) {
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey(), n = (v) => Number(v).toFixed(3);
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer);
+    shader.uniforms.uNight = MOOD.uNight;
+    shader.vertexShader = 'varying vec3 vRun;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vRun = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = 'uniform float uNight; varying vec3 vRun;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (uNight > 0.0 && vRun.y > ${n(from)}) {
+        vec3 face = normalize(cross(dFdx(vRun), dFdy(vRun)));
+        float along = abs(face.x) > abs(face.z) ? vRun.z : vRun.x, wall = step(abs(face.y), 0.6);
+        float fy = vRun.y / ${n(tall)}, storey = floor(fy), f = fract(fy), w = fwidth(fy);
+        float slab = mix(1.0 - smoothstep(0.05, 0.12, min(f, 1.0 - f)), 0.16, smoothstep(0.25, 0.8, w));
+        float h = fract(sin(storey * 37.7) * 4375.5), run = along / (7.0 + 9.0 * h) + h * 11.0;
+        float r = fract(sin(dot(vec2(floor(run), storey), vec2(12.99, 78.23))) * 43758.5), r2 = fract(r * 57.3);
+        float on = step(${n(1 - lit)}, r) * (0.45 + 0.55 * r2);
+        float pane = mix(smoothstep(0.16, 0.22, f) * (1.0 - smoothstep(0.74, 0.8, f)) * (0.8 + 0.2 * step(0.12, fract(along / 1.5))), 0.55, smoothstep(0.3, 0.9, w));
+        vec3 lamp = mix(vec3(1.0, 0.72, 0.4), vec3(0.8, 0.92, 1.0), step(${n(1 - cool)}, r2));
+        totalEmissiveRadiance += wall * uNight * (vec3(${line.map(n).join(', ')}) * slab * ${n(k)} + lamp * on * pane * ${n(rooms)});
+      }`);
+  };
+  material.customProgramCacheKey = () => `${key}|runs ${[tall, ...line, k, rooms, lit, cool, from]}`;
+  return material;
+}
+
+// a pale building floodlit from its foot after dark: strongest near the ground, fading up the wall, tinted by the wall's own colour
+export function floodlit(material, color = 0xffa04c, k = 0.6, reach = 40, top = 0.35) {
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey(), c = new THREE.Color(color), n = (v) => Number(v).toFixed(3);
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer);
+    shader.uniforms.uNight = MOOD.uNight;
+    shader.vertexShader = 'varying float vRise;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vRise = (modelMatrix * vec4(transformed, 1.0)).y;');
+    shader.fragmentShader = 'uniform float uNight; varying float vRise;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance += diffuseColor.rgb * vec3(${n(c.r)}, ${n(c.g)}, ${n(c.b)}) * uNight * ${n(k)} * (${n(top)} + ${n(1 - top)} * exp(-max(vRise, 0.0) / ${n(reach)}));`);
+  };
+  material.customProgramCacheKey = () => `${key}|flood ${[color, k, reach, top]}`;
+  return material;
+}

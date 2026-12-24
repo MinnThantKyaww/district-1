@@ -374,12 +374,13 @@ export function rocks() {
       gl_FragColor = vec4(c, 1.0);
     }`,
   );
-  const geo = new THREE.IcosahedronGeometry(1, 3);
+  const geo = new THREE.IcosahedronGeometry(1, 5);
   const p = geo.attributes.position;
   const v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
     v.multiplyScalar(1 + 0.2 * Math.sin(v.x * 3.1 + 1) * Math.sin(v.y * 4.3) + 0.12 * Math.sin(v.z * 7 + v.x * 5));
+    for (let k = 0; k < 10; k++) { const a = k * 2.4 + 0.6, y = 1 - 0.17 * (k + 0.5), q = Math.sqrt(1 - y * y), over = v.x * Math.cos(a) * q + v.y * y + v.z * Math.sin(a) * q - 0.74 - 0.05 * (k % 4); if (over > 0) { v.x -= Math.cos(a) * q * over * 0.88; v.y -= y * over * 0.88; v.z -= Math.sin(a) * q * over * 0.88; } }   // split faces
     p.setXYZ(i, v.x, v.y, v.z);
   }
   for (const [x, z, s] of [[9.0, 6.8, 1.1], [3.6, 3.9, 0.45], [4.4, 3.2, 0.25], [-8.5, 5.0, 0.55], [-7.6, 4.8, 0.3], [11, 2, 0.9]]) {

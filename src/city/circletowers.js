@@ -68,11 +68,11 @@ function vietcombank() {
   const litTex = canvasTexture(256, 256, (c, w, h) => {
     c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
     const rr = rng(63);
-    for (let y = 0; y < 8; y++) { const busy = rr(); for (let x = 0; x < 8; x++) if (rr() < busy * 0.75) { c.fillStyle = rr() < 0.75 ? '#ffd9a0' : '#e4eeff'; c.fillRect(x * 32 + 4, y * 32 + 8, 24, 18); } }
+    for (let y = 0; y < 8; y++) { for (let x = 0; x < 8;) { const n = 1 + Math.floor(rr() * 4); if (rr() < 0.56) { c.globalAlpha = 0.4 + rr() * 0.6; c.fillStyle = rr() < 0.25 ? '#ffdcae' : '#e6f0ff'; for (let k = 0; k < n && x + k < 8; k++) c.fillRect((x + k) * 32 + 2, y * 32 + 9, 28, 15); } x += n; } c.globalAlpha = 0.5; c.fillStyle = '#dfeaff'; c.fillRect(0, y * 32, w, 3); c.globalAlpha = 1; }   // runs of offices, and a pale line at every floor
   });
   const lit = (w, h, d, x, y, z) => {   // lit offices at night, invisible by day
     const t = litTex.clone(); t.needsUpdate = true; t.repeat.set(Math.max(w, d) / 14, h / 31);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, h, d + 0.2), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x000000, emissiveMap: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 0xffffff, 0.4));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, h, d + 0.2), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x000000, emissiveMap: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 0xffffff, 0.62));
     m.position.set(x, y, z); g.add(m);
   };
   // the four faces of a box: place(u, out) gives a point `u` along the face and `out` proud of it
@@ -83,7 +83,8 @@ function vietcombank() {
   const fin = (at, ang, u, y0, y1, w, d, color, list = stone) => { const [x, z] = at(u, d / 2); list.push(box(w, y1 - y0, d, color, x, (y0 + y1) / 2, z, ang)); };
 
   // one stage of the tower: glass core, floor lines, corner and quarter stone piers, fine fins between
-  const stage = (w, d, y0, y1, piers) => {
+  // steps: symmetric from the front, but from the side they fall away towards the back, so every front face stays near the front line
+  const stage = (w, d, y0, y1, piers, CZ = (F + B) / 2) => {
     glass.push(box(w, y1 - y0, d, GL, 0, (y0 + y1) / 2, CZ));
     lit(w, y1 - y0, d, 0, (y0 + y1) / 2, CZ);
     for (let y = y0 + 3.9; y < y1 - 1; y += 3.9) steel.push(box(w + 0.16, 0.22, d + 0.16, 0xc9ced2, 0, y, CZ));
@@ -98,23 +99,29 @@ function vietcombank() {
     stone.push(box(w + 1.0, 0.7, d + 1.0, PALE, 0, y1 - 0.35, CZ), box(w + 0.4, 1.3, d + 0.4, STONE, 0, y1 + 0.3, CZ));
   };
   stage(TW, TD, 24, 150, true);
-  stage(29, 28, 151, 163, true);
-  stage(24, 23, 164, 173, false);
-  stage(18.5, 17, 174, 182, false);
-  stage(12, 11, 183, 189, false);
+  const STEPS = [[29, 27.4, 151, 160], [24.5, 22.4, 161, 169.5], [19, 16.6, 170.5, 179], [12.5, 10, 180, 189]].map((s, i) => [...s, F - 0.5 - i * 0.55 - s[1] / 2]);
+  STEPS.forEach(([w, d, y0, y1, cz], i) => stage(w, d, y0, y1, !i, cz));
+  // the crown after dark: every step washed white from its foot, the front bays of the top two gold (photos from Thủ Thiêm and the square)
+  const wash = (list, w, d, y0, y1, cz) => { for (let y = y0 + 1.95; y < y1 - 0.3; y += 1.95) list.push(box(w + 0.5, 0.42, d + 0.5, 0xffffff, 0, y, cz)); };
+  const cool = [], gold = [];
+  STEPS.forEach(([w, d, y0, y1, cz], i) => { wash(cool, w, d - (i > 1 ? 3 : 0), y0, y1, cz - (i > 1 ? 1.5 : 0)); if (i > 1) wash(gold, w + 0.1, 3, y0, y1, cz + d / 2 - 1.3); });
+  g.add(new THREE.Mesh(merge(cool.map(clean)), glowAtNight(std({ color: 0xc9d2d8 }), 0xdcebff, 1.7)), new THREE.Mesh(merge(gold.map(clean)), glowAtNight(std({ color: 0xd8cdb4 }), 0xffb84a, 1.7)));
   // the glazed strip up the middle of the front and back faces, a little proud, rising past each step
+  const strip = [];   // lit white from top to bottom on the front
   for (const s of [1, -1]) {
-    for (const [y0, y1, d] of [[26, 150, TD], [151, 163, 28], [164, 173, 23], [174, 182, 17], [183, 191, 11]]) {
-      const z = CZ + s * (d / 2 + 0.45);
+    for (const [y0, y1, d, cz] of [[26, 150, TD, CZ], ...STEPS.map(([, d, y0, y1, cz]) => [y0, y1 + (y1 > 188 ? 2 : 0), d, cz])]) {
+      const z = cz + s * (d / 2 + 0.45);
+      if (s > 0) strip.push(box(5.0, y1 - y0, 0.06, 0xffffff, 0, (y0 + y1) / 2, z + 0.47));
       glass.push(box(5.4, y1 - y0, 0.9, GL2, 0, (y0 + y1) / 2, z));
       for (const x of [-2.8, 0, 2.8]) stone.push(box(x ? 0.35 : 0.16, y1 - y0, 0.3, PALE, x, (y0 + y1) / 2, z + s * 0.5));
       for (let y = y0 + 1.95; y < y1; y += 1.95) steel.push(box(5.4, 0.12, 0.12, 0xd4d8da, 0, y, z + s * 0.5));
     }
   }
   // crown: the flat white spire standing at the front of the top step, on a small clad base, with two arms (the Street View looking up)
-  const sz = CZ + 5.6;
-  stone.push(box(5, 2.4, 4, PALE, 0, 190.6, CZ + 3), box(2.2, 27, 0.9, 0xf4f2ec, 0, 189 + 7.5, sz), box(1.4, 8, 0.7, 0xf4f2ec, 0, 205 - 3, sz), box(6.4, 0.9, 1.4, 0xcfd3d6, 0, 188, sz), box(0.5, 16, 0.5, 0xcfd3d6, -1.6, 190, sz - 0.6), box(0.5, 16, 0.5, 0xcfd3d6, 1.6, 190, sz - 0.6));
-  for (const s of [-1, 1]) lights.push(box(0.14, 22, 0.14, 0xfff0d0, s * 1.15, 194, sz + 0.5));
+  const sz = STEPS[3][4] + 4.2, TC = STEPS[3][4];
+  g.add(new THREE.Mesh(merge(strip.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 0xe4efff, 0.55)));
+  stone.push(box(5, 2.4, 4, PALE, 0, 190.6, TC + 2), box(1.4, 8, 0.7, 0xf4f2ec, 0, 205 - 3, sz), box(6.4, 0.9, 1.4, 0xcfd3d6, 0, 188, sz), box(0.5, 16, 0.5, 0xcfd3d6, -1.6, 190, sz - 0.6), box(0.5, 16, 0.5, 0xcfd3d6, 1.6, 190, sz - 0.6));
+  { const mast = new THREE.Mesh(clean(box(2.2, 27, 0.9, 0xf4f2ec, 0, 196.5, sz)), glowAtNight(std({ roughness: 0.5 }), 0xe8f1ff, 0.8)); g.add(mast); }   // the white mast, floodlit
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff3b30 }), 0xff2a20, 2.6));
   beacon.position.set(0, 206.4, sz); g.add(beacon);
 
@@ -205,7 +212,7 @@ function vietcombank() {
   });
 
   g.add(
-    mesh(merge(glass.map(clean)), glassMaterial(true, true)),
+    mesh(merge(glass.map(clean)), glassMaterial(true, true, { tall: 3.9, line: [0.8, 0.9, 1], k: 0.55, rooms: 0.7, lit: 0.6, cool: 0.85, from: 24 })),
     mesh(merge(stone.map(clean)), std({ roughness: 0.62 })),
     mesh(merge(steel.map(clean)), std({ roughness: 0.4, metalness: 0.45 })),
     mesh(merge(dark.map(clean)), std({ roughness: 0.5 })),
@@ -493,27 +500,29 @@ function bitexco() {
   // body: a round dark-glass bud that swells then tapers to the stem under the helipad (about y 188)
   const prof = [[20, 9], [22, 30], [22.6, 64], [21.4, 104], [18.8, 144], [15.6, 170], [12.6, 188]];
   const R = (y) => { for (let i = 0; i < prof.length - 1; i++) if (y <= prof[i + 1][1]) return prof[i][0] + (prof[i + 1][0] - prof[i][0]) * Math.max(0, y - prof[i][1]) / (prof[i + 1][1] - prof[i][1]); return 12.6; };
-  glass.push(paint(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 56), GL));
-  // the petal: above the stem only the back half continues, a leaning blade that narrows to a sharp tip, closed by a flat slanted front face
-  const NY = 22, NA = 14, A0 = Math.PI * 0.56, A1 = Math.PI * 1.44, YB = 150, YT = 262, pos = [];
-  const bp = (i, j) => { const t = j / NY, y = YB + (YT - YB) * t, r = (R(y) + 0.5) * (1 - 0.9 * Math.pow(t, 1.8)) + 0.2, a = A0 + (A1 - A0) * i / NA, cx = -4.5 * t * t; return [cx + Math.cos(a) * r, y, Math.sin(a) * r]; };
-  const bl = [];
-  const quad = (p, q, r2, s) => bl.push(...p, ...q, ...r2, ...q, ...s, ...r2);
-  for (let j = 0; j < NY; j++) {
-    for (let i = 0; i < NA; i++) quad(bp(i, j), bp(i + 1, j), bp(i, j + 1), bp(i + 1, j + 1));
-    quad(bp(0, j), bp(NA, j), bp(0, j + 1), bp(NA, j + 1));
-  }
+  glass.push(paint(new THREE.LatheGeometry([...prof.slice(0, 5), [18.4, 150]].map(([r, y]) => new THREE.Vector2(r, y)), 56), GL));
+  // the crown: from about 150 m the plan slides back while a slanting plane cuts the helipad side away, so the back edge runs on almost
+  // upright to the tip and the front falls in one long sweep (photos from Thủ Thiêm)
+  const NY = 34, NA = 26, YB = 150, YT = 262, bl = [];
+  const ring = (j) => { const t = j / NY, y = YB + (YT - YB) * t, outer = 18.5 - 2.2 * t * t, r = 18.5 * (1 - 0.72 * Math.pow(t, 0.92)) , cx = r - outer, cut = 18.6 - 27.6 * Math.pow(t, 0.8); return { y, r, cx, a0: Math.acos(Math.max(-0.6, Math.min(1, (cut - cx) / r))) }; };
+  const bp = (i, j) => { const { y, r, cx, a0 } = ring(j), a = a0 + (Math.PI * 2 - 2 * a0) * i / NA; return [cx + Math.cos(a) * r, y, Math.sin(a) * r]; };
+  const quad = (p, q, r2, s) => bl.push(...p, ...r2, ...q, ...q, ...r2, ...s);
+  for (let j = 0; j < NY; j++) { for (let i = 0; i < NA; i++) quad(bp(i, j), bp(i + 1, j), bp(i, j + 1), bp(i + 1, j + 1)); quad(bp(NA, j), bp(0, j), bp(NA, j + 1), bp(0, j + 1)); }
+  for (let i = 1; i < NA; i++) bl.push(...bp(0, NY), ...bp(i + 1, NY), ...bp(i, NY));
   const bladeG = new THREE.BufferGeometry(); bladeG.setAttribute('position', new THREE.Float32BufferAttribute(bl, 3)); bladeG.computeVertexNormals();
-  glass.push(paint(bladeG, 0x5d8fbd));
+  glass.push(paint(bladeG, 0x47739c));
+  // pale edges down both sides of the slanting face, lit after dark
+  const edge = []; for (const i of [0, NA]) for (let j = 6; j < NY; j++) edge.push(rod(v3(...bp(i, j)), v3(...bp(i, j + 1)), 0.32, 0.32, 0xeaf1f5, 5));
   // the spiral seam: a dark groove winding up from low on the left to the stem, with a pale lip beside it
   let prev = null;
   for (let k = 0; k <= 40; k++) {
-    const t = k / 40, y = 40 + 140 * t, a = Math.PI * (1.15 - 1.5 * Math.pow(t, 0.8)), r = R(y) + 0.35, p = v3(Math.cos(a) * r, y, Math.sin(a) * r);
+    const t = k / 40, y = 40 + 112 * t, a = Math.PI * (1.15 - 1.13 * Math.pow(t, 0.8)), r = R(y) + 0.35, p = v3(Math.cos(a) * r, y, Math.sin(a) * r);
     if (prev) { steel.push(rod(prev, p, 0.34, 0.34, DARK, 5)); } prev = p;
   }
   // fine horizontal fins every few metres, like the real ribbed curtain wall
-  for (let y = 14; y < 188; y += 3.6) stone.push(cyl(R(y) + 0.18, R(y) + 0.18, 0.14, 0x8fb0c8, 0, y, 0, 48));
+  for (let y = 14; y < 150; y += 3.6) stone.push(cyl(R(y) + 0.18, R(y) + 0.18, 0.14, 0x8fb0c8, 0, y, 0, 48));
   // (the blade is a smooth half-shell; no round fins above the stem)
+  const fins = stone.length, seams = steel.length;
   // podium: grey metal-panel mall with a dark glass band and a sloped glass entrance on the river side
   stone.push(box(52, 9, 40, 0xb9bfc4, 0, 4.5, 0), box(53, 0.8, 41, 0xdde1e4, 0, 9.2, 0), box(14, 6, 0.3, 0x3a4652, 24, 12, 0));
   glass.push(box(52.4, 4.6, 40.4, 0x2c3b48, 0, 3.4, 0));
@@ -526,15 +535,22 @@ function bitexco() {
   for (let k = -6; k <= 6; k++) { const f = box(0.14, 0.14, 14.6, 0x8d98a2, 0, 0, 0); f.rotateZ(-0.26).translate(22 + k * 1.15, 18.15 - k * 0.3, -12); steel.push(f); }
   glass.push(box(11, 6, 12, 0x2c3b48, 21, 12.2, 12)); const c2 = box(15, 0.5, 15, 0x59646e, 0, 0, 0); c2.rotateZ(0.2).translate(21, 16.4, 12); stone.push(c2);
   // the helipad: a wide round disc cantilevered from the stem at about 190 m, with a flared underside, a yellow ring and an H
-  const HY = 190, HX = 17;
+  const HY = 190, HX = 17, mallGlass = glass.splice(2), mallStone = stone.splice(fins), mallSteel = steel.splice(seams);
   stone.push(cyl(11.6, 11.6, 0.55, 0xdfe3e5, HX, HY, 0, 40), cyl(11.9, 11.9, 0.3, 0x8d959c, HX, HY - 0.35, 0, 40), cyl(9.2, 9.2, 0.06, 0xf2c230, HX, HY + 0.31, 0, 40), cyl(8.7, 8.7, 0.08, 0xdfe3e5, HX, HY + 0.33, 0, 40), cyl(12.2, 4.0, 5.2, 0xc9d0d5, HX - 1.5, HY - 3.0, 0, 28));
   stone.push(box(0.8, 0.05, 5.6, 0xf2f2ee, HX - 1.4, HY + 0.4, 0), box(0.8, 0.05, 5.6, 0xf2f2ee, HX + 1.4, HY + 0.4, 0), box(0.6, 0.05, 2.8, 0xf2f2ee, HX, HY + 0.41, 0, Math.PI / 2));
-  for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; lights.push(box(0.4, 0.2, 0.4, 0xfff0d0, HX + Math.cos(a) * 11.2, HY + 0.4, Math.sin(a) * 11.2)); }
+  for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; lights.push(box(0.75, 0.3, 0.75, 0xfff0d0, HX + Math.cos(a) * 11.2, HY + 0.4, Math.sin(a) * 11.2)); }
   steel.push(cyl(0.1, 0.1, 5, 0xcfd3d6, HX + 10, HY + 2.5, 3, 6), box(0.05, 0.9, 1.4, 0xd8352b, HX + 10, HY + 4.6, 3.8));
-  steel.push(cyl(0.12, 0.45, 12, 0xcfd3d6, -4.5, 268, 0, 8));
+  steel.push(cyl(0.1, 0.3, 5, 0xcfd3d6, -11, 264.5, 0, 8));
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 8), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff3b30 }), 0xff2a20, 2.6));
-  beacon.position.set(-4.5, 274.6, 0);
-  g.add(mesh(merge(glass.map(clean)), glassMaterial()), mesh(merge(stone.map(clean)), std({ roughness: 0.55, metalness: 0.2 })), mesh(merge(steel.map(clean)), std({ roughness: 0.4, metalness: 0.2 })), new THREE.Mesh(merge(lights.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)), beacon);
+  beacon.position.set(-11, 267.3, 0);
+  // the shaft turns so the helipad points down-river; the mall below keeps its own line
+  const tower = new THREE.Group(); tower.rotation.y = -1.1; g.add(tower);
+  tower.add(new THREE.Mesh(merge(edge.map(clean)), glowAtNight(std({ roughness: 0.4 }), 0xe2efff, 1.1)), beacon);
+  const pale = () => std({ roughness: 0.55, metalness: 0.2 }), rib = () => std({ roughness: 0.4, metalness: 0.2 });
+  g.add(mesh(merge(mallGlass.map(clean)), glassMaterial(true)), mesh(merge(mallStone.map(clean)), pale()), mesh(merge(mallSteel.map(clean)), rib()));
+  tower.add(mesh(merge(glass.slice(0, 1).map(clean)), glassMaterial(true, true, { tall: 3.6, k: 0.55, rooms: 0.75, lit: 0.45, cool: 0.75, from: 12 })),
+    mesh(merge(glass.slice(1).map(clean)), glassMaterial(true, true, { tall: 3.6, k: 1.1, rooms: 0.5, lit: 0.6, cool: 1 })),   // the crown, lit whiter, as in the photos
+    mesh(merge(stone.map(clean)), pale()), mesh(merge(steel.map(clean)), rib()), new THREE.Mesh(merge(lights.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)));
   g.position.set(BITEXCO.x, 0, BITEXCO.z);
   g.rotation.y = 0.2;
   return g;
@@ -543,7 +559,7 @@ function bitexco() {
 // Sunwah Tower, 115 Nguyễn Huệ: 22-storey blue-green glass office tower. Its
 // curved centre and two short wings make a distinctive profile on the river skyline.
 function sunwahTower() {
-  const g = new THREE.Group(), glass = glassMaterial(true), metal = std({ roughness: 0.42, metalness: 0.38 });
+  const g = new THREE.Group(), glass = glassMaterial(true, true, { tall: 3.64, line: [0.5, 0.75, 1], k: 0.3, rooms: 0.8, lit: 0.5, cool: 0.55 }), metal = std({ roughness: 0.42, metalness: 0.38 });
   const width = 54, depth = 43, base = 9, shaft = 80;
   g.add(mesh(box(width, base, depth, 0x59636a, 0, base / 2, 0), std({ roughness: 0.78 })));
   g.add(mesh(box(width - 2, 4.2, depth - 2, 0x375264, 0, base + 2.1, 0), glass));

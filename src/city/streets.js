@@ -604,7 +604,8 @@ export function streets(map) {
   }
   // the trees stand 2.4 m apart at least (plant() drops the rest), so their pits follow the same list
   const kept = [];
-  const trees = spots.filter((p) => { if (kept.some((k) => Math.hypot(k.x - p.x, k.z - p.z) < 2.4)) return false; kept.push(p); return true; });
+  const housed = (x, z) => map.buildings.some((b) => inside(b, x, z));   // two stood unseen inside the Customs House
+  const trees = spots.filter((p) => { if (housed(p.x, p.z) || kept.some((k) => Math.hypot(k.x - p.x, k.z - p.z) < 2.4)) return false; kept.push(p); return true; });
   // Keep the flared roots in the soil instead of burying them below the raised pavement.
   g.add(plant(shadeTree(89, [0x4a9a22, 0x6aa828]), trees.map(t => ({ ...t, y: Y + RISE + 0.02 })), false));
   g.add(treePits(trees, Y + RISE));

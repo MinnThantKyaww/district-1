@@ -105,7 +105,8 @@ export function timesSquare() {
       for (let k = 0; k <= n; k++) fin.push(clean(F.put(k * F.L / n, box(0.16, top - P + 3, 0.42, k % 4 ? 0x86aeac : 0xd3dedd, 0, (top + P + 3) / 2, 0.14))));
       for (let y = P + 4; y < top; y += 4) fin.push(F.band(y, 0.16, 0.08, 0, F.L, 0x7fa3a2));
       for (let y = P + 32; y < top; y += 32) fin.push(F.band(y, 0.7, 0.2, 0, F.L, 0x4f6a6c));
-      K.glow.push(F.band(top + 0.1, 0.3, 0.2, 0, F.L, 0xd8fff4));
+      K.glow.push(F.band(top + 0.1, 0.3, 0.2, 0, F.L, 0xffe0a0));
+      for (let k = 0; k <= n; k += 4) K.glow.push(clean(F.put(k * F.L / n, box(0.2, top - P, 0.1, 0xffd488, 0, (top + P) / 2, 0.42))));   // gold lines up the corners and piers at night
     }
   }
   K.stone.push(solid(TIMES.map(([x, z]) => [C[0] + (x - C[0]) * 0.97, C[1] + (z - C[1]) * 0.97]), P, P + 0.3, 0xb9b2a4));
@@ -114,6 +115,6 @@ export function timesSquare() {
   const F = front([-530, 710], [-562, 680]), M = F.L / 2, gold = [];
   for (let k = 0; k < 11; k++) for (let j = 0; j < 5; j++) { const p = (k + 0.5) / 11 * Math.PI, t = (j + 0.5) / 5 * Math.PI / 2, R = 4.3; gold.push(clean(F.put(M, box(0.98 * (0.35 + 0.65 * Math.cos(t)), 1.45, 0.1, (k + j) % 2 ? 0xd9ab4c : 0xe8c46e, 0, 0, 0).rotateX(-Math.PI / 2 + 0).translate(0, 0, 0).applyMatrix4(new THREE.Matrix4().lookAt(new THREE.Vector3(Math.cos(p) * Math.cos(t), Math.sin(p) * Math.cos(t), Math.sin(t)), new THREE.Vector3(), new THREE.Vector3(0, 0, 1)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2))).translate(Math.cos(p) * Math.cos(t) * R, 5.2 + Math.sin(p) * Math.cos(t) * R, 0.2 + Math.sin(t) * R * 0.8)))); }
   K.glow.push(clean(F.put(M, box(7.6, 0.1, 3.0, 0xffe0a0, 0, 5.1, 1.8)))); K.stone.push(clean(F.put(M, box(8.8, 0.35, 3.6, 0x22282b, 0, 5.3, 1.9))));
-  g.add(new THREE.Mesh(mergeGeometries(glass.map((p) => p.index ? p.toNonIndexed() : p)), glassMaterial(true, true)), mesh(merge(fin), std({ roughness: 0.35, metalness: 0.5, side: THREE.DoubleSide })), mesh(merge(gold), std({ roughness: 0.28, metalness: 0.75, side: THREE.DoubleSide })), ...K.meshes(0xffffff, 0.03));
+  g.add(new THREE.Mesh(mergeGeometries(glass.map((p) => p.index ? p.toNonIndexed() : p)), glassMaterial(true, true, { tall: 4, line: [0.6, 1, 0.9], k: 0.12, rooms: 0.55, lit: 0.36, cool: 0.7, from: 31 })), mesh(merge(fin), std({ roughness: 0.35, metalness: 0.5, side: THREE.DoubleSide })), mesh(merge(gold), std({ roughness: 0.28, metalness: 0.75, side: THREE.DoubleSide })), ...K.meshes(0xffffff, 0.03));
   return g;
 }

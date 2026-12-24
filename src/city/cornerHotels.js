@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, merge, mesh, paint, rng, inside, canvasTexture } from './kit.js';
-import { glowAtNight } from './paint.js';
+import { glowAtNight, floodlit } from './paint.js';
 import { coatedGlass } from './materials.js';
 import { arch } from './melinhhotels.js';
 import { shopPane, shopMaterial } from './melinhsquare.js';
@@ -97,7 +97,7 @@ export const kit = () => {
   };
   L.add = (F, s, list, into = L.stone) => into.push(...list.map((g) => clean(F.put(s, g))));
   L.meshes = (tint, wash) => [
-    L.stone.length && mesh(merge(L.stone), glowAtNight(std({ color: tint }), 0xffc07a, wash)),
+    L.stone.length && mesh(merge(L.stone), floodlit(std({ color: tint }), 0xffb060, wash * 4, 14, 0.3)),
     L.iron.length && mesh(merge(L.iron), std({ roughness: 0.45, metalness: 0.5 }), false),
     L.pane.length && mesh(merge(L.pane), coatedGlass({ vertexColors: true, roughness: 0.06, color: 0xd2d8de, mirror: 1.5 }), false),
     L.room.length && mesh(merge(L.room), glowAtNight(coatedGlass({ vertexColors: true, roughness: 0.06, color: 0xd2d8de, mirror: 1.5 }), 0xffc27a, 0.75), false),

@@ -4562,3 +4562,17 @@ Looked at 15 spots by day between the riverside road, the Ba Son bridge and the 
 **Own design:** path line, lantern, plinth, planting, lighting.
 **Still weak:** the smooth green boulders, the big tree's flat leaves close up, the plain lawn in the middle.
 **Checked:** postcard, melinhfront, marina, drone in day, sunset, night: no console errors, 6 to 16 fps headless (busy Mac), drone 33.2 to 34.3M triangles (33.5 to 34.3M before). Island close-ups seen in all three lights.
+
+## 2026-12-24 (17): the District 1 skyline from across the river, at night, matched to photos
+**Asked:** remaining weak things in D1 and its river front, and the night view from the Thủ Thiêm side to match the real buildings.
+**References looked at:** Pexels "Vibrant Night Skyline of Ho Chi Minh City", Alamy (28 Dec 2025, with Ba Son bridge), dreamstime (Vietcombank crown close up, front and corner), maisonoffice.vn, a TikTok night view of Vietcombank Tower, laodong.vn and infocanho.com (Marina side), meoffice.vn (Le Méridien at dusk), tragodi.com (Lotte at night). Reference only.
+**What was wrong:** every glass tower had the same scattered dots of light; Vietcombank's crown was centred with a spire in the middle; Bitexco ended in an even cone; the Hilton glowed blue; Lotte and the river-road fronts were unlit; the night river was bright teal.
+**Changed**
+- `paint.js`: `floorLight()` (runs of lit offices floor by floor plus a line of light at every slab; colours and amounts per tower) and `floodlit()` (a pale wall lit from its foot). `marina.js` `glassMaterial(calm, quiet, runs)`.
+- `circletowers.js`: Vietcombank's steps now fall away to the back, mast at the front edge, white-washed steps, gold front bays on the top two, lit central strip. Bitexco's crown is cut by one slanting plane from about 150 m to the tip, edges lit, helipad turned down-river; the mall keeps its line. Sunwah: office runs.
+- `hilton.js` gold line per floor, warm rooms. `treasury.js` Times Square gold uprights and teal office runs. `lotteParts.js`, `cornerHotels.js`, `renaissance.js` floodlit walls. `lemeridien.js` warm office runs. `nexus.js` white lines up the corners and bays (not over the flag screen).
+- `water.js`: the river is deep ink after dark and mirrors the city more; day and sunset unchanged.
+- `bachdang.js`: light pools on the wharf opposite the statue. `postcard.js`, `pond/environment.js`: the island's boulders have split faces instead of smooth balls. `streets.js`: no pavement tree inside a mapped building.
+**Own design / guesses:** which offices are lit, exact step depths and the angle of Bitexco's cut (judged from photos, not measured).
+**Still weak:** two street trees and a lamp stand unseen inside the hollow Customs House (source not found); painted shop interiors repeat; the island's big tree has flat leaves close up; the blocks behind the river front still use simple window lights.
+**Checked:** skyline from four river cameras at night, three at sunset, one by day; Bitexco and Vietcombank crowns by day and night. melinhfront, redroad, marina, drone in day, sunset, night: no console errors, 2 to 11 fps headless on a busy Mac (the 2 was drone at sunset, run again alone afterwards), drone 33.5 to 34.4M triangles (33.5 to 34.3M before).
