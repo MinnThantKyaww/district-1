@@ -137,7 +137,7 @@ const sprayMaterial = (map, kind) => {
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: NOISE + HAZE_GLSL + `
-      uniform sampler2D uMap; uniform sampler2D uFlower; uniform float uTime;
+      uniform float uNight; uniform sampler2D uMap; uniform sampler2D uFlower; uniform float uTime;
       ${bush ? 'varying float vF;' : ''}
       varying vec2 vUv; varying vec3 vW; varying vec3 vColor; varying float vL;
       void main(){
@@ -154,6 +154,9 @@ const sprayMaterial = (map, kind) => {
         vec3 leaf = mix(vColor, lime, smoothstep(0.0, 0.06, vColor.g - vColor.r));
         vec3 c = mix(leaf * vec3(0.66, 0.76, 0.5), leaf, smoothstep(0.02, 0.42, l));
         c = mix(c, leaf * vec3(1.9, 1.65, 1.0) + vec3(0.02, 0.018, 0.0), smoothstep(0.55, 0.98, l));
+        // after dark the leaves sit back: deeper and cooler, not lime (sunset, uNight 0.3, stays as it is)
+        float dark = smoothstep(0.35, 1.0, uNight); float grey = dot(c, vec3(0.3, 0.6, 0.1));
+        c = mix(c, mix(c, vec3(grey), 0.12) * vec3(0.6, 0.6, 0.72), dark);
         gl_FragColor = vec4(farHaze(c * detail, vW), 1.0);
       }`,
   });

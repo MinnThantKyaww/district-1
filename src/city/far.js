@@ -422,7 +422,7 @@ function buildings(g, map, random, clear) {
     if (d1River) {
       const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
       const floors = THREE.MathUtils.clamp(Math.round(4 + span * 0.18), 4, 17);
-      height = floors * 3.3;
+      height = (Math.hypot(cx - -524, cz - 963) < 4 ? 5 : floors) * 3.3;   // the triangle on Hải Triều opposite Bitexco is low (satellite; the exact number of floors is a guess)
     }
     const facadeStyle = d1River
       ? (Math.max(...xs) - Math.min(...xs) > 38 || Math.max(...zs) - Math.min(...zs) > 38

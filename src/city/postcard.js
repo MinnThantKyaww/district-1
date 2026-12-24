@@ -7,6 +7,7 @@ import { butterflyMaterials, butterflyWing } from './butterfly.js';
 import * as THREE from 'three';
 import { tree, grass, flowers, rocks, leaves, site } from '../pond/environment.js';
 import { material, shared, rand } from '../pond/common.js';
+import { shadeTree, plant } from './plants.js';
 import { WATER_Y } from './water.js';
 import { MOOD } from './paint.js';
 import { lightPools } from './glow.js';
@@ -61,7 +62,7 @@ function islandMesh() {
       meadow = mix(meadow, vec3(0.13, 0.30, 0.06), smoothstep(0.52, 0.8, noise(vW * 0.42 + 2.0)) * 0.55);
       float fl = noise(vW * 1.45);
       vec3 petal = mix(mix(vec3(0.95, 0.93, 0.85), vec3(0.97, 0.80, 0.22), step(0.5, noise(vW * 0.35 + 4.0))), vec3(0.78, 0.50, 0.92), step(0.68, noise(vW * 0.21 + 9.0)));
-      meadow = mix(meadow, petal, smoothstep(0.69, 0.74, fl) * smoothstep(0.7, 1.4, vH) * 0.8);
+      meadow = mix(meadow, petal, smoothstep(0.69, 0.74, fl) * smoothstep(0.7, 1.4, vH) * 0.12); // flat colour here showed as white holes in the grass; the real flowers carry it
       vec3 sand = mix(vec3(0.34, 0.27, 0.16), vec3(0.56, 0.47, 0.29), noise(vW * 1.6));
       vec3 c = mix(meadow, sand, smoothstep(0.55, 0.14, vH));
       c = mix(c, vec3(0.07, 0.10, 0.07), smoothstep(0.02, -0.7, vH));
@@ -226,6 +227,56 @@ function sampan() {
 }
 
 const PAV = { x: -9.5, z: 11.5 };
+
+// the walk: from the landing, between the two guardians, round the roots of the bending tree and up to the pavilion steps
+const GATE_A = 0.42;
+let walkPts = null;
+const walk = () => (walkPts ??= (() => {
+  const [sx, sz] = atRho(GATE_A, shoreAt(GATE_A, 0.3)), dx = 6.4 - sx, dz = 5.2 - sz, l = Math.hypot(dx, dz);
+  const at = (d) => [sx + (dx / l) * d, sz + (dz / l) * d];
+  return new THREE.CatmullRomCurve3([at(-0.4), at(3.2), at(6.5), [13.6, 11.4], [8.6, 8.9], [3, 8.5], [-2.2, 10.4], [-6.1, 11.5]].map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(110);
+})());
+const walkDist = (x, z) => { let d = 99; for (const p of walk()) d = Math.min(d, Math.hypot(p.x - x, p.z - z)); return d; };
+const LANTERNS = [[-13.2, 7.4], [-5.8, 15.5]];
+const guardians = () => { const [a, b] = [walk()[0], walk()[1]], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, gx = a.x + ux * 3.6, gz = a.z + uz * 3.6; return { gx, gz, ux, uz, at: [[gx - uz * 1.9, gz + ux * 1.9], [gx + uz * 1.9, gz - ux * 1.9]] }; };
+// ground that must stay clear of grass and flowers: the walk, the guardians' paving, the lanterns and the pavilion
+const built = (x, z, pad = 0) => walkDist(x, z) < 0.72 + pad || Math.max(Math.abs(x - PAV.x), Math.abs(z - PAV.z)) < 2.95
+  || LANTERNS.some(([a, b]) => Math.hypot(a - x, b - z) < 0.55) || guardians().at.some(([a, b]) => Math.hypot(a - x, b - z) < 1.3);
+
+// laid stone slabs on a bed of pale grit, with pebbles along both edges
+function walkway() {
+  const g = new THREE.Group(), P = walk(), pos = [], idx = [], slabs = [];
+  P.forEach((p, i) => {
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z), nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l;
+    for (const s of [-1, -0.33, 0.33, 1]) { const w = s * (0.66 + (Math.abs(s) === 1 ? rand(-0.07, 0.07) : 0)), x = p.x + nx * w, z = p.z + nz * w; pos.push(x, islandY(x, z) + (Math.abs(s) === 1 ? 0.004 : 0.03), z); }
+    if (i) for (let k = 0; k < 3; k++) { const q = (i - 1) * 4 + k, r = i * 4 + k; idx.push(q, q + 1, r, q + 1, r + 1, r); }
+  });
+  const bed = new THREE.BufferGeometry(); bed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bed.setIndex(idx); bed.computeVertexNormals();
+  const grit = new THREE.Mesh(bed, new THREE.MeshStandardMaterial({ color: 0xb6a27c, roughness: 1, side: THREE.DoubleSide })); grit.receiveShadow = true; g.add(grit);
+  const tones = [0xb9b2a2, 0xa9a394, 0xc6bda9, 0x9f9c92].map((c) => new THREE.Color(c));
+  let run = 0, next = 0.35, n = 0;
+  for (let i = 1; i < P.length; i++) {
+    run += Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z);
+    if (run < next) continue;
+    next = run + 0.62;
+    const w = rand(0.5, 0.58), d = 0.25, sh = new THREE.Shape(), k = 20;
+    for (let j = 0; j < k; j++) { // a hand-cut slab: a rounded oblong with uneven edges
+      const a = (j / k) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), e = rand(0.97, 1.03), x = Math.sign(c) * Math.abs(c) ** 0.32 * w * e, y = Math.sign(s) * Math.abs(s) ** 0.32 * d * e;
+      if (j) sh.lineTo(x, y); else sh.moveTo(x, y);
+    }
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelSize: 0.018, bevelThickness: 0.016, bevelSegments: 2 }).rotateX(-Math.PI / 2);
+    const yaw = Math.atan2(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z);
+    slabs.push(paintGeo(geo.rotateY(yaw + rand(-0.06, 0.06)).translate(P[i].x, islandY(P[i].x, P[i].z) + 0.02, P[i].z), tones[(n * 7 + (n++ >> 1)) % 4]));
+  }
+  const top = new THREE.Mesh(mergeGeometries(slabs), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 })); top.castShadow = true; top.receiveShadow = true; g.add(top);
+  const peb = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.06, 1), new THREE.MeshStandardMaterial({ roughness: 0.9 }), 260), o = new THREE.Object3D(), c = new THREE.Color();
+  for (let i = 0; i < 260; i++) {
+    const j = Math.floor(rand(1, P.length - 1)), a = P[j - 1], b = P[j + 1], l = Math.hypot(b.x - a.x, b.z - a.z), w = (i % 2 ? 1 : -1) * rand(0.6, 0.78), x = P[j].x - ((b.z - a.z) / l) * w, z = P[j].z + ((b.x - a.x) / l) * w;
+    o.position.set(x, islandY(x, z) + 0.025, z); o.rotation.set(rand(0, 6), rand(0, 6), 0); o.scale.set(rand(0.7, 1.7), rand(0.6, 1), rand(0.7, 1.5)); o.updateMatrix(); peb.setMatrixAt(i, o.matrix); peb.setColorAt(i, c.copy(tones[i % 4]).multiplyScalar(rand(0.8, 1.1)));
+  }
+  peb.receiveShadow = true; g.add(peb);
+  return g;
+}
 
 // colour a geometry flat (position + normal + colour only, so pieces can be merged)
 const paintGeo = (geo, color) => {
@@ -512,36 +563,10 @@ function lotus() {
 // stepping stones from the landing to the bending tree, and four more trees on the meadow
 function meadowDetail() {
   const g = new THREE.Group();
-  const a = 0.42, r = shoreAt(a, 0.3), [sx, sz] = atRho(a, r), tx = 6.4, tz = 5.2;
-  const stones = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.38, 0.42, 0.07, 9), new THREE.MeshStandardMaterial({ color: 0xbdb39c, roughness: 0.9 }), 30);
-  const o = new THREE.Object3D();
-  for (let i = 0; i < 16; i++) {
-    const t = (i + 0.5) / 16, x = sx + (tx - sx) * t + Math.sin(i * 1.7) * 0.5, z = sz + (tz - sz) * t + Math.cos(i * 1.3) * 0.4;
-    o.position.set(x, islandY(x, z) + 0.02, z);
-    o.rotation.set(0, rand(0, 6), 0); o.scale.set(rand(0.8, 1.2), 1, rand(0.8, 1.2));
-    o.updateMatrix(); stones.setMatrixAt(i, o.matrix);
-  }
-  for (let i = 0; i < 14; i++) { // on from the bending tree to the pavilion
-    const t = (i + 0.5) / 14, x = tx + (-9.5 + 3.2 - tx) * t + Math.sin(i * 1.9) * 0.45, z = tz + (11.5 - 1.2 - tz) * t + Math.cos(i * 1.5) * 0.4;
-    o.position.set(x, islandY(x, z) + 0.02, z);
-    o.rotation.set(0, rand(0, 6), 0); o.scale.set(rand(0.8, 1.2), 1, rand(0.8, 1.2));
-    o.updateMatrix(); stones.setMatrixAt(16 + i, o.matrix);
-  }
-  g.add(stones);
+  g.add(walkway());
   // an eight-sided open pavilion looking out toward the river; its lantern glows at night
   const gx = -9.5, gz = 11.5, gy = islandY(gx, gz);
   pavilion(g, gx, gy, gz);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4330, roughness: 0.9 });
-  const crowns = [];
-  for (const [x, z, h] of [[-19, 13, 3.6], [-9, 24, 3.9], [13, 22, 3.4], [20, 14, 3.2], [-23, 20, 3.0]]) {
-    if (islandY(x, z) < 0.5) continue;
-    const y = islandY(x, z), lean = rand(-0.3, 0.3);
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, h, 7), trunkMat);
-    trunk.position.set(x + lean * 0.5, y + h / 2 - 0.1, z); trunk.rotation.z = -lean * 0.3;
-    g.add(trunk);
-    for (let i = 0; i < 11; i++) crowns.push([x + lean + rand(-1.6, 1.6), y + h + rand(-0.5, 1.2), z + rand(-1.5, 1.5), rand(0.7, 1.2)]);
-  }
-  if (crowns.length) g.add(leaves(crowns, 40, 0.62));
   return g;
 }
 
@@ -605,8 +630,17 @@ function boulders() {
 // mouth, as in Huế's imperial stone nghê; shape judged from photos, not measured), a Japanese stone lantern (tōrō) and two groups of tall standing rocks
 function statues() {
   const g = new THREE.Group();
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xf2f0ea, vertexColors: true, roughness: 0.7 });
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe9e2d3, vertexColors: true, roughness: 0.62 });
+  // after dark a lamp at the foot of each lion washes it from below: strongest low down and on what faces forward; the folds stay dark
+  const uplit = (m, k, y0, y1) => { m.onBeforeCompile = (s) => {
+    s.uniforms.uNight = MOOD.uNight;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp, vLn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp = position; vLn = normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; varying vec3 vLp, vLn;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ vec3 q = normalize(vLn); float up = clamp(0.42 + 0.5 * q.z - 0.28 * q.y, 0.05, 1.0); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.72, 0.42) * ${k.toFixed(2)} * uNight * up * mix(1.0, 0.45, smoothstep(${y0.toFixed(1)}, ${y1.toFixed(1)}, vLp.y)); }`);
+  }; m.customProgramCacheKey = () => 'uplit' + k + y0 + y1; return m; };
+  uplit(stoneMat, 0.8, 0.0, 2.0);
   const plinthMat = new THREE.MeshStandardMaterial({ color: 0xbab4a6, roughness: 0.9 });
+  const baseMat = uplit(new THREE.MeshStandardMaterial({ color: 0xbab4a6, roughness: 0.9 }), 0.42, 0.3, 0.6);
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x2a2824, roughness: 0.6 });
   const pearlMat = new THREE.MeshStandardMaterial({ color: 0xe9e3d2, roughness: 0.3, metalness: 0.1 });
   const glowMat = new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xff9a40, emissiveIntensity: 1.2, roughness: 0.5 });
@@ -619,65 +653,81 @@ function statues() {
   const SP = new THREE.SphereGeometry(1, 14, 10), BX = new THREE.BoxGeometry(1, 1, 1), CY = new THREE.CylinderGeometry(1, 1, 1, 12), CN = new THREE.ConeGeometry(1, 1, 8);
   const build = (parts, mat) => { const m = new THREE.Mesh(mergeGeometries(parts), mat); m.castShadow = true; m.receiveShadow = true; return m; };
 
+  const PET = new THREE.SphereGeometry(1, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2); // half a petal, standing on its base, drawn to a point
+  { const p = PET.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setXYZ(i, p.getX(i) * (1 - 0.3 * y * y), y + 0.22 * y ** 6, p.getZ(i) * (1 - 0.35 * y)); } PET.computeVertexNormals(); }
   const TOR = (r, t, a = Math.PI * 2) => new THREE.TorusGeometry(r, t, 6, 16, a);
   let ngheG = null; const ngheWait = [];
   new GLTFLoader().load('/models/nghe.glb', (f) => { f.scene.traverse((o) => { if (o.isMesh && !ngheG) ngheG = o.geometry; }); ngheWait.forEach((fn) => fn(ngheG)); });
   const ngheGeo = (fn) => (ngheG ? fn(ngheG) : ngheWait.push(fn));
   const nghe = () => {
-    const st = [], pl = [], dk = [], pr = [], cut = [];
-    // plinth (photo: pale marble guardian lions on a block with a scroll relief on the front): block, chamfered cap, two carved spirals joined by a band
-    pl.push(put(BX, 0, -0.04, 0, 2.2, 0.16, 2.3), put(BX, 0, 0.05, 0, 1.95, 0.06, 2.05));   // a paved pad so the grass leaves the plinth clear
-    pl.push(put(BX, 0, 0.23, 0, 1.3, 0.46, 1.35), put(BX, 0, 0.49, 0, 1.4, 0.08, 1.45), put(BX, 0, 0.42, 0.69, 1.0, 0.06, 0.03));
-    // carved scroll band on all four faces: a framed strip with a run of spirals joined by wave arcs
+    const pl = [], dk = [], PZ = -0.1;
+    // plinth: paved pad, base slab, two rows of carved lotus petals with a recessed waist between them (a lotus in each panel), moulded cap
+    const slab = (w, d, y0, y1, list = pl) => list.push(put(BX, 0, (y0 + y1) / 2, PZ, w, y1 - y0, d));
+    slab(2.3, 2.6, -0.14, 0.03); slab(2.12, 2.42, 0.03, 0.06);
+    slab(1.62, 1.92, 0.06, 0.13); slab(1.54, 1.84, 0.13, 0.155); slab(1.26, 1.56, 0.15, 0.45, dk);
+    slab(1.46, 1.76, 0.435, 0.46); slab(1.56, 1.86, 0.46, 0.515); slab(1.5, 1.8, 0.515, 0.532);
     for (let f = 0; f < 4; f++) {
-      const face = [], half = f % 2 ? 0.675 : 0.65, wide = f % 2 ? 1.35 : 1.3, zf = (f % 2 ? 0.65 : 0.675) + 0.012;
-      face.push(put(BX, 0, 0.4, zf, wide - 0.14, 0.032, 0.03), put(BX, 0, 0.08, zf, wide - 0.14, 0.032, 0.03));
-      cut.push(...[put(BX, 0, 0.24, zf - 0.006, wide - 0.2, 0.3, 0.014)].map((g2) => { g2.applyMatrix4(new THREE.Matrix4().makeRotationY(f * Math.PI / 2)); return g2; }));   // the recessed panel the scrolls stand out from
-      const n = 4, step = (wide - 0.3) / n;
+      const face = [], side = f % 2, wide = side ? 1.56 : 1.26, zf = (side ? 1.26 : 1.56) / 2, n = side ? 9 : 7;
       for (let k = 0; k < n; k++) {
-        const x = -wide / 2 + 0.15 + step * (k + 0.5), d = k % 2 ? -1 : 1;
-        face.push(put(TOR(0.1, 0.026, 5.2), x, 0.24, zf, d, 1, 0.7), put(TOR(0.05, 0.022, 4.5), x, 0.24, zf, d, 1, 0.7));
-        face.push(put(TOR(step * 0.5, 0.022, Math.PI), x + step * 0.5, 0.24, zf, 1, d * 0.5, 0.6, 0, 0, d > 0 ? Math.PI : 0));
+        const x = (k - (n - 1) / 2) * ((wide + 0.12) / n), w = (wide + 0.12) / n * 0.54;
+        face.push(put(PET, x, 0.15, zf + 0.055, w * 1.06, 0.105, 0.036, 0.3), put(PET, x, 0.155, zf + 0.074, w * 0.6, 0.068, 0.026, 0.3));
+        face.push(put(PET, x, 0.44, zf + 0.055, w * 1.06, -0.09, 0.036, -0.3), put(PET, x, 0.436, zf + 0.072, w * 0.6, -0.056, 0.026, -0.3));
       }
-      const R = new THREE.Matrix4().makeRotationY(f * Math.PI / 2);
-      for (const g2 of face) { g2.applyMatrix4(R); pl.push(g2); }
+      // an open lotus in the middle of the waist, a bud each side
+      for (const a of [-1.15, -0.62, 0, 0.62, 1.15]) face.push(put(PET, Math.sin(a) * 0.03, 0.262, zf + 0.008 + (a ? 0 : 0.012), 0.036, 0.095, 0.026, 0, 0, -a));
+      for (const s of [-1, 1]) face.push(put(PET, s * 0.3, 0.27, zf + 0.006, 0.032, 0.075, 0.022), put(TOR(0.11, 0.011, 1.7), s * 0.2, 0.31, zf, 1, 1, 0.8, 0, 0, s > 0 ? 3.6 : 4.1));
+      const R = new THREE.Matrix4().makeRotationY(f * Math.PI / 2), T = new THREE.Matrix4().makeTranslation(0, 0, PZ);
+      for (const g2 of face) { g2.applyMatrix4(R).applyMatrix4(T); pl.push(g2); }
     }
     // the carved lion itself is sculpted in Blender (tools/nghe.py) and shared by both statues
     const grp = new THREE.Group();
-    grp.add(build(pl, plinthMat), build(cut, new THREE.MeshStandardMaterial({ color: 0x8a8578, roughness: 0.95 })));
+    grp.add(build(pl, baseMat), build(dk, new THREE.MeshStandardMaterial({ color: 0x97917f, roughness: 0.95 })));
     const body = new THREE.Mesh(new THREE.BufferGeometry(), stoneMat); body.position.y = 0.53; body.castShadow = true; body.receiveShadow = true; grp.add(body);
     ngheGeo(geo => { body.geometry = geo; });
     return grp;
   };
-  // the pair, facing the walker who comes up from the tree to the pavilion
-  // the entrance: where the stepping stones leave the shore, one guardian each side of the path, facing whoever lands
-  const sa = 0.42, [sx0, sz0] = atRho(sa, shoreAt(sa, 0.3)), pdx = 6.4 - sx0, pdz = 5.2 - sz0, pl0 = Math.hypot(pdx, pdz), dx0 = pdx / pl0, dz0 = pdz / pl0;
-  const gateYaw = Math.atan2(-dx0, -dz0), gx0 = sx0 + dx0 * 3.2, gz0 = sz0 + dz0 * 3.2;
+  // the pair at the gate, one each side of the walk, facing whoever lands
+  const { gx: gx0, gz: gz0, ux, uz, at: pairAt } = guardians(), gateYaw = Math.atan2(-ux, -uz);
   let first = true;
-  for (const [x, z, yaw] of [[gx0 - dz0 * 1.9, gz0 + dx0 * 1.9, gateYaw], [gx0 + dz0 * 1.9, gz0 - dx0 * 1.9, gateYaw]]) {
+  for (const [x, z] of pairAt) {
     const n = nghe(), y = islandY(x, z);
     if (y < 0.15) continue;
-    n.position.set(x, y - 0.05, z); n.rotation.y = yaw; n.scale.set(first ? 0.95 : -0.95, 0.95, 0.95); first = false;
+    n.position.set(x, y - 0.05, z); n.rotation.y = gateYaw; n.scale.set(first ? 0.95 : -0.95, 0.95, 0.95); first = false;
     g.add(n);
   }
-  // a Japanese stone lantern: stepped base, a slim post, a lit box with openings, a hexagonal roof and a jewel
+  // stone garden lantern (đèn đá sân vườn): four-sided, lotus foot, tapered post, a light house with a round moon window in each face, a swept hip roof and a lotus-bud cap
+  const square = (pts) => { const q = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x * Math.SQRT2, y)), 4).rotateY(Math.PI / 4).toNonIndexed(); q.deleteAttribute('uv'); q.computeVertexNormals(); return q; };
   const lantern = (x, z) => {
     const y = islandY(x, z); if (y < 0.4) return;
     const st = [], gl = [];
-    st.push(put(CY, 0, 0.06, 0, 0.5, 0.12, 0.5), put(CY, 0, 0.35, 0, 0.2, 0.55, 0.2), put(CY, 0, 0.66, 0, 0.42, 0.1, 0.42), put(CY, 0, 0.78, 0, 0.3, 0.07, 0.3));
-    for (const [dx, dz] of [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]]) st.push(put(BX, dx, 1.0, dz, dz ? 0.34 : 0.07, 0.4, dz ? 0.07 : 0.34));
-    gl.push(put(BX, 0, 1.0, 0, 0.3, 0.3, 0.3));
-    st.push(put(CN, 0, 1.4, 0, 0.62, 0.34, 0.62, 0, Math.PI / 6, 0), put(CY, 0, 1.22, 0, 0.5, 0.06, 0.5), put(SP, 0, 1.62, 0, 0.07, 0.1, 0.07));
+    st.push(square([[0, 0], [0.42, 0], [0.42, 0.08], [0.36, 0.1], [0.36, 0.16], [0.2, 0.2], [0.15, 0.3], [0.12, 0.78], [0.16, 0.84], [0.28, 0.9], [0.3, 0.97], [0, 0.97]]));
+    for (let f = 0; f < 4; f++) for (const [ry, up, w] of [[0.16, 1, 0.3], [0.94, -1, 0.24]]) for (const k of [-1, 0, 1]) { const q = put(PET, k * w * 0.62, ry, w * 0.72, w * 0.3, 0.1 * up, 0.05, 0.5 * up); q.applyMatrix4(new THREE.Matrix4().makeRotationY(f * Math.PI / 2)); st.push(q); }
+    gl.push(put(BX, 0, 1.17, 0, 0.36, 0.36, 0.36));
+    for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) st.push(put(BX, a * 0.2, 1.17, b * 0.2, 0.07, 0.4, 0.07));
+    for (let f = 0; f < 4; f++) {
+      const sh = new THREE.Shape([[-0.18, -0.2], [0.18, -0.2], [0.18, 0.2], [-0.18, 0.2]].map(([a, b]) => new THREE.Vector2(a, b))); const h = new THREE.Path(); h.absarc(0, 0, 0.125, 0, Math.PI * 2, true); sh.holes.push(h);
+      const q = new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false, curveSegments: 10 }).translate(0, 1.17, 0.185).rotateY(f * Math.PI / 2); q.deleteAttribute('uv'); st.push(q);
+      for (const [w, h2] of [[0.02, 0.25], [0.25, 0.02]]) { const b = put(BX, 0, 1.17, 0.2, w, h2, 0.02); b.applyMatrix4(new THREE.Matrix4().makeRotationY(f * Math.PI / 2)); st.push(b); }
+    }
+    st.push(square([[0, 1.36], [0.42, 1.38], [0.46, 1.42], [0.44, 1.46], [0.3, 1.52], [0.19, 1.6], [0.1, 1.72], [0, 1.73]]), put(SP, 0, 1.78, 0, 0.075, 0.09, 0.075), put(CN, 0, 1.88, 0, 0.045, 0.1, 0.045));
     const grp = new THREE.Group(); grp.add(build(st, plinthMat), build(gl, glowMat));
-    grp.position.set(x, y - 0.03, z); grp.scale.setScalar(1.15); g.add(grp);
+    grp.position.set(x, y - 0.03, z); grp.rotation.y = 0.3; grp.scale.setScalar(0.85); g.add(grp);
   };
-  lantern(-13.2, 7.4); lantern(-5.8, 15.5);
+  for (const [x, z] of LANTERNS) lantern(x, z);
+  // low stone lamps along the walk, on alternate sides: a short post, a glowing band, a cap
+  const lamps = [], post = [], band = [];
+  [30, 47, 63, 79, 95].forEach((i, k) => {
+    const P = walk(), a = P[i - 1], b = P[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z), s = k % 2 ? 0.92 : -0.92, x = P[i].x - ((b.z - a.z) / l) * s, z = P[i].z + ((b.x - a.x) / l) * s, y = islandY(x, z);
+    post.push(put(CY, x, y + 0.13, z, 0.075, 0.3, 0.075), put(CY, x, y + 0.405, z, 0.095, 0.035, 0.095), put(CY, x, y + 0.01, z, 0.11, 0.05, 0.11)); band.push(put(CY, x, y + 0.335, z, 0.06, 0.11, 0.06));
+    lamps.push([x, z, 0.75, 2.6, 0.45]);
+  });
+  g.add(build(post, plinthMat), build(band, glowMat));
   // after dark: a warm pool under each stone lantern and the pavilion lantern, and a softer one on the two lions at the landing gate
   {
-    const spots = [[-13.2, 7.4, 1.25, 6, 0.7], [-5.8, 15.5, 1.25, 6, 0.7], [PAV.x, PAV.z, 1.7, 10, 1.0], [gx0, gz0, 1.3, 8, 0.7]]
+    const spots = [[-13.2, 7.4, 1.25, 6, 0.7], [-5.8, 15.5, 1.25, 6, 0.7], [PAV.x, PAV.z, 1.7, 8, 1.0], [gx0, gz0, 1.5, 4.6, 0], ...lamps]
       .filter(([x, z]) => islandY(x, z) > 0.3)
       .map(([x, z, hy, r, halo]) => ({ x, z, y: islandY(x, z) + 0.12, hy: islandY(x, z) + hy, r, halo }));
-    g.add(lightPools(spots, { power: 1.3, color: 0xffc47a }));
+    g.add(lightPools(spots, { power: 2.1, color: 0xffc47a }));
   }
   // tall standing rocks, in twos and threes, set into the lawn
   const geos = [rockGeo(2.2), rockGeo(5.4), rockGeo(8.8)];
@@ -709,7 +759,7 @@ function drifts() {
   const spot = (cx, cz, rad, spread) => {
     for (let guard = 0; guard < 40; guard++) {
       const a = rand(0, 6.283), r = rad * Math.sqrt(rand()) * spread, x = cx + Math.cos(a) * r * 1.3, z = cz + Math.sin(a) * r;
-      if (islandY(x, z) < 0.55 || Math.hypot(x - PAV.x, z - PAV.z) < 2.9) continue; // never inside the pavilion plinth
+      if (islandY(x, z) < 0.55 || built(x, z, 0.12)) continue; // never inside the pavilion plinth
       return { x, z, r: r / rad };
     }
     return null;
@@ -732,7 +782,7 @@ function drifts() {
   // fallen petals on the path
   const petals = new THREE.InstancedMesh(new THREE.CircleGeometry(0.07, 5).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xffc2d8, roughness: 0.7, side: THREE.DoubleSide }), 90);
   for (let i = 0; i < 90; i++) {
-    const t = rand(), x = 6.4 + (-9.5 + 3.2 - 6.4) * t + rand(-1.3, 1.3), z = 5.2 + (11.5 - 1.2 - 5.2) * t + rand(-1.3, 1.3);
+const p = walk()[Math.floor(rand(20, 110))], x = p.x + rand(-0.7, 0.7), z = p.z + rand(-0.7, 0.7);
     o.position.set(x, islandY(x, z) + 0.05, z); o.rotation.set(0, rand(0, 6), 0); o.scale.setScalar(rand(0.7, 1.4)); o.updateMatrix(); petals.setMatrixAt(i, o.matrix);
   }
   g.add(petals);
@@ -804,13 +854,13 @@ export function buildPostcard() {
   // swap the pond's bank for the islet's ground and outline while its meadow, flowers and trees are made
   const keep = { ...site };
   site.ground = (x, z) => islandY(x, z);
-  site.onLand = (x, z) => onLand(x, z) && islandY(x, z) > 0.3;
+  site.onLand = (x, z) => onLand(x, z) && islandY(x, z) > 0.3 && !built(x, z);
   site.shore = () => -99;
   site.grass = 56000;
 
   const group = new THREE.Group();
   const bushes = leaves([[-8.6, 1.4, 8.2, 0.9], [-7.4, 1.0, 8.8, 0.6], [-9.8, 1.6, 7.4, 1.0], [10.5, 1.9, 9, 1.1], [-14, 1.2, 14, 1.4], [14, 1.4, 15, 1.6], [-4, 1.3, 26, 1.3], [8, 1.3, 25, 1.2], [-20, 1.0, 14, 1.0], [19, 1.1, 20, 1.1], [-12, 1.1, 22, 1.0], [2, 1.2, 12, 0.9], [14, 1.0, 11, 0.9]], 150, 0.29);
-  const arch = tree(2.4); // finer leaves than the pond's, so the canopy does not look blocky from the air
+  const arch = tree(2.4, false); // finer leaves than the pond's, so the canopy does not look blocky from the air
   arch.scale.y = 1.42; // branches lifted so the whole bridge tower shows under them
   const blades = grass(), flower = flowers();
   const dock = landing();
@@ -819,6 +869,10 @@ export function buildPostcard() {
   group.add(islandMesh(), foam(), reeds(), arch, blades, flower, rocks(), bushes, dock, lotus(), meadowDetail(), boulders(), statues(), bedsGroup, air.group);
   Object.assign(site, keep);
 
+  // calmer, warmer greens and a quieter bark than the pond's: the islet stands beside the river parks, so it uses their range
+  const CALM = [['vec3(0.45, 0.78, 0.015)', 'vec3(0.25, 0.43, 0.045)'], ['vec3(0.045, 0.26, 0.012)', 'vec3(0.05, 0.19, 0.022)'], ['vec3(0.50, 0.82, 0.02)', 'vec3(0.29, 0.47, 0.07)'], ['vec3(0.022, 0.19, 0.022)', 'vec3(0.04, 0.17, 0.03)'],
+    ['vec3(0.24, 0.55, 0.04)', 'vec3(0.17, 0.34, 0.05)'], ['vec3(0.012, 0.007, 0.006)', 'vec3(0.075, 0.055, 0.042)'], ['vec3(0.14, 0.075, 0.032)', 'vec3(0.20, 0.145, 0.10)'], ['vec3(1.0, 0.55, 0.14)', 'vec3(0.34, 0.26, 0.17)']];
+  group.traverse((o) => { if (o.material?.isShaderMaterial) for (const [a, b] of CALM) o.material.fragmentShader = o.material.fragmentShader.replaceAll(a, b); });
   const flat = [];
   moodTint(group, flat);
 
@@ -827,14 +881,21 @@ export function buildPostcard() {
   group.scale.setScalar(SCALE);
   group.rotation.y = yaw;
   group.position.set(ISLE.x - mid.x, WATER_Y, ISLE.z - mid.z);
-  group.userData.noMirror = true;
+  // full-grown trees from the city's own set, placed in metres: rain-tree greens at the back, white and pink frangipani by the walk
+  group.updateMatrixWorld(true);
+  const grove = new THREE.Group(), spot = ([x, z, s], i) => { const p = group.localToWorld(new THREE.Vector3(x, islandY(x, z) - 0.05, z)); return { x: p.x, y: p.y, z: p.z, s, ry: i * 2.1 }; };
+  grove.add(plant(shadeTree(711, [0x2a6a20, 0x347826, 0x44842a]), [[-17, 19, 1.1], [13.5, 23, 1.2], [-8, 25.5, 1.0]].map(spot), false),
+    plant(shadeTree(713, [0x2f7024, 0x3f7f2c], [0xfffaf0, 0xfff0d8]), [[-20.5, 8.5, 0.72], [21, 9.5, 0.75]].map(spot), false),
+    plant(shadeTree(715, [0x2f7024, 0x3f7f2c], [0xf4a6b8, 0xe87a98]), [[2.5, 12.6, 0.62]].map(spot), false));
+  const outer = new THREE.Group(); outer.add(group, grove);
+  outer.userData.noMirror = true;
 
   // standing on the meadow under the bending tree, as the pond's own camera did (EYE is in pond coordinates)
   const eye = EYE.clone().multiplyScalar(SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(group.position);
   const look = eye.clone().addScaledVector(DIR, 40).add(new THREE.Vector3(0, 4.2, 0));
   const middle = ISLE.clone();
   return {
-    group,
+    group: outer,
     eye,
     look,
     update(t, camera) {

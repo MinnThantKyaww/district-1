@@ -15,11 +15,12 @@ import { glassMaterial } from './marina.js';
 import { glowAtNight, lightWindows } from './paint.js';
 import { stationWalls } from './nguyenHue.js';
 import { harbourCorner, harbourWalls, inHarbourCorner } from './harbourCorner.js';
-import { majesticHotel, riversideHotel, runamCorner, libertyHotel, cornerWalls, inCornerRow } from './cornerHotels.js';
+import { majesticHotel, riversideHotel, runamCorner, libertyHotel, cornerWalls, inCornerRow, hotelRoofs } from './cornerHotels.js';
 import { poolWater, poolJets } from './poolwater.js';
 import { melinhPoint, PIERS, shopPane, shopMaterial } from './melinhsquare.js';
 import { renaissance, hotelRing } from './renaissance.js';
 import { hiltonSaigon } from './hilton.js';
+import { treasury, timesSquare, treasuryWalls, inTreasury } from './treasury.js';
 import { mystHotel, grandSaigon } from './melinhhotels.js';
 
 export const VCB = { x: -431, z: 476, ry: 1.1 };   // front face on the mapped front line; the wing tapers inside the mapped plot (best fit of position and turn, checked on the satellite)
@@ -32,16 +33,15 @@ const OTHERS = {
   melinh: { x: -403, z: 610, ry: 2.42 },         // Mê Linh Point
   grand: { x: -371, z: 722, ry: -0.74 },          // the block with the RuNam café (cornerHotels.js builds it on its plot; this is only the skip point)
   majestic: { x: -386, z: 781, ry: -0.73 },       // Hotel Majestic (the same)
-  times: { x: -508, z: 859, ry: -2.33 },          // Saigon Times Square, OSM footprint centre (map ring 541), 22–36 Nguyễn Huệ
   sunwah: { x: -685.5, z: 698, ry: 0.18 },        // Sunwah Tower, mapped footprint 1221; 115 Nguyễn Huệ
   myst: { x: -448, z: 584, ry: 2.25 },            // The Myst Đồng Khởi, on the triangular block north of Huấn Nghiệp (Google satellite)
   grandsg: { x: -434, z: 650, ry: 2.454 },         // Hotel Grand Saigon, the wedge south of Huấn Nghiệp (OSM way 127)
 };
 // outlines the player cannot walk through: the mapped plots of these towers are skipped above, so their walls are listed here
 const wall = ({ x, z, ry }, q) => { const c = Math.cos(ry), s = Math.sin(ry); return q.map(([u, v]) => [x + u * c + v * s, z - u * s + v * c]); };
-export const towerWalls = () => [...cornerWalls(), ...harbourWalls(), ...stationWalls(), hotelRing(OTHERS.renaissance), wall(OTHERS.melinh, [[-15.9, -15.9], [15.9, -15.9], [15.9, 12.3], [-15.9, 12.3]]), ...PIERS.map(([u, w]) => { const a = (u - w / 2) * 0.92, b = (u + w / 2) * 0.92; return wall(OTHERS.melinh, [[a, 12], [b, 12], [b, 16.2], [a, 16.2]]); }), wall(VCB, [[-13, -18], [13, -18], [15, -8], [16.5, 19.5], [-16.5, 19.5], [-15, -8]])];
+export const towerWalls = () => [...cornerWalls(), ...treasuryWalls(), ...harbourWalls(), ...stationWalls(), hotelRing(OTHERS.renaissance), wall(OTHERS.melinh, [[-15.9, -15.9], [15.9, -15.9], [15.9, 12.3], [-15.9, 12.3]]), ...PIERS.map(([u, w]) => { const a = (u - w / 2) * 0.92, b = (u + w / 2) * 0.92; return wall(OTHERS.melinh, [[a, 12], [b, 12], [b, 16.2], [a, 16.2]]); }), wall(VCB, [[-13, -18], [13, -18], [15, -8], [16.5, 19.5], [-16.5, 19.5], [-15, -8]])];
 // mapped footprints those buildings replace (skip rule used by far.js)
-export const inCircleTowers = (x, z) => inCornerRow(x, z) || inHarbourCorner(x, z) || Math.hypot(x - BITEXCO.x, z - BITEXCO.z) < 52 || Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || (Math.hypot(x - STATUE.x, z - STATUE.z) < 47 && x < STATUE.x + 8);
+export const inCircleTowers = (x, z) => inCornerRow(x, z) || inTreasury(x, z) || inHarbourCorner(x, z) || Math.hypot(x - BITEXCO.x, z - BITEXCO.z) < 52 || Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || (Math.hypot(x - STATUE.x, z - STATUE.z) < 47 && x < STATUE.x + 8);
 // the pavement in front of Melinh Point's doors: no street trees there, only its own planters (Street View)
 export const inMelinhDoors = (x, z) => { const dx = x - OTHERS.melinh.x, dz = z - OTHERS.melinh.z, r = OTHERS.melinh.ry, v = dx * Math.sin(r) + dz * Math.cos(r), u = dx * Math.cos(r) - dz * Math.sin(r); return v > 0 && (v < 34 && Math.abs(u) < 19 || v < 46 && Math.abs(u) < 9) || (x > -345 && x < -336 && (z > 648 && z < 672 || z > 685 && z < 698)); };   // the last test: the canopies of Liberty Central and the Riverside Hotel
 // the two zebra crossings over Tôn Đức Thắng beside the square, relative to the statue: [z, middle of the road there, slope of the road]
@@ -484,33 +484,6 @@ function statue() {
   return g;
 }
 
-// a modern hotel or office tower: stone podium, glass shaft in a wall colour, bands, corner posts, a stepped crown
-function tower({ x, z, ry }, { w, d, h, wall, glass: gc, band, podium = 12, crown = 6, post }) {
-  const g = new THREE.Group();
-  const gl = [], st = [];
-  st.push(box(w + 3, podium, d + 3, band, 0, podium / 2, 0), box(w + 3.6, 0.8, d + 3.6, 0xf1ece0, 0, podium + 0.2, 0));
-  for (let a = -w / 2 - 1; a <= w / 2 + 1; a += 4.2) for (const sz of [-1, 1]) st.push(box(1.0, podium, 1.0, 0xe9e1d0, a, podium / 2, sz * (d / 2 + 1.5)));
-  gl.push(box(w + 1.6, podium - 3, d + 1.6, 0x3a4a52, 0, podium / 2 + 1, 0));
-  // podium fronts: a glazed ground-floor shopfront under a projecting canopy, a string course, then an upper glazed band between the pilasters
-  const face = [[0, 1, w + 2.6, 0.1], [0, -1, w + 2.6, 0.1], [1, 0, 0.1, d + 2.6], [-1, 0, 0.1, d + 2.6]];
-  for (const [fx, fz, sx, sz] of face) {
-    const px = fx * (w / 2 + 1.55), pz = fz * (d / 2 + 1.55);
-    gl.push(box(sx, 4.0, sz, 0x3a4a52, px, 2.6, pz), box(sx, 3.4, sz, 0x4a6676, px, 8.5, pz));
-  }
-  st.push(box(w + 4.8, 0.28, d + 4.8, 0xd8d0be, 0, 4.9, 0), box(w + 3.8, 0.45, d + 3.8, 0xf1ece0, 0, 6.5, 0), box(w + 3.8, 0.35, d + 3.8, 0xf1ece0, 0, 10.6, 0));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) st.push(box(0.9, 4.8, 0.9, 0xe9e1d0, sx * (w / 2 + 1.5), 2.4, sz * (d / 2 + 1.5)));
-  gl.push(box(w, h - podium, d, wall, 0, podium + (h - podium) / 2, 0));
-  for (let y = podium + 9; y < h - 4; y += 9) st.push(box(w + 0.5, 0.5, d + 0.5, band, 0, y, 0));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) st.push(box(1.1, h - podium, 1.1, post ?? band, sx * (w / 2), podium + (h - podium) / 2, sz * (d / 2)));
-  // dark glass strips up the middle of each long face, like the photo's glazed bands
-  for (const sz of [-1, 1]) gl.push(box(w * 0.26, h - podium - 6, 0.25, gc, 0, podium + (h - podium) / 2, sz * (d / 2 + 0.1)));
-  for (const sx of [-1, 1]) gl.push(box(0.25, h - podium - 6, d * 0.26, gc, sx * (w / 2 + 0.1), podium + (h - podium) / 2, 0));
-  st.push(box(w + 1.2, 1.2, d + 1.2, band, 0, h + 0.1, 0), box(w - 4, crown * 0.6, d - 4, wall, 0, h + 0.7 + crown * 0.3, 0), box(w - 7, crown * 0.4, d - 7, band, 0, h + 0.7 + crown * 0.8, 0), cyl(0.15, 0.3, 12, 0xcfd3d6, 0, h + crown + 6.5, 0, 6));
-  g.add(mesh(merge(gl.map(clean)), glassMaterial()), mesh(merge(st.map(clean)), std({ roughness: 0.7 })));
-  g.position.set(x, 0, z); g.rotation.y = ry;
-  return g;
-}
-
 // Bitexco Financial Tower: 262 m, 68 floors, a glass lotus bud that swells then narrows to a slim lantern, with the helipad disc cantilevered
 // from the 50th floor on three braces, a stone-and-glass podium with a sloped glass entrance, and pale ribs curving up the glass
 function bitexco() {
@@ -610,13 +583,7 @@ export function circleTowers() {
   // front faces: Melinh Point to the statue, the Renaissance to Tôn Đức Thắng and the river
   g.add(renaissance(OTHERS.renaissance, OTHERS.renaissance.ry), melinhPoint(OTHERS.melinh, OTHERS.melinh.ry));
   g.add(mystHotel(OTHERS.myst, OTHERS.myst.ry), grandSaigon(OTHERS.grandsg, OTHERS.grandsg.ry));
-  // Times Square occupies the paired 80 m OSM block at ring 541, beside Bitexco.
-  // The two similar-height hotel and office slabs sit together inside its mapped block.
-  const times = { w: 23, d: 31, h: 145, wall: 0x66879a, glass: 0x34566e, band: 0xd8dde0, podium: 14, crown: 7 };
-  for (const offset of [-22.125, 22.125]) {
-    const c = Math.cos(OTHERS.times.ry), s = Math.sin(OTHERS.times.ry);
-    g.add(tower({ ...OTHERS.times, x: OTHERS.times.x + offset * c, z: OTHERS.times.z - offset * s }, times));
-  }
+  g.add(treasury(), timesSquare(), hotelRoofs());   // the low Treasury in front of Bitexco; Times Square on its real plot across Nguyễn Huệ
   g.add(majesticHotel(), riversideHotel(), runamCorner(), libertyHotel(), harbourCorner());
   return g;
 }

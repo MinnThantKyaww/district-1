@@ -57,17 +57,19 @@ const words = (c, text, x, y, size, ink, font = 'Arial, sans-serif', weight = 70
 // two lower arches filled with terracotta panels, shop signs under them, tall slit windows between, and planters on the pavement.
 // the shops behind the ground-floor glass, painted: a counter with people-high shelves of goods, hanging lamps, a tiled floor. Two shops side by side
 // in one picture; shopPane() picks one. Own design.
-export const shopPane = (w, h, u, y, z, k) => { const g = new THREE.PlaneGeometry(w, h).translate(u, y, z), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, (uv.getX(i) + (k % 2)) / 2); return g; };
+export const shopPane = (w, h, u, y, z, k) => { const g = new THREE.PlaneGeometry(w, h).translate(u, y, z), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, (uv.getX(i) + (k % 4)) / 4); return g; };
 let shopMat = null;
 export function shopMaterial() {
   if (shopMat) return shopMat;
-  const map = canvasTexture(1024, 512, (c) => {
+  const map = canvasTexture(2048, 512, (c) => {
     const r = rng(733);
-    for (let s = 0; s < 2; s++) {
-      const X = s * 512, wall = c.createLinearGradient(0, 0, 0, 512); wall.addColorStop(0, s ? '#5a4030' : '#6b5a48'); wall.addColorStop(0.75, s ? '#b98a58' : '#cbb083'); c.fillStyle = wall; c.fillRect(X, 0, 512, 512);
+    for (let n = 0; n < 4; n++) {
+      const s = n % 2, X = n * 512, wall = c.createLinearGradient(0, 0, 0, 512); wall.addColorStop(0, ['#6b5a48', '#5a4030', '#3f5a4c', '#5b4a5c'][n]); wall.addColorStop(0.75, ['#cbb083', '#b98a58', '#a9bf9a', '#d3b3ab'][n]); c.fillStyle = wall; c.fillRect(X, 0, 512, 512);
       c.fillStyle = '#6a513c'; c.beginPath(); c.moveTo(X, 512); c.lineTo(X + 70, 420); c.lineTo(X + 442, 420); c.lineTo(X + 512, 512); c.fill();
       c.strokeStyle = 'rgba(40,26,16,0.5)'; c.lineWidth = 2; for (let i = 0; i <= 8; i++) { c.beginPath(); c.moveTo(X + 70 + i * 46.5, 420); c.lineTo(X + i * 64, 512); c.stroke(); }
-      for (let k = 0; k < 4; k++) { const y = 150 + k * 52; c.fillStyle = '#3a271a'; c.fillRect(X + 84, y + 38, 344, 6); for (let x = X + 90; x < X + 418;) { const w = 9 + r() * 15, h = 14 + r() * 22; c.fillStyle = r.pick(s ? ['#7c3b2c', '#c9a15a', '#e7dcc2', '#46604a', '#3c4e63'] : ['#ece3cf', '#8aa0a5', '#b0704a', '#5f7355', '#d6bd84']); c.fillRect(x, y + 38 - h, w, h); x += w + 3 + r() * 5; } }
+      if (n === 3) { for (const y of [150, 262]) { c.fillStyle = '#2b2226'; c.fillRect(X + 84, y, 344, 5); for (let x = X + 92; x < X + 412; x += 21 + r() * 5) { const h = 66 + r() * 26; c.fillStyle = r.pick(['#efe6d8', '#b5483f', '#33506b', '#d9a441', '#6d8a72', '#d58f9c', '#2f2f36']); c.beginPath(); c.moveTo(x + 3, y + 8); c.lineTo(x + 13, y + 8); c.lineTo(x + 18, y + h); c.lineTo(x - 2, y + h); c.fill(); } } }
+      else if (n === 2) { for (let k = 0; k < 3; k++) { const y = 190 + k * 66; c.fillStyle = '#3a4a34'; c.fillRect(X + 84, y + 36, 344, 6); for (let x = X + 98; x < X + 412; x += 27) { c.fillStyle = r.pick(['#a9603f', '#e9e0cf', '#5f7f86']); c.fillRect(x, y + 16, 17, 20); c.fillStyle = r.pick(['#4f8a3c', '#77a548', '#3d6f3a']); c.beginPath(); c.arc(x + 8, y + 6, 12 + r() * 4, 0, 7); c.fill(); c.fillStyle = r.pick(['#ef7a62', '#f6d25c', '#ffffff', '#e06a9a']); for (let q = 0; q < 5; q++) { c.beginPath(); c.arc(x + r() * 18, y - 4 + r() * 16, 3.2, 0, 7); c.fill(); } } } }
+      else for (let k = 0; k < 4; k++) { const y = 150 + k * 52; c.fillStyle = '#3a271a'; c.fillRect(X + 84, y + 38, 344, 6); for (let x = X + 90; x < X + 418;) { const w = 9 + r() * 15, h = 14 + r() * 22; c.fillStyle = r.pick(s ? ['#7c3b2c', '#c9a15a', '#e7dcc2', '#46604a', '#3c4e63'] : ['#ece3cf', '#8aa0a5', '#b0704a', '#5f7355', '#d6bd84']); c.fillRect(x, y + 38 - h, w, h); x += w + 3 + r() * 5; } }
       c.fillStyle = s ? '#4b2f20' : '#e9e0cf'; c.fillRect(X + 120, 366, 260, 74); c.fillStyle = s ? '#c8a873' : '#8d6a48'; c.fillRect(X + 112, 358, 276, 11);
       for (const x of [150, 256, 362]) { c.strokeStyle = '#1d1712'; c.lineWidth = 2; c.beginPath(); c.moveTo(X + x, 0); c.lineTo(X + x, 70); c.stroke(); const l = c.createRadialGradient(X + x, 86, 4, X + x, 86, 74); l.addColorStop(0, 'rgba(255,232,180,0.95)'); l.addColorStop(1, 'rgba(255,214,140,0)'); c.fillStyle = l; c.fillRect(X + x - 74, 10, 148, 150); c.fillStyle = '#fff0cc'; c.beginPath(); c.arc(X + x, 84, 13, 0, 7); c.fill(); }
       c.fillStyle = '#241a14'; c.beginPath(); c.arc(X + 300, 306, 14, 0, 7); c.fill(); c.fillStyle = s ? '#ddd3bf' : '#37495a'; c.fillRect(X + 282, 320, 36, 42);   // someone behind the counter

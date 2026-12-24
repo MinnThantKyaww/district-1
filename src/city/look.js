@@ -161,7 +161,7 @@ export function setupSky(renderer, scene) {
     const sheet = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.17, 0.33, 0.42).multiply(mood.tint).multiplyScalar(1 - 0.8 * mood.night) }));
     sheet.position.y = -2.5;
     const off = [];
-    scene.traverse((o) => { if (o.isReflector && o.visible) off.push(o); });
+    scene.traverse((o) => { if ((o.isReflector || o.name === 'fireworks') && o.visible) off.push(o); });   // a burst caught in this still picture stayed on the towers as a white flare all night
     const home = sky.position.clone();
     scene.add(sheet);
     for (const o of off) o.visible = false;

@@ -4540,3 +4540,25 @@ Looked at 15 spots by day between the riverside road, the Ba Son bridge and the 
 **Still weak:** plain end walls on the south side; Hàm Nghi is empty west of the shophouses; painted shop rooms repeat; flat roofs; Hilton back wing and market front.
 
 **Full check:** melinhfront, redroad, marina, drone in day, sunset, night: no console errors, 7 to 16 fps headless, drone 33.1 to 34.5M triangles.
+
+## 2026-12-24 (15) Bitexco clear again: Treasury and Times Square on their real plots; night check of District 1
+**What was wrong:** the two 145 m slabs in front of Bitexco were Times Square on the wrong plot (map ring 541). That plot is the City Treasury, a low building. Found by the user.
+**References looked at:** Google satellite and pins; Treasury photos on thanhnien.vn and hochiminhcity.eregulations.org; Times Square on maisonoffice.vn, cbrevietnam.com, saigonoffice.com.vn, propertyplus.vn.
+**Changed**
+- `src/city/treasury.js` (new): `treasury()` on ring 541 (44 m deep, map 49 m, to leave a lane beside Bitexco's entrance), `timesSquare()` on ring 54 (158 m, V cut, dark base, gold shell). `circletowers.js`: slabs and the unused `tower()` removed, walls and skips updated. `far.js`: ring 196 on Hai Trieu lowered to 5 floors.
+- Plain spots: `upperFronts.js` end walls (floor lines, shutters, shop shutters, doors); `squareBack.js` Hilton back wing (timber screens, planted ledges); `melinhsite.js` market awnings; `cornerHotels.js roofDress()` / `hotelRoofs()` on the Majestic, RuNam and Times Square base; `melinhsquare.js` four painted shops instead of two.
+- Night: `look.js` leaves the fireworks out of the glass reflections (a burst frozen in the picture stayed on Vietcombank and the Majestic as a white flare); `marina.js glassMaterial` had lost the limit on the moon's glint; `plants.js` leaves are deeper after dark, not lime.
+**Own design:** Treasury sides and courts, Times Square's depth and Dong Khoi side, end wall shutters, roof furniture, Hilton back wing. Floors of ring 196 are a guess.
+**Still weak:** four painted shops still repeat along a long street; Times Square's tower has no close detail above the base.
+
+**Full check:** melinhfront, redroad, marina, drone in day, sunset, night: no console errors, 6 to 14 fps headless (busy Mac), drone 33.5 to 34.3M triangles. Lane behind the Treasury and its front walked, both clear.
+
+## 2026-12-24 (16): the river islet and its two guardian lions
+**Asked:** check and polish the island in the middle of the river, and its statues. (The islet is not a real place; it frames the postcard view.)
+**References (looked at, not copied):** Bing Images pages for Vietnamese stone nghê (thaiduy.com, Yên Bái Stone, Đức Toàn) and marble guardian lions (Linh Ứng pagoda, Đà Nẵng; Long Khánh). Seen: ears not horns, heavy frowning brow, open mouth with fangs, snail curls in rows over the whole mane, toes, scrolls on shoulder and haunch, belly folds, collar with a bell, lotus or scroll plinth.
+**Lions (`tools/nghe.py`, `public/models/nghe.glb`, 34.6k triangles each, was 21.2k):** re-sculpted in Blender with the points above; soft fold shadows stored in the vertex colours.
+**Island (`src/city/postcard.js`):** `walkway()` cut stone slabs on grit with pebbles from the landing to the pavilion (`built()` keeps grass and flowers off); lotus-petal plinths; stone garden lanterns with a round window instead of the Japanese type; five low lamps; the stick trees replaced by city shade trees and frangipani; calmer greens and bark; lions lit from below at night.
+`src/pond/environment.js`: `tree(dens, small)` can leave out the small trees; the pond itself is unchanged.
+**Own design:** path line, lantern, plinth, planting, lighting.
+**Still weak:** the smooth green boulders, the big tree's flat leaves close up, the plain lawn in the middle.
+**Checked:** postcard, melinhfront, marina, drone in day, sunset, night: no console errors, 6 to 16 fps headless (busy Mac), drone 33.2 to 34.3M triangles (33.5 to 34.3M before). Island close-ups seen in all three lights.

@@ -1,6 +1,6 @@
 import bpy, bmesh, math, os, sys
 from mathutils import Vector
-OUT=os.environ.get('NGHE_OUT','/private/tmp/claude-501/s/863379221687/scratchpad/nghe')
+OUT=os.environ.get('NGHE_OUT','/tmp/nghe')
 bpy.ops.wm.read_factory_settings(use_empty=True)
 body=[]; detail=[]
 def ell(loc,sc,rot=(0,0,0),lst=None,seg=24):
@@ -31,29 +31,33 @@ for s in (-1,1):
     ell((s*0.25,-0.30,0.46),(0.13,0.14,0.46))        # long straight front leg
     ell((s*0.25,-0.20,0.82),(0.16,0.2,0.26))         # shoulder / elbow
     ell((s*0.25,-0.42,0.07),(0.15,0.22,0.075))       # paw
-    ell((s*0.46,-0.02,1.02),(0.12,0.2,0.2))          # shoulder muscle
+    ell((s*0.38,-0.02,0.98),(0.13,0.21,0.22))        # shoulder muscle
+    ell((s*0.46,-0.02,0.075),(0.13,0.26,0.075))      # hind foot
 # head: smaller, set on a thick neck
 ell((0,-0.06,1.28),(0.30,0.28,0.30))                 # neck
-ell((0,-0.18,1.55),(0.36,0.31,0.29))                 # skull
-ell((0,-0.46,1.43),(0.23,0.18,0.12))                 # muzzle
-ell((0,-0.60,1.47),(0.14,0.09,0.09))                 # nose
-ell((0,-0.38,1.24),(0.21,0.17,0.08))                 # jaw
+ell((0,-0.16,1.56),(0.37,0.33,0.31))                 # skull
+ell((0,-0.44,1.45),(0.24,0.17,0.10))                 # muzzle
+ell((0,-0.585,1.505),(0.10,0.07,0.065))              # broad flat nose
+ell((0,-0.50,1.585),(0.055,0.07,0.10))               # bridge of the nose
+ell((0,-0.38,1.205),(0.235,0.20,0.07))               # jaw
 for s in (-1,1):
-    ell((s*0.27,-0.36,1.43),(0.13,0.12,0.12))        # cheek
-    ell((s*0.16,-0.44,1.68),(0.16,0.11,0.07),rot=(0.1,0,s*-0.3))  # brow
-    # curved horn: three spheres sweeping up and out, tip curling inward
-    ell((s*0.22,-0.10,1.80),(0.075,0.075,0.10)); ell((s*0.30,-0.09,1.93),(0.06,0.06,0.09)); ell((s*0.30,-0.09,2.04),(0.04,0.04,0.07)); ell((s*0.25,-0.09,2.10),(0.028,0.028,0.045))
+    ell((s*0.075,-0.585,1.485),(0.055,0.055,0.045))  # nostril wing
+    ell((s*0.29,-0.28,1.42),(0.115,0.14,0.13))       # cheek
+    ell((s*0.165,-0.455,1.675),(0.155,0.095,0.052),rot=(0.15,s*-0.38,s*0.25))  # frowning brow, high at the outside
+    # leaf-shaped ear, folded out and back (photos of marble lions at Linh Ung pagoda and stone nghe: ears, not horns)
+    ell((s*0.31,-0.12,1.79),(0.055,0.085,0.10),rot=(0.5,s*0.75,0)); ell((s*0.385,-0.06,1.83),(0.035,0.06,0.075),rot=(0.7,s*1.0,0))
+    ell((s*0.115,-0.53,1.415),(0.125,0.10,0.062))    # lip pad
+    for t_ in (-1,0,1): ell((s*0.25+t_*0.085,-0.575,0.06),(0.046,0.085,0.06))   # toes
+    for t_ in (-1,0,1): ell((s*0.46+t_*0.08,-0.24,0.055),(0.044,0.08,0.055))     # hind toes
     ell((s*0.36,0.04,1.50),(0.14,0.2,0.30))          # mane at the side of the head
     ell((s*0.30,0.18,1.15),(0.14,0.2,0.26))          # mane behind the shoulder
 # back mane: the crown (top three rows) is balls carrying spiral curls; below it a smooth
 # fan-shaped pad that the carved locks are raised on (same envelope as the old ball rows)
-for r in range(3):
-    for x in ((-0.2,0,0.2) if r%2==0 else (-0.1,0.1)):
-        ell((x,0.10+r*0.075,1.62-r*0.15),(0.10,0.09,0.10),seg=14)
+ell((0,0.10,1.50),(0.44,0.27,0.32)); ell((0,0.20,1.20),(0.42,0.27,0.34))   # one full round mane behind the head
 ell((0,0.44,0.945),(0.30,0.11,0.36),rot=(0.46,0,0))   # follows the line of the old lower ball rows
 # flame tail on the back
-for k,(x,ang) in enumerate([(-0.18,0.35),(-0.09,0.15),(0,0),(0.09,-0.15),(0.18,-0.35)]):
-    ell((x,0.88+abs(x)*0.2,0.52+0.07*(2-abs(k-2))),(0.05,0.08,0.28),rot=(-0.6,0,ang))
+for k,x in enumerate((-0.24,-0.12,0,0.12,0.24)):
+    ell((x*1.25,0.80-abs(x)*0.25,0.70-abs(x)*0.55),(0.066,0.075,0.36-abs(x)*0.45),rot=(0.10,x*2.1,0))
 # fuse into one smooth blob
 bpy.ops.object.select_all(action='DESELECT')
 for o in body: o.select_set(True)
@@ -108,24 +112,51 @@ def stroke(p,n,side,lean,L,w0,h0,layer):
         fr=i/35; ang=fr*1.15*2*math.pi; rr=R*(0.85-0.6*fr)
         q=c+(e1*math.cos(ang)-e2*math.sin(ang))*rr*(-1)
         q,_=snap(q); samples.append((q,0.012,h0*0.45,layer+0.5,1))
-rows=[1.78,1.61,1.44,1.27,1.10,0.95]
+def snail(c,n,R,h,side,layer):
+    e1=n.cross(Vector((0,0,1)));
+    if e1.length<0.1: e1=Vector((1,0,0))
+    e1.normalize(); e2=n.cross(e1).normalized()
+    samples.append((c.copy(),R,h,layer,0)); base=math.pi*0.5
+    for i in range(54):
+        fr=i/53; a_=base+side*fr*1.9*2*math.pi; rr=R*(0.86-0.76*fr)
+        q,_=snap(c+(e1*math.cos(a_)+e2*math.sin(a_))*rr); samples.append((q,0.0135,h*0.62,layer,1))
 RR=0.42
-for r,z0 in enumerate(rows):
-    lim=ang_lim(z0-0.12)-(0.05 if z0>1.3 else 0.16)   # head rows start right behind the cheek
-    if r==0: lim=min(lim,math.radians(84))              # keep the top row behind the horns
-    if r>=4: lim=min(lim,math.radians(70))               # lowest rows stay near the spine: no lumpy side tufts
-    amin=0.0 if z0<1.25 else 0.30/RR                     # crown keeps the spiral curls
-    sp=0.165/RR; k=0
-    while True:
-        a=(k+0.5*(r%2))*sp+0.06/RR
-        if a>lim: break
-        if a>=amin:
-            for side in (-1,1):
-                p,n=root(side*a,z0)
-                if p is None: continue
-                lean=min(1.0,a*RR/0.8)
-                stroke(p,n,side,lean,(0.24+0.04*(1-lean))*(0.7 if r>=4 else 1),0.066,0.058,-r)
+for r_ in range(7):
+    z0=1.665-r_*0.135; lim=ang_lim(z0)-(0.0 if z0>1.3 else 0.12); sp=(0.158 if z0>1.3 else 0.165)/RR; k=0
+    while (k+0.5*(r_%2))*sp<=lim:
+        a=(k+0.5*(r_%2))*sp
+        for side in ((-1,1) if a>0 else (1,)):
+            p,n=root(side*a,z0)
+            if p is not None and p.y>-0.22 and p.y<0.66: snail(p,n,0.084,0.056,side,-r_*0.0)
         k+=1
+for (x,y) in [(-0.19,-0.07),(0,-0.07),(0.19,-0.07),(-0.10,0.09),(0.10,0.09)]:      # crown, seen from above
+    h_=bvh.ray_cast(Vector((x,y,4)),Vector((0,0,-1)),6)
+    if h_[0]: snail(h_[0],h_[1],0.080,0.050,1 if x>=0 else -1,0)
+def hit(o,d):
+    h=bvh.ray_cast(Vector(o),Vector(d),6); return h[0]
+def carve(pts,w,h,layer,kind=0,taper=0.0):
+    n=len(pts)
+    for i,q in enumerate(pts):
+        if q is not None: samples.append((q,w*(1-taper*i/n),h*(1-0.5*taper*i/n),layer,kind))
+def sidept(s,y,z): return hit((s*3,y,z),(-s,0,0))
+def frontpt(x,z): return hit((x,-3,z),(0,1,0))
+def scroll(s,y,z,r,turns,w,h,lay):
+    N=130; carve([sidept(s,y+r*(1-0.8*i/N)*math.cos(turns*2*math.pi*i/N),z+r*(1-0.8*i/N)*math.sin(turns*2*math.pi*i/N)) for i in range(N)],w,h,lay)
+def flame(s,y,z,ang,L,w,h,lay,bend=0.9):
+    y0,z0,a=y,z,ang; P=[]
+    for i in range(50):
+        P.append(sidept(s,y0,z0)); y0+=math.cos(a)*L/50; z0+=math.sin(a)*L/50; a+=bend/50
+    carve(P,w,h,lay,0,0.7); carve(P[4:40],w*0.3,h*0.7,lay,1)
+for s in (-1,1):
+    scroll(s,0.36,0.36,0.17,1.9,0.030,0.034,-10); scroll(s,0.0,0.96,0.115,1.6,0.022,0.028,-10)
+    for k,(y,z,a) in enumerate([(0.30,0.57,1.9),(0.44,0.55,1.2)]): flame(s,y,z,a,0.17,0.045,0.036,-11-k)
+    for k,(y,z) in enumerate([(-0.12,0.80),(-0.10,0.67),(-0.12,0.54)]): flame(s,y,z,-0.5,0.20,0.036,0.030,-15-k,1.3)
+    for k in range(4):                                                              # whisker grooves on the cheek and lip
+        carve([frontpt(s*(0.10+0.16*i/20),1.455-0.022*k+0.03*(i/20)**2) for i in range(21)],0.011,0.020,-20,0)
+for k,z0 in enumerate([0.80,0.70,0.60,0.50]):                                         # belly folds between the front legs
+    carve([frontpt(0.125*(i/12-1),z0-0.035*math.cos((i/12-1)*1.5)) for i in range(25)],0.020,0.020,-22,0)
+for k,(z0,wd) in enumerate([(1.005,0.27),(1.045,0.32)]):                               # two beaded edges under the collar
+    carve([frontpt(wd*(i/30-1),z0-0.06*math.cos((i/30-1)*1.5)) for i in range(61)],0.016,0.022,-23,0)
 kd=kdtree.KDTree(len(samples))
 for i,sm_ in enumerate(samples): kd.insert(sm_[0],i)
 kd.balance()
@@ -162,39 +193,34 @@ d=b.modifiers.new('d','DISPLACE'); d.texture=tex; d.strength=0.018; d.mid_level=
 bpy.ops.object.modifier_apply(modifier='d')
 # --- details
 for s_ in (-1,1):
-    ell((s_*0.16,-0.50,1.55),(0.085,0.075,0.085),lst=detail)      # eye
-    ell((s_*0.05,-0.69,1.50),(0.025,0.025,0.02),lst=detail)       # nostril
+    ell((s_*0.150,-0.455,1.580),(0.064,0.060,0.056),lst=detail)      # eye
+    ell((s_*0.158,-0.470,1.622),(0.085,0.052,0.016),rot=(0.45,s_*-0.22,s_*0.25),lst=detail,seg=16)   # upper lid
+    ell((s_*0.150,-0.503,1.580),(0.024,0.014,0.024),lst=detail,seg=12)   # pupil
+    cone((s_*0.185,-0.545,1.335),0.026,0.115,rot=(math.pi,0,0)); cone((s_*0.150,-0.52,1.30),0.022,0.085)
+    for k_,(x_,z_) in enumerate([(0.07,1.205),(0.175,1.225),(0.265,1.27)]): curl((s_*x_,-0.545+0.32*x_+k_*0.03,z_),0.052,0.017)
+    ell((s_*0.075,-0.632,1.478),(0.020,0.014,0.014),lst=detail)       # nostril
 for k in range(-3,4):
-    cone((k*0.055,-0.58,1.395),0.016,0.065,rot=(math.pi,0,0))
-    cone((k*0.055,-0.52,1.30),0.015,0.045,rot=(0,0,0))
-ell((0,-0.52,1.35),(0.16,0.09,0.03),lst=detail)                   # mouth
+    cone((k*0.052,-0.55+abs(k)*0.018,1.360),0.016,0.065,rot=(math.pi,0,0))
+    cone((k*0.052,-0.52+abs(k)*0.018,1.280),0.015,0.045,rot=(0,0,0))
+ell((0,-0.46,1.275),(0.10,0.13,0.024),rot=(-0.12,0,0),lst=detail)                   # mouth
 # curls on the sides of the head, shoulders and haunch, and in rows down the back
 for s in (-1,1):
     rz=math.pi/2 if s>0 else -math.pi/2
     # (the side-of-head curls are now carved as the rolled tips of the mane locks)
-    curl((s*0.58,-0.02,1.02),0.1,0.026,rotz=rz); curl((s*0.55,0.34,0.38),0.14,0.03,rotz=rz)
-for r in range(3):
-    for x in ((-0.2,0,0.2) if r%2==0 else (-0.1,0.1)):
-        curl((x,0.185+r*0.075,1.62-r*0.15),0.075,0.02,rotz=math.pi)
+    pass   # shoulder and haunch scrolls are carved into the body now
 # collar band with a teardrop pendant and medallions
-bpy.ops.mesh.primitive_torus_add(major_radius=0.44,minor_radius=0.035,major_segments=40,minor_segments=8,location=(0,-0.04,1.12)); t=bpy.context.object; t.scale=(1.0,0.92,1.0); detail.append(t)
-ell((0,-0.40,0.93),(0.06,0.05,0.12),lst=detail)
+bpy.ops.mesh.primitive_torus_add(major_radius=0.44,minor_radius=0.045,major_segments=40,minor_segments=8,location=(0,-0.04,1.12)); t=bpy.context.object; t.scale=(1.0,0.92,1.0); detail.append(t)
+ell((0,-0.44,0.985),(0.075,0.065,0.075),lst=detail); ell((0,-0.45,0.945),(0.088,0.075,0.018),lst=detail)
+for s in (-1,1): ell((s*0.085,-0.435,1.085),(0.075,0.03,0.04),rot=(0,s*0.35,0),lst=detail); ell((s*0.07,-0.43,1.0),(0.022,0.02,0.10),rot=(0,s*-0.35,0),lst=detail)
 for k in range(-4,5):
     ang=k*0.27; ell((0.46*math.sin(ang),-0.04-0.40*math.cos(ang),1.12-abs(k)*0.012),(0.04,0.03,0.045),lst=detail,seg=10)
 # brow and forehead folds: three raised arcs across the forehead, a crest between the horns
-for s in (-1,1):
-    for z in (1.50,1.58):
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.07,minor_radius=0.012,major_segments=16,minor_segments=6,location=(s*0.30,-0.34,z),rotation=(0,math.pi/2*0.7,0)); detail.append(bpy.context.object)
 # forehead curls and brow folds, placed on the skull surface so they sit on the head
 def skull_y(x,z):
     t=1-(x/0.36)**2-((z-1.55)/0.29)**2
     return -0.18-0.31*math.sqrt(max(t,0.05))
-for (x,z,r) in [(-0.2,1.70,0.05),(0.2,1.70,0.05),(-0.09,1.76,0.05),(0.09,1.76,0.05),(-0.28,1.60,0.045),(0.28,1.60,0.045),(0.0,1.66,0.045)]:
+for (x,z,r) in [(-0.2,1.765,0.05),(0.2,1.765,0.05),(-0.075,1.775,0.052),(0.075,1.775,0.052)]:
     curl((x,skull_y(x,z)+0.008,z),r,0.013,rotz=0)
-# fold ridges over each eye
-for s_ in (-1,1):
-    for k,(dx,dz) in enumerate([(0.02,0.0),(0.1,0.03),(0.18,0.05)]):
-        ell((s_*(0.10+dx),skull_y(0.10+dx,1.62+dz)+0.004,1.62+dz),(0.05,0.02,0.018),lst=detail,seg=10)
 # collar relief: a run of tiny spirals along the band
 for k in range(-4,5):
     ang=k*0.27; curl((0.46*math.sin(ang)*0.99,-0.04-0.40*math.cos(ang)-0.035,1.18+abs(k)*-0.012+0.0),0.026,0.008,rotz=ang*0.0)
@@ -220,23 +246,32 @@ def decimate(o,ratio,group=None):
     dec=o.modifiers.new('dec','DECIMATE'); dec.ratio=ratio
     if group: dec.vertex_group=group; dec.invert_vertex_group=True; dec.vertex_group_factor=float(os.environ.get('KEEP','6'))
     bpy.ops.object.modifier_apply(modifier='dec')
-R=float(os.environ.get('RATIO','0.12'))
+R=float(os.environ.get('RATIO','0.25'))
 bpy.ops.object.select_all(action='DESELECT')
 for o in detail: o.select_set(True)
 bpy.context.view_layer.objects.active=detail[0]; bpy.ops.object.join(); dt=bpy.context.object
 print('PRE body',tris(b),'detail',tris(dt))
 paint(b); paint(dt)
-decimate(b,R,'keep'); decimate(dt,float(os.environ.get('RD','0.2')))
+decimate(b,R); decimate(dt,float(os.environ.get('RD','0.2')))
 print('POST body',tris(b),'detail',tris(dt))
 bpy.ops.object.select_all(action='DESELECT'); dt.select_set(True); b.select_set(True)
 bpy.context.view_layer.objects.active=b; bpy.ops.object.join(); b=bpy.context.object
 bpy.ops.object.shade_smooth()
-b.data.validate()                                        # drop degenerate faces left by decimation
+b.data.validate()
+bt=bmesh.new(); bt.from_mesh(b.data); tree=BVHTree.FromBMesh(bt); ca=b.data.color_attributes['Col']
+gold=math.pi*(3-math.sqrt(5)); dirs=[Vector((math.sqrt(1-((i+0.5)/32)**2)*math.cos(gold*i),math.sqrt(1-((i+0.5)/32)**2)*math.sin(gold*i),(i+0.5)/32)) for i in range(32)]
+for i,v in enumerate(b.data.vertices):
+    nn=v.normal; q=nn.to_track_quat('Z','Y'); o=v.co+nn*0.012; occ=0.0
+    for d_ in dirs:
+        h=tree.ray_cast(o,q@d_,0.42)
+        if h[0]: occ+=d_.z*(1-h[3]/0.42)**0.6
+    a=max(0.0,1-occ/16.0*1.25); c=ca.data[i].color
+    ca.data[i].color=(c[0]*(0.30+0.78*a),c[1]*(0.27+0.80*a),c[2]*(0.23+0.82*a),1)                                        # drop degenerate faces left by decimation
 print('TRIS',sum(len(p.vertices)-2 for p in b.data.polygons))
 # preview
 if os.environ.get('PREVIEW'):
     sc=bpy.context.scene; sc.render.engine='BLENDER_WORKBENCH'
-    sc.display.shading.light='STUDIO'; sc.display.shading.color_type='SINGLE'; sc.display.shading.single_color=(0.85,0.85,0.82)
+    sc.display.shading.light='STUDIO'; sc.display.shading.color_type='VERTEX'
     sc.render.resolution_x=520; sc.render.resolution_y=700
     cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); bpy.context.collection.objects.link(cam); sc.camera=cam
     views=[('front',(0,-4.6,1.1),(0,0,1.0),60),('three',(2.8,-3.2,1.7),(0,0,1.0),60),('back',(1.5,4.5,1.8),(0,0,1.0),60)]

@@ -32,7 +32,7 @@ export function squareBack() {
   // ---- the hotel's back wing: a tall stone and glass ground floor, four floors with the hotel's white blades, a green roof terrace ----
   const H = 27, LINES = [9, 13.5, 18, 22.5, 27];
   stone.push(prism(HILTON_BACK, 0, H, 0x59666f));
-  sides(HILTON_BACK, ({ L, put, i }) => {
+  sides(HILTON_BACK, ({ L, put, at, i }) => {
     if (L < 3) return;
     const n = Math.max(1, Math.round(L / 3.1)), w = L / n;
     for (const y of LINES) put(white, L + 0.9, y === H ? 0.9 : 0.42, 1.0, 0xf1f3f2, L / 2, y, 0.42);
@@ -40,7 +40,8 @@ export function squareBack() {
       const u = (k + 0.5) * w;
       for (let f = 0; f < 4; f++) {
         put(r() < 0.34 ? lit : pane, w - 0.12, 4.02, 0.1, r() < 0.5 ? 0x6c808b : 0x7d909a, u, LINES[f] + 2.24, 0.06);
-        if (r() < 0.45) put(white, w * 0.42, 3.96, 0.08, 0xe5e8e6, u - w * 0.22, LINES[f] + 2.24, 0.1);     // drawn blinds and solid panels
+        if (r() < 0.45) put(white, w * 0.42, 3.96, 0.08, r() < 0.6 ? 0xb98a5e : 0xe5e8e6, u - w * 0.22, LINES[f] + 2.24, 0.1);     // timber screens and drawn blinds
+        if (f % 2 === 1 && k % 3 !== 1) { put(stone, w * 0.8, 0.42, 0.42, 0xd8d2c4, u, LINES[f] + 0.42, 0.66); for (const o of [-0.8, 0, 0.8]) { const [gx, gz] = at(u + o, 0.68); green.push({ x: gx, y: LINES[f] + 0.55, z: gz, ry: r() * 6, s: 0.62 + r() * 0.2 }); } }
       }
       put(k % 4 === 1 ? pane : lit, w - 0.5, 6.4, 0.1, 0x8fa6b0, u, 4.1, 0.08);
       put(dark, w - 0.5, 0.12, 0.16, 0x2c3439, u, 5.2, 0.1); put(dark, 0.08, 6.4, 0.16, 0x2c3439, u, 4.1, 0.1);

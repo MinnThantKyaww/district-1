@@ -10,7 +10,7 @@
 //   flared, lit canopy, a blue half-moon sign over the door, four floors of small balconies, an attic floor and the name on the corner parapet.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { box, cyl, merge, mesh, paint, rng, canvasTexture } from './kit.js';
+import { box, cyl, merge, mesh, paint, rng, inside, canvasTexture } from './kit.js';
 import { glowAtNight } from './paint.js';
 import { coatedGlass } from './materials.js';
 import { arch } from './melinhhotels.js';
@@ -269,5 +269,30 @@ export function libertyHotel() {
   const o = F.at(C), sign = (text, w, h, x, y, z, ry) => { const b = board([text], w, h, '#ffffff', '#5a6b7a'), v = new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), o.ry); b.position.set(o.x + v.x, y, o.z + v.z); b.rotation.y = o.ry + ry; return b; };
   g.add(sign('LIBERTY CENTRAL', 9.5, 1.1, 0, 6.35, 0.95, 0), sign('LIBERTY CENTRAL', 15, 1.9, -W / 2 - 0.5, H + 2.8, -12, -Math.PI / 2));
   g.add(...K.meshes(0xffffff, 0.05));
+  return g;
+}
+
+// what makes a flat roof look used, after the satellite view: pale pavers with joints, planted edge boxes, a pergola with seats, fans, water tanks, solar panels
+export function roofDress(ring, y, keep, seed) {
+  const g = new THREE.Group(), st = [], gr = [], dk = [], q = rng(seed), xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
+  const ok = (x, z, m) => [[-m, -m], [m, -m], [m, m], [-m, m]].every(([a, b]) => inside(ring, x + a, z + b)) && keep(x, z);
+  for (let x = Math.min(...xs); x < Math.max(...xs); x += 2.6) for (let z = Math.min(...zs); z < Math.max(...zs); z += 2.6) {
+    if (!ok(x, z, 1.5)) continue;
+    st.push(box(2.5, 0.05, 2.5, q() < 0.5 ? 0xd8cdb8 : 0xcabfa9, x, y + 0.04, z));
+    const edge = !ok(x, z, 3.6), k = q();
+    if (edge && k < 0.42) { st.push(box(2.2, 0.5, 0.9, 0xb5a68e, x, y + 0.3, z)); for (const o of [-0.7, 0, 0.7]) gr.push(new THREE.IcosahedronGeometry(0.42 + q() * 0.12, 1).translate(x + o, y + 0.78, z)); }
+    else if (!edge && k < 0.07) for (const o of [-0.62, 0.62]) dk.push(box(1.1, 0.07, 2.1, 0x24466e, x + o, y + 0.75, z, 0, 0.22), box(0.06, 0.6, 0.06, 0x8a9094, x + o, y + 0.35, z));
+    else if (!edge && k < 0.13) dk.push(box(1.5, 1.0, 1.1, 0xd9dcda, x, y + 0.55, z), cyl(0.36, 0.36, 0.08, 0x4b5357, x, y + 1.08, z, 14));
+    else if (!edge && k < 0.16) dk.push(cyl(0.85, 0.85, 1.5, 0xdfe6e8, x, y + 1.2, z, 16), cyl(0.9, 0.9, 0.5, 0x6a7276, x, y + 0.25, z, 16));
+  }
+  if (st.length) g.add(mesh(merge(st), std({ roughness: 0.9 }), false)); if (dk.length) g.add(mesh(merge(dk), std({ roughness: 0.45, metalness: 0.3 })));
+  if (gr.length) g.add(new THREE.Mesh(mergeGeometries(gr), new THREE.MeshStandardMaterial({ color: 0x5a8a3a, flatShading: true, roughness: 0.9 })));
+  return g;
+}
+const away = (list) => (x, z) => list.every(([a, b, r]) => Math.hypot(x - a, z - b) > r);
+export function hotelRoofs() {
+  const g = new THREE.Group(); g.name = 'hotelRoofs';
+  const inner = [...MAJ.inset(9.5), ...MAJ_RING.slice(MAJ.pts.length)];
+  g.add(roofDress(inner, 5.2 + 4 * 3.5 + 3.6, away([[-372, 776, 6.5], [-368, 806, 6.5], [-409, 738, 15]]), 51), roofDress([...RUN.inset(2), ...RUN_RING.slice(RUN.pts.length)], 4.5 + 4 * 3.55 + 0.4 + 0.25, away([[-353, 722, 5.5], [-386, 706, 6.5]]), 52));
   return g;
 }

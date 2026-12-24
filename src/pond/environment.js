@@ -222,7 +222,8 @@ export function leaves(clumps, perClump, size) {
 }
 
 // dens > 1 gives the same canopy cover from more, smaller leaves (the river islet uses it; the pond keeps 1)
-export function tree(dens = 1) {
+// small = false leaves out the smaller trees round the meadow (the river islet plants its own)
+export function tree(dens = 1, small = true) {
   const group = new THREE.Group();
   const bark = material(
     `varying vec3 vW; varying vec3 vN; varying vec2 vUv;
@@ -264,6 +265,7 @@ export function tree(dens = 1) {
   }
   group.add(leaves(clumps, Math.round(70 * dens), 0.62 / Math.sqrt(dens)));
 
+  if (!small) return group;
   // smaller trees around the meadow, seen when turning round
   const crowns = [];
   for (const [x, z, h] of [[-16, 17, 4.6], [15, 21, 5.4], [-7, 32, 5], [8, 36, 4.2], [-21, 6, 4], [21, 9, 4.8], [-26, 27, 5.5], [25, 33, 4.5]]) {

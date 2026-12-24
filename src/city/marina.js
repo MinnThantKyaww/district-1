@@ -42,7 +42,9 @@ export function glassMaterial(calm = false, quiet = false) {
   // coated mirror glass (materials.js): the real sky, skyline and land in the panes; mullions and spandrels are masked
   // below to matte metal so only the glass mirrors
   const glazed = coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xb4bac2, mirror: 1.8 });
+  const capped = glazed.onBeforeCompile;   // keeps the limit on the moon's glint (materials.js)
   glazed.onBeforeCompile = (shader) => {
+    capped(shader);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.55, frameMask);')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= mix(1.0, 0.12, frameMask) * darkGlass;');
@@ -1632,7 +1634,7 @@ export function marina() {
   site.add(sparks);
   // a soft halo round every spark, so the bursts shine
   const halo = new THREE.Points(geo, new THREE.PointsMaterial({ map: dot, size: 10, vertexColors: true, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  halo.frustumCulled = false;
+  halo.frustumCulled = false; sparks.name = halo.name = 'fireworks';   // (look.js leaves them out of the glass reflections)
   site.add(halo);
   const palette = [[1, 0.78, 0.35], [1, 0.35, 0.5], [0.4, 0.8, 1], [0.7, 0.55, 1], [0.5, 1, 0.6], [1, 1, 1]];
   const dirs = [];

@@ -40,6 +40,7 @@ export function melinhSite() {
       if (door) { put(frame, 2.5, 0.1, 1.5, 0x23282b, u, 3.1, 0.9); put(stone, 2.8, 0.1, 1.4, 0xcfc8ba, u, 0.14, 0.9); }
       else {   // shelves with goods just behind the glass, a planter outside
         for (const y of [0.95, 1.4, 1.85, 2.3]) put(frame, w - 0.9, 0.035, 0.06, 0x4a3a2a, u, y - 0.02, 0.1); for (const y of [0.95, 1.4, 1.85, 2.3]) for (let o = -w / 2 + 0.75; o < w / 2 - 0.6; o += 0.3) if (r() < 0.86) put(goods, r.range(0.12, 0.26), r.range(0.16, 0.3), 0.04, r.pick([0x84402f, 0x3b5a48, 0x9c7a3c, 0xb3a88e, 0x5f3f2a, 0x55703a]), u + o, y + 0.12, 0.1);
+        for (let o = 0; o < 8; o++) { const [ax, az] = at(u + (o - 3.5) * (w - 1) / 8, 0.95), m = box((w - 1) / 8, 0.05, 1.5, [k % 2 ? 0x2f6b4f : 0xb5452f, 0xf4ecda][o % 2]); frame.push(m.rotateX(0.36 * (Math.cos(ry) * (at(0, 1)[1] - at(0, 0)[1]) + Math.sin(ry) * (at(0, 1)[0] - at(0, 0)[0]) > 0 ? 1 : -1)).rotateY(ry).translate(ax, 3.62, az)); }
         put(stone, w - 1.8, 0.5, 0.6, 0x3a4043, u, 0.32, 0.75); for (let o = -(w - 2.4) / 2; o < (w - 2.2) / 2; o += 0.55) { const [x, z] = at(u + o, 0.75); green.push({ x, y: 0.5, z, ry: r() * 6, s: 0.55 + r() * 0.12 }); }
       }
       put(r() < 0.4 ? lit : pane, w - 1.0, 3.2, 0.08, 0x54707e, u, 6.95, 0.06);
