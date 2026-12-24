@@ -6,9 +6,9 @@ import { Crowd, lookFor, childLook, eye } from './people.js';
 import { uploadActive } from './instanceUpdates.js';
 import { soft } from './shape3d.js';
 import { sedan, suv, taxi, bus, truck, foodTruck, motorbikeWheelPair } from './vehicles.js';
-import { vespa } from './vespa.js';   // the traffic, parked and dog bikes are Vespas now, same shape as the one you ride (6.5k triangles, tinted per bike)
+import { streetVespa } from './vespa.js';   // the traffic, parked and dog bikes are Vespas now, same shape as the one you ride (6.5k triangles, tinted per bike)
 import { doubleDecker, DECK_SEATS, DECK_FLOOR, GUIDE_SPOT } from './tourbus.js';
-import { WALK, FOOTWAY, ROAD, TENTS, MARKET, inCrescent, SUNDAY, ZONE, EDGE, DJOY, djoyAt, PIER, pierAt } from './layout.js';
+import { WALK, FOOTWAY, ROAD, TENTS, MARKET, inCrescent, SUNDAY, ZONE, EDGE, DJOY, djoyAt, PIER, pierAt, inPads, inDjoy, CASTLE } from './layout.js';
 import { shrub, leafMaterial, shadeTree, plant } from './plants.js';
 import { grabBike } from './grabbike.js';
 import { dog } from './dog.js';
@@ -288,6 +288,13 @@ function childBehind(crowd, bike, i, helmet) {
   crowd.add(look, () => ({ matrix: matrix.multiplyMatrices(bike, forward), phase: 0 }));
 }
 
+// a place in the market where someone can stand: clear of the stalls, the big parasol, D-Joy and the castle
+const marketRng = rng(4711);
+function marketSpot(x, z) {
+  for (let i = 0; i < 40 && !(inside(MARKET, x, z) && Math.hypot(x - 213.1, z - 239.6) > 8 && !inPads(x, z, 1.6) && !inDjoy(x, z) && Math.hypot(x - CASTLE.x, z - CASTLE.z) > CASTLE.r + 1.5 && !TENTS.some((t) => Math.hypot(x - t.x, z - t.z) < t.r + 0.8)); i++) { x = marketRng.range(146, 222); z = marketRng.range(209, 258); }
+  return [x, z];
+}
+
 // children are never on their own: each walks or stands beside a grown-up
 function children(crowd) {
   let n = 0;
@@ -312,8 +319,7 @@ function children(crowd) {
   }
   // and a few shopping in the market, next to a parent
   for (let i = 0; i < 7; i++) {
-    const x = random.range(146, 222), z = random.range(209, 256), ry = random() * 6.3;
-    if (!inside(MARKET, x, z)) continue;
+    const [x, z] = marketSpot(random.range(146, 222), random.range(209, 256)), ry = random() * 6.3;
     move(lookFor(8800 + i, { pose: 'stand' }), () => ({ x, z, ry }));
     move(childLook(n++, { pose: 'stand' }), () => ({ x: x + Math.cos(ry) * 0.55, z: z - Math.sin(ry) * 0.55, ry }));
   }
@@ -329,6 +335,7 @@ function riders(crowd, bikes) {
       helmet: random.pick([0xf4f2ec, 0xd8352b, 0x2462a8, 0x25262a, 0xf2b630, 0xf08ea8, 0x2f8f6a]),
       mask: random() < 0.55 ? random.pick([0x9fc4e0, 0xf4f2ec, 0x333940, 0xe8a8b8]) : null,
       style: random.pick(['jacket', 'hoodie', 'shirt']), longSleeve: true,
+      visor: ['clear', null, 'up', 'clear', null, 'clear', 'up'][i % 7],
     };
     const delivery = random() < 0.1;
     if (delivery) Object.assign(extra, { foodBox: random.pick([0x1f9e5a, 0xf28a14]), backpack: false });
@@ -355,7 +362,7 @@ function grabRiders(crowd, bikes) {
 function pyjamaRiders(crowd, bikes) {
   const helmets = [0xf59ab5, 0xf6f2ea, 0xf4c34a, 0x8fd3c8, 0xc3a6e8];
   bikes.matrices.forEach((matrix, i) => {
-    const look = { model: `pj${(i % 3) + 1}`, pose: 'ride', hat: 'helmet', open: true, helmet: helmets[i % helmets.length], backpack: false, scale: 0.97 };
+    const look = { model: `pj${(i % 3) + 1}`, pose: 'ride', hat: 'helmet', open: true, helmet: helmets[i % helmets.length], visor: ['up', 'clear', null][i % 3], backpack: false, scale: 0.97 };
     crowd.add(lookFor(8000 + i, look), () => ({ matrix, phase: i }));
   });
 }
@@ -493,8 +500,7 @@ function people(crowd, seats) {
   }
   // chatting pairs in the market
   for (let i = 0; i < 22; i++) {
-    const x = random.range(146, 222), z = random.range(209, 258), a = random() * 6.3;
-    if (!inside(MARKET, x, z)) continue;
+    const [x, z] = marketSpot(random.range(146, 222), random.range(209, 258)), a = random() * 6.3;
     put(x, z, a);
     put(x + Math.sin(a) * 0.9, z + Math.cos(a) * 0.9, a + Math.PI);
   }
@@ -701,7 +707,7 @@ export function buildLife(bridge, seats) {
   const group = new THREE.Group();
   const bikeColors = [0xd8352b, 0x2462a8, 0x2b2b30, 0xf1efe8, 0x2f8f6a, 0xe8a229, 0x8b2f55];
   const carColors = [0xf4f2ee, 0x2a2d33, 0xb9c0c8, 0xb03028, 0x2d5b8a, 0x77808a];
-  const bike = [...vespa(), motorbikeWheelPair()];   // vespa() is the body only: the traffic, dog and parked bikes need their wheels added
+  const bike = [...streetVespa, motorbikeWheelPair()];   // streetVespa is the body only: the traffic, dog and parked bikes need their wheels added
 
   const deck = path(bridge.centre.map((c) => ({ x: c.x, y: c.y + 0.02, z: c.z })));
   const routes = [
@@ -846,6 +852,7 @@ export function buildLife(bridge, seats) {
 
   return {
     group,
+    crowd,
     busView: [by(11.8, 3.2, 3), by(0, 2.15, -0.2)],
     grabView: [beside(3.1, 1.55, 0.9), beside(0, 0.95, -0.15)],
     aerobicsView: [[AEROBICS.x - 7.5, 2.9, AEROBICS.z - 8.5], [AEROBICS.x + 0.3, 1.0, AEROBICS.z - 0.8]],

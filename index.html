@@ -65,7 +65,7 @@
   body.quiet :is(#shade,#keys,#next){opacity:0;pointer-events:none}
   @media (max-width:720px){#keys,#credit{display:none}#story{right:18px}}
 </style>
-<link rel="stylesheet" href="/src/city/actions.css"><link rel="stylesheet" href="/src/city/hud.css"><link rel="stylesheet" href="/src/city/delivery.css"><link rel="stylesheet" href="/src/city/charselect.css"></head>
+<link rel="stylesheet" href="/src/city/actions.css"><link rel="stylesheet" href="/src/city/hud.css"><link rel="stylesheet" href="/src/city/delivery.css"><link rel="stylesheet" href="/src/city/charselect.css"><link rel="stylesheet" href="/src/city/skin.css"></head>
 <body>
 <div id="shade"></div>
 <div id="fade"></div>
@@ -81,7 +81,26 @@
 <div id="keys" class="glass">W A S D move · E Q up / down · Shift faster · ← → turn · ↓ look behind · drag to look around · [ ] Sky / Walk / River · Z day / sunset / night</div>
 <div id="bar" class="glass">
   <button id="tour-toggle" aria-expanded="false" aria-controls="tour-stops">
-    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>
+    <svg class="tour-art" width="92" height="80" viewBox="0 0 96 84" aria-hidden="true"><defs>
+      <linearGradient id="taA" x1="0" y1="0" x2="1" y2="0.25"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#efdcb8"/></linearGradient><linearGradient id="taB" x1="0" y1="0" x2="1" y2="0.25"><stop stop-color="#d9c39b"/><stop offset="1" stop-color="#f0dfbf"/></linearGradient><linearGradient id="taW" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7fe0d6"/><stop offset="1" stop-color="#2c9fb0"/></linearGradient><linearGradient id="taT" x1="0" y1="0" x2="1" y2="0.25"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#b9c6d8"/></linearGradient><linearGradient id="taY" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe169"/><stop offset="1" stop-color="#f2a51d"/></linearGradient>
+      <radialGradient id="taP" cx=".34" cy=".28" r=".8"><stop stop-color="#ffb09a"/><stop offset=".45" stop-color="#ef4a33"/><stop offset="1" stop-color="#a91d17"/></radialGradient><radialGradient id="taG" cx=".34" cy=".28" r=".8"><stop stop-color="#c5ec85"/><stop offset=".45" stop-color="#63ad45"/><stop offset="1" stop-color="#2b6e36"/></radialGradient><radialGradient id="taC" cx=".34" cy=".28" r=".8"><stop stop-color="#ffffff"/><stop offset=".45" stop-color="#f3f7fc"/><stop offset="1" stop-color="#b9c9de"/></radialGradient>
+      <clipPath id="taM"><path d="M7 44L35 36 62 44 90 36 94 66 63 76 33 66 2 76z"/></clipPath></defs>
+      <ellipse cx="48" cy="77" rx="44" ry="6" fill="#050a1a" opacity=".35"/>
+      <path d="M2 76L33 66 63 76 94 66v4L63 80.500 33 70.500 2 80.500z" fill="#a98a5c"/>
+      <path d="M7 44L35 36 33 66 2 76z" fill="url(#taA)"/><path d="M35 36L62 44 63 76 33 66z" fill="url(#taB)"/><path d="M62 44L90 36 94 66 63 76z" fill="url(#taA)"/>
+      <g clip-path="url(#taM)"><path d="M62 38L92 32 97 52 74 56z" fill="#a9d07c"/><path d="M4 56L16 50 14 66 0 72z" fill="#a9d07c"/>
+        <path d="M22 34C34 40 30 50 40 56S58 66 56 82L22 80C26 66 14 60 12 50S14 40 14 38z" fill="url(#taW)"/>
+        <path class="ta-wave" d="M20 47q3-2 6 0t6 0M27 60q3-2 6 0t6 0M36 69q3-2 6 0t6 0" fill="none" stroke="#fff" stroke-width="1.300" stroke-linecap="round" opacity=".7"/>
+        <path d="M35 36L33 66" stroke="#0001" stroke-width="2"/><path d="M62 44L63 76" stroke="#fff6" stroke-width="1.500"/></g>
+      <g class="ta-boat"><ellipse cx="33" cy="71" rx="9" ry="2" fill="#0b4a5a" opacity=".35"/><path d="M23 65h20c-1 4-3 6-5 6H27c-2 0-4-3-4-6z" fill="url(#taY)"/><rect x="26" y="60" width="13" height="5.500" rx="1.800" fill="#fff"/><path d="M28 62.500h2.200M32 62.500h2.200M36 62.500h1.500" stroke="#2b6f8f" stroke-width="2"/></g>
+      <path d="M16 52L53.5 13M21 53.5L52.6 17M26 55L51.7 21M31 56.5L50.8 25M36 58L49.9 29M61 61L54 13M66 59.5L53.4 16M71 58L52.8 19" stroke="#eaf1fb" stroke-width=".8" opacity=".9"/>
+      <path d="M10 51.500L74 62l10-3" fill="none" stroke="#8593aa" stroke-width="5" stroke-linejoin="round"/><path d="M10 50L74 60.500l10-3" fill="none" stroke="#fff" stroke-width="3.600" stroke-linejoin="round"/>
+      <path d="M46 60C44 42 47 26 54 11c1-2 4-1 3.500 1C53 28 51 44 52 61z" fill="url(#taT)"/>
+      <circle cx="88" cy="47" r="5.500" fill="url(#taG)"/><circle cx="82" cy="50" r="4" fill="url(#taG)"/><circle cx="8" cy="59" r="4.500" fill="url(#taG)"/>
+      <ellipse class="ta-shade" cx="73" cy="54" rx="6" ry="2.200" fill="#3a2414" opacity=".45"/>
+      <g class="ta-pin"><path d="M73 53C70 45 62 40 62 30a11 11 0 0 1 22 0c0 10-8 15-11 23z" fill="url(#taP)"/><circle cx="73" cy="30" r="4.600" fill="#fff"/><path d="M65.500 27a8 8 0 0 1 5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".75"/></g>
+      <g class="ta-cloud" fill="url(#taC)"><circle cx="17" cy="26" r="5"/><circle cx="24" cy="23" r="6.500"/><circle cx="31" cy="27" r="4.500"/><rect x="13" y="25" width="22" height="6" rx="3"/></g>
+    </svg>
     <span><small>City tour <output id="tour-count"></output></small><strong id="tour-name">Choose a view</strong></span>
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg>
   </button>
@@ -137,7 +156,7 @@
 </button>
 </div>
 <button id="view-back" disabled aria-label="Back to previous view">← Back</button><button id="next" class="glass">Next view<svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
-<div id="speedo" class="glass" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="40" stroke-dasharray="188.5 251.3" transform="rotate(135 50 50)"/><circle id="gaugeVal" class="val" cx="50" cy="50" r="40" stroke-dasharray="0 251.3" transform="rotate(135 50 50)"/></svg><div><b id="kmh">0</b><small>KM/H</small></div></div>
+<div id="speedo" class="glass" aria-hidden="true"><canvas></canvas><div><b id="kmh">0</b><small>km/h</small></div></div>
 <div id="credit">Map data © OpenStreetMap contributors</div>
 <div id="loading" style="--p:0">
   <style>

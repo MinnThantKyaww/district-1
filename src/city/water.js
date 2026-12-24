@@ -30,7 +30,7 @@ function makeWaves() {
         vec2 info = all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))) ? texture2D(tex, uv).rg : vec2(0.0);
         float avg = (at(uv + vec2(D, 0.0)) + at(uv - vec2(D, 0.0)) + at(uv + vec2(0.0, D)) + at(uv - vec2(0.0, D))) * 0.25;
         info.g += (avg - info.r) * 2.0;     // pulled toward the neighbours: the wave travels
-        info.g *= 0.99;                     // and slowly calms, over four or five seconds
+        info.g *= 0.992;                    // and slowly calms, over five or six seconds
         info.r += info.g;
         for (int i = 0; i < 8; i++) {       // the pointer pushes the water down in soft round dents
           if (i >= count) break;
@@ -52,8 +52,8 @@ function makeWaves() {
   return {
     texture: () => read.texture, box,
     // a push at a river point: `wr` is the dent radius in metres; the patch is sized to what the camera sees
-    push(x, z, wr, span, t) {
-      const want = THREE.MathUtils.clamp(span, 24, 260);
+    push(x, z, wr, span, t, gain = 1) {
+      const want = Math.max(span, 24);
       if (box.w === 0) { box.set(x, z, want, 1); hadLast = false; simTime = t; }
       else {
         const off = Math.max(Math.abs(x - box.x), Math.abs(z - box.y)) / box.z, ratio = want / box.z;
@@ -69,9 +69,9 @@ function makeWaves() {
       // Distribute pressure by distance so high-rate mice don't dig a bright trench.
       const travel = from.distanceTo(to) / wr;
       const n = Math.min(8, Math.max(1, Math.ceil(travel / 0.5)));
-      const strength = hadLast ? -Math.min(0.32, 0.65 * travel / n) : -0.8;
+      const strength = hadLast ? -Math.min(0.62, 1.25 * travel / n) : -0.9;
       if (strength === 0) return;
-      for (let i = 1; i <= n; i++) queue.push([from.x + (to.x - from.x) * i / n, from.y + (to.y - from.y) * i / n, wr, strength]);
+      for (let i = 1; i <= n; i++) queue.push([from.x + (to.x - from.x) * i / n, from.y + (to.y - from.y) * i / n, wr, strength * gain]);
       while (queue.length > 32) queue.shift();
       last.copy(to); hadLast = true; lastPush = t;
     },
@@ -149,8 +149,8 @@ const shader = {
         float edge = smoothstep(0.0, 0.12, min(min(wuv.x, wuv.y), min(1.0 - wuv.x, 1.0 - wuv.y)));
         wave = texture2D(uWaves, wuv).r * edge;
         wg = vec2(texture2D(uWaves, wuv + vec2(WD, 0.0)).r - texture2D(uWaves, wuv - vec2(WD, 0.0)).r,
-                  texture2D(uWaves, wuv + vec2(0.0, WD)).r - texture2D(uWaves, wuv - vec2(0.0, WD)).r) * 1.8 * edge;
-        wg = clamp(wg, -0.55, 0.55);
+                  texture2D(uWaves, wuv + vec2(0.0, WD)).r - texture2D(uWaves, wuv - vec2(0.0, WD)).r) * 3.4 * edge;   // a mouse at an easy pace leaves waves only about 0.1 high: this gain makes that wake readable
+        wg /= 1.0 + 1.5 * length(wg);   // steep first dents ease off instead of clipping flat
       }
       g += wg;
       vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
@@ -208,7 +208,7 @@ const shader = {
       float reachFx = 1.0 - smoothstep(150.0, 600.0, dist);
       // 1. caustics: the bright net of sunlight that dances on a clear bottom
       // the waves bend the view of the bright net on the bottom, as the reel's pond bends its pebbles
-      float cau = riverCaustic(p * 0.55 + wg * 8.0, uTime * 0.95) * (1.0 - smoothstep(0.12, 0.6, fp));
+      float cau = riverCaustic(p * 0.55 + wg * 10.0, uTime * 0.95) * (1.0 - smoothstep(0.12, 0.6, fp));
       c += vec3(0.55, 1.0, 0.95) * uTint * cau * 0.42 * day * reachFx * (0.4 + 0.6 * facing);
       // 2. soft shafts of sunlight: broad pale bands lying along the sun direction
       vec2 sdir = normalize(uSun.xz + 1e-5);
@@ -225,9 +225,12 @@ const shader = {
       c += (rainbow - 0.5) * uTint * 0.07 * day * reachFx * (0.35 + 1.3 * cau + shaft);
       // crests of the mouse waves: bright streaks on the slopes that face you, and troughs a shade deeper
       float crest = smoothstep(0.06, 0.45, dot(wg, along)) * (0.5 + 0.5 * smoothstep(0.0, 0.3, -wave));
-      c *= 1.0 - clamp(wave, -0.25, 0.25) * 0.5;
+      c *= 1.0 - clamp(wave, -0.3, 0.3) * 0.62;
       // At grazing angles the sky reflection already lights the crest.
-      c += vec3(0.88, 1.0, 1.0) * uTint * crest * (1.0 - fres) * mix(0.14, 0.06, uNight);
+      c += vec3(0.88, 1.0, 1.0) * uTint * crest * (1.0 - fres) * mix(0.15, 0.16, uNight);   // by night the crests catch the moon
+      // the rings catch the light from every side, so they read from the drone as well as from a boat, and after dark as moonlit silver
+      float steep = length(wg), ring = smoothstep(0.04, 0.15, steep) * (1.0 - 0.8 * smoothstep(0.17, 0.36, steep)) * (0.55 + 0.45 * smoothstep(-0.05, 0.12, -wave));
+      c += mix(vec3(0.62, 0.95, 0.92) * uTint * 0.15, vec3(0.42, 0.62, 1.0) * 0.13, uNight) * ring * (1.0 - 0.55 * fres);
       // sun glitter: a broad sheen plus a sharp core that breaks up on the ripples
       float rs = max(dot(ray, uSun), 0.0);
       c += vec3(1.0, 0.93, 0.78) * uTint * (pow(rs, 90.0) * 0.6 + pow(rs, 900.0) * 3.0) * (1.0 - uNight);
@@ -288,8 +291,8 @@ export function buildWater(size) {
     stir(pointer, camera) {
       ray.setFromCamera(pointer, camera);
       if (!ray.ray.intersectPlane(plane, hit)) return;
-      const far = hit.distanceTo(camera.position);
-      waves.push(hit.x, hit.z, THREE.MathUtils.clamp(far * 0.07, 2.5, 22), far * 1.2, u.uTime.value);
+      const far = hit.distanceTo(camera.position), beyond = Math.max(0, far - 40);
+      waves.push(hit.x, hit.z, THREE.MathUtils.clamp(Math.min(far, 40) * 0.075 + beyond * 0.005, 2.5, 5), Math.min(Math.min(far, 40) * 1.2 + beyond * 0.08, 76), u.uTime.value, 1 - 0.5 * Math.min(1, beyond / 260));
     },
   };
 }

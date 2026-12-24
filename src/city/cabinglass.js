@@ -3,6 +3,13 @@
 import * as THREE from 'three';
 
 const f = (v) => v.toFixed(3);
+// dark tinted glass: nothing inside shows, it only mirrors the sky and the street
+export function darkGlass(base) {
+  const m = base.clone();
+  m.color.set(0x4a5058);
+  m.envMapIntensity = 1.5;
+  return m;
+}
 /** blobs: [x, y, z, rx, ry, rz, colour] in the vehicle's own metres. low: nothing shows through glass below this height (lamps, grille). */
 export function cabinGlass(base, name, blobs, low = 0) {
   const m = base.clone();
@@ -28,8 +35,7 @@ export function cabinGlass(base, name, blobs, low = 0) {
   m.customProgramCacheKey = () => 'cabin' + name;
   return m;
 }
-const SEAT = 0x5d5850, SKIN = 0xd9a27c, HAIR = 0x17130f;
-// one seat: back and headrest; and a person in it. (x, y, z): the middle of the seat back
+const SEAT = 0x5d5850;
+// one seat: back and headrest. (x, y, z): the middle of the seat back
 export const seat = (x, y, z, c = SEAT) => [[x, y - 0.06, z, 0.27, 0.44, 0.07, c], [x, y + 0.45, z - 0.02, 0.14, 0.08, 0.05, c]];
-export const person = (x, y, z, shirt) => [[x, y + 0.13, z + 0.14, 0.25, 0.16, 0.13, shirt], [x, y - 0.12, z + 0.15, 0.2, 0.32, 0.14, shirt], [x + 0.2, y + 0.02, z + 0.34, 0.055, 0.055, 0.2, SKIN], [x, y + 0.42, z + 0.17, 0.085, 0.115, 0.1, SKIN], [x, y + 0.49, z + 0.14, 0.095, 0.085, 0.105, HAIR]];
 export const wheelOf = (x, y, z) => [[x, y, z, 0.18, 0.17, 0.025, 0x0c0d0f]];

@@ -4,13 +4,12 @@ import * as THREE from 'three';
 import { headlight, taillight } from './cars.js';
 import { v3, box, cyl, rod, merge, solid, farCopy } from './kit.js';
 import { soft, orb } from './shape3d.js';
+import { helmetShell, helmetTrim, helmetPeak } from './helmet.js';
 
 const UP = v3(0, 1, 0), FWD = v3(0, 0, 1);
 const WHITE = 0xffffff;
 
-function helmet() {
-  return merge([orb(0.135, 0.11, 0.15, WHITE, 0, 0.98, -0.38, 16), soft(0.2, 0.025, 0.07, 0.01, 0x1c1e22, 0, 0.99, -0.26), box(0.2, 0.012, 0.012, 0x777777, 0, 0.93, -0.38)]);
-}
+const helmet = () => merge([helmetShell(), helmetTrim(0x2a2b2e), helmetPeak()]).translate(0, -0.605, -0.36);
 function bag() {
   return merge([orb(0.075, 0.11, 0.06, 0xe9eef0, -0.32, 0.9, 0.44, 10), rod(v3(-0.3, 1.0, 0.45), v3(-0.285, 1.07, 0.43), 0.008, 0.008, 0xe9eef0, 4), orb(0.04, 0.04, 0.03, 0xd8352b, -0.33, 0.93, 0.47, 8)]);
 }

@@ -1,7 +1,7 @@
 // One seamless wave field for the main city. Each material owns its colour and lighting.
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { NOISE } from './paint.js';
+import { NOISE, MOOD } from './paint.js';
 
 // A small periodic slope field (x, z slopes and a height in b), tiled at several
 // scales. Integer frequencies keep it seamless, mipmaps keep it calm far away.
@@ -91,7 +91,7 @@ export function riverSurface(material, trail = null, mirror = null) {
     shader.fragmentShader = RIVER_WAVES + `
       varying vec3 vWaterWorld;
       uniform float uWaterTime;
-      ${mirror ? 'varying vec4 vReflection; uniform sampler2D uMirror; uniform float uNear, uGain;' : ''}
+      ${mirror ? 'varying vec4 vReflection; uniform sampler2D uMirror; uniform float uNear, uGain, uDark, uNight;' : ''}
       ${trail ? 'uniform vec4 uTrail[16];' : ''}
     ` + shader.fragmentShader.replace('#include <normal_fragment_maps>', `
       #include <normal_fragment_maps>
@@ -112,7 +112,7 @@ export function riverSurface(material, trail = null, mirror = null) {
       float roll = dot(slope, along);
       outgoingLight *= 1.0 + 0.78 * roll + 0.18 * smoothstep(0.12, 0.3, roll);
       ${mirror ? POND_REFLECTION : ''}
-      outgoingLight += vec3(0.75, 0.95, 1.0) * min(foam, 1.0) * 0.5;
+      outgoingLight += vec3(0.75, 0.95, 1.0) * min(foam, 1.0) * 0.66;
       #include <opaque_fragment>
     `);
   };
@@ -128,7 +128,7 @@ const POINTER_RINGS = `
     vec2 d = vWaterWorld.xz - r.xy;
     float front = length(d) / r.w - 0.3 - age * 0.8;
     float env = exp(-front * front * 0.9) * pow(1.0 - age / 4.0, 1.3) * smoothstep(0.0, 0.12, age);
-    slope += d / max(length(d), 0.001) * cos(front * 6.5) * env * 0.65;
+    slope += d / max(length(d), 0.001) * cos(front * 6.5) * env * 0.85;
     foam += pow(max(cos(front * 6.5), 0.0), 3.0) * env;
   }
 `;
@@ -136,6 +136,7 @@ const POINTER_RINGS = `
 // Keep the original material under the reflected scene. Small facets bend the
 // swans' reflections, with a stronger mirror at a shallow viewing angle.
 const POND_REFLECTION = `
+  outgoingLight *= 1.0 - uDark * uNight;   // unlit water after dark: nearly black, so it carries the lights round it
   if (uNear > 0.0) {
     vec2 uv = vReflection.xy / max(vReflection.w, 0.001);
     vec2 bend = (mat3(viewMatrix) * vec3(slope.x, 0.0, slope.y)).xy;
@@ -143,19 +144,21 @@ const POND_REFLECTION = `
     vec2 at = clamp(uv + bend * vec2(0.038, 0.068), 0.002, 0.998);
     vec3 reflected = texture2D(uMirror, at).rgb;
     float facing = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-    float fresnel = 0.08 + 0.43 * pow(1.0 - facing, 3.0);
+    float fresnel = 0.08 + 0.43 * pow(1.0 - facing, 3.0) + 0.24 * uDark * uNight;
     outgoingLight = mix(outgoingLight, reflected, min(fresnel * uGain, 0.8) * uNear);
   }
 `;
 
-// gain: how strong the mirror is (1 = the park ponds)
-export function reflectingPond(geometry, material, gain = 1) {
+// gain: how strong the mirror is (1 = the park ponds); dark: how much the water's own colour fades at night (0..1)
+export function reflectingPond(geometry, material, gain = 1, dark = 0) {
   const pond = new Reflector(geometry, { textureWidth: 512, textureHeight: 512, multisample: 0, clipBias: 0.002 });
   const mirror = {
     uProjection: pond.material.uniforms.textureMatrix,
     uMirror: pond.material.uniforms.tDiffuse,
     uNear: { value: 0 },
     uGain: { value: gain },
+    uDark: { value: dark },
+    uNight: MOOD.uNight,
   };
   pond.material.dispose();
   pond.material = riverSurface(material, null, mirror);

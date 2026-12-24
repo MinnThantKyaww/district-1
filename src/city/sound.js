@@ -209,6 +209,29 @@ function hiss(at, dur, vol, freq, q = 1, sweep = 0) {
   src.connect(band).connect(g).connect(master);
   src.start(at, Math.random() * 0.5); src.stop(at + dur + 0.02);
 }
+// one soft button click for the whole game (the phone, the light buttons, the menus): a tiny burst of noise as the button
+// goes down, and a quieter, brighter one as it comes back up
+let clickBuf = null;
+export function clickSound(ctx, out, at) {
+  if (!clickBuf || clickBuf.sampleRate !== ctx.sampleRate) {
+    clickBuf = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.02), ctx.sampleRate);
+    const d = clickBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const s = i / ctx.sampleRate;
+      d[i] = (Math.random() * 2 - 1) * Math.min(1, s / 0.0003) * Math.exp(-s / 0.0022);
+    }
+  }
+  for (const [wait, vol, freq] of [[0, 0.3, 2300], [0.075, 0.16, 3100]]) {
+    const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = clickBuf;
+    band.type = 'bandpass'; band.frequency.value = freq; band.Q.value = 1.1;
+    lp.type = 'lowpass'; lp.frequency.value = 5500;
+    g.gain.value = vol;
+    src.connect(band).connect(lp).connect(g).connect(out);
+    src.start(at + wait);
+    src.onended = () => g.disconnect();
+  }
+}
 // a phone buzzing on a table: a low hum pulsed on and off
 function buzz(at, times = 2) {
   const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -325,7 +348,7 @@ export function sfx(kind, n = 0) {
       for (let r = 0; r < 2; r++) RING.forEach((f, i) => { tone(f, t + r * 0.78 + i * 0.1, 0.32, 0.09); tone(f * 4, t + r * 0.78 + i * 0.1, 0.06, 0.012); });
       break;
     case 'tap':    // a button on the phone
-      tone(2200, t, 0.035, 0.05); hiss(t, 0.02, 0.025, 4000, 2);
+      clickSound(ctx, master, t);
       break;
     case 'swoosh': // the phone slides up
       hiss(t, 0.22, 0.08, 900, 1.2, 3.5);

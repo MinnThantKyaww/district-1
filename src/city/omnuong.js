@@ -16,6 +16,14 @@ import { ROAD, underBridge, OM_SIGN, OM_CRESCENT, inCrescent, SUNDAY } from './l
 const SILVER = 0xd5dbe0, TIMBER = 0x4a3222, DARKWOOD = 0x3a271b;
 const steel = new THREE.MeshStandardMaterial({ color: SILVER, metalness: 0.85, roughness: 0.25 });
 const membrane = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.6, side: THREE.DoubleSide, emissive: 0xffd9a0, emissiveIntensity: 0.16 }), 0.16, 0.5); // lit from inside after dark
+// the light is not even: bright by the rim lamps and the mast, dimmer along the seams between the cloth panels
+membrane.onBeforeCompile = (shader) => {
+  shader.vertexShader = 'varying vec2 vCloth;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCloth = uv;');
+  shader.fragmentShader = 'varying vec2 vCloth;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    float panel = sin(3.14159 * fract(vCloth.x)), lampRing = pow(vCloth.y, 5.0), mastGlow = exp(-vCloth.y * 6.0);
+    totalEmissiveRadiance *= (0.2 + 1.15 * lampRing * (0.55 + 0.45 * panel) + 0.55 * mastGlow) * (0.62 + 0.38 * smoothstep(0.0, 0.35, panel));`);
+};
+membrane.customProgramCacheKey = () => 'cloth-lit-from-inside';
 
 // height of the membrane at polar (a, u), u = 0 at the crown, 1 at the rim
 function canopyPoint(t, gores, eave, rise, a, u) {
@@ -28,10 +36,10 @@ function canopyPoint(t, gores, eave, rise, a, u) {
 }
 
 function canopy(t, gores, eave, rise) {
-  const nu = gores * 16, nv = 40, pos = [], idx = [];
+  const nu = gores * 16, nv = 40, pos = [], uv = [], idx = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
     const p = canopyPoint(t, gores, eave, rise, (i / nu) * Math.PI * 2, 0.03 + (j / nv) * 0.97);
-    pos.push(p.x, p.y, p.z);
+    pos.push(p.x, p.y, p.z); uv.push(i / 16, 0.03 + (j / nv) * 0.97);
   }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
     const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
@@ -39,6 +47,7 @@ function canopy(t, gores, eave, rise) {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const skin = new THREE.Mesh(geo, membrane);

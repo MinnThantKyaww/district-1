@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { v3, box, cyl, rod, paint, solid } from './kit.js';
 import { soft } from './shape3d.js';
 import { skin, glasshouse, ease } from './carbody.js';
-import { cabinGlass, seat, person, wheelOf } from './cabinglass.js';
+import { darkGlass } from './cabinglass.js';
 
 const W = 0xffffff, DARK = 0x15171a, RUBBER = 0x17181a, CHROME = 0xd5dae0, ALLOY = 0xb9c0c8;
 // car paint: clear-coated, with road dirt thrown up the lower body and slightly uneven gloss
@@ -36,7 +36,7 @@ export function wheel(x, y, z, r = 0.34, width = 0.22) {
 }
 
 // drivers sit on the left (+x), as in Vietnam
-const CABIN = [false, true].map((suv) => { const u = suv ? 0.17 : 0, r = suv ? -1.15 : -0.98; return cabinGlass(glass, suv ? 'Suv' : 'Car', [...person(0.36, 0.86 + u, -0.12, 0x8fb0cf), ...wheelOf(0.36, 0.86 + u, 0.42), ...seat(0.36, 0.8 + u, -0.2), ...seat(-0.36, 0.8 + u, -0.2), ...seat(0.38, 0.8 + u, r), ...seat(-0.38, 0.8 + u, r)], suv ? 1.0 : 0.88); });
+const CABIN = darkGlass(glass);
 const BLACK = 0x0e1012, SMOKE = 0x2b3a45, PIANO = 0x101214;
 // a saloon (about 4.5 m) and a compact SUV (about 4.6 m): wheels at z 1.4 and -1.4, the ground at y 0
 function passengerCar(suv) {
@@ -126,7 +126,7 @@ function passengerCar(suv) {
   const flat = (l, c) => lit(l.map((g) => (g.attributes.color ? g : paint(g, c))));
   return [
     { geo: flat(painted, W), mat: gloss, tinted: true },
-    { geo: flat([...windows, ...black], SMOKE), mat: CABIN[suv ? 1 : 0] },
+    { geo: flat([...windows, ...black], SMOKE), mat: CABIN },
     { geo: flat(trim, 0x1c1f22), mat: solid },
     { geo: flat(shine, CHROME), mat: metal },
     { geo: flat(lamps, 0xffffff), mat: headlight },

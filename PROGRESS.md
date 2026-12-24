@@ -4686,3 +4686,14 @@ Checked: melinhfront, redroad, marina, drone in day, sunset, night: no console e
 **Known:** shop pieces of the neighbouring block stand inside Vinatex's solid back wall (not visible).
 **Still weak:** see docs/CHECKLIST_D1_D2_WEAK3D.md.
 **Checked:** `npm run check` on melinhfront, redroad, marina and drone in day, sunset and night: no console errors, 15 to 22 fps headless (melinhfront/day showed 0 fps in the full run and 18 fps when run alone). Walk tests: clear round Hotel Grand Saigon, Vinatex, Harbour View Tower, Hải Triều and the white block; test lines through a tree or a lamp stop, the pavement beside them is clear. Close-up photos: Grand, Starbucks in three lights; new towers and the bow by day and night; RuNam wall, Exhibition wall and jars by day only.
+
+## 2026-12-24 (night): the unpushed work, rebuilt from the live site
+- Why: the last round was made on a shared PC that was shut down before a push. Only the published build on Cloudflare had it.
+- How: the live bundle was compared with a build of `95fe89d`, piece by piece, and every changed or new piece was written back into the source.
+- Result: a build of this source matches the live one in all 3,829 top-level pieces and in every loose statement (names ignored, numbers rounded to 9 places). The page HTML matches too. The styles match except that the four `#light-auto` rules sit a few lines later in `hud.css`.
+- New files: `chatter.js` (people nearby talk), `lightCycle.js` (the A button: day, evening, night by themselves), `speedometer.js`, `helmet.js`, `flagQuay.js`, `hamNghiTowers.js`, `skin.css` (new phone, dial and tour button look), `foodbag.svg`.
+- Changed: phone and order panel (`delivery.js`), helmets, hands on the handlebar and a start spot clear of trees (`player.js`), street Vespa model (`vespa.js`), visors and talking people (`people.js`, `life.js`), bike park (`deckYard.js`), metro garden people, lotus lanterns (`wildlife.js`), Hàm Nghi towers in `harbourCorner.js`, bus windows, water, glass and sounds.
+- Not the originals: comments, file names of the new files and many short variable names in them (`e`, `t`, `n`) are mine or the bundler's. Tidy them when a file is next worked on.
+- Checked: `npm run check` on drone, street, bridge, meadow, harbourfront, hamnghi, pierthree, wharf, stage and opera in day, sunset and night: no console errors. Also a delivery started on the bike: offer, pickup, end of shift, no page errors.
+- Open: in the cloud machine (no graphics card) the far glass towers draw solid black, even by day. The published site and `95fe89d` do the same there, so the rebuild did not cause it. Look at it on a real graphics card.
+- Not checked: the sounds, the 2-minute light change happening by itself, people's talk bubbles, frame rate.

@@ -10,6 +10,8 @@ import { orb } from './shape3d.js';
 import { shrub, flowerClump, shadeTree, plant, leafMaterial } from './plants.js';
 import { WILD } from './layout.js';
 import { WATER_Y } from './water.js';
+import { glowAtNight } from './paint.js';
+import { lightPools } from './glow.js';
 import { grain3d } from './textures.js';
 
 const random = rng(503);
@@ -244,7 +246,7 @@ function meadow() {
   });
   // Preserve the seeded placement of stones, flowers and wildlife after retiring the bump texture.
   for (let i = 0; i < 900 * 8; i++) random();
-  const water = reflectingPond(new THREE.ShapeGeometry(new THREE.Shape(rim)).rotateX(Math.PI), new THREE.MeshStandardMaterial({ color: 0x12c9ae, roughness: 0.1, metalness: 0.22, side: THREE.DoubleSide, emissive: 0x04584a, envMapIntensity: 0.7 }));
+  const water = reflectingPond(new THREE.ShapeGeometry(new THREE.Shape(rim)).rotateX(Math.PI), new THREE.MeshStandardMaterial({ color: 0x12c9ae, roughness: 0.1, metalness: 0.22, side: THREE.DoubleSide, emissive: 0x04584a, envMapIntensity: 0.7 }), 1, 0.9);
   water.position.set(pond.x, 0.12, pond.z);
   g.add(water);
   // river stones: rounded, then pushed about so no two are alike
@@ -277,6 +279,25 @@ function meadow() {
     for (let i = 0; i < 3; i++) blooms.push({ x: pond.x + ax + random.range(-1.6, 1.6), y: 0.16, z: pond.z + az + random.range(-1.2, 1.2), s: random.range(0.8, 1.3), ry: random() * 6 });
   }
   g.add(instances(pad, skin, pads, false), instances(bloom, skin, blooms, false));
+
+  // paper lotus lanterns on the water, and low bollards round it: lit in the evening
+  const petals = (n, spread, tall, wide, colour, turn) => Array.from({ length: n }, (_, i) => {
+    const a = i / n * Math.PI * 2 + turn, at = (k, y) => [Math.cos(a) * spread * k, y, Math.sin(a) * spread * k];
+    return form([at(0.35, 0.03), at(0.85, tall * 0.3), at(1.05, tall * 0.68), at(0.92, tall)], [0.03, wide, wide * 0.75, 0.004], colour, 8, 0.35);
+  });
+  const lantern = flat([...petals(8, 0.36, 0.26, 0.12, 0xffb3cf, 0), ...petals(6, 0.22, 0.32, 0.09, 0xffd9e4, 0.3)]), flame = orb(0.1, 0.13, 0.1, 0xfff0c8, 0, 0.16, 0, 10);
+  const paper = glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }), 0xff8a5c, 0.55);
+  const drift = rng(8801), afloat = [];
+  for (let i = 0; i < 90 && afloat.length < 13; i++) {
+    const a = drift() * 6.283, q = 0.25 + 0.55 * Math.sqrt(drift()), x = pond.x + Math.cos(a) * q * pond.rx, z = pond.z + Math.sin(a) * q * pond.rz;
+    if (afloat.some((p) => Math.hypot(p.x - x, p.z - z) < 1.9) || blooms.some((p) => Math.hypot(p.x - x, p.z - z) < 0.7)) continue;
+    afloat.push({ x, y: 0.16, z, s: 0.85 + drift() * 0.5, ry: drift() * 6 });
+  }
+  g.add(instances(lantern, paper, afloat, false), instances(flame, glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), 0xffc36a, 2.4), afloat, false));
+  const bollards = [0.3, 1.2, 2, 2.9, 3.7, 4.6, 5.5].map((a) => ({ x: pond.x + Math.cos(a) * (pond.rx + 1.5) * wobble(a), y: 0, z: pond.z + Math.sin(a) * (pond.rz + 1.5) * wobble(a) }));
+  g.add(instances(flat([box(0.14, 0.42, 0.14, 0x3a3d40, 0, 0.21, 0), box(0.2, 0.04, 0.2, 0x3a3d40, 0, 0.56, 0)]), skin, bollards, false),
+    instances(box(0.13, 0.12, 0.13, 0xfff0d0, 0, 0.48, 0), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 }), 0xffc070, 2.2), bollards, false),
+    lightPools(bollards.map((p) => ({ ...p, y: 0.06, r: 4.6, hy: 0.5, halo: 0.35 })), { power: 0.75, color: 0xffc27a, falloff: 1.8 }));
 
   // drifts of wild flowers, each of one colour, with grasses between
   const colours = [0xff5a8a, 0xffd21f, 0xb06ae8, 0xffffff, 0xff7a2a, 0x5a9aff];

@@ -41,7 +41,7 @@ const tone = (hex, l) => new THREE.Color(hex).offsetHSL(0, 0, l).getStyle();
 // pane has its own tint and leans a little (the normal map), so the sky it
 // catches changes from pane to pane as on real glass; some have blinds down,
 // some the light on after dark
-function glazing({ frame, tints, panes, mull = 3, spandrel = 18, lit, sheer = 0.22, spandrelColor = '#1b232c', glow: power = 1.7 }) {
+function glazing({ frame, tints, panes, mull = 3, spandrel = 18, lit, sheer = 0.22, spandrelColor = '#1b232c', glow: power = 0.98 }) {
   const S = 512, cw = S / panes, ch = S / 4, cells = [];
   for (let y = 0; y < 4; y++) {
     for (let x = 0; x < panes; x++) {
@@ -49,7 +49,7 @@ function glazing({ frame, tints, panes, mull = 3, spandrel = 18, lit, sheer = 0.
         x0: x * cw + mull, y0: y * ch + mull, w: cw - mull * 2, h: ch - mull * 2 - spandrel, row: y,
         tint: random.pick(tints), shade: random.range(-0.03, 0.03), tilt: [random.range(-1, 1), random.range(-1, 1)],
         rough: random.range(0.02, 0.09), blind: random() < sheer ? random.range(0.15, 0.75) : 0, room: random(), streak: random() < 0.3,
-        light: random() < lit ? random.pick(['#ffd08a', '#ffc26a', '#fff0d0', '#ffe2b0', '#b8d4ff']) : null,
+        light: random() < lit ? random.pick(['#ffc478', '#e8a552', '#f2cf98', '#c98f4e', '#9fb6d6']) : null,
       });
     }
   }

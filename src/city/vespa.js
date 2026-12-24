@@ -6,9 +6,10 @@
 // Same layout as motorbike() in vehicles.js: z+ is forward, the wheels sit at MOTORBIKE_WHEELS (z 0.65 and -0.6, y 0.305),
 // and it returns { geo, mat, tinted } parts, so player.js can swap it in.
 import * as THREE from 'three';
-import { v3, box, cyl, rod, merge, solid, paint } from './kit.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { v3, box, cyl, rod, merge, solid, paint, lighterGeometry } from './kit.js';
 import { soft, orb, hull } from './shape3d.js';
-import { gloss, headlight, taillight } from './cars.js';
+import { gloss, metal, headlight, taillight } from './cars.js';
 
 const W = 0xffffff;                                   // the painted shell: tinted per bike
 const DARK = 0x1d1f23, TRIM = 0x34373d, CHROME = 0xc9ced4, SEAT = 0x2a2522, LAMP = 0xfff6d0, RED = 0xd8342a, AMBER = 0xffa428;
@@ -70,3 +71,20 @@ export function vespa() {
   const lampF = orb(0.092, 0.092, 0.04, LAMP, 0, 1.122, 0.655, 20), lampB = soft(0.2, 0.12, 0.06, 0.045, RED, 0, 0.76, -1.13);   // own parts: they glow at night
   return [{ geo: merge(painted), mat: gloss, tinted: true }, { geo: merge(trim), mat: solid }, { geo: lampF, mat: headlight }, { geo: lampB, mat: taillight }];
 }
+
+// The Vespa for the traffic, parked and dog bikes: the same model you ride (vespa.glb), made lighter once and cut into the few materials the
+// instanced bikes use. If the file does not load, the code-built one above takes its place. Rebuilt from the published site on 2026-12-24.
+const PARTS = { Trim: 0x1d1f23, Amber: AMBER, Plate: 0xf4f4f0, Seat: SEAT };
+export const streetVespa = await new GLTFLoader().loadAsync('/models/vespa.glb').then(async ({ scene }) => {
+  const list = { paint: [], dark: [], chrome: [], lamp: [], tail: [] };
+  scene.updateMatrixWorld(true);
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const name = o.material.name, geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
+    for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k);
+    const kind = name === 'Paint' ? 'paint' : name === 'Chrome' ? 'chrome' : name === 'Lamp' ? 'lamp' : name === 'Tail' ? 'tail' : 'dark';
+    list[kind].push(paint(geo, kind === 'dark' ? PARTS[name] ?? DARK : kind === 'chrome' ? CHROME : W));
+  });
+  const [shell, dark, chrome] = await Promise.all([[list.paint, 0.24], [list.dark, 0.26], [list.chrome, 0.28]].map(([parts, keep]) => lighterGeometry(merge(parts), keep)));
+  return [{ geo: shell, mat: gloss, tinted: true }, { geo: dark, mat: solid }, { geo: chrome, mat: metal }, { geo: merge(list.lamp), mat: headlight }, { geo: merge(list.tail), mat: taillight }];
+}).catch((e) => (console.warn('street Vespa: using the code-built one', e.message), vespa()));

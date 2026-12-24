@@ -126,3 +126,8 @@ body.in-play #story { display: none; }
   #game-mode.glass{padding:7px;gap:4px}
   #game-mode svg{display:none}
 }
+
+#light-auto{border-left:1px solid #ffffff1f!important;border-radius:0 99px 99px 0!important}
+#light.glass #light-auto svg{width:22px;height:22px}
+#light-auto circle{stroke-width:1.6px;stroke:#ffffff2e}
+#light-auto .val{stroke:var(--lime);stroke-dasharray:0 200;transition:stroke-dasharray 1s linear}

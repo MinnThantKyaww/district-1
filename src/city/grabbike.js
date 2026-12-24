@@ -33,7 +33,7 @@ const enamel = new THREE.MeshPhysicalMaterial({ roughness: 0.3, metalness: 0.15,
 export function grabBike(tinted = false) {
   const PANEL = tinted ? 0xffffff : GREY;
   const body = [
-    fender(0.65, 0.37, 0.35, 2.65, 0.13, BLACK),
+    fender(0.65, 0.345, 0.5, 2.75, 0.12, BLACK),
     // front face and leg shield, moulded as one piece
     hull([[0.18, 0.36, 0.6, 0.075, 2.6], [0.3, 0.4, 0.88, 0.15, 3.2], [0.42, 0.61, 0.99, 0.165, 2.8], [0.52, 0.74, 1.0, 0.135, 2.4], [0.61, 0.85, 0.95, 0.05, 2]], PANEL),
     // headlight cowl on the handlebar
@@ -62,12 +62,9 @@ export function grabBike(tinted = false) {
   for (let i = 0; i < 9; i++) trim.push(box(0.25, 0.008, 0.17, 0x55595f, 0, 0.45 + i * 0.016, 0.05 - i * 0.004));
 
   for (const z of [0.65, -0.6]) {
-    trim.push(ring(0.252, 0.05, RUBBER, 0, 0.305, z, 48, 10), ring(0.205, 0.016, ALLOY, 0, 0.305, z, 40, 5));
+    trim.push(ring(0.254, 0.046, RUBBER, 0, 0.305, z, 48, 10), ring(0.205, 0.016, ALLOY, 0, 0.305, z, 40, 5));
     for (const s of [-0.024, 0.024]) trim.push(ring(0.2, 0.004, RED, s, 0.305, z, 40, 3));
-    for (let i = 0; i < 24; i++) { // tread blocks
-      const a = (i / 24) * Math.PI * 2;
-      trim.push(box(0.07, 0.008, 0.022, 0x26272a, 0, 0.305 + Math.cos(a) * 0.299, z + Math.sin(a) * 0.299, 0, a));
-    }
+    for (const x of [-0.014, 0.014]) trim.push(ring(0.2985, 0.0022, 0x070708, x, 0.305, z, 40, 3));   // two grooves in the tread
     for (let i = 0; i < 5; i++) { // split spokes
       for (const twist of [-0.13, 0.13]) {
         const a = (i / 5) * Math.PI * 2, b = a + twist;

@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { v3, box, rod, paint, solid, canvasTexture, rng } from './kit.js';
 import { soft } from './shape3d.js';
 import { wheel, gloss, glass, metal, headlight, taillight } from './cars.js';
-import { cabinGlass, seat, person, wheelOf } from './cabinglass.js';
+import { darkGlass } from './cabinglass.js';
 
 export const DECK_FLOOR = 2.75;
 export const DECK_SEATS = [];
@@ -239,7 +239,7 @@ function across(points, width, color, out = 0) {
 }
 
 // the lower deck through its windows: the driver, rows of blue seats, a few passengers
-const LOWER = cabinGlass(glass, 'Tour', [...person(0.62, 1.62, 4.6, 0xf2f2ee), ...wheelOf(0.62, 1.6, 5.2), ...[3.2, 1.0, -0.1, -1.2, -2.2].flatMap((z) => [-0.78, 0.78].map((x) => [x, 1.55, z, 0.42, 0.42, 0.1, 0x3f6fb0])), ...person(0.8, 1.6, 1.0, 0xe0c070), ...person(-0.8, 1.6, -1.2, 0xc86a5a), ...person(0.75, 1.6, -2.2, 0x7fa86a)], 0.6);
+const LOWER = darkGlass(glass);
 export function doubleDecker() {
   const painted = [], windows = [], trim = [], shine = [];
   // front, back and underside follow the outline; the top deck stays open

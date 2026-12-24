@@ -25,6 +25,7 @@ import { lotteLawn } from './lotte.js';
 import { museumYardLawn } from './museumYard.js';
 import { stageLawn } from './stageGarden.js';
 import { majLawn } from './nguyenHue.js';
+import { flagLawn } from './flagQuay.js';
 import { metroLawn } from './metroGarden.js';
 import { operaPaved } from './residence.js';
 
@@ -112,7 +113,7 @@ export function buildCarpet(map, openGround = () => true) {
     let v = lawn.get(key);
     if (v === undefined) {
       const x = (i + 0.5) * CELL, z = (j + 0.5) * CELL;
-      v = operaPaved(x, z) || riverParkPaved(x, z) || onFriendship(x, z) ? false : ruinLawn(x, z) ?? deckLawn(x, z) ?? marinaLawn(x, z) ?? courtLawn(x, z) ?? underBridgeLawn(x, z) ?? operaGardenLawn(x, z) ?? merLawn(x, z) ?? lotteLawn(x, z) ?? museumYardLawn(x, z) ?? stageLawn(x, z) ?? metroLawn(x, z) ?? majLawn(x, z) ?? ((inside(ZONE, x, z) ? isOpen(x, z, -0.6) : d1(x, z)) && openGround({ x, z }));   // a number: mown lawn at that height
+      v = operaPaved(x, z) || riverParkPaved(x, z) || onFriendship(x, z) ? false : ruinLawn(x, z) ?? deckLawn(x, z) ?? marinaLawn(x, z) ?? courtLawn(x, z) ?? underBridgeLawn(x, z) ?? operaGardenLawn(x, z) ?? merLawn(x, z) ?? lotteLawn(x, z) ?? museumYardLawn(x, z) ?? stageLawn(x, z) ?? metroLawn(x, z) ?? majLawn(x, z) ?? flagLawn(x, z) ?? ((inside(ZONE, x, z) ? isOpen(x, z, -0.6) : d1(x, z)) && openGround({ x, z }));   // a number: mown lawn at that height
       lawn.set(key, v);
     }
     return v;

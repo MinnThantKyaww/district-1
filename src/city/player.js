@@ -22,6 +22,7 @@ import { YOU } from './you.js';
 import { pierFloor, WATERBUS } from './layout.js';
 import { grassMaterial, leafMaterial } from './plants.js';
 import { sunflowerMaterial } from './sunflowers.js';
+import { fitHelmet } from './helmet.js';
 
 const START = [119, 154];         // on the Thủ Thiêm riverside walk, a few steps ahead of the Walk view
 const START_LOOK = [146, 100];    // facing along the walk toward the bridge
@@ -447,6 +448,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   // did not want him, and his three swapped copies read as a glitch.)
   const SKINNED = { cyborg: ['Cyborg', '/models/cyborg.glb'], avatar: ['Minn', '/models/avatar_player.glb'], santa: ['Santa', '/models/santa.glb'], hiker: ['Tourist', '/models/hiker.glb'] };
   const ORDER = ['hiker', 'avatar', 'cyborg', 'santa'];
+  const HELMETS = { hiker: [0xf3ead6, {}], avatar: [0x23262c, { up: 0.05 }], cyborg: [0x2c6fb8, {}], santa: [0xc92a22, {}] };   // on the bike everyone wears one: colour, fit
   let character = 'hiker';
   try { const c = localStorage.getItem('district1.character'); if (c in SKINNED) character = c; } catch { /* storage may be blocked */ }
   const cy = { root: new THREE.Group(), chars: {}, shown: null };   // chars: key -> { model, mixer, acts, floor } once loaded
@@ -493,9 +495,13 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       acts.stand.enabled = true; mixer.update(0); model.updateMatrixWorld(true);
       const floor = new THREE.Box3().setFromObject(model, true).min.y;
       acts.stand.enabled = false;
-      model.visible = false;
       cy.root.add(model);
-      cy.chars[key] = { model, mixer, acts, floor, move: 0, ride: 0, pace: stride ? CROWD_STRIDE / stride : 1 };
+      acts.ride.enabled = true; acts.ride.setEffectiveWeight(1); mixer.update(0);   // the helmet is fitted in the riding pose
+      let helmet = null;
+      try { helmet = fitHelmet(cy.root, model, ...HELMETS[key]); } catch (e) { console.warn('no helmet for', key, e.message); }
+      acts.ride.enabled = false;
+      model.visible = false;
+      cy.chars[key] = { model, mixer, acts, floor, helmet, move: 0, ride: 0, pace: stride ? CROWD_STRIDE / stride : 1 };
       delete pending[key];
       if (key === character) wear(key);
       done(cy.chars[key]);
@@ -527,6 +533,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     cy.root.matrix.copy(body);
     cy.root.matrixWorldNeedsUpdate = true;
     const k = Math.min(1, dt * 9);
+    c.helmet?.wear(riding);
     c.move += ((me.speed > 0.15 ? 1 : 0) - c.move) * k;
     c.ride += ((riding ? 1 : 0) - c.ride) * Math.min(1, dt * 8);
     const weight = { walk: (1 - c.ride) * c.move, stand: (1 - c.ride) * (1 - c.move), ride: c.ride };
@@ -539,6 +546,33 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     if (c.acts.ride !== c.acts.walk) c.acts.ride.time = 0;
     c.model.position.y = -c.floor * (1 - c.ride);
     c.mixer.update(0);
+    if (c.ride > 0.05) holdBars(c);
+  };
+  // both hands on the grips: each arm is bent at the elbow (two bones, solved by the law of cosines) so the hand reaches the handlebar
+  const GRIP = [0.335, 1.215, 0.435];
+  const shoulder = new THREE.Vector3(), grip = new THREE.Vector3(), elbow = new THREE.Vector3(), out = new THREE.Vector3(), reachDir = new THREE.Vector3();
+  const holdBars = (c) => {
+    if (!c.arms) {
+      const bone = (end) => { let found = null; c.model.traverse((o) => { if (!found && o.isBone && o.name.endsWith(end)) found = o; }); return found; };
+      c.arms = [['Left', 1], ['Right', -1]].map(([name, s]) => ({ s, arm: bone(name + 'Arm'), fore: bone(name + 'ForeArm'), hand: bone(name + 'Hand') })).filter((a) => a.arm && a.fore && a.hand);
+    }
+    cy.root.updateMatrixWorld(true);
+    for (const { s, arm, fore, hand } of c.arms) {
+      arm.getWorldPosition(shoulder);
+      fore.getWorldPosition(elbow);
+      hand.getWorldPosition(out);
+      const upper = shoulder.distanceTo(elbow), lower = elbow.distanceTo(out);
+      grip.set(GRIP[0] * s, GRIP[1], GRIP[2]).applyMatrix4(cy.root.matrixWorld);
+      reachDir.copy(grip).sub(shoulder);
+      const d = Math.min(reachDir.length(), (upper + lower) * 0.995), along = (upper * upper - lower * lower + d * d) / (2 * d), side = Math.sqrt(Math.max(0, upper * upper - along * along));
+      reachDir.normalize();
+      out.set(0.55 * s, -1, -0.1).transformDirection(cy.root.matrixWorld);   // the elbow points down and a little out
+      out.addScaledVector(reachDir, -out.dot(reachDir)).normalize();
+      elbow.copy(reachDir).multiplyScalar(along).addScaledVector(out, side).normalize();
+      aimBone(arm, fore, elbow, c.ride);
+      fore.getWorldPosition(elbow);
+      aimBone(fore, hand, reachDir.copy(grip).sub(elbow).normalize(), c.ride);
+    }
   };
   // choosing a character (charselect.js draws the cards): one already loaded goes on at once; the first time, the one you
   // had stays on until the new one is ready
@@ -1030,10 +1064,10 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   // the nearest open ground to (x, z), out to 45 m: on the map, dry, off the blocks and clear of posts (for where you start,
   // and for the delivery rings, delivery.js). Only once playing (enter() gathers what is built).
   const free = (px, pz) => onMap(px, pz, EDGE) && !offLimits(px, pz, BIKE_RADIUS) && !postsAt(px, pz).some((c) => c.top > STEP_UP && c.base < 1.5 && Math.hypot(px - c.x, pz - c.z) < c.r + 1.2);
-  const spotNear = (sx, sz) => {
+  const spotNear = (sx, sz, ok = () => true) => {
     for (let ring = 0; ring <= 30; ring++) for (let k = 0; k < (ring ? 16 : 1); k++) {
       const a = k * Math.PI / 8, px = sx + Math.sin(a) * ring * 1.5, pz = sz + Math.cos(a) * ring * 1.5;
-      if (free(px, pz)) return { x: px, z: pz, y: floorAt(px, pz, 2, near(px, pz)) };
+      if (free(px, pz) && ok(px, pz)) return { x: px, z: pz, y: floorAt(px, pz, 2, near(px, pz)) };
     }
     return null;
   };
@@ -1227,7 +1261,24 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         const spots = [];
         if (look.y < -0.05) { const k = Math.min(400, cp.y / -look.y); spots.push([cp.x + look.x * k, cp.z + look.z * k]); }
         spots.push([cp.x, cp.z]);
-        for (const [sx, sz] of spots) { const p = spotNear(sx, sz); if (p) { x = p.x; z = p.z; ry = Math.atan2(ahead.x, ahead.z); break; } }
+        // not inside a tree or a tall shrub, and none between you and the camera behind you
+        const leafy = [], m = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3(), q = new THREE.Quaternion();
+        scene.traverseVisible((o) => {
+          if (!o.isInstancedMesh || ![].concat(o.material).some((mat) => mat.alphaTest > 0 || mat.isShaderMaterial)) return;
+          const g = o.geometry;
+          if (!g.boundingSphere) g.computeBoundingSphere();
+          const ball = g.boundingSphere;
+          if (ball.radius < 0.3 || ball.radius > 30) return;
+          for (let i = 0; i < o.count; i++) {
+            o.getMatrixAt(i, m);
+            m.premultiply(o.matrixWorld).decompose(at, q, size);
+            if (ball.radius * size.x < 1.2) continue;
+            at.copy(ball.center).applyMatrix4(m);
+            if (spots.some(([sx, sz]) => Math.hypot(at.x - sx, at.z - sz) < 60)) leafy.push([at.x, at.z, ball.radius * size.x * 0.8]);
+          }
+        });
+        const open = (px, pz) => leafy.every(([lx, lz, r]) => Math.hypot(px - lx, pz - lz) > r + 1 && Math.hypot(px - ahead.x * 4.6 - lx, pz - ahead.z * 4.6 - lz) > r + 0.6);
+        for (const [sx, sz] of spots) { const p = spotNear(sx, sz, open); if (p) { x = p.x; z = p.z; ry = Math.atan2(ahead.x, ahead.z); break; } }
       }
       Object.assign(me, { x, z, ry, speed: 0, phase: 0 });
       lift = vy = 0; jumpReq = false;

@@ -125,6 +125,161 @@ function pingPong(x, z, steel, white, blue) {                                   
   for (const o of [-0.9, 0.9]) steel.push(box(0.12, 0.7, 1.0, 0x8d9299, x + o, 0.48, z), box(0.5, 0.04, 1.1, 0x7a7f86, x + o, 0.15, z));
 }
 
+// ---- the motorbike park where the deck comes down low: a painted floor with lanes and arrows, a mural along both side walls, lamps and beams
+// under the deck, a timber screen with a flower bed at the end, and an attendant's kiosk. Rebuilt from the published site on 2026-12-24. ----
+// deckY(x): the underside of the deck
+const deckY = (e) => 4.5 - 0.078 * (e - 60);
+const SIDES = [[1, (e) => 11.37 - 0.0132 * (e - 64)], [-1, (e) => -13.22 - 0.0164 * (e - 64)]];
+function bayFloor() {
+  let e = -11.6, t = 10.4, n = rng(8811), r = canvasTexture(1240, 880, (r) => {
+    r.setTransform(40, 0, 0, 40, -2e3, 464);
+    r.fillStyle = '#b9b2a6';
+    r.fillRect(50, e, 31, 22);
+    for (let [e, t] of [[-6.4, TEAL], [-1, NAVY], [5.6, ORANGE]]) { r.fillStyle = t; r.fillRect(53.6, e - 1.15, 17.8, 2.3); }
+    for (let [e, t] of [[-3.7, 1], [2.3, -1]]) {
+      r.strokeStyle = CREAM;
+      r.lineWidth = 0.09;
+      r.setLineDash([1.2, 0.8]);
+      r.beginPath();
+      r.moveTo(51, e);
+      r.lineTo(73, e);
+      r.stroke();
+      r.setLineDash([]);
+      r.fillStyle = CREAM;
+      for (let n of [55, 62, 69]) {
+        r.beginPath();
+        r.moveTo(n + t * 0.9, e);
+        r.lineTo(n, e - 0.55);
+        r.lineTo(n, e - 0.18);
+        r.lineTo(n - t * 1.1, e - 0.18);
+        r.lineTo(n - t * 1.1, e + 0.18);
+        r.lineTo(n, e + 0.18);
+        r.lineTo(n, e + 0.55);
+        r.closePath();
+        r.fill();
+      }
+    }
+    for (let [n, i, a] of [[74, 76, SUN], [76, 78.4, SKY], [78.4, 81, NAVY]]) {
+      r.fillStyle = a;
+      r.beginPath();
+      r.moveTo(n - 1, e);
+      r.lineTo(i - 1, e);
+      r.lineTo(i + 1, t);
+      r.lineTo(n + 1, t);
+      r.closePath();
+      r.fill();
+    }
+    for (let i = 0; i < 24e3; i++) {
+      r.fillStyle = n() < 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(20,25,35,0.1)';
+      r.fillRect(n.range(50, 81), n.range(e, t), 0.05, 0.05);
+    }
+  }, { repeat: false });
+  r.anisotropy = 8;
+  let i = new THREE.Mesh(new THREE.PlaneGeometry(31, 22).rotateX(-Math.PI / 2).translate(65.5, 0.112, -0.6), new THREE.MeshStandardMaterial({
+    map: r,
+    roughness: 0.88
+  }));
+  i.receiveShadow = true;
+  return i;
+}
+function mural() {
+  let e = 0.82, t = canvasTexture(2048, 384, (e, t, n) => {
+    let r = rng(8812), i = e.createLinearGradient(0, 0, 0, n);
+    i.addColorStop(0, '#f6c66a');
+    i.addColorStop(1, '#ef8f5b');
+    e.fillStyle = i;
+    e.fillRect(0, 0, t, n);
+    e.fillStyle = CREAM;
+    e.beginPath();
+    e.arc(t * 0.3, n * 0.5, 74, 0, 7);
+    e.fill();
+    [[0.42, 26, SKY], [0.54, 30, BLUE], [0.66, 24, TEAL], [0.78, 20, NAVY]].forEach(([r, i, a], o) => {
+      let s = (e) => n * r + Math.sin(e / (120 + o * 34) + o * 1.7) * i + Math.sin(e / 57 + o) * i * 0.35;
+      e.fillStyle = a;
+      e.beginPath();
+      e.moveTo(0, n);
+      for (let n = 0; n <= t; n += 8) e.lineTo(n, s(n));
+      e.lineTo(t, n);
+      e.fill();
+      e.strokeStyle = 'rgba(244,234,214,0.75)';
+      e.lineWidth = 4;
+      e.beginPath();
+      for (let n = 0; n <= t; n += 8) e.lineTo(n, s(n) + 12);
+      e.stroke();
+    });
+    for (let t = 0; t < 9; t++) {
+      let i = 90 + t * 225 + r() * 60, a = n * (0.84 + r() * 0.06);
+      for (let t of [-1.05, -0.55, 0, 0.55, 1.05]) {
+        e.save();
+        e.translate(i, a);
+        e.rotate(t);
+        e.fillStyle = Math.abs(t) > 0.8 ? '#e98aa8' : '#f7c3d2';
+        e.beginPath();
+        e.ellipse(0, -20, 8, 22, 0, 0, 7);
+        e.fill();
+        e.restore();
+      }
+    }
+  }, { repeat: false }), n = new THREE.Mesh(merge(SIDES.map(([, t]) => {
+    let n = [], r = [], i = [];
+    for (let a = 0; a <= 10; a++) {
+      let o = 64.2 + 19.8 * a / 10, s = deckY(o) - 0.32;
+      n.push(o, e, t(o), o, s, t(o));
+      r.push(a / 10, 0, a / 10, (s - e) / 3.4);
+      if (a < 10) { i.push(a * 2, a * 2 + 1, a * 2 + 2, a * 2 + 1, a * 2 + 3, a * 2 + 2); }
+    }
+    let a = new THREE.BufferGeometry();
+    a.setAttribute('position', new THREE.Float32BufferAttribute(n, 3));
+    a.setAttribute('uv', new THREE.Float32BufferAttribute(r, 2));
+    a.setIndex(i);
+    a.computeVertexNormals();
+    return a;
+  })), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, side: 2 }));
+  n.receiveShadow = true;
+  return n;
+}
+const END_BED = [[82, -11.4], [84.2, -11.4], [84.2, 10.1], [82, 10.1]];
+function bikePark(e, { steel: t, wood: n, white: r, red: i, blue: a, stone: o }) {
+  let s = [], c = [];
+  e.add(bayFloor(), mural());
+  for (let e = 65; e < 84; e += 3) {
+    let n = deckY(e);
+    t.push(box(0.3, 0.22, 24, 0xe9e0cd, e, n - 0.12, -0.95));
+    for (let t of [-9.4, -3.7, 2.3, 7.6]) s.push(box(0.09, 0.03, 2.2, 0xfff3dc, e, n - 0.245, t));
+  }
+  for (let [e, t] of SIDES) {
+    let n = -e * 0.03;
+    for (let [e, i] of [[64.2, 74.1], [74.1, 84]]) {
+      let a = (e + i) / 2, o = i - e + 0.05, s = Math.atan2(t(e) - t(i), i - e);
+      r.push(box(o, 0.08, 0.08, 0xf4ead6, a, 0.82, t(a) + n, s), box(o, 0.08, 0.08, 0xf4ead6, a, deckY(a) - 0.32, t(a) + n, s, 0, -0.078));
+    }
+    r.push(box(0.08, deckY(64.2) - 1.1, 0.08, 0xf4ead6, 64.2, (deckY(64.2) + 0.5) / 2, t(64.2) + n));
+  }
+  e.add(turf(END_BED, 0.3), beds(END_BED, 0.3, { seed: 46, colours: [WHITE, CORAL], belt: 1.2, rim: 0.5 }));
+  coping(END_BED, 0.3, o);
+  let l = deckY(84.6) - 0.1;
+  for (let e = -13.2; e < 10.9; e += 0.24) n.push(box(0.05, l - 0.1, 0.13, Math.round(e * 100) % 3 ? 0xa66d3b : 0xb47a45, 84.6, (l + 0.1) / 2, e));
+  for (let e of [0.5, 1.9]) t.push(box(0.06, 0.08, 24.1, 0x2c3036, 84.67, e, -1.15));
+  s.push(box(0.06, 0.04, 20, 0xfff3dc, 84.36, 0.46, -0.65));
+  let u = 51.7, d = -9.1;
+  t.push(box(2.3, 0.12, 2, 0x2c3036, u, 0.17, d), box(2.5, 0.1, 2.2, 0x22315f, u, 2.72, d));
+  c.push(box(1.5, 1, 0.04, 0xb08a5c, u, 1.65, -8.24));
+  for (let e = 0; e < 13; e++) {
+    let t = 0.3 + e * 0.19;
+    if (e < 5 || e > 10) n.push(box(2, 0.17, 0.06, e % 2 ? 0xb47a45 : 0xa66d3b, u, t, -8.25));
+    else for (let r of [-1, 1]) n.push(box(0.25, 0.17, 0.06, e % 2 ? 0xb47a45 : 0xa66d3b, u + r * 0.875, t, -8.25));
+    for (let r of [-1, 1]) n.push(box(0.06, 0.17, 1.7, e % 2 ? 0xb47a45 : 0xa66d3b, u + r * 1, t, d));
+    n.push(box(2, 0.17, 0.06, e % 2 ? 0xb47a45 : 0xa66d3b, u, t, -9.95));
+  }
+  n.push(box(1.8, 0.06, 0.4, 0x8a5a30, u, 1.14, -8.08));
+  for (let e = 0; e < 8; e++) (e % 2 ? r : i).push(box(0.275, 0.03, 0.85, e % 2 ? 0xf4ead6 : 0xe8743c, 50.74 + e * 0.275, 2.42, -7.86, 0, 0.32));
+  s.push(box(1.4, 0.04, 0.06, 0xfff3dc, u, 2.2, -8.2));
+  for (let e of [-1, 1]) t.push(box(0.04, 1, 0.05, 0xd9dde1, u + e * 0.25, 1.65, -8.21));
+  [0xe8743c, 0xf3b941, 0x2f74c0, 0xcc4531, 0x1f7f7c, 0xf4ead6].forEach((e, n) => t.push(box(0.13, 0.17, 0.02, e, 51.12 + n * 0.232, 1.32, -8.21)));
+  a.push(box(0.5, 0.5, 0.05, 0x1f5fae, u, 3.05, -8.2));
+  r.push(box(0.06, 0.32, 0.02, 0xffffff, 51.61, 3.05, -8.165), box(0.17, 0.05, 0.02, 0xffffff, u, 3.18, -8.165), box(0.17, 0.05, 0.02, 0xffffff, u, 3.05, -8.165), box(0.05, 0.17, 0.02, 0xffffff, 51.78, 3.115, -8.165));
+  e.add(mesh(flat(s), glowAtNight(std({ roughness: 0.4 }), 0xffe3b4, 0.9), false), mesh(flat(c), glowAtNight(std({ roughness: 0.5 }), 0xffc27a, 0.6), false));
+}
 export function deckYard() {
   const g = new THREE.Group(), steel = [], wood = [], white = [], red = [], blue = [], lampGlow = [], stone = [], pools = [];
   g.name = 'deckYard'; g.position.set(X0, 0, Z0); g.rotation.y = RY;
@@ -148,8 +303,9 @@ export function deckYard() {
     lampGlow.push(box(0.24, 0.02, 0.6, 0xfff3dc, x, 5.255, z + s * 1.25)); pools.push({ x, y: CY + 0.03, z: z + s * 3, r: 8.5, hy: 5, halo: 0.25 });
   }
   // paving round the painted floor, and a motorbike park where the deck comes down low: bays in white, a yellow kerb, a sign
-  const pave = [[-40, 60, 10.4, 13.1], [-40, -36.9, -11.5, 10.5], [-37, 50, -11.6, -10.4], [49.9, 90, -11.6, 10.5]].map(([a, b, c, d]) => paint(new THREE.PlaneGeometry(b - a, d - c).rotateX(-Math.PI / 2).translate((a + b) / 2, 0.112, (c + d) / 2), 0xcdbfa9));
+  const pave = [[-40, 60, 10.4, 13.1], [-40, -36.9, -11.5, 10.5], [-37, 50, -11.6, -10.4], [81, 90, -11.6, 10.4], [62, 90, -13.3, -11.6], [60, 90, 10.4, 11.3]].map(([a, b, c, d]) => paint(new THREE.PlaneGeometry(b - a, d - c).rotateX(-Math.PI / 2).translate((a + b) / 2, 0.112, (c + d) / 2), 0xcdbfa9));
   g.add(mesh(merge(pave), surfaced(std({ roughness: 0.86 }), 'paver'), false));
+  bikePark(g, { steel, wood, white, red, blue, stone });
   const spots = [], r = rng(8803);
   for (const [z, f] of [[-6.4, 0], [-1.0, Math.PI], [5.6, 0]]) {
     for (let k = 0; k <= 20; k++) { white.push(box(0.06, 0.008, 1.9, 0xf4f1e8, 54 + k * 0.85, 0.122, z)); if (k < 20 && r() < 0.62) spots.push({ x: 54.42 + k * 0.85, y: 0.115, z, ry: f }); }
@@ -203,6 +359,7 @@ export function deckYardPeople(crowd) {
       return { matrix: m.makeRotationY(RY + face).multiply(TILT).setPosition(X, CY + Math.abs(Math.sin(phase)) * 0.055, Z), phase }; }); }
   one(-33.5, -4.2, R); one(-29.5, -4.0, -R); one(-33.5, 4.4, R); kid(-29.5, 4.2, -R);
   for (const [x, s] of [[-4.6, 1], [-3.8, 1], [2.4, 1], [-1.6, -1], [5.2, -1]]) one(x, s * 8.62, s > 0 ? Math.PI : 0, 'sit', FY + 0.06);
+  one(53.4, -7.9, -0.9, 'crossed', 0.115); one(60.6, 3.2, 0.5, 'phone', 0.115); one(66.2, -3.9, Math.PI, 'stand', 0.115);
   one(31.9, 3.6, Math.PI - 0.6, 'phone'); one(31, -7.2, 0); one(39.4, 7.2, Math.PI);
 }
 

@@ -29,6 +29,9 @@ import { buildPlayer } from './player.js';
 import { buildDelivery } from './delivery.js';
 import { buildCharSelect } from './charselect.js';
 import { buildMinimap } from './minimap.js';
+import { lightCycle } from './lightCycle.js';
+import { speedometer } from './speedometer.js';
+import { chatter as buildChatter } from './chatter.js';
 
 // 1 unit = 1 metre. x = east, z = south, y = up. Land is y = 0.
 
@@ -565,24 +568,27 @@ function changeLight(name) {
     setTimeout(() => { fading = false; if (wantLight !== light) changeLight(wantLight); }, 850);
   }, 340);
 }
-for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => changeLight(b.dataset.light);
+for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => { changeLight(b.dataset.light); cycle.restart(); };
 // [ and ] step back and forward through Sky, Walk and River (no Ctrl combos)
 addEventListener('keydown', (e) => {
   if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey) return;
   const order = Object.keys(MODES).filter(mode => gameOn() || mode !== "bike"), i = order.indexOf(modeOf(current));
   setView(MODES[order[(i + (e.key === ']' ? 1 : -1) + order.length) % order.length]].go);
 });
-addEventListener('keydown', (e) => e.key === 'z' && !e.metaKey && !e.ctrlKey && changeLight(LIGHTS[(LIGHTS.indexOf(wantLight) + 1) % 3]));
+const nextLight = () => changeLight(LIGHTS[(LIGHTS.indexOf(wantLight) + 1) % 3]);
+addEventListener('keydown', (e) => { if (e.key === 'z' && !e.metaKey && !e.ctrlKey) { nextLight(); cycle.restart(); } });
 const wanted = new URLSearchParams(location.search).get('light');
+const cycle = lightCycle({ next: nextLight, still: LIGHTS.includes(wanted) });   // the A button: day, evening and night by themselves; ?light= holds one still
 setLight(LIGHTS.includes(wanted) ? wanted : 'day');
 const asked = new URLSearchParams(location.search).get('view');
 life.update(0); // puts the boats on the river before a view looks for one
 setView(VIEWS[asked] || asked === 'bike' ? asked : 'drone', true);
 
 // used by `npm run check` and for debugging: move the camera, pick a view or a light
-window.__w = { THREE, renderer, scene, camera, effects, controls, player, delivery, nav, held, bridge, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: setLight, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
-const kmhEl = document.getElementById('kmh'), gaugeEl = document.getElementById('gaugeVal');
-let showingSpeed = false, lastKmh = -1;
+window.__w = { THREE, renderer, scene, camera, effects, controls, player, delivery, nav, held, bridge, views: Object.keys(VIEWS), view: (name) => setView(name, true), light: (name) => { cycle.stop(); setLight(name); }, cycle, look: (p, t, f = 40) => { flight = null; wide = f; camera.position.set(...p); controls.target.set(...t); lens(); controls.update(); } };
+const speedo = speedometer();   // the km/h dial, while the tourist rides the motorbike
+const chatter = buildChatter({ scene, crowd: life.crowd, camera, player });   // people nearby say a few words
+window.__w.chatter = chatter;
 const clock = new THREE.Timer();
 // draw calls decide the frame rate here (3.7k calls = 37 fps, 7.3k = 22 fps in the bird view), and in the far views about a fifth of all
 // meshes are under 3 pixels across. Every 15 frames those are taken off the camera layer; they come back as soon as the camera nears.
@@ -633,6 +639,7 @@ renderer.setAnimationLoop(() => {
   tintBridge(t);
   bank.update(t);
   eye.copy(camera.position);
+  chatter.update(dt, t);
   life.update(t); extras.update(t);   // traffic, boats and street life keep moving in Game mode too
   follow();
   details.update(t);
@@ -650,10 +657,7 @@ renderer.setAnimationLoop(() => {
   if (frame % 15 === 0) shrinkSmall(camera);
   renderer.shadowMap.needsUpdate = frame++ % quality.shadowEvery === 0;   // every 2nd frame, every 4th in Light
   effects.composer.render(dt);
-  // the km/h dial (hud.css), while the tourist rides the motorbike
-  const kmh = player.active && player.riding ? player.kmh : null;
-  if ((kmh !== null) !== showingSpeed) { showingSpeed = kmh !== null; document.body.dataset.speedo = showingSpeed ? '1' : '0'; }
-  if (kmh !== null) { const k = Math.round(kmh); if (k !== lastKmh) { kmhEl.textContent = k; gaugeEl.style.strokeDasharray = `${Math.min(1, kmh / 110) * 188.5} 251.3`; lastKmh = k; } }
+  speedo.update(player.active && player.riding ? player.kmh : null, dt);
 });
 // warm-up: look at the main views once, hidden behind the loading screen, so the graphics card has already
 // prepared them (shaders, textures, shadows) and the first visit to each does not stutter

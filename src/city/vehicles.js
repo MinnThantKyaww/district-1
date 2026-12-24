@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { skin } from './carbody.js';
-import { cabinGlass, seat, person, wheelOf } from './cabinglass.js';
+import { cabinGlass, darkGlass, seat, wheelOf } from './cabinglass.js';
 import { v3, box, cyl, rod, merge, mesh, solid, canvasTexture, paint } from './kit.js';
 import { soft, orb, profile, hull } from './shape3d.js';
 import { wheel, gloss, glass, sedan, headlight, taillight } from './cars.js';
@@ -17,13 +17,10 @@ const saloon = glowAtNight(glass.clone(), 0xffd8a0, 0.42);
 saloon.onBeforeCompile = (s) => {
   s.vertexShader = 'varying vec3 vIn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvIn = position;');
   s.fragmentShader = 'varying vec3 vIn;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `{
-    float along = vIn.z > -4.3 ? vIn.z + sign(vIn.x) * 0.2 : vIn.x * 1.3 + 40.0, cell = floor(along / 0.78), u = (fract(along / 0.78) - 0.5) * 0.78, y = vIn.y;
-    float has = step(0.38, fract(sin(cell * 12.9898 + step(0.0, vIn.x) * 4.1) * 43758.5453)), soft = 0.035;
+    float along = vIn.z > -4.3 ? vIn.z + sign(vIn.x) * 0.2 : vIn.x * 1.3 + 40.0, u = (fract(along / 0.78) - 0.5) * 0.78, y = vIn.y, soft = 0.035;
     float seat = (1.0 - smoothstep(0.17, 0.17 + soft, abs(u))) * (1.0 - smoothstep(1.5, 1.5 + soft, y));
-    float head = 1.0 - smoothstep(0.85, 1.15, length(vec2(u / 0.105, (y - 1.78) / 0.135)));
-    float body = 1.0 - smoothstep(0.85, 1.1, length(vec2(u / 0.22, (y - 1.42) / 0.24)));
     float lit = mix(0.28, 0.8, smoothstep(1.2, 2.35, y)) + 0.7 * smoothstep(2.34, 2.42, y) * (1.0 - smoothstep(2.46, 2.5, y));
-    totalEmissiveRadiance *= lit * (1.0 - 0.72 * seat) * (1.0 - 0.86 * has * max(head, body));
+    totalEmissiveRadiance *= lit * (1.0 - 0.72 * seat);
   }`);
 };
 saloon.customProgramCacheKey = () => 'busSaloon';
@@ -118,7 +115,7 @@ export function bus() {
 }
 
 // a light delivery lorry: a cab-over cab with a raked screen and rounded corners, chassis with tank and guards, and a ribbed box body
-const TRUCKCAB = cabinGlass(glass, 'Truck', [...person(0.45, 1.42, 1.45, 0x5f86b5), ...wheelOf(0.45, 1.42, 2.02), ...seat(0.45, 1.4, 1.36, 0x55595e), ...seat(-0.42, 1.4, 1.36, 0x55595e)], 1.3);
+const TRUCKCAB = darkGlass(glass);
 const FOODCAB = cabinGlass(glass, 'Food', [...wheelOf(0.36, 1.46, 1.62), ...seat(0.36, 1.45, 0.95, 0xb4552e), ...seat(-0.36, 1.45, 0.95, 0xb4552e), [0, 2.02, 1.7, 0.05, 0.09, 0.03, 0xe0332a]], 1.2);
 export function truck() {
   const F = 2.82, HW = 0.98, R = 0.42, AX = 1.95;
@@ -157,14 +154,19 @@ export function truck() {
 }
 
 // the small step-through motorbike that fills Saigon's streets
-// a scooter wheel on its axle at (0, 0.305, z): tyre, chrome rim, hub and six spokes
+// a scooter wheel on its axle at (0, 0.305, z): tyre, rim, hub, brake disc and five split spokes
 const thin = (z) => {
+  const lathe = (pts, seg, color) => paint(new THREE.LatheGeometry(pts.map(([r, x]) => new THREE.Vector2(r, x)), seg).rotateZ(-Math.PI / 2).translate(0, 0.305, z), color);
   const list = [
-    paint(new THREE.TorusGeometry(0.25, 0.055, 8, 22).rotateY(Math.PI / 2).translate(0, 0.305, z), 0x1a1a1c),
-    paint(new THREE.TorusGeometry(0.195, 0.014, 6, 22).rotateY(Math.PI / 2).translate(0, 0.305, z), CHROME),
-    cyl(0.055, 0.055, 0.12, 0x6a6e74, 0, 0.305, z, 12, 0, Math.PI / 2),
+    lathe([[0.2, -0.042], [0.245, -0.056], [0.288, -0.044], [0.303, -0.018], [0.303, 0.018], [0.288, 0.044], [0.245, 0.056], [0.2, 0.042]], 30, 0x1a1a1c),   // tyre
+    lathe([[0.202, -0.044], [0.212, -0.049], [0.196, -0.036], [0.182, 0], [0.196, 0.036], [0.212, 0.049], [0.202, 0.044]], 28, 0xc3c8cd),                   // rim
+    cyl(0.05, 0.05, 0.13, 0x6a6e74, 0, 0.305, z, 14, 0, Math.PI / 2), cyl(0.022, 0.022, 0.15, CHROME, 0, 0.305, z, 10, 0, Math.PI / 2),
+    cyl(0.108, 0.108, 0.006, 0x9da3a9, 0.034, 0.305, z, 24, 0, Math.PI / 2), cyl(0.07, 0.07, 0.008, 0x2b2d31, 0.034, 0.305, z, 18, 0, Math.PI / 2),         // brake disc
   ];
-  for (let i = 0; i < 6; i++) list.push(box(0.018, 0.39, 0.022, CHROME, 0, 0.305, z, 0, (i / 6) * Math.PI));
+  for (let i = 0; i < 5; i++) for (const lean of [-0.16, 0.16]) {   // five split spokes
+    const a = (i / 5) * Math.PI * 2, b = a + lean;
+    list.push(rod(v3(0, 0.305 + Math.cos(a) * 0.04, z + Math.sin(a) * 0.04), v3(0, 0.305 + Math.cos(b) * 0.19, z + Math.sin(b) * 0.19), 0.015, 0.011, 0xaeb4ba, 6));
+  }
   return list;
 };
 // one wheel centred on its axle, for a scooter whose wheels turn (Play); it sits at y 0.305, z 0.65 (front) and -0.6 (back)

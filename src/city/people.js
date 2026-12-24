@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { v3, rng, cyl, box, rod, merge, solid, canvasTexture, paint } from './kit.js';
+import { helmetShell, helmetTrim, helmetVisor, helmetPeak, shellPaint, visorGlass, VISOR_TINTS } from './helmet.js';
 import { soft, orb } from './shape3d.js';
 import { uploadActive } from './instanceUpdates.js';
 
@@ -27,30 +28,7 @@ export const eye = new THREE.Vector3(); // where the camera is, set every frame
 // ---- things worn on top (made in code) ----
 const HAT = {
   nonla: () => merge([cyl(0.012, 0.29, 0.17, 0xead9a4, 0, 1.775, 0, 20), cyl(0.283, 0.295, 0.014, 0xc7ad72, 0, 1.692, 0, 20)]),
-  helmet: () => merge([
-    orb(0.132, 0.12, 0.142, W, 0, 1.665, -0.006, 18), soft(0.2, 0.022, 0.07, 0.01, 0x26282c, 0, 1.672, 0.125, 0.18),
-    box(0.012, 0.13, 0.012, 0x222222, -0.098, 1.565, 0.02), box(0.012, 0.13, 0.012, 0x222222, 0.098, 1.565, 0.02),
-  ]),
 };
-// an open-face helmet: a dome that stops above the eyes and drops behind the ears
-function openHelmet() {
-  const shell = new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.62);
-  const p = shell.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const front = Math.max(0, p.getZ(i));
-    if (p.getY(i) < 0.12) p.setY(i, p.getY(i) + (0.12 - p.getY(i)) * Math.min(1, front * 1.6)); // lift the front edge
-  }
-  shell.scale(0.132, 0.12, 0.142).translate(0, 1.665, -0.006);
-  shell.computeVertexNormals();
-  return merge([
-    paint(shell, W),
-    // a thin curved peak, a dark rubber edge round the opening and three air slots over the crown
-    paint(new THREE.CylinderGeometry(0.168, 0.186, 0.007, 28, 1, false, -0.72, 1.44).scale(0.78, 1, 1).rotateX(0.24).translate(0, 1.694, 0.026), 0x1d1f23),
-    paint(new THREE.TorusGeometry(1, 0.035, 6, 48).rotateX(Math.PI / 2).scale(0.124, 0.1, 0.133).translate(0, 1.624, -0.012), 0x1d1f23),
-    ...[-0.045, 0, 0.045].map((x) => soft(0.014, 0.012, 0.07, 0.005, 0x1d1f23, x, 1.7835 - Math.abs(x) * 0.17, 0.012)),
-    box(0.01, 0.15, 0.014, 0x1d1f23, -0.108, 1.575, 0.015, 0, 0.18), box(0.01, 0.15, 0.014, 0x1d1f23, 0.108, 1.575, 0.015, 0, 0.18),
-  ]);
-}
 const CAP = () => merge([
   orb(0.112, 0.07, 0.12, W, 0, 1.765, -0.004, 18), soft(0.13, 0.016, 0.09, 0.007, W, 0, 1.758, 0.135, 0.18),
 ]);
@@ -115,7 +93,7 @@ const logo = () => (lettering ??= new THREE.MeshStandardMaterial({
   }, { repeat: false }),
   transparent: true, alphaTest: 0.35, roughness: 0.4,
 }));
-const HELMET_LOGO = () => merge([Math.PI, 0].map((side) => new THREE.SphereGeometry(1, 24, 8, side - 0.62, 1.24, 1.02, 0.52).scale(0.1345, 0.1225, 0.1445).translate(0, 1.665, -0.006)));
+const HELMET_LOGO = () => merge([Math.PI, 0].map((side) => new THREE.SphereGeometry(1, 24, 8, side - 0.62, 1.24, 1.02, 0.52).scale(0.1392, 0.1302, 0.1512).translate(0, 1.665, -0.006)));
 const BACK_LOGO = () => new THREE.PlaneGeometry(0.24, 0.09).rotateY(Math.PI).translate(0, 1.33, -0.158);
 
 const TOPS = [0xe65046, 0x3578c0, 0xf4f1ea, 0x35a070, 0xf2b03a, 0x8660b8, 0x2f3846, 0xf08ea8, 0xd9d3c4, 0x59b8c4];
@@ -158,7 +136,12 @@ function worn(l) {
   const face = MALE.test(l.model) ? 'man' : 'woman';
   // women's heads are smaller and lower: their full helmet uses the lady fit too, or it perched on top like a bowl
   // every rider wears the open-face helmet (the user's call, 2026-12-19); the roomier "snug" fit for men, the lady fit for women
-  if (l.hat === 'helmet') list.push([make('openhelmet', openHelmet), l.helmet ?? l.accent, l.child ?? (l.open || face === 'woman' ? 'lady' : 'snug')]);
+  if (l.hat === 'helmet') {
+    const fits = l.child ?? (l.open || face === 'woman' ? 'lady' : 'snug'), colour = l.helmet ?? l.accent;
+    list.push([make('helmetshell', helmetShell), colour, fits, shellPaint], [make('helmettrim', helmetTrim), W, fits]);
+    if (l.visor) list.push([make('visor' + l.visor, () => helmetVisor(l.visor === 'up')), VISOR_TINTS[(colour >> 3) % VISOR_TINTS.length], fits, visorGlass]);
+    else list.push([make('helmetpeak', helmetPeak), W, fits]);
+  }
   if (l.hat === 'cap') list.push([make('cap', CAP), l.helmet ?? l.accent, l.child ?? face]);
   if (l.hat === 'nonla') list.push([make('nonla', HAT.nonla), W, l.child ?? (face === 'woman' ? 'woman' : 'head')]);   // women's heads are lower: the hat sat above the hair
   if (l.grab) list.push([make('helmetlogo', HELMET_LOGO), W, 'snug', logo()]);
@@ -222,6 +205,7 @@ function topShader(shader) {
 }`);
 }
 
+const nod = new THREE.Euler(), sway = new THREE.Matrix4();
 const body = new THREE.Matrix4(), part = new THREE.Matrix4(), size = new THREE.Vector3(), at = new THREE.Vector3(), tint = new THREE.Color();
 
 export class Crowd {
@@ -310,7 +294,7 @@ export class Crowd {
     const mesh = new THREE.InstancedMesh(geometry, material, capacity);
     mesh.userData.moving = true;   // people walk about: Play does not treat them as posts
     mesh.count = 0;
-    mesh.castShadow = true;
+    mesh.castShadow = !material.transparent || material.alphaTest > 0;   // a clear visor throws no shadow
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     this.group.add(mesh);
@@ -434,7 +418,9 @@ export class Crowd {
     for (const person of this.people) {
       const { matrix, phase = 0 } = person.place(t);
       const look = person.look;
-      body.copy(matrix).scale(size.setScalar(look.scale));
+      body.copy(matrix);
+      if (person.talk) body.multiply(sway.makeRotationFromEuler(nod.set(0.022 + 0.022 * Math.sin(t * 5.3), 0.09 * Math.sin(t * 1.9), 0.014 * Math.sin(t * 2.7))));   // someone speaking (chatter.js)
+      body.scale(size.setScalar(look.scale));
       const away = at.setFromMatrixPosition(body).distanceTo(eye);
       const detail = away < NEAR ? 'hi' : 'lo';
       if (away < WAKE) {

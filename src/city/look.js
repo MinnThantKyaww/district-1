@@ -52,13 +52,13 @@ export const MOODS = {
     from: [-0.86, 0.27, 0.36], sky: [-0.86, 0.12, 0.36], sun: 0xffa35e, power: 3.12, dome: 0xcabde9, ground: 0x9a705d, fill: 1.08, env: 0.5,
     haze: rgb(0.62, 0.27, 0.27), tint: rgb(1.05, 0.7, 0.55), night: 0.3, bloom: [0.34, 0.56, 0.89],
     low: rgb(1.0, 0.40, 0.12), mid: rgb(0.46, 0.17, 0.34), top: rgb(0.035, 0.06, 0.28),
-    shade: rgb(0.24, 0.09, 0.25), cloud: rgb(1.0, 0.52, 0.30), glow: rgb(1.17, 0.50, 0.155),
+    shade: rgb(0.44, 0.17, 0.30), cloud: rgb(1.0, 0.50, 0.27), glow: rgb(1.17, 0.50, 0.155),
   },
   night: {
     from: [-0.3, 0.7, 0.55], sun: 0xb4ceff, power: 1.18, dome: 0x7187bf, ground: 0x65554a, fill: 1.62, env: 0.88,
     haze: rgb(0.026, 0.044, 0.115), tint: rgb(0.3, 0.38, 0.58), night: 1, bloom: [0.43, 0.51, 0.86],
     low: rgb(0.055, 0.075, 0.19), mid: rgb(0.011, 0.022, 0.08), top: rgb(0.0025, 0.006, 0.03),
-    shade: rgb(0.008, 0.013, 0.04), cloud: rgb(0.05, 0.065, 0.13), glow: rgb(0.10, 0.13, 0.22),
+    shade: rgb(0.014, 0.021, 0.056), cloud: rgb(0.036, 0.047, 0.098), glow: rgb(0.10, 0.13, 0.22),
   },
 };
 
@@ -90,7 +90,8 @@ const skyMaterial = new THREE.ShaderMaterial({
       float spark = step(0.9965, fract(sin(dot(star, vec3(12.99, 78.23, 37.71))) * 43758.5));
       c += vec3(0.7, 0.75, 0.9) * spark * smoothstep(0.7, 1.0, uNight) * smoothstep(0.08, 0.3, d.y);
       float n = cloud(d);
-      float cover = smoothstep(0.0, 0.07, n) * smoothstep(-0.02, 0.04, d.y);
+      float soft = smoothstep(0.0, 0.3, uNight);   // evening and night clouds have thin, melting edges; hard ones read as blotches
+      float cover = smoothstep(0.0, mix(0.07, 0.24, soft), n) * mix(1.0, 0.86, soft) * smoothstep(-0.02, 0.04, d.y);
       float lit = clamp((n - cloud(d + vec3(-0.018, 0.04, 0.0))) * 3.2 + 0.45, 0.0, 1.0);
       vec3 cc = mix(uShade, uCloud, smoothstep(0.15, 0.85, lit));
       c = mix(c, cc, cover);
@@ -293,9 +294,20 @@ export function setupEffects(renderer, scene, camera) {
   composer.addPass(bloom);
   // Roll off bright highlights after bloom in linear light, leaving midtones unchanged.
   const output = new OutputPass();
+  const dusk = output.material.uniforms.uDusk = { value: 0 };   // 1 at night
   output.material.fragmentShader = output.material.fragmentShader.replace(
+    'uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse; uniform float uDusk;',
+  ).replace(
     'gl_FragColor = texture2D( tDiffuse, vUv );',
     `gl_FragColor = texture2D( tDiffuse, vUv );
+     // The eye loses green in the dark: unlit lawns, fields and trees sink to a deep blue-green, as in night photos from over Thủ Thiêm
+     // (they glowed like day). Grass under a warm lamp, signs and anything bright keep their colour.
+     {
+       vec3 q = gl_FragColor.rgb;
+       float lum = dot(q, vec3(0.21, 0.72, 0.07)), green = (q.g - max(q.r, q.b)) / max(q.g, 0.0001);
+       float unlit = smoothstep(0.08, 0.42, green) * (1.0 - smoothstep(0.16, 0.5, lum)) * uDusk;
+       gl_FragColor.rgb = mix(q, lum * vec3(0.30, 0.66, 0.46), unlit);
+     }
      vec3 excess = max(gl_FragColor.rgb - 0.76, vec3(0.0));
      gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.76)) + excess / (1.0 + excess / 0.24);`,
   );
@@ -304,6 +316,7 @@ export function setupEffects(renderer, scene, camera) {
     composer,
     setMood(name) {
       [bloom.strength, bloom.radius, bloom.threshold] = MOODS[name].bloom;
+      dusk.value = name === 'night' ? 1 : 0;
     },
     resize(w, h, pixelRatio = Math.min(devicePixelRatio, 2)) {   // quality.js passes a lower one in Light and Auto
       composer.setPixelRatio(pixelRatio);

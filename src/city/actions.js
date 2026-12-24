@@ -1,3 +1,4 @@
+import { clickSound } from './sound.js';
 const dock = document.querySelector('#mode');
 const paths = {
   sky:'M8 8L16 16M16 8L8 16M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
@@ -23,20 +24,7 @@ async function playButton(enabled = null) {
     gameAudio ??= new AudioContext();
     if (gameAudio.state === 'suspended') await gameAudio.resume();
     const start = gameAudio.currentTime + 0.01;
-    if (enabled === null) {
-      // Short pitched tap, with a quick decay so repeated clicks stay distinct.
-      const tone = gameAudio.createOscillator(), gain = gameAudio.createGain();
-      tone.frequency.setValueAtTime(1050, start);
-      tone.frequency.exponentialRampToValueAtTime(390, start + 0.045);
-      gain.gain.setValueAtTime(0, start);
-      gain.gain.linearRampToValueAtTime(0.075, start + 0.003);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.084);
-      tone.connect(gain).connect(gameAudio.destination);
-      tone.start(start);
-      tone.stop(start + 0.09);
-      tone.onended = () => { tone.disconnect(); gain.disconnect(); };
-      return;
-    }
+    if (enabled === null) return clickSound(gameAudio, gameAudio.destination, start);
     const notes = enabled ? [587.33, 880] : [739.99, 493.88];
     notes.forEach((hz, i) => {
       const tone = gameAudio.createOscillator(), gain = gameAudio.createGain();
@@ -87,5 +75,5 @@ help.innerHTML=`<strong>Explore Ba Son</strong>
 <p><b>Game</b> puts you on the ground as a tourist: Walk goes on foot, Bike rides a motorbike, anywhere on land and over the bridge. Opening a Bike link turns Game on. Turn Game off, or press Esc, to return to sightseeing. Number keys select views while sightseeing.</p><p>Drag to look around. Scroll to zoom.</p>
 <p><b>Walk</b> · W A S D to move, Shift to hurry. Drag or use ← → to swing the camera. B gets on the motorbike.</p>
 <p><b>Bike</b> · W to go, S to brake, A and D to steer, Shift for speed. B gets off; the bike stays parked.</p>
-<p><b>Z</b> changes the light. The eye button hides or restores controls while keeping the scene caption.</p>`;
+<p><b>Z</b> changes the light. The <b>A</b> button beside the moon moves through day, evening and night by itself, 2 minutes each. The eye button hides or restores controls while keeping the scene caption.</p>`;
 document.body.append(help);
