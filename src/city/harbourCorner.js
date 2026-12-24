@@ -8,7 +8,7 @@
 //   found; floors, colours and shops are my own design.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { box, merge, mesh, paint, rng } from './kit.js';
+import { box, merge, mesh, paint, rng, inside } from './kit.js';
 import { glowAtNight } from './paint.js';
 import { glassMaterial } from './marina.js';
 import { shopPane } from './melinhsquare.js';
@@ -17,7 +17,7 @@ import { surfaced } from './textures.js';
 import { shadeTree, plant } from './plants.js';
 import { hamNghi, NHU_LAN } from './hamNghi.js';
 import { turf, coping, beds, bench, CORAL, WHITE, GOLD, MAGENTA } from './underBridge.js';
-import { front, solid, kit, clean, board, stand } from './cornerHotels.js';
+import { front, solid, kit, clean, board, stand, roofDress, roofMeshes } from './cornerHotels.js';
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, side: THREE.DoubleSide, ...o });
 const edges = (ring) => ring.map((a, i) => front(a, ring[(i + 1) % ring.length]));   // every ring here runs so that a front looks outwards
@@ -84,7 +84,7 @@ function office(OFFICE, H, CREAM, GREY, GLASS) {
     const n = Math.max(2, Math.round((F.L - 5) / 5));
     K.add(F, 1.35, [box(2.7, H - 10, 1.3, CREAM, 0, H / 2 + 5, -0.4)]); K.add(F, F.L - 1.35, [box(2.7, H - 10, 1.3, CREAM, 0, H / 2 + 5, -0.4)]);
     for (let i = 1; i < n; i++) K.add(F, 2.7 + i * (F.L - 5.4) / n, [box(1.1, H - 11, 0.9, GREY, 0, H / 2 + 5.5, -0.2)]);
-    for (let i = 0; i < Math.floor(F.L / 3.4); i++) { const s = (i + 0.5) * F.L / Math.floor(F.L / 3.4); K.shop.push(F.put(s, shopPane(2.6, 3.2, 0, 2.2, 0.08, i))); K.window(F, s, 7.6, 2.2, 3.2); }
+    for (let i = 0; i < Math.floor(F.L / 3.4); i++) { const s = (i + 0.5) * F.L / Math.floor(F.L / 3.4); K.shop.push(F.put(s, shopPane(2.6, 3.2, 0, 2.2, 0.08, i * 5 + 1))); K.window(F, s, 7.6, 2.2, 3.2); }
   }
   g.add(mesh(mergeGeometries(glass.map((p) => p.index ? p.toNonIndexed() : p)), glassMaterial(true, true)), ...K.meshes(0xffffff, 0.06)); return g;
 }
@@ -122,10 +122,11 @@ function ifc() {
 }
 
 function midBlocks() {
-  const g = new THREE.Group(), K = kit(), r = rng(88), TRIM = 0xf6f0e2, FL = 3.4;
+  const g = new THREE.Group(), K = kit(), r = rng(88), TRIM = 0xf6f0e2, FL = 3.4, roofs = { st: [], gr: [], dk: [] };
   for (const { q, n, c, a, row } of MID) {
     const H = 4.2 + (n - 1) * FL, cx = q.reduce((s, p) => s + p[0], 0) / q.length, cz = q.reduce((s, p) => s + p[1], 0) / q.length, sh = (k) => q.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]);
-    K.stone.push(solid(q, 0, H, c), solid(sh(0.62), H, H + 3, c), solid(sh(0.66), H + 3, H + 3.3, TRIM));
+    K.stone.push(solid(q, 0, H, c), solid(sh(0.62), H, H + 3, c), solid(sh(0.66), H + 3, H + 3.3, 0xcfc6b4));
+    if (!row) { const top = sh(0.66); roofDress(sh(0.96), H, (x, z) => !inside(top, x, z), n * 7 + 3, roofs); roofDress(sh(0.64), H + 3.3, () => true, n * 11 + 5, roofs); edges(sh(0.62)).forEach((F) => { for (let s = 1.8; s < F.L - 1.2; s += 2.6) K.window(F, s, H + 1.5, 1.5, 1.7); }); }
     edges(q).forEach((F, e) => {
       if (F.L < 3 || (row && Math.abs(F.at(1).nz) < 0.7)) return;
       const m = Math.max(1, Math.round(F.L / 3.7)), w = F.L / m, deep = row ? F.at(1).nz > 0 : e % 2 === 0;
@@ -133,7 +134,7 @@ function midBlocks() {
       if (deep) for (let f = 1; f < n; f++) K.stone.push(F.band(4.2 + (f - 1) * FL - 0.1, 0.2, 1.1, 0.3, F.L - 0.3, TRIM));
       for (let i = 0; i < m; i++) {
         const s = (i + 0.5) * w;
-        K.shop.push(F.put(s, shopPane(w - 0.7, 3.0, 0, 1.7, 0.1, i + e))); K.add(F, s, [box(w - 0.6, 0.55, 0.22, a, 0, 3.55, 0.12), box(0.08, 3, 0.1, 0x3a3026, 0.4, 1.7, 0.14), box(w - 0.5, 0.07, 1.3, i % 3 ? a : 0xf2ead8, 0, 3.05, 0.75, 0, 0.3)]); K.add(F, s - w / 2, [box(0.45, H, 0.3, c, 0, H / 2, 0.08)]);
+        K.shop.push(F.put(s, shopPane(w - 0.7, 3.0, 0, 1.7, 0.1, i * 5 + e))); K.add(F, s, [box(w - 0.6, 0.55, 0.22, a, 0, 3.55, 0.12), box(0.08, 3, 0.1, 0x3a3026, 0.4, 1.7, 0.14), box(w - 0.5, 0.07, 1.3, i % 3 ? a : 0xf2ead8, 0, 3.05, 0.75, 0, 0.3)]); K.add(F, s - w / 2, [box(0.45, H, 0.3, c, 0, H / 2, 0.08)]);
         for (let f = 1; f < n; f++) {
           const y = 4.2 + (f - 1) * FL + 1.6; K.window(F, s, y, Math.min(2.1, w - 1), deep ? 2.3 : 1.6);
           if (deep) { K.add(F, s, [box(w - 0.25, 0.06, 0.06, 0x3c4340, 0, y - 0.55, 1.02), ...Array.from({ length: 7 }, (_, k) => box(0.035, 0.85, 0.035, 0x3c4340, (k - 3) * (w - 0.4) / 6.2, y - 1.0, 1.02))], K.iron); if (r() < 0.35) K.add(F, s, [box(1.2, 0.3, 0.35, 0xa86a48, 0.3, y - 1.3, 0.8), ...[-0.35, 0, 0.35].map((u) => box(0.4, 0.4, 0.35, r() < 0.5 ? 0x4d7a35 : 0x6a9440, u + 0.3, y - 1.0, 0.8, 0.7, 0.5))]); }
@@ -142,7 +143,7 @@ function midBlocks() {
       }
     });
   }
-  g.add(...K.meshes(0xffffff, 0.06)); return g;
+  g.add(...K.meshes(0xffffff, 0.06)); roofMeshes(roofs, g); return g;
 }
 
 // flower beds with trees and seats before the round tower and the Customs House (my own layout)
@@ -157,6 +158,10 @@ function forecourt() {
     const m = Math.round((a + b) / 2), [x, z] = off(m, 6.6), [p, q] = off(m, 0); bench(x, 0.05, z, Math.atan2(p - x, q - z), wood, metal, 2.4);
   });
   for (let i = 0; i < 3; i++) { const z = 953 + i * 14; bed([[-373.4, z], [-371.2, z], [-371.5, z + 9.5], [-373.7, z + 9.5]], i + 4); bench(-374.6, 0.05, z + 4.7, -Math.PI / 2, wood, metal, 2.2); }
+  // flower beds round the street trees between the shops and the Majestic park: they stood straight in the paving
+  [[-409.9, 830.9], [-403.7, 800.4], [-412.7, 819.9], [-419.3, 814.7], [-419.6, 823.4], [-398.5, 790.9], [-400.2, 833.9]].forEach(([x, z], i) => {
+    const c = Math.cos(0.73), s = Math.sin(0.73); bed([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [x + u * c - v * s, z + u * s + v * c]), i + 8);
+  });
   g.add(plant(shadeTree(99, [0x4a9a22, 0x6aa828]), trees, false), mesh(mergeGeometries(stone.map((p) => (p.index ? p.toNonIndexed() : p))), surfaced(std())), mesh(merge(wood), std({ roughness: 0.65 })), mesh(merge(metal), std({ roughness: 0.45, metalness: 0.4 })));
   return g;
 }

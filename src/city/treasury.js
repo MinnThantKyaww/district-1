@@ -92,7 +92,7 @@ export function timesSquare() {
     const street = Math.abs(F.at(1).nx * b[0] + F.at(1).nz * b[1]) > 0.8, m = Math.max(1, Math.round(F.L / 4.6)), w = F.L / m;
     for (let f = 0; f < 6; f++) { const y = 7.4 + f * 3.95; glass.push(F.band(y, 2.5, 0.12, 0.8, F.L - 0.8, TEAL)); fin.push(F.band(y - 0.45, 0.35, 0.3, 0, F.L, 0x596369)); }
     K.glow.push(F.band(6.2, 0.08, 0.34, 0, F.L, 0xffe2ae));
-    for (let k = 0; k < m; k++) { const s = (k + 0.5) * w; if (street) K.shop.push(F.put(s, shopPane(w - 0.7, 4.4, 0, 2.7, 0.12, k))); K.add(F, s, [box(0.12, 23.6, 0.3, 0x6d777c, w / 2, 18.6, 0.12), box(0.6, 5.6, 0.5, 0x4a5358, w / 2, 2.8, 0.12), box(w, 0.5, 0.3, 0x4a5358, 0, 0.25, 0.12)]); }
+    for (let k = 0; k < m; k++) { const s = (k + 0.5) * w; if (street) K.shop.push(F.put(s, shopPane(w - 0.7, 4.4, 0, 2.7, 0.12, k * 5 + 2))); K.add(F, s, [box(0.12, 23.6, 0.3, 0x6d777c, w / 2, 18.6, 0.12), box(0.6, 5.6, 0.5, 0x4a5358, w / 2, 2.8, 0.12), box(w, 0.5, 0.3, 0x4a5358, 0, 0.25, 0.12)]); }
   }
   // the tower: two halves with a V between them on each street
   const half = (s) => [[0, -11], [s * 8, -21], [s * 18.5, -19], [s * 18.5, 19], [s * 8, 21], [0, 11]];

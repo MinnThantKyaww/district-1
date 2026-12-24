@@ -4576,3 +4576,15 @@ Looked at 15 spots by day between the riverside road, the Ba Son bridge and the 
 **Own design / guesses:** which offices are lit, exact step depths and the angle of Bitexco's cut (judged from photos, not measured).
 **Still weak:** two street trees and a lamp stand unseen inside the hollow Customs House (source not found); painted shop interiors repeat; the island's big tree has flat leaves close up; the blocks behind the river front still use simple window lights.
 **Checked:** skyline from four river cameras at night, three at sunset, one by day; Bitexco and Vietcombank crowns by day and night. melinhfront, redroad, marina, drone in day, sunset, night: no console errors, 2 to 11 fps headless on a busy Mac (the 2 was drone at sunset, run again alone afterwards), drone 33.5 to 34.4M triangles (33.5 to 34.3M before).
+
+## 2026-12-24 (18): District 1 weak spots: shop rooms, far window lights, island leaves, hidden trees, Majestic park walls, corner roofs
+**Reference:** no new photos this round; the changes repair earlier work built from the photos named in the entries above.
+**Changed**
+- `melinhsquare.js` `shopMaterial()`: twelve painted rooms (4 x 3) instead of four; new are a bakery, restaurant, flower shop, bookshop, lamp shop, gallery, barber and tea room. `facades.js` uses the same twelve for ordinary shops, four per city tile (same number of draws).
+- `paint.js` `lightWindows` 'far': each room has its own lamp colour and brightness, some curtains half drawn, a lit stairwell now and then. `facades.js` glass: warm lamps only, the white ones flared.
+- `pond/environment.js` `leaves(..., deep)`: folded sprays shaded by the way they face, light through the leaf; the small trees keep the old leaves.
+- `treefix.js`: thirteen street trees inside buildings (two in the Customs House) and one planted twice are switched off. `circletowers.js`: a tree by Vietcombank stood on the road, moved to the pavement.
+- `cornerHotels.js` `backs()`: the plain walls on the Majestic park have shutters, arched ground-floor windows, doors and corner stones. `harbourCorner.js`: roofs of the low blocks have pavers, planters, plant and a stepped top floor with windows; soil beds with flowers round seven street trees.
+**Own design:** all of the above rooms, walls, roofs and beds.
+**Checked:** tree and post scan of the river front (Ba Son bridge to Hàm Nghi); nothing is left at the two Customs House spots or on the road by Vietcombank. Looked along the whole front from above by day, and at the Majestic park in day, sunset and night. Seven walking routes: six clear; the seventh was drawn through the park's planting and stopped there, the real path beside it is clear. melinhfront, redroad, marina, drone in three lights: no console errors, 6 to 13 fps headless on a busy Mac; melinhfront at night read 0 fps once and 10 when run alone. Drone 33.3 to 34.8M triangles (33.5 to 34.4 before).
+**Still weak:** the Majestic's upper walls to the park are plain between the windows; roof planters are simple round bushes; the old trees elsewhere keep the flat leaves.

@@ -85,7 +85,7 @@ export function streetShops(rings) {
       const F = front(a, b), n = Math.max(1, Math.round(len / 4.4)), w = len / n, O = 0.42;
       for (let j = 0; j < n; j++, k++) {
         const s = (j + 0.5) * w, id = (k * 5 + 3) % 8, W = w - 0.55, put = (list, m) => list.push(clean(F.put(s, m)));
-        pane.push(F.put(s, shopPane(W, 2.65, 0, 1.6, O, k)));
+        pane.push(F.put(s, shopPane(W, 2.65, 0, 1.6, O, k * 5)));
         put(trim, box(W + 0.1, 0.24, 0.16, 0x4d463d, 0, 0.14, O - 0.02)); put(trim, box(0.07, 2.65, 0.12, 0x3a332b, W * 0.18, 1.6, O + 0.03)); put(trim, box(W, 0.07, 0.12, 0x3a332b, 0, 2.3, O + 0.03));
         put(trim, box(0.5, 3.5, 0.42, 0xe9e1cf, -w / 2, 1.75, O - 0.08)); if (j === n - 1) put(trim, box(0.5, 3.5, 0.42, 0xe9e1cf, w / 2, 1.75, O - 0.08));
         const sg = new THREE.PlaneGeometry(W, 0.6).translate(0, 3.28, O + 0.09), uv = sg.attributes.uv; for (let v = 0; v < 4; v++) uv.setY(v, (uv.getY(v) + id) / 8); signs.push(F.put(s, sg));

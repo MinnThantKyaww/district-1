@@ -4,47 +4,24 @@
 import { lightWindows, glowAtNight, MIRRORS } from './paint.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { rng, box, cyl, mesh, instances, canvasTexture, paint } from './kit.js';
+import { rng, box, cyl, mesh, instances, paint } from './kit.js';
 import { grain3d } from './textures.js';
 import { MAT } from './materials.js';
+import { shopPane, shopMaterial } from './melinhsquare.js';
 
 const random = rng(2026);
 const FLOOR = 3.3, SHOP = 3.8, TILE = 140, NEAR = 260;
 
 const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
 const wall = grain3d(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), 'mossy_rock', 1.6, 0.12);
-const glass = lightWindows(new THREE.MeshStandardMaterial({ roughness: 0.06, metalness: 0.45 }));
+const glass = lightWindows(new THREE.MeshStandardMaterial({ roughness: 0.06, metalness: 0.45 }), undefined, undefined, true);   // warm lamps only: the white ones flared
 // three ignores envMapIntensity when the material borrows scene.environment, so the window glass takes the mirror map
 // (sky, skyline, land) from look.js like the towers, at a softer strength
 MIRRORS.push([glass, 2.0]);
-// what you see through the shop windows: four painted interiors side by side (clothes, crockery and lamps, a café counter, books and bags).
-// No names or brands. Drawn only near the camera, in front of the plain glass that far shops keep.
+// what you see through the shop windows: the twelve painted rooms of shopMaterial() (melinhsquare.js). Each tile of the city draws four of them
+// (as many draws as before), a different four from the tile beside it. Drawn only near the camera, in front of the plain glass that far shops keep.
 const DISPLAYS = 4;
-let displayMat = null;
-const display = () => displayMat ??= (() => {
-  const map = canvasTexture(1024, 256, (c) => {
-    const q = rng(515), pick = (a) => a[Math.floor(q() * a.length)], S = 256;
-    const cols = [['#c9563c', '#e0a03a', '#3f7d8c', '#efe6d2', '#7a3f5a'], ['#dfe9ea', '#4f8a9c', '#e8c37a', '#b9572f', '#f4efe2'], ['#8a4b2a', '#f0dcb0', '#3d6b4a', '#d98a3a', '#f7f0de'], ['#2f5f8a', '#c23b3b', '#e6b23c', '#4a7d4f', '#efe8d8']];
-    for (let i = 0; i < DISPLAYS; i++) {
-      c.save(); c.beginPath(); c.rect(i * S, 0, S, S); c.clip(); c.translate(i * S, 0);
-      const back = c.createLinearGradient(0, 0, 0, S); back.addColorStop(0, '#f0d7a4'); back.addColorStop(0.55, '#b88a56'); back.addColorStop(1, '#5a3d28');
-      c.fillStyle = back; c.fillRect(0, 0, S, S);
-      for (let y = 70; y < 190; y += 38) {                                  // shelves with goods, a soft shadow under each
-        c.fillStyle = '#6b4427'; c.fillRect(10, y, S - 20, 5); c.fillStyle = 'rgba(40,20,8,0.28)'; c.fillRect(10, y + 5, S - 20, 6);
-        for (let x = 14; x < S - 22;) { const w = 6 + q() * 13, h = 12 + q() * 18; c.fillStyle = pick(cols[i]); if (i === 1) { c.beginPath(); c.ellipse(x + w / 2, y - h / 2, w / 2, h / 2, 0, 0, 7); c.fill(); } else c.fillRect(x, y - h, w, h); x += w + (i === 3 ? 1 : 4 + q() * 5); }
-      }
-      if (i === 0) for (const x of [58, 128, 198]) { c.fillStyle = pick(cols[0]); c.beginPath(); c.moveTo(x - 17, 118); c.lineTo(x + 17, 118); c.lineTo(x + 24, 218); c.lineTo(x - 24, 218); c.fill(); c.fillStyle = '#e9d9c2'; c.beginPath(); c.arc(x, 104, 9, 0, 7); c.fill(); }
-      else { c.fillStyle = i === 2 ? '#3f2a1c' : '#7a5233'; c.fillRect(20, 196, S - 40, 60); c.fillStyle = '#d9b98a'; c.fillRect(16, 190, S - 32, 8); for (let x = 34; x < S - 40; x += 26) { c.fillStyle = pick(cols[i]); c.fillRect(x, 174, 13, 16); } }
-      for (const x of [50, 128, 206]) { const l = c.createRadialGradient(x, 34, 2, x, 34, 44); l.addColorStop(0, 'rgba(255,240,200,0.95)'); l.addColorStop(1, 'rgba(255,226,160,0)'); c.fillStyle = l; c.fillRect(x - 46, 0, 92, 80); c.fillStyle = '#3a2a1e'; c.fillRect(x - 1, 0, 2, 26); }
-      c.fillStyle = 'rgba(200,226,240,0.13)'; c.beginPath(); c.moveTo(30, 0); c.lineTo(100, 0); c.lineTo(20, S); c.lineTo(-50, S); c.fill();   // a streak of sky on the glass
-      c.restore();
-    }
-  });
-  const m = new THREE.MeshStandardMaterial({ map, emissiveMap: map, roughness: 0.18, metalness: 0.05 });
-  glowAtNight(m, 0xffe2b0, 0.85);
-  return m;
-})();
-const displayPane = (k) => { const g = new THREE.PlaneGeometry(2.5, 2.42).translate(0, 1.33, 0.055), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, (k + 0.01 + uv.getX(i) * 0.98) / DISPLAYS); return g; };
+const displayPane = (k) => shopPane(2.5, 2.42, 0, 1.33, 0.055, k);
 const cloth = new THREE.MeshStandardMaterial({ roughness: 0.7 });
 // frames: painted steel on houses and shops, anodised aluminium on curtain walls; trims are cast concrete
 const FRAME = { window: MAT.paintedMetal(), balcony: MAT.paintedMetal(), curtain: MAT.brushedMetal({ roughness: 0.3, metalness: 0.9 }), shop: MAT.paintedMetal(), shutter: MAT.paintedMetal(), arch: MAT.paintedMetal(), ribbon: MAT.paintedMetal() };
@@ -253,7 +230,7 @@ export function facades(group, list) {
       const items = tile[name];
       if (!items.length) continue;
       detail.add(instances(parts.frame, FRAME[name], flat(items), false));
-      if (name === 'shop') for (let k = 0; k < DISPLAYS; k++) { const some = flat(items).filter((it) => Math.abs(Math.floor(it.x * 1.7 + it.z * 2.3)) % DISPLAYS === k); if (some.length) detail.add(instances(displayPane(k), display(), some, false)); }
+      if (name === 'shop') for (let k = 0; k < DISPLAYS; k++) { const some = flat(items).filter((it) => Math.abs(Math.floor(it.x * 1.7 + it.z * 2.3)) % DISPLAYS === k); if (some.length) detail.add(instances(displayPane(k * 3 + Math.abs(Math.round(items[0].x * 0.31 + items[0].z * 0.17)) % 12), shopMaterial(), some, false)); }
       if (parts.colour) detail.add(instances(parts.colour, cloth, items, false));
       group.add(instances(parts.glass, glass, name === 'shop' ? items.map((it) => ({ ...it, color: 0x2a343c })) : items, false));
     }

@@ -55,13 +55,13 @@ const words = (c, text, x, y, size, ink, font = 'Arial, sans-serif', weight = 70
 
 // The front on the square, from the Street View picture: a tall middle arch with a fan window and the gold clock over the name plate,
 // two lower arches filled with terracotta panels, shop signs under them, tall slit windows between, and planters on the pavement.
-// the shops behind the ground-floor glass, painted: a counter with people-high shelves of goods, hanging lamps, a tiled floor. Two shops side by side
-// in one picture; shopPane() picks one. Own design.
-export const shopPane = (w, h, u, y, z, k) => { const g = new THREE.PlaneGeometry(w, h).translate(u, y, z), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, (uv.getX(i) + (k % 4)) / 4); return g; };
+// the shops behind the ground-floor glass, painted: a counter with people-high shelves of goods, hanging lamps, a tiled floor. Twelve rooms
+// in one picture (4 x 3); shopPane() picks one. Own design.
+export const shopPane = (w, h, u, y, z, k) => { const g = new THREE.PlaneGeometry(w, h).translate(u, y, z), uv = g.attributes.uv, n = Math.abs(Math.round(k)) % 12; for (let i = 0; i < 4; i++) uv.setXY(i, (uv.getX(i) * 0.98 + 0.01 + (n % 4)) / 4, (uv.getY(i) * 0.98 + 0.01 + 2 - Math.floor(n / 4)) / 3); return g; };
 let shopMat = null;
 export function shopMaterial() {
   if (shopMat) return shopMat;
-  const map = canvasTexture(2048, 512, (c) => {
+  const map = canvasTexture(2048, 1536, (c) => {
     const r = rng(733);
     for (let n = 0; n < 4; n++) {
       const s = n % 2, X = n * 512, wall = c.createLinearGradient(0, 0, 0, 512); wall.addColorStop(0, ['#6b5a48', '#5a4030', '#3f5a4c', '#5b4a5c'][n]); wall.addColorStop(0.75, ['#cbb083', '#b98a58', '#a9bf9a', '#d3b3ab'][n]); c.fillStyle = wall; c.fillRect(X, 0, 512, 512);
@@ -73,6 +73,30 @@ export function shopMaterial() {
       c.fillStyle = s ? '#4b2f20' : '#e9e0cf'; c.fillRect(X + 120, 366, 260, 74); c.fillStyle = s ? '#c8a873' : '#8d6a48'; c.fillRect(X + 112, 358, 276, 11);
       for (const x of [150, 256, 362]) { c.strokeStyle = '#1d1712'; c.lineWidth = 2; c.beginPath(); c.moveTo(X + x, 0); c.lineTo(X + x, 70); c.stroke(); const l = c.createRadialGradient(X + x, 86, 4, X + x, 86, 74); l.addColorStop(0, 'rgba(255,232,180,0.95)'); l.addColorStop(1, 'rgba(255,214,140,0)'); c.fillStyle = l; c.fillRect(X + x - 74, 10, 148, 150); c.fillStyle = '#fff0cc'; c.beginPath(); c.arc(X + x, 84, 13, 0, 7); c.fill(); }
       c.fillStyle = '#241a14'; c.beginPath(); c.arc(X + 300, 306, 14, 0, 7); c.fill(); c.fillStyle = s ? '#ddd3bf' : '#37495a'; c.fillRect(X + 282, 320, 36, 42);   // someone behind the counter
+    }
+    // the other eight rooms: bakery, restaurant, flower shop, bookshop, lamp shop, gallery, barber, tea room
+    const R = (col, x, y, w, h) => { c.fillStyle = col; c.fillRect(x, y, w, h); }, O = (col, x, y, a, b = a) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, a, b, 0, 0, 7); c.fill(); };
+    const glow = (x, y, q, k = 0.9) => { const l = c.createRadialGradient(x, y, 3, x, y, q); l.addColorStop(0, `rgba(255,234,186,${k})`); l.addColorStop(1, 'rgba(255,214,140,0)'); c.fillStyle = l; c.fillRect(x - q, y - q, q * 2, q * 2); };
+    const guest = (x, y, col, k = 1) => { O('#2a1c14', x, y, 13 * k, 15 * k); O('#c99a78', x, y + 5 * k, 9 * k, 10 * k); R(col, x - 19 * k, y + 17 * k, 38 * k, 50 * k); O(col, x, y + 19 * k, 19 * k, 9 * k); };
+    const WALLS = [['#7a4a2c', '#e6c08a'], ['#3b2a2c', '#a5705a'], ['#4c6a5a', '#cfe0c4'], ['#4a3526', '#b88d5e'], ['#2e3440', '#8e8a86'], ['#cfcac0', '#f1ece2'], ['#2f4b57', '#b9c7c4'], ['#5b3a24', '#d2a672']];
+    for (let n = 0; n < 8; n++) {
+      c.save(); c.translate((n % 4) * 512, 512 + Math.floor(n / 4) * 512); c.beginPath(); c.rect(0, 0, 512, 512); c.clip();
+      const side = c.createLinearGradient(0, 0, 0, 512); side.addColorStop(0, WALLS[n][0]); side.addColorStop(1, WALLS[n][1]); c.fillStyle = side; c.fillRect(0, 0, 512, 512);
+      const back = c.createLinearGradient(0, 60, 0, 400); back.addColorStop(0, WALLS[n][1]); back.addColorStop(1, WALLS[n][0]); c.fillStyle = back; c.fillRect(84, 52, 344, 352);   // the back wall, smaller than the front: a room with depth
+      c.fillStyle = 'rgba(20,12,8,0.42)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(512, 0); c.lineTo(428, 52); c.lineTo(84, 52); c.fill();
+      c.fillStyle = ['#a87b50', '#5a3a28', '#b9b3a2', '#7c5635', '#6b6763', '#bda98c', '#d8d6cf', '#8a5c36'][n]; c.beginPath(); c.moveTo(0, 512); c.lineTo(84, 404); c.lineTo(428, 404); c.lineTo(512, 512); c.fill();
+      c.strokeStyle = 'rgba(30,18,10,0.35)'; c.lineWidth = 2; for (let i = 0; i <= 8; i++) { c.beginPath(); c.moveTo(84 + i * 43, 404); c.lineTo(i * 64, 512); c.stroke(); } for (const y of [424, 452, 486]) { c.beginPath(); c.moveTo(0, y); c.lineTo(512, y); c.stroke(); }
+      if (n === 0) { for (const y of [150, 210, 270]) { R('#5a351e', 104, y, 304, 7); for (let x = 116; x < 396; x += 25) O(r.pick(['#d99a4e', '#b9702f', '#e8bd76', '#8f4f22']), x, y - 9, 12, 9); } R('#f2e4c8', 70, 330, 372, 92); R('#8c5a34', 62, 322, 388, 12); for (let x = 88; x < 430; x += 32) { O(r.pick(['#f6e6d2', '#d98a9a', '#7a4326', '#f0c257']), x, 366, 12, 10); R('#fff', x - 13, 376, 26, 3); } guest(300, 254, '#f0ece2'); }
+      if (n === 1) { for (const x of [130, 220, 310]) { R('#e2c27a', x, 110, 62, 74); R('#6d8f86', x + 5, 115, 52, 64); O('#e0a35c', x + 31, 146, 16, 12); } for (const [x, y, k] of [[150, 300, 0.9], [350, 296, 0.9], [256, 344, 1.15]]) { guest(x - 48 * k, y - 28 * k, r.pick(['#b8473c', '#e9e2d2', '#41617a']), k); guest(x + 48 * k, y - 28 * k, r.pick(['#547a58', '#d9a65a', '#33323a']), k); R('#f4ead8', x - 54 * k, y + 26 * k, 108 * k, 34 * k); O('#fffaf0', x, y + 27 * k, 54 * k, 10 * k); O('#d65c3a', x - 14 * k, y + 24 * k, 9 * k, 4 * k); glow(x, y + 10, 50, 0.4); } }
+      if (n === 2) for (let row = 0; row < 3; row++) { const y = 236 + row * 78, k = 1 + row * 0.22; R('#6a4a30', 70 - row * 26, y + 34 * k, 372 + row * 52, 9); for (let x = 96 - row * 22; x < 430 + row * 22; x += 44 * k) { R(r.pick(['#8c9aa0', '#d8d0bf', '#a86a48']), x - 12 * k, y + 8 * k, 24 * k, 27 * k); for (let j = 0; j < 9; j++) O(j < 3 ? '#4d8a3a' : r.pick(['#e2557a', '#f6c945', '#ffffff', '#e8803e', '#a56bd0']), x + (r() - 0.5) * 34 * k, y - r() * 26 * k, 7 * k); } }
+      if (n === 3) { for (let y = 78; y < 390; y += 52) { R('#3a2415', 92, y + 42, 328, 7); for (let x = 96; x < 412;) { const w = 6 + r() * 9, h = 27 + r() * 13; R(r.pick(['#a33b2e', '#2e5876', '#d8b25a', '#e9dfc8', '#3e6a4c', '#6a3e62', '#c8743a']), x, y + 42 - h, w, h); x += w + 1; } } for (const x of [84, 214, 344]) R('#4a2e1a', x, 70, 9, 330); R('#5e3c22', 150, 396, 212, 60); for (let x = 164; x < 340; x += 40) for (let j = 0; j < 3; j++) R(r.pick(['#d95c46', '#e8dcc0', '#3f7e93', '#e6b548']), x + r() * 4, 388 - j * 8, 32, 7); }
+      if (n === 4) for (let k = 0; k < 16; k++) { const x = 60 + (k % 6) * 78 + (k > 5 ? 34 : 0) + r() * 14, y = 90 + Math.floor(k / 6) * 84 + r() * 34, q = 17 + r() * 13; R('#16181d', x - 1, 0, 2, y); glow(x, y, q * 3.2, 0.55); if (k % 3 === 0) O(r.pick(['#ffdf9c', '#ff9f6a', '#ffe9c4']), x, y, q, q * 1.15); else if (k % 3 === 1) { c.fillStyle = r.pick(['#ffcf80', '#ffe3ae', '#f79a72']); c.beginPath(); c.moveTo(x - q * 0.5, y - q); c.lineTo(x + q * 0.5, y - q); c.lineTo(x + q * 1.1, y + q * 0.7); c.lineTo(x - q * 1.1, y + q * 0.7); c.fill(); } else R('#ffe2a4', x - q * 0.6, y - q, q * 1.2, q * 2); }
+      if (n === 5) { [[104, 120, 96, 124], [222, 104, 74, 96], [316, 126, 92, 116], [226, 222, 70, 64]].forEach(([x, y, w, h], i) => { R('#2c2622', x - 5, y - 5, w + 10, h + 10); R(['#d9824a', '#33617a', '#e9d9b0', '#7c9a5c'][i], x, y, w, h); O(['#f3d27c', '#e8ecea', '#b84a3c', '#f5e6c4'][i], x + w * 0.6, y + h * 0.35, w * 0.17); R(['#7b3a2a', '#1f3f52', '#5e7f72', '#3f5e36'][i], x, y + h * 0.62, w, h * 0.38); glow(x + w / 2, y - 6, 60, 0.4); }); R('#a9835c', 166, 392, 180, 13); for (const x of [178, 324]) R('#6a4a30', x, 404, 9, 40); guest(396, 300, '#2f3a48', 1.1); }
+      if (n === 6) for (const x of [106, 218, 330]) { R('#e9e2d0', x - 4, 116, 84, 132); R('#a9c6cc', x + 2, 122, 72, 120); c.fillStyle = 'rgba(255,255,255,0.5)'; c.beginPath(); c.moveTo(x + 8, 236); c.lineTo(x + 46, 124); c.lineTo(x + 62, 124); c.lineTo(x + 24, 236); c.fill(); R('#5a3a24', x - 6, 256, 88, 9); for (let j = 0; j < 4; j++) R(r.pick(['#c9743c', '#e8e2d4', '#3f6f7a']), x + 6 + j * 18, 240, 9, 16); O('#7c2a24', x + 38, 344, 32, 30); R('#8e3128', x + 8, 348, 60, 40); R('#c9ced0', x + 33, 388, 10, 46); O('#a9b0b2', x + 38, 436, 26, 7); }
+      if (n === 7) { for (let y = 100; y < 260; y += 50) { R('#3a2114', 100, y + 36, 312, 6); for (let x = 112; x < 400; x += 28) { R(r.pick(['#b23a2c', '#d8ab4e', '#3d6b58', '#e9dcc0']), x, y + 12, 19, 24); R('#2a1c12', x + 3, y + 8, 13, 5); } } R('#6d4326', 76, 316, 360, 96); R('#a8703e', 68, 306, 376, 12); for (const x of [120, 190, 340, 400]) { O('#efe9dc', x, 298, 14, 9); R('#efe9dc', x - 4, 284, 8, 6); } guest(262, 238, '#7d2f3a'); for (const x of [130, 256, 382]) { O('#8a5a34', x, 440, 30, 9); R('#4a2e1a', x - 5, 444, 10, 44); } }
+      for (const x of n === 4 ? [] : [150, 256, 362]) { R('#1d1712', x - 1, 0, 2, 58); glow(x, 74, 78); O(n % 2 ? '#ffe7b8' : '#fff0cc', x, 70, 12, 10); }
+      c.fillStyle = 'rgba(210,232,244,0.10)'; c.beginPath(); c.moveTo(60, 0); c.lineTo(190, 0); c.lineTo(40, 512); c.lineTo(-90, 512); c.fill();
+      c.restore();
     }
   }, { repeat: false });
   const m = glowAtNight(new THREE.MeshStandardMaterial({ map, roughness: 0.35 }), 0xffe2b8, 0.75); m.emissiveMap = map; return (shopMat = m);

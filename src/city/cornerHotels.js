@@ -83,7 +83,19 @@ function backs(K, ring, i, floors, y0, step, skip = () => false) {
   for (; i < ring.length; i++) {
     const a = ring[i], b = ring[(i + 1) % ring.length], D = Math.hypot(b[0] - a[0], b[1] - a[1]); if (D < 6 || skip(a, b)) continue;
     const F = front(a, b), n = Math.floor(D / 4);
-    for (let k = 0; k < n; k++) for (let f = 0; f < floors; f++) { const s = (k + 0.5) * D / n, y = y0 + f * step; K.window(F, s, y, 1.5, 1.7); K.add(F, s, [box(1.9, 0.14, 0.34, 0xf6f0e2, 0, y - 0.95, 0.14)]); }
+    for (let k = 0; k < n; k++) for (let f = 0; f < floors; f++) {
+      const s = (k + 0.5) * D / n, y = y0 + f * step, T = 0xf6f0e2, SH = 0x6d8c7c;
+      if (!f) {   // ground floor: tall arched windows, every third one a green double door with a step and a lamp
+        const door = k % 3 === 1;
+        if (door) { K.add(F, s, [box(1.7, 2.9, 0.12, 0x3f6655, 0, 1.55, 0.06), box(0.05, 2.7, 0.05, 0x24402f, 0, 1.5, 0.14), ...[-0.42, 0.42].flatMap((u) => [0.95, 2.1].map((h) => box(0.6, 0.85, 0.05, 0x527d69, u, h, 0.13))), box(2.3, 0.16, 0.9, 0xcfc4a8, 0, 0.08, 0.45)]); K.add(F, s, [-1.25, 1.25].map((u) => box(0.2, 0.36, 0.2, 0xffe4b0, u, 2.5, 0.16)), K.glow); }
+        else { K.window(F, s, 1.95, 1.6, 2.2); K.add(F, s, [box(1.9, 0.16, 0.36, T, 0, 0.78, 0.14)]); }
+        K.add(F, s, [arch(1.8, 3.1, 0.26, T, 0, 0.15, 0.03, 0.2)]); continue;
+      }
+      K.window(F, s, y, 1.45, 1.9);
+      K.add(F, s, [box(1.9, 0.14, 0.34, T, 0, y - 1.05, 0.14), box(1.8, 0.18, 0.28, T, 0, y + 1.1, 0.12), ...[-1, 1].flatMap((d) => [box(0.62, 1.9, 0.07, SH, d * 1.08, y, 0.07), ...[-0.6, -0.2, 0.2, 0.6].map((v) => box(0.5, 0.05, 0.05, 0x527264, d * 1.08, y + v, 0.12))])]);
+    }
+    K.stone.push(F.band(0, 0.6, 0.14, 0, D, 0xb9a988));
+    for (const s of [0.35, D - 0.35]) for (let v = 0.9; v < y0 + (floors - 0.5) * step; v += 0.9) K.add(F, s, [box(v % 1.8 < 0.9 ? 0.7 : 0.5, 0.5, 0.12, 0xf6f0e2, 0, v, 0.05)]);   // corner stones
     for (let f = 1; f < floors; f++) K.stone.push(F.band(y0 + (f - 0.5) * step - 0.1, 0.2, 0.12, 0, D, 0xf6f0e2));
   }
 }
@@ -118,7 +130,7 @@ export function majesticHotel() {
   // bays: the rounded corner has its own three windows, the wings have a window and a small balcony on each floor
   const spots = []; for (const [a, b] of [[0.9, m - 7], [m + 7, END - 0.6]]) { const n = Math.round((b - a) / 3.45); for (let i = 0; i < n; i++) spots.push(a + (i + 0.5) * (b - a) / n); }
   spots.forEach((s, i) => {
-    K.shop.push(F.put(s, shopPane(2.0, 3.1, 0, 1.75, 0.1, i)));
+    K.shop.push(F.put(s, shopPane(2.0, 3.1, 0, 1.75, 0.1, i * 5 + 3)));
     K.add(F, s, [arch(2.2, 3.5, 0.4, TRIM, 0, 0.1, 0.02, 0.32), box(0.07, 2.6, 0.1, 0x5a4632, 0, 1.5, 0.16), box(2.1, 0.09, 0.1, 0x5a4632, 0, 2.55, 0.16)]);
     K.add(F, s + 1.72, [box(0.7, 3.4, 0.5, CREAM, 0, 1.7, 0.2), box(0.85, 0.24, 0.62, TRIM, 0, 3.35, 0.22), box(0.22, 1.7, 0.22, TRIM, 0, 4.25, 0.8, 0, 0.75)]);
     for (let f = 0; f < 4; f++) {
@@ -157,7 +169,7 @@ export function majesticHotel() {
     K.add(F, s, [box(3.8, 0.05, 0.05, 0xffe4b0, 0, H + 2.75, -2.5)], K.glow);
   }
   // the plain south block: strip windows between white bands
-  for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const s = END + 2.2 + k * 3.8, y = 2.3 + f * 3.75; if (!f) K.shop.push(F.put(s, shopPane(3.1, 2.9, 0, 1.75, 0.1, k + 1))); else { K.window(F, s, y, 2.7, 1.6); K.add(F, s, [box(3.1, 0.14, 0.4, TRIM, 0, y - 0.95, 0.15)]); } }
+  for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const s = END + 2.2 + k * 3.8, y = 2.3 + f * 3.75; if (!f) K.shop.push(F.put(s, shopPane(3.1, 2.9, 0, 1.75, 0.1, k * 5 + 1))); else { K.window(F, s, y, 2.7, 1.6); K.add(F, s, [box(3.1, 0.14, 0.4, TRIM, 0, y - 0.95, 0.15)]); } }
   for (let f = 1; f < 7; f++) K.stone.push(F.band(f * 3.75 - 0.5, 0.28, 0.22, END, F.L, TRIM));
   backs(K, MAJ_RING, F.pts.length - 1, 5, 2.4, 3.7);
   g.add(...K.meshes(0xffffff, 0.2));
@@ -273,8 +285,8 @@ export function libertyHotel() {
 }
 
 // what makes a flat roof look used, after the satellite view: pale pavers with joints, planted edge boxes, a pergola with seats, fans, water tanks, solar panels
-export function roofDress(ring, y, keep, seed) {
-  const g = new THREE.Group(), st = [], gr = [], dk = [], q = rng(seed), xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
+export function roofDress(ring, y, keep, seed, bag = null) {   // bag: collect several roofs and finish them together with roofMeshes()
+  const g = new THREE.Group(), { st, gr, dk } = bag || { st: [], gr: [], dk: [] }, q = rng(seed), xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
   const ok = (x, z, m) => [[-m, -m], [m, -m], [m, m], [-m, m]].every(([a, b]) => inside(ring, x + a, z + b)) && keep(x, z);
   for (let x = Math.min(...xs); x < Math.max(...xs); x += 2.6) for (let z = Math.min(...zs); z < Math.max(...zs); z += 2.6) {
     if (!ok(x, z, 1.5)) continue;
@@ -285,6 +297,9 @@ export function roofDress(ring, y, keep, seed) {
     else if (!edge && k < 0.13) dk.push(box(1.5, 1.0, 1.1, 0xd9dcda, x, y + 0.55, z), cyl(0.36, 0.36, 0.08, 0x4b5357, x, y + 1.08, z, 14));
     else if (!edge && k < 0.16) dk.push(cyl(0.85, 0.85, 1.5, 0xdfe6e8, x, y + 1.2, z, 16), cyl(0.9, 0.9, 0.5, 0x6a7276, x, y + 0.25, z, 16));
   }
+  return bag ? g : roofMeshes({ st, gr, dk }, g);
+}
+export function roofMeshes({ st, gr, dk }, g = new THREE.Group()) {
   if (st.length) g.add(mesh(merge(st), std({ roughness: 0.9 }), false)); if (dk.length) g.add(mesh(merge(dk), std({ roughness: 0.45, metalness: 0.3 })));
   if (gr.length) g.add(new THREE.Mesh(mergeGeometries(gr), new THREE.MeshStandardMaterial({ color: 0x5a8a3a, flatShading: true, roughness: 0.9 })));
   return g;

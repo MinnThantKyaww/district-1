@@ -171,8 +171,10 @@ function leafTexture() {
 // where things stand: the pond keeps these defaults; the river islet (city/postcard.js) swaps in its own ground and outline
 export const site = { ground, onLand: (x, z) => z >= shoreZ(x) + 0.12, grass: 82000, shore: shoreZ };
 
-export function leaves(clumps, perClump, size) {
-  const geo = new THREE.PlaneGeometry(1, 1);
+// deep: each spray is folded along its middle and shaded by the way it faces, dark inside the clump, glowing where the sun is behind it
+export function leaves(clumps, perClump, size, deep = false) {
+  const geo = new THREE.PlaneGeometry(1, 1, deep ? 2 : 1, 1);
+  if (deep) { const q = geo.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, Math.abs(q.getX(i)) * 0.42 - q.getY(i) * q.getY(i) * 0.3); }
   const mat = material(
     `varying vec2 vUv; varying vec3 vW; varying float vL;
     attribute float aLight;
@@ -195,6 +197,10 @@ export function leaves(clumps, perClump, size) {
       vec3 c = mix(vec3(0.003, 0.045, 0.014), vec3(0.045, 0.26, 0.012), smoothstep(0.05, 0.55, l));
       c = mix(c, vec3(0.45, 0.78, 0.015), smoothstep(0.55, 0.95, l));
       c *= 0.55 + 0.6 * t.r;
+      ${deep ? `vec3 n = normalize(cross(dFdx(vW), dFdy(vW))), view = normalize(cameraPosition - vW);
+      float face = dot(n, uSun) * sign(dot(n, view));
+      c *= 0.62 + 0.62 * max(face, 0.0);
+      c += vec3(0.16, 0.26, 0.01) * max(-face, 0.0) * smoothstep(0.3, 0.8, l);   // light coming through the leaf` : ''}
       gl_FragColor = vec4(c, 1.0);
     }`,
     { uMap: { value: leafTexture() } },
@@ -210,11 +216,11 @@ export function leaves(clumps, perClump, size) {
       let dx, dy, dz;
       do { dx = rand(-1, 1); dy = rand(-1, 1); dz = rand(-1, 1); } while (dx * dx + dy * dy + dz * dz > 1);
       o.position.set(x + dx * r, y + dy * r * 0.62, z + dz * r * 0.8);
-      o.rotation.set(rand(-0.7, 0.7), rand(-0.7, 0.7), rand(0, 6.3));
+      o.rotation.set(rand(-0.7, 0.7) * (deep ? 1.6 : 1), rand(-0.7, 0.7) * (deep ? 1.9 : 1), rand(0, 6.3));
       o.scale.setScalar(size * rand(0.7, 1.25));
       o.updateMatrix();
       mesh.setMatrixAt(n, o.matrix);
-      light[n++] = 0.42 + dy * 0.34 - dx * 0.16 + rand(-0.12, 0.12);
+      light[n++] = 0.42 + dy * 0.34 - dx * 0.16 + rand(-0.12, 0.12) - (deep ? 0.22 * (1 - Math.min(1, Math.hypot(dx, dy, dz) * 1.25)) : 0);
     }
   }
   geo.setAttribute('aLight', new THREE.InstancedBufferAttribute(light, 1));
@@ -263,7 +269,7 @@ export function tree(dens = 1, small = true) {
   for (const c of [[-5.8, 5.7, 3.5], [-5.2, 6.1, 0.6], [0.9, 5.9, 1.5], [-2.8, 6.4, 3.9], [-8.2, 4.5, 2.5], [-8.8, 3.2, 3.0], [9.4, 5.4, 1.5]]) {
     clumps.push([...c, 0.85]);
   }
-  group.add(leaves(clumps, Math.round(70 * dens), 0.62 / Math.sqrt(dens)));
+  group.add(leaves(clumps, Math.round(70 * dens), 0.62 / Math.sqrt(dens), !small));
 
   if (!small) return group;
   // smaller trees around the meadow, seen when turning round

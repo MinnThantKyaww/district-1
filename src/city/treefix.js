@@ -13,6 +13,8 @@ const SPOTS = [
   [-191.8, -95.3],
   // two on the new footway of Ngo Van Nam street and at the kerb before Le Meridien
   [-241.5, -32.9], [-223.0, 51.9],
+  // street trees standing unseen inside buildings (scan of 2026-12-24), two of them in the Customs House; the last one was planted twice
+  [-397.0, 993.3], [-413.0, 992.6], [-508.9, 988.4], [-573.4, 546.4], [-619.1, 613.1], [-409.0, 662.8], [-565.4, 254.9], [-554.5, 243.2], [-595.3, 251.9], [-532.6, 219.9], [-346.9, -137.2], [-241.9, -110.4], [-253.6, -121.4], [-465.6, 758.7],
   // one in the Nexus front garden, where the steel ring stands now
   [-227.6, 67.1],
   // seven in front of the Marina stage: they hid the LED wall from the steps and the river (user, 2026-12-23)

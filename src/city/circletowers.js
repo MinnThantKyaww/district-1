@@ -219,7 +219,8 @@ function vietcombank() {
     mesh(merge(red.map(clean)), std({ roughness: 0.85 })),
     new THREE.Mesh(merge(lights.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.4)),
     instances(shrub(66, [0x2c6424, 0x46862c]), leafMaterial, clipped),
-    plant(shadeTree(34), [{ x: 20.5, y: 0.1, z: F + 8, s: 0.85, ry: 1 }, { x: -22, y: 0.1, z: F + 7, s: 0.95, ry: 3 }]),
+    plant(shadeTree(34), [{ x: -28.5, y: 0.1, z: F + 5.5, s: 0.8, ry: 1 }, {   // was at x 20.5: that is the road since the tower was turned
+       x: -22, y: 0.1, z: F + 7, s: 0.95, ry: 3 }]),
   );
   g.position.set(VCB.x, 0, VCB.z);
   g.rotation.y = VCB.ry;
