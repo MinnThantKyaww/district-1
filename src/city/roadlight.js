@@ -68,6 +68,7 @@ export function roadLights(map) {
       if (shift && (onAsphalt(x, z, 0.6) || underDeck(x, z))) continue;
       const gate = Math.hypot(x + 288.65, z - 298.25) < 2 ? 7.4 : Math.hypot(x + 274.2, z - 243.4) < 2 ? 10 : 0;   // this one stood in the middle of the museum gate: 7.4 m up the road; the next one stood before The Landmark's portico: 10 m up
       if (Math.hypot(x + 194.04, z + 64.01) < 2) { poles.push({ x: x - 7.4, y: 0.1, z: z - 10, ry: Math.atan2(cz, -cx) }); break; }   // this one stood right in front of the coffee shop at The Waterfront: 12 m up the road
+      if (Math.hypot(x + 342, z - 686.5) < 2) { poles.push({ x: x + 0.5, y: 0.1, z: z - 5.5, ry: Math.atan2(cz, -cx) }); break; }   // this one stood in the Riverside Hotel's door canopy: 5.5 m up the road
       poles.push({ x: x + gate * 0.25, y: 0.1, z: z - gate * 0.968, ry: Math.atan2(cz, -cx) });
       break;
     }

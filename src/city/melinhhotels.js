@@ -15,7 +15,7 @@ import { shopPane, shopMaterial } from './melinhsquare.js';
 const clean = (p) => { const f = p.index ? p.toNonIndexed() : p; f.deleteAttribute('uv'); return f; };
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 
-function arch(w, h, depth, color, u, y, out, rim = 0) {
+export function arch(w, h, depth, color, u, y, out, rim = 0) {
   const path = (p, ww, hh) => { const r = ww / 2; p.moveTo(-r, 0); p.lineTo(r, 0); p.lineTo(r, hh - r); p.absarc(0, hh - r, r, 0, Math.PI, false); p.lineTo(-r, 0); return p; };
   const shape = path(new THREE.Shape(), w + rim * 2, h + rim);
   if (rim) shape.holes.push(path(new THREE.Path(), w, h));

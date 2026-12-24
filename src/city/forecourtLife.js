@@ -6,6 +6,7 @@ import { sedan, suv } from './cars.js';
 import { taxi } from './vehicles.js';
 import { lookFor } from './people.js';
 import { playCourtPeople } from './playCourt.js';
+import { walkSpot } from './nguyenHue.js';
 import { deckYardPeople } from './deckYard.js';
 
 const RY = -0.3416, C = Math.cos(RY), S = Math.sin(RY);
@@ -85,6 +86,11 @@ export function forecourtPeople(crowd) {
   put(WORLD, -197.98, -56.71, 0.29, W + 1.41 + Math.PI, 'stand', plain); put(WORLD, -197.77, -61.05, 0.29, W + 1.69 + Math.PI, 'phone', plain); put(WORLD, -198.92, -58.41, 0.29, W + 1.48, 'stand', plain); put(WORLD, -198.97, -61.33, 0.29, W + 1.73, 'stand', plain);
   // the Hilton: two staff at the doors, guests by the car and at the desk
   put(WORLD, -405.5, 549.6, 0.31, W + 1.93, 'stand', plain); put(WORLD, -403.6, 555.4, 0.31, W + 1.93, 'stand', plain); put(WORLD, -404.1, 551.4, 0.31, W + 2.6, 'phone', plain); put(WORLD, -403.6, 550.6, 0.31, W - 0.6, 'stand', plain);
+  // Nguyễn Huệ walking street, the park behind the Majestic, and doormen at the hotels on the river road
+  for (const [b, w, s] of [[-2.6, 0, 0.2], [-1.4, 0, 1.1], [1.2, 1, 0.5], [2.4, 1, 1.5], [0.2, 0, 1.9]]) { const q = [-306, -260, -220, -188].map((k, i) => walkSpot(k, b + (i % 2 ? 0.5 : 0))); walk(WORLD, w ? q : q.reverse(), 0.08, s); }
+  for (const [i, s, d, pose] of [[0, 1, -0.5, 'sit'], [0, 1, 0.5, 'sit'], [1, -1, 0.3, 'sit'], [2, 1, -0.4, 'sit'], [3, -1, 0.5, 'sit'], [3, -1, -0.4, 'sit']]) { const [x, z] = walkSpot(-298 + i * 20.5 + d, s * 4.55), [p, q] = walkSpot(-298 + i * 20.5 + d, 0); put(WORLD, x, z, 0.07, W + Math.atan2(p - x, q - z), pose, plain); }
+  { const [x, z] = walkSpot(-305, 1.2), [p, q] = walkSpot(-305, 2.6); put(WORLD, x, z, 0.08, W + Math.atan2(p - x, q - z), 'stand', plain); put(WORLD, p, q, 0.08, W + Math.atan2(x - p, z - q), 'phone', plain); }
+  put(WORLD, -350.2, 775.6, 0.34, W + 1.2, 'stand', plain); put(WORLD, -339.6, 686.6, 0.34, W + 1.5, 'stand', plain); put(WORLD, -338.9, 663.4, 0.34, W + 1.5, 'stand', plain);
   put(WORLD, -413.4, 537.2, 0.43, W + R, 'stand', plain); put(WORLD, -413.5, 539.3, 0.43, W + R, 'stand', plain); put(WORLD, -411.5, 537.4, 0.43, W - R, 'stand', plain);
   // the Renaissance: two doormen on the step, a guest arriving, two in the lobby
   const REN = (x, z) => { const c = Math.cos(1.5), s = Math.sin(1.5); return [-351.5 + x * c + z * s, 627.2 - x * s + z * c]; }, RF = W + 1.5;

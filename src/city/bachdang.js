@@ -17,6 +17,7 @@ import { v3, box, cyl, rod, ball, merge, mesh, instances, canvasTexture, rng, pa
 import { soft, orb } from './shape3d.js';
 import { shrub, shadeTree, palm, oilPalm, fanPalm, plant, leafMaterial, flowerClump } from './plants.js';
 import { glowAtNight, boostAtNight } from './paint.js';
+import { majesticPark, walkStreet, inMajPark, inWalkStreet } from './nguyenHue.js';
 import { flowerTotem } from './flowerTotem.js';
 import { riverTaxi } from './waterbus.js';
 import { sedan, suv } from './cars.js';
@@ -29,13 +30,12 @@ export const BD = { x: -253, z: 528 };      // OSM "Cầu tàu số 1" is at (-2
 export const PIER2 = { x: -285, z: 742 };   // the second Bạch Đằng wharf, on the curve of the bank opposite the Majestic park (aerial photos)
 export const PIER3 = { x: -312, z: 910 };   // OSM "Cầu tàu số 3" is at (-298, 910); the bank there is x -312
 export const bdAt = (x, z) => [BD.x + x, BD.z + z];
-export const MAJ = { x0: -381, x1: -357, z0: 790, z1: 872 };   // Công viên Majestic Hotel, OSM polygon
 export const BDP = { x0: -327, x1: -314, z0: 853, z1: 903 };   // Công viên Bến Bạch Đằng, OSM polygon (a strip behind the riverside walk)
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 // mown lawn: the vertex colour carries the green, this near-white map adds soft patches and short blade strokes so it is not a flat slab
 let grassCache;
 const grassMat = () => grassCache ??= grainGround(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));   // the ground shader needs no uv (these pieces carry none, so the old grass picture never showed)
-export const inBachDang = (x, z) => (x > -301 && x < -241 && z > 448 && z < 498) || (x > BDP.x0 - 1 && x < BDP.x1 && z > BDP.z0 && z < BDP.z1) || (x > MAJ.x0 - 1 && x < MAJ.x1 + 1 && z > MAJ.z0 && z < MAJ.z1) || (x > BD.x - 27 && x < BD.x + 4 && z > BD.z - 30 && z < BD.z + 50) || (x > PIER3.x - 14 && x < PIER3.x + 4 && z > PIER3.z - 24 && z < PIER3.z + 24) || (x > PIER2.x - 14 && x < PIER2.x + 4 && z > PIER2.z - 24 && z < PIER2.z + 30);
+export const inBachDang = (x, z) => (x > -301 && x < -241 && z > 448 && z < 498) || (x > BDP.x0 - 1 && x < BDP.x1 && z > BDP.z0 && z < BDP.z1) || inMajPark(x, z) || inWalkStreet(x, z) || (x > BD.x - 27 && x < BD.x + 4 && z > BD.z - 30 && z < BD.z + 50) || (x > PIER3.x - 14 && x < PIER3.x + 4 && z > PIER3.z - 24 && z < PIER3.z + 24) || (x > PIER2.x - 14 && x < PIER2.x + 4 && z > PIER2.z - 24 && z < PIER2.z + 30);
 
 const WATER = -2.5, G = 0.0, DOCK = -1.5;                     // river surface, quay level, pontoon deck
 const WHITE = 0xf4f3ee, STEEL = 0x8d959c, DARK = 0x2a2e34, SLAB = 0xc9c6bd, YELLOW = 0xe3ad2c;
@@ -1168,33 +1168,6 @@ function pier3(P = PIER3, small = false) {
   return g;
 }
 
-// the park beside the Majestic: a curving paved loop, a central lawn with a round flower bed, benches, lamps, shade trees and palms along the road edge
-function majesticPark() {
-  const g = new THREE.Group(), pave = [], kerb = [], seat = [], pole = [], lamp = [], bedSoil = [];
-  const { x0, x1, z0, z1 } = MAJ, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hw = (x1 - x0) / 2, hd = (z1 - z0) / 2;
-  const random = rng(77), bushes = [], flowers = [], trees = [], palms = [];
-  // loop path (octagon-ish ring) and two cross paths
-  const ring = [[-hw + 3, -hd + 6], [hw - 3, -hd + 6], [hw - 3, hd - 6], [-hw + 3, hd - 6], [-hw + 3, -hd + 6]];
-  const seg = (a, b, w) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), ang = Math.atan2(dx, dz); pave.push(box(w, 0.08, l + w, 0xcfc8b6, cx + (a[0] + b[0]) / 2, 0.06, cz + (a[1] + b[1]) / 2, ang)); };
-  for (let i = 0; i < 4; i++) seg(ring[i], ring[i + 1], 2.6);
-  seg([-hw + 3, 0], [hw - 3, 0], 2.2); seg([0, -hd + 6], [0, hd - 6], 2.2);
-  pave.push(cyl(5.4, 5.4, 0.09, 0xd9d2bf, cx, 0.06, cz, 32));
-  kerb.push(cyl(3.6, 3.6, 0.3, 0xb9b2a0, cx, 0.2, cz, 28)); bedSoil.push(cyl(3.3, 3.3, 0.34, 0x5a3a24, cx, 0.2, cz, 28));
-  for (let i = 0; i < 26; i++) { const a = random() * 6.28, r = Math.sqrt(random()) * 3; flowers.push({ x: cx + Math.cos(a) * r, y: 0.34, z: cz + Math.sin(a) * r, ry: a, s: 0.8 }); }
-  for (const [px, pz] of [[0, -hd + 6], [hw - 3, 0], [0, hd - 6], [-hw + 3, 0]]) for (const o of [-1.9, 1.9]) {
-    const x = cx + px + (px === 0 ? o : 0), z = cz + pz + (pz === 0 ? o : 0);
-    seat.push(box(px === 0 ? 0.5 : 1.8, 0.1, px === 0 ? 1.8 : 0.5, 0x8a6a46, x, 0.5, z), box(px === 0 ? 0.5 : 1.8, 0.45, px === 0 ? 0.1 : 0.1, 0x6e7378, x, 0.25, z));
-  }
-  for (const [px, pz] of [[-hw + 1.7, -hd + 4.7], [hw - 1.7, -hd + 4.7], [hw - 1.7, hd - 4.7], [-hw + 1.7, hd - 4.7], [0, -hd + 4.7], [0, hd - 4.7]]) { const x = cx + px, z = cz + pz; pole.push(cyl(0.08, 0.12, 4, 0x2e4a3a, x, 2.1, z, 8), cyl(0.2, 0.2, 0.3, 0x2e4a3a, x, 0.2, z, 8)); lamp.push(ball(0.28, 0xfff2d0, x, 4.2, z, 1)); }
-  for (let i = 0; i < 42; i++) { const x = cx + (random() - 0.5) * (hw * 2 - 2), z = cz + (random() - 0.5) * (hd * 2 - 2); if (Math.abs(x - cx) < 4.5 && Math.abs(z - cz) < 4.5) continue; if (Math.abs(x - cx) < 2 || Math.abs(z - cz) < 2) continue; (i % 7 === 0 ? bushes : trees).push({ x, y: 0.05, z, ry: random() * 6, s: 0.8 + random() * 0.4 }); }
-  for (let t = z0 + 4; t < z1 - 2; t += 9) palms.push({ x: x0 + 1.2, y: 0.05, z: t, ry: t, s: 0.9 });
-  g.add(mesh(merge(pave.map(clean))), mesh(merge(kerb.map(clean))), mesh(merge(bedSoil.map(clean))), mesh(merge(seat.map(clean))), mesh(merge(pole.map(clean))));
-  g.add(new THREE.Mesh(merge(lamp.map(clean)), warmGlow()));
-  g.add(instances(flowerClump(81, 0xe8559b), leafMaterial, flowers), instances(shrub(82, [0x4a9a2a, 0x62ad34]), leafMaterial, bushes.map((b) => ({ ...b, s: b.s * 0.9 }))));
-  g.add(plant(shadeTree(83, [0x4a9a20, 0x62ad24]), trees.map((t) => ({ ...t, s: t.s * 0.7 }))), plant(palm(84), palms));
-  return g;
-}
-
 // Bạch Đằng, Pier 2 to the mouth of Bến Nghé. World coordinates in metres.
 // Hoàng Triều's NLD aerial shows pale walks framing leaf-shaped lawns,
 // clear landings and sparse dark lamps. Satellite shows a fan of paths at
@@ -1625,7 +1598,7 @@ export function bachDang(crowd) {
     b.updateMatrix();
     return b;
   });
-  group.add(...boats, pier3(), pier3(PIER2, true), southQuay(), flagpole(), cornerGarden(), northBlock(), majesticPark(), riversidePark());
+  group.add(...boats, pier3(), pier3(PIER2, true), southQuay(), flagpole(), cornerGarden(), northBlock(), majesticPark(), walkStreet(), riversidePark());
   // night light for pier 3 and the flagpole: pools on the pontoon and plaza, a glow along the cruise boat's glass, a lit plinth
   group.add(lightPools([...[-12, 0, 12].map((z) => ({ x: PIER3.x + 16, y: DOCK + 0.055, z: PIER3.z + z, r: 7, halo: 0.5, hy: 3.2 })), { x: PIER3.x - 6, y: 0.09, z: PIER3.z, r: 9, halo: 0, hy: 4 }, { x: PIER3.x + 22.7, y: 1.4, z: PIER3.z + 4, r: 8, halo: 0.15, hy: 4.6 }, { x: -311, y: 0.6, z: 952, r: 9, halo: 0.5, hy: 5 }, ...[-12, 0, 12].map((z) => ({ x: PIER2.x + 16, y: DOCK + 0.055, z: PIER2.z + z, r: 6, halo: 0.45, hy: 3.2 })), { x: PIER2.x - 6, y: 0.21, z: PIER2.z, r: 7, halo: 0, hy: 4 }], { power: 0.42, color: 0xffe0a8 }));
   group.add(lightPools([...[-24, -8, 8, 24].map((z) => ({ x: BD.x + 9.6, y: 0.2, z: BD.z + z, r: 7, halo: 0.5, hy: 4.6 })), { x: BD.x - 14, y: 0.3, z: BD.z + 5, r: 13, halo: 0.5, hy: 4.2 }, { x: BD.x - 18, y: 0.3, z: BD.z + 21, r: 8, halo: 0.5, hy: 5 }], { power: 0.55, color: 0xffd9a0 }));

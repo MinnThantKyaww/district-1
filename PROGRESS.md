@@ -4503,3 +4503,15 @@ Looked at 15 spots by day between the riverside road, the Ba Son bridge and the 
 - **Walked**: gate path to the arcade, café end, The Myst, Vietcombank pavement and up to the doors, Grand Saigon front: open.
 - **Own design**: those interiors, the path's line and the café end.
 - **Full check**: melinhfront, redroad, marina, drone in day, sunset and night: no console errors, 4-13 fps headless with the Mac very busy, 18-21M triangles (drone 33-34M). The drone at sunset gave 0 fps and 40M once; run again alone: 8 fps, 32.6M.
+
+## 2026-12-24 (12) River road south of the Renaissance: four buildings on their plots, the Majestic park, the foot of Nguyễn Huệ
+**References (looked at in the browser):** the user's massing picture of Mê Linh square (Homedy): our order and positions match; it shows an older two-slab Vietcombank, the built tower is the straight one, so nothing was changed. Google satellite 2026 (pins tell which name stands on which plot). Majestic: thevendry.com, majesticsaigon.com. Riverside Hotel: app.vntrip.vn, booking.com. RuNam corner: tphcm.chinhphu.vn, runamdor.com.vn. Liberty Central: app.starinnsuitesandretreat.com, bevivu.com, agoda.com. Nguyễn Huệ: toptphochiminhaz.com, vienmaytinh.com, vietnamevisa.com.
+**Before:** two identical cream bars ("Grand" and "Majestic") stood at an angle across their plots; blue generic glass blocks stood where Liberty Central and the Riverside Hotel are; the park and the walking street were bare paving.
+**Changed:**
+- `cornerHotels.js` (new): Hotel Majestic (ring 130), RuNam corner block (129), Riverside Hotel (126), Liberty Central (1003), each on its mapped ring; walls solid for the player (`cornerWalls`), generic blocks skipped (`inCornerRow`). `colonial()` removed from `circletowers.js`.
+- `nguyenHue.js` (new): the park behind the Majestic (outline from the satellite; replaces `majesticPark` in `bachdang.js`) and the walking street from the river to Ngô Đức Kế: stone pattern, 12 raised flower beds, seats, lamps, round flower island.
+- `roadlight.js`: a lamp stood in the Riverside Hotel's canopy, moved 5.5 m. `circletowers.js inMelinhDoors`: no street trees under the two hotel canopies. `forecourtLife.js`: walkers, people on seats, doormen. `carpet.js`: grass blades in the park.
+**Mistake corrected on the way:** the Riverside Hotel was first built on the corner plot; the satellite pin shows it one plot north, the corner is the RuNam block.
+**Checked:** day, sunset and night photos of the Majestic; day and night of the row and the walking street; park at sunset; walk routes along the river road pavement, both sides of Đồng Khởi, the Majestic front, the walking street and the park.
+**My own design:** the Đồng Khởi sides, court walls, Majestic roof terrace, shop interiors, bed layout, stone pattern, lotus bowls. **Real names on signs:** Hotel Majestic, Riverside Hotel, RuNam, Liberty Central.
+**Still weak:** flat roofs of the Majestic and the RuNam block; the walking street further inland than Ngô Đức Kế is bare; blue generic blocks behind the park; the south end of the river road towards Hàm Nghi not looked at closely yet.
