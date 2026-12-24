@@ -62,7 +62,7 @@ export function forecourtPeople(crowd) {
   walk(WORLD, [[-187.5, 86.4], [-145.4, 93.6]], 0.44, 0.35);
   put(WORLD, -141, 94.6, 0.44, 1.742, 'stand'); put(WORLD, -140.8, 93.9, 0.44, 1.742, 'phone');
   put(LOTTE, 29.4, 111.3, 0.31, 0, 'stand', plain); put(LOTTE, 31, 111.4, 0.31, 0.3, 'phone', plain); walk(LOTTE, [[-3.2, 101.4], [-4.2, 106], [-4.2, 116], [-1, 120.6]], 0.32, 0.3);
-  walk(LOTTE, [[45.9, 44], [45.9, 116]], 0.36, 0.2); walk(LOTTE, [[45.2, 116], [45.2, 45]], 0.36, 0.7); walk(LOTTE, [[36.5, 70.8], [30.6, 72.4], [27.8, 78.2], [18, 79], [13.6, 74], [8.6, 71]], 0.3, 0.4);
+  walk(LOTTE, [[40.5, 44], [40.5, 116]], 0.36, 0.2); walk(LOTTE, [[39.9, 116], [39.9, 45]], 0.36, 0.7); walk(LOTTE, [[36.5, 70.8], [30.6, 72.4], [27.8, 78.2], [18, 79], [13.6, 74], [8.6, 71]], 0.3, 0.4);
   // the Opera Residence court: doormen at both lobbies, people arriving, walking through from the river side and by the sign
   const OPERA = (x, z) => { const c = Math.cos(-0.35), s = Math.sin(-0.35); return [320 + x * c + z * s, 279 - x * s + z * c]; };
   put(OPERA, 7.4, -24.6, 0.38, 0, 'stand', plain); put(OPERA, 12.8, -24.6, 0.38, 0, 'stand', plain); put(OPERA, 7.4, 24.6, 0.38, Math.PI, 'stand', plain);

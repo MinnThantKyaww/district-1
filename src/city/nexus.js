@@ -18,6 +18,7 @@ import { wornPaint } from './roadwear.js';
 import { surfaced } from './textures.js';
 import { NEXUS, MER, LOTTE, toLocal, toWorld } from './d1Frames.js';
 import { sideStreets } from './sideStreets.js';
+import { hotelBack } from './hotelBack.js';
 
 export { NEXUS, MER };   // d1Frames.js
 const inMer = toLocal(MER), inNex = toLocal(NEXUS), inLotte = toLocal(LOTTE);
@@ -25,11 +26,11 @@ const inMer = toLocal(MER), inNex = toLocal(NEXUS), inLotte = toLocal(LOTTE);
 const ownFront = (x, z) => { const [a, b] = inMer(x, z), [c, d] = inNex(x, z), [, f] = inLotte(x, z); return (a > 20 && b > -21.4 && b < 45) || (c > 20 && d > -21) || f > 41; };
 // the small mapped lanes that wander round these sites are private drives; the street ribbons skip them
 export const merRoadClear = (x, z) => { const [a, b] = inMer(x, z); return (a > -24 && a < 34 && b > -42 && b < 42) || (a > -24 && a < 57.5 && b > 33 && b < 44); };
-export const lotteRoadClear = (x, z) => { const [a, b] = inLotte(x, z); return a > -80 && a < 46 && b > 36 && b < 131; };
+export const lotteRoadClear = (x, z) => { const [a, b] = inLotte(x, z); return a > -86 && a < 40 && b > 36 && b < 131; };
 // is a world point inside the Nexus block or one of its neighbours? (the map's generic buildings are left out there)
 export function inNexusBlock(x, z) {
   const [a, b] = inMer(x, z), [c, d] = inNex(x, z), [e, f] = inLotte(x, z);
-  return (a > -34 && a < 38 && Math.abs(b) < 28) || (Math.abs(c) < 28 && Math.abs(d) < 27) || (e > -56 && e < 46 && f > 38 && f < 131) || Math.hypot(x + 224.7, z + 50) < 17;
+  return (a > -34 && a < 38 && Math.abs(b) < 28) || (Math.abs(c) < 28 && Math.abs(d) < 27) || (e > -62 && e < 40 && f > 38 && f < 131) || Math.hypot(x + 224.7, z + 50) < 17;
 }
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 
@@ -233,7 +234,7 @@ export function roadside() {
     g.add(mesh(merge(zb), wornPaint(std({ roughness: 0.85 }), { wear: 0.85, seed: 55 })));
   }
   // a bus stop with a glass shelter, half way along
-  { const [bx, bz] = toWorld(MER)(44.4, -25.4); g.add(busStop(bx, 0.44, bz, NEXUS.ry), sideStreets()); }
+  { const [bx, bz] = toWorld(MER)(44.4, -25.4); g.add(busStop(bx, 0.44, bz, NEXUS.ry), sideStreets(), hotelBack()); }
   if (paving.length) g.add(mesh(merge(paving), std({ roughness: 0.9 })));
   if (paver.length) g.add(mesh(merge(paver), surfaced(std({ roughness: 0.86 }), 'paver'), false), mesh(merge(trim), std({ roughness: 0.8 }), false), mesh(merge(pits), std({ roughness: 1 }), false));
   if (trees.length) g.add(plant(shadeTree(81, [0x4a9a20, 0x5aa824]), trees));
