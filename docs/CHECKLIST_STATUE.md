@@ -19,3 +19,11 @@ How it was checked: scripted scans on the live scene (object data and ray drops,
 ## Known and left
 - ~~Low shrubs on service road 874 at (-293, 540)~~: checked 2026-12-20, they are on grass beside the path, not on the road.
 - Not checked: eye-height and drone pictures in day, sunset and night, signs, the figure and its relief panels, fps. Headless fps from the cloud would not mean anything.
+
+# Fronts round the statue and the harbour walk (2026-12-24)
+Judged from pictures at eye height (headless browser), not measured.
+- [x] Vietcombank Tower, Hilton, Melinh Point, Renaissance: day, sunset, night (the last door and sign fixes: day and night)
+- [x] The Myst, Hotel Grand Saigon: day, night
+- [x] Bạch Đằng gate and path, café end: day, night
+- [x] River walk, wharf, motorbike park: day (wharf also night and sunset earlier the same day)
+- [~] Hilton back wing and market fronts are plain; shop pictures repeat; far blocks are simple boxes

@@ -50,7 +50,7 @@ function letters(w, layers) {
     c.font = '600 330px "Times New Roman", Georgia, serif'; c.save(); c.translate(W / 2, 318); c.scale(Math.min(1.3, (W - 40) / c.measureText('Hilton').width), 1); c.fillText('Hilton', 0, 0); c.restore();
   }, { repeat: false });
   const g = new THREE.Group(), geo = new THREE.PlaneGeometry(w, w * 0.375);
-  const face = glowAtNight(new THREE.MeshStandardMaterial({ map, emissiveMap: map, alphaTest: 0.45, roughness: 0.5, side: THREE.DoubleSide }), 0xffffff, 1.3);
+  const face = glowAtNight(new THREE.MeshStandardMaterial({ map, emissiveMap: map, alphaTest: 0.45, roughness: 0.5, side: THREE.DoubleSide }), 0xffe9c8, 0.55);
   const side = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, color: 0xb9c1c6, roughness: 0.6, side: THREE.DoubleSide });
   for (let i = 0; i < layers; i++) { const m = new THREE.Mesh(geo, i === layers - 1 ? face : side); m.position.z = i * w * 0.006; g.add(m); }
   return g;

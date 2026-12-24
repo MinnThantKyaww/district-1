@@ -14,7 +14,7 @@ import { shrub, shadeTree, plant, leafMaterial, youngTree, flowerClump, grassTuf
 import { glassMaterial } from './marina.js';
 import { glowAtNight, lightWindows } from './paint.js';
 import { poolWater, poolJets } from './poolwater.js';
-import { melinhPoint } from './melinhsquare.js';
+import { melinhPoint, PIERS, shopPane, shopMaterial } from './melinhsquare.js';
 import { renaissance, hotelRing } from './renaissance.js';
 import { hiltonSaigon } from './hilton.js';
 import { mystHotel, grandSaigon } from './melinhhotels.js';
@@ -36,7 +36,7 @@ const OTHERS = {
 };
 // outlines the player cannot walk through: the mapped plots of these towers are skipped above, so their walls are listed here
 const wall = ({ x, z, ry }, q) => { const c = Math.cos(ry), s = Math.sin(ry); return q.map(([u, v]) => [x + u * c + v * s, z - u * s + v * c]); };
-export const towerWalls = () => [hotelRing(OTHERS.renaissance), wall(OTHERS.melinh, [[-15.9, -15.9], [15.9, -15.9], [15.9, 15.9], [-15.9, 15.9]]), wall(VCB, [[-13, -18], [13, -18], [15, -8], [16.5, 19.5], [-16.5, 19.5], [-15, -8]])];
+export const towerWalls = () => [hotelRing(OTHERS.renaissance), wall(OTHERS.melinh, [[-15.9, -15.9], [15.9, -15.9], [15.9, 12.3], [-15.9, 12.3]]), ...PIERS.map(([u, w]) => { const a = (u - w / 2) * 0.92, b = (u + w / 2) * 0.92; return wall(OTHERS.melinh, [[a, 12], [b, 12], [b, 16.2], [a, 16.2]]); }), wall(VCB, [[-13, -18], [13, -18], [15, -8], [16.5, 19.5], [-16.5, 19.5], [-15, -8]])];
 // mapped footprints those buildings replace (skip rule used by far.js)
 export const inCircleTowers = (x, z) => Math.hypot(x - BITEXCO.x, z - BITEXCO.z) < 52 || Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || (Math.hypot(x - STATUE.x, z - STATUE.z) < 47 && x < STATUE.x + 8);
 // the pavement in front of Melinh Point's doors: no street trees there, only its own planters (Street View)
@@ -167,7 +167,9 @@ function vietcombank() {
   canopy.rotation.x = -Math.PI / 2 - 0.06; canopy.position.set(-1, 8.3, F + 5.2); g.add(canopy);
   for (let x = -12; x <= 12; x += 6) lights.push(box(1.6, 0.08, 0.3, 0xfff0d0, x, 7.6, F + 3.2));
   // entrance doors in dark frames
-  for (const x of [-6.16, 0, 6.16]) { dark.push(box(4.0, 4.4, 0.2, 0x1c2a33, x, 2.2, F - 0.5)); for (const dx of [-2, 0, 2]) steel.push(box(0.14, 4.4, 0.14, 0xcfd4d8, x + dx, 2.2, F - 0.34)); steel.push(box(4.1, 0.16, 0.16, 0xcfd4d8, x, 4.4, F - 0.34)); }
+  const lobby = [];
+  for (const x of [-6.16, 0, 6.16]) { dark.push(box(4.0, 4.4, 0.2, 0x1c2a33, x, 2.2, F - 0.5)); lobby.push(shopPane(3.8, 4.1, x, 2.25, F - 0.38, 0)); for (const dx of [-2, 0, 2]) steel.push(box(0.14, 4.4, 0.14, 0xcfd4d8, x + dx, 2.2, F - 0.34)); steel.push(box(4.1, 0.16, 0.16, 0xcfd4d8, x, 4.4, F - 0.34)); }
+  g.add(new THREE.Mesh(mergeGeometries(lobby), shopMaterial()));   // the lit banking hall behind the doors
 
   // the forecourt: pale paving, the red brick drive, steps to the doors, a low stone wall with the green letters, clipped columns, six flags
   stone.push(box(40, 0.16, 9.4, 0xcdc8bc, -1, 0.1, F + 6.6));
@@ -200,7 +202,7 @@ function vietcombank() {
   });
 
   g.add(
-    mesh(merge(glass.map(clean)), glassMaterial()),
+    mesh(merge(glass.map(clean)), glassMaterial(true, true)),
     mesh(merge(stone.map(clean)), std({ roughness: 0.62 })),
     mesh(merge(steel.map(clean)), std({ roughness: 0.4, metalness: 0.45 })),
     mesh(merge(dark.map(clean)), std({ roughness: 0.5 })),
