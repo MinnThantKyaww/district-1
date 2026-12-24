@@ -14,19 +14,19 @@ import { turf, coping, beds, bench, WHITE, GOLD, CORAL } from './underBridge.js'
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 const PAVE = 0.4, FLOOR = 0.56, STONE = 0xd9cdb8, STONE2 = 0xcdbfa7, STEEL = 0x2c3338;
-const edge = (z) => 41.1 + z * 0.03;                          // the kerb of Ton Duc Thang
-const LANE = [28.4, 33.2], MOUTH = [3.6, 8.8];                // the drop-off lane, and its opening to the road
-const BED_A = [[34.2, -19.4], [37.4, -19.4], [37.4, 2.4], [34.2, 2.4]], BED_B = [[34.2, 10], [37.6, 10], [37.6, 19.4], [34.2, 19.4]];
+const edge = (z) => 37.1 + z * 0.03;                          // the kerb of Ton Duc Thang
+const LANE = [27.8, 31.3], MOUTH = [3.6, 8.8];                // the drop-off lane, and its opening to the road
+const BED_A = [[31.9, -19.4], [34.4, -19.4], [34.4, 2.4], [31.9, 2.4]], BED_B = [[31.9, 10], [34.4, 10], [34.4, 19.4], [31.9, 19.4]];
 
 export function nexusFront() {
   const g = new THREE.Group(); g.name = 'nexusFront';
   const slab = [], steel = [], wood = [], stone = [], col = [], clear = [], warm = [], lamp = [], metal = [], corten = [], white = [], art = [], room = [], soffit = [], pools = [], benchMetal = [];
 
   // ---- paving: pale granite, a darker lane, broad dark stripes on the footway ----
-  slab.push(box(24, PAVE - 0.04, 41.6, 0x8a8072, 29.2, (PAVE - 0.04) / 2, -0.6), box(38, PAVE - 0.02, 1.7, 0xbdb5a6, -0.6, (PAVE - 0.02) / 2, -20.65));
+  slab.push(box(20, PAVE - 0.04, 41.6, 0x8a8072, 27.2, (PAVE - 0.04) / 2, -0.6), box(38, PAVE - 0.02, 1.7, 0xbdb5a6, -0.6, (PAVE - 0.02) / 2, -20.65));
   for (let x = 17.9; x < 41.9; x += 1.21) for (let z = -20.9; z < 20; z += 1.21) {
     if (x + 0.6 > edge(z)) continue;
-    const lane = (x > LANE[0] && x < LANE[1]) || (z > MOUTH[0] && z < MOUTH[1] && x > LANE[0]), foot = x > 37.6 && !lane, stripe = Math.floor((z + 60) / 2.42) % 2, k = Math.abs(Math.round(x * 5) + Math.round(z * 3)) % 3;
+    const lane = (x > LANE[0] && x < LANE[1]) || (z > MOUTH[0] && z < MOUTH[1] && x > LANE[0]), foot = x > 34.4 && !lane, stripe = Math.floor((z + 60) / 2.42) % 2, k = Math.abs(Math.round(x * 5) + Math.round(z * 3)) % 3;
     slab.push(box(1.18, 0.05, 1.18, lane ? [0x9c958b, 0x958e85, 0xa39c92][k] : foot && stripe ? [0x74726e, 0x7b7975, 0x6e6c69][k] : [0xd6cebf, 0xcfc6b6, 0xddd5c7][k], x, PAVE - 0.015, z));
   }
   const SKEW = Math.atan(0.03);                                                    // the road runs a little off the building's line: the border and kerb follow the road
@@ -64,7 +64,7 @@ export function nexusFront() {
     for (let z = z0 + 1.6; z < z1 - 1; z += 3) for (let x = x0 + 1.6; x < x1 - 0.8; x += 2.8) lamp.push(cyl(0.12, 0.12, 0.05, 0xfff0d6, x, y - 0.08, z, 12));
     lamp.push(box(0.05, 0.05, z1 - z0 - 0.3, 0xffe3b5, x1 - 0.16, y - 0.05, cz));
   };
-  roof(18.6, 26.2, -20, -9.3, 7.9, 0.55); roof(18.6, 26.2, 9.3, 20, 7.9, 0.55); roof(18.6, 32.6, -9.3, 9.3, 8.6, 0.75);
+  roof(18.6, 26.2, -20, -9.3, 7.9, 0.55); roof(18.6, 26.2, 9.3, 20, 7.9, 0.55); roof(18.6, 31.2, -9.3, 9.3, 8.6, 0.75);
   for (const z of [-17.6, -8.2, 8.2, 17.6]) {                                       // round columns: beige granite drums, a dark shadow gap at head and foot
     const top = Math.abs(z) < 9 ? 8.6 : 7.9, x = Math.abs(z) < 9 ? 26.6 : 23.6;
     for (let k = 0; k < 6; k++) { const h = (top - PAVE - 0.5) / 6; col.push(cyl(0.82, 0.82, h - 0.025, k % 2 ? 0xe3cda6 : 0xd9c298, x, PAVE + 0.25 + (k + 0.5) * h, z, 36)); }
@@ -74,33 +74,32 @@ export function nexusFront() {
   pools.push({ x: 23, y: PAVE + 0.05, z: 0, r: 8, halo: 0.3, hy: 4 });
 
   // ---- the front gardens between the lane and the footway, with the sign wall ----
-  const SX = 35.5, SZ = -12, inSign = (x, z) => Math.abs(z - SZ) < 5.4 && x < 36.3, inRing = (x, z) => Math.hypot(x - 35.9, z - 14.7) < 2;
+  const SX = 32.8, SZ = -12, inSign = (x, z) => Math.abs(z - SZ) < 5.4 && x < 33.6, inRing = (x, z) => Math.hypot(x - 33.15, z - 14.7) < 1.5;
   for (const p of [BED_A, BED_B]) { g.add(turf(p, PAVE + 0.2)); coping(p, PAVE + 0.2, stone); }
-  g.add(beds(BED_A, PAVE + 0.2, { seed: 51, free: (x, z) => !inSign(x, z), colours: [WHITE, GOLD], rim: 0.55, belt: 0.9, drift: 0.3 }), beds(BED_B, PAVE + 0.2, { seed: 52, free: (x, z) => !inRing(x, z), colours: [CORAL, WHITE], rim: 0.55, belt: 0.9, drift: 0.3 }));
-  const hedge = []; for (let z = 0.2; z > -5.9; z -= 0.52) hedge.push({ x: 35.6, y: PAVE + 0.2, z, ry: z * 5, s: 0.82 + (Math.round(z * 7) % 3) * 0.04 }); for (let z = -16.9; z < -6.9; z += 0.52) hedge.push({ x: 36.35, y: PAVE + 0.16, z, ry: z * 3, s: 0.58 });
-  for (let x = 19.6; x < 33.4; x += 0.6) hedge.push({ x, y: PAVE + 0.1, z: 19.1, ry: x * 4, s: 0.9 });
-  coping([[19, 18.5], [33.8, 18.5], [33.8, 19.7], [19, 19.7]], PAVE + 0.12, stone); slab.push(box(14.6, 0.1, 1, 0x4a3b2c, 26.4, PAVE + 0.07, 19.1));
+  g.add(beds(BED_A, PAVE + 0.2, { seed: 51, free: (x, z) => !inSign(x, z), colours: [WHITE, GOLD], rim: 0.5, belt: 0.8, drift: 0.3 }), beds(BED_B, PAVE + 0.2, { seed: 52, free: (x, z) => !inRing(x, z), colours: [CORAL, WHITE], rim: 0.55, belt: 0.9, drift: 0.3 }));
+  const hedge = []; for (let z = 0.2; z > -5.9; z -= 0.52) hedge.push({ x: 32.9, y: PAVE + 0.2, z, ry: z * 5, s: 0.82 + (Math.round(z * 7) % 3) * 0.04 }); for (let z = -16.9; z < -6.9; z += 0.52) hedge.push({ x: 33.7, y: PAVE + 0.16, z, ry: z * 3, s: 0.58 });
+  for (let x = 19.6; x < 31; x += 0.6) hedge.push({ x, y: PAVE + 0.1, z: 19.1, ry: x * 4, s: 0.9 });
+  coping([[19, 18.5], [31.5, 18.5], [31.5, 19.7], [19, 19.7]], PAVE + 0.12, stone); slab.push(box(12.3, 0.1, 1, 0x4a3b2c, 25.25, PAVE + 0.07, 19.1));
   g.add(farCopy(instances(shrub(77, [0x2f6f2a, 0x3f8a32, 0x4f9a3c]), leafMaterial, hedge, false)));
   corten.push(box(0.34, 2.3, 9.8, 0x4a2115, SX - 0.1, PAVE + 1.5, SZ)); for (let k = 0; k < 62; k++) if (Math.abs(k - 30.5) > 11.5) corten.push(box(0.13, 2.2, 0.085, [0xb2502c, 0xa74827, 0xbf5a33][k % 3], SX + 0.13, PAVE + 1.5, SZ - 4.8 + k * 0.1574));
   corten.push(box(0.12, 2.2, 3.55, 0xa64a29, SX + 0.12, PAVE + 1.5, SZ)); steel.push(box(0.52, 0.1, 10, STEEL, SX, PAVE + 2.7, SZ), box(0.52, 0.14, 10, STEEL, SX, PAVE + 0.36, SZ)); for (const s of [-1, 1]) steel.push(box(0.52, 2.4, 0.1, STEEL, SX, PAVE + 1.5, SZ + s * 4.95));
   const name = canvasTexture(1024, 160, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '600 128px "Avenir Next", "Futura", Arial, sans-serif'; c.textBaseline = 'middle'; const t = 'THE NEXUS', gap = 14, L = [...t].reduce((a, q) => a + c.measureText(q).width + gap, 0); let x = (w - L) / 2; for (const q of t) { c.fillText(q, x, h / 2 + 6); x += c.measureText(q).width + gap; } }, { repeat: false });
   for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.5), i === 2 ? glowAtNight(new THREE.MeshStandardMaterial({ map: name, emissiveMap: name, alphaTest: 0.45, roughness: 0.5 }), 0xffffff, 1) : new THREE.MeshStandardMaterial({ map: name, color: 0xa0a4a6, alphaTest: 0.45 })); m.rotation.y = Math.PI / 2; m.position.set(SX + 0.2 + i * 0.025, PAVE + 1.62, SZ); g.add(m); }
-  for (let k = 0; k < 5; k++) lamp.push(box(0.12, 0.06, 0.4, 0xffe9c4, 36.6, PAVE + 0.3, SZ - 4 + k * 2)); pools.push({ x: 36.6, y: PAVE + 0.25, z: SZ, r: 4.5, halo: 0.4, hy: 1 });
+  for (let k = 0; k < 5; k++) lamp.push(box(0.12, 0.06, 0.4, 0xffe9c4, 34, PAVE + 0.3, SZ - 4 + k * 2)); pools.push({ x: 34, y: PAVE + 0.25, z: SZ, r: 4.5, halo: 0.4, hy: 1 });
 
   // the steel ring on a stepped round plinth in the south bed
-  const RX = 35.9, RZ = 14.7;
-  stone.push(cyl(1.7, 1.75, 0.3, 0x8d8a84, RX, PAVE + 0.3, RZ, 48), cyl(1.25, 1.3, 0.3, 0xb9b1a3, RX, PAVE + 0.58, RZ, 48));
+  const RX = 33.15, RZ = 14.7;
+  stone.push(cyl(1.12, 1.17, 0.3, 0x8d8a84, RX, PAVE + 0.3, RZ, 48), cyl(0.84, 0.88, 0.3, 0xb9b1a3, RX, PAVE + 0.58, RZ, 48));
   const ring = paint(new THREE.TorusGeometry(1.95, 0.15, 20, 96).rotateY(Math.PI / 2).translate(RX, PAVE + 2.95, RZ), 0xe4e9ec); g.add(mesh(ring, mirrored(std({ roughness: 0.14, metalness: 0.8 }), 1.3)));
-  metal.push(cyl(0.2, 0.32, 0.34, 0xc9d0d4, RX, PAVE + 0.86, RZ, 20)); lamp.push(paint(new THREE.TorusGeometry(1.28, 0.03, 6, 48).rotateX(Math.PI / 2).translate(RX, PAVE + 0.42, RZ), 0xffe2b4)); pools.push({ x: RX, y: PAVE + 0.3, z: RZ, r: 5, halo: 0.45, hy: 2 });
-  g.add(plant(youngTree(61), [{ x: 35.8, y: PAVE + 0.15, z: -18.4, ry: 1, s: 0.85 }, { x: 35.8, y: PAVE + 0.15, z: 1.4, ry: 3, s: 0.85 }, { x: 35.9, y: PAVE + 0.15, z: 10.9, ry: 5, s: 0.8 }, { x: 31.4, y: PAVE + 0.1, z: 19.1, ry: 2, s: 0.8 }]));
+  metal.push(cyl(0.2, 0.32, 0.34, 0xc9d0d4, RX, PAVE + 0.86, RZ, 20)); lamp.push(paint(new THREE.TorusGeometry(0.94, 0.03, 6, 48).rotateX(Math.PI / 2).translate(RX, PAVE + 0.42, RZ), 0xffe2b4)); pools.push({ x: RX, y: PAVE + 0.3, z: RZ, r: 5, halo: 0.45, hy: 2 });
+  g.add(plant(youngTree(61), [{ x: 33.1, y: PAVE + 0.15, z: -18.4, ry: 1, s: 0.85 }, { x: 33.1, y: PAVE + 0.15, z: 1.4, ry: 3, s: 0.85 }, { x: 33.1, y: PAVE + 0.15, z: 10.9, ry: 5, s: 0.8 }, { x: 29.6, y: PAVE + 0.1, z: 19.1, ry: 2, s: 0.8 }]));
 
   // ---- the footway: tree grate, stone bollards at the lane mouth, benches, slim lamps ----
-  metal.push(box(1.5, 0.03, 1.5, 0x3c4043, 37.8, PAVE + 0.02, -2.6));
-  for (const z of [MOUTH[0] - 0.5, MOUTH[1] + 0.5]) for (let k = 0; k < 3; k++) { const x = 34.6 + k * 2.2; stone.push(cyl(0.17, 0.19, 0.62, 0xd6cdbd, x + (k ? 0.6 : 0), PAVE + 0.31, z, 20), cyl(0.1, 0.17, 0.06, 0xe6dfd1, x + (k ? 0.6 : 0), PAVE + 0.65, z, 20)); }
-  for (let k = 0; k < 8; k++) { const z = -8 + k * 2.29; if (Math.abs(z) > 2.6) { metal.push(cyl(0.08, 0.08, 0.85, 0xb9c0c3, 27.9, PAVE + 0.42, z, 14)); lamp.push(cyl(0.082, 0.082, 0.05, 0xffe9c4, 27.9, PAVE + 0.72, z, 14)); } }
-  for (const [x, z, ry] of [[38.2, -9, Math.PI], [38.2, -15, Math.PI], [38.5, 14, Math.PI]]) bench(x, PAVE, z, ry + Math.PI, wood, benchMetal);
+  for (const z of [MOUTH[0] - 0.5, MOUTH[1] + 0.5]) for (let k = 0; k < 3; k++) { const x = 32.2 + k * 1.8; stone.push(cyl(0.17, 0.19, 0.62, 0xd6cdbd, x + (k ? 0.6 : 0), PAVE + 0.31, z, 20), cyl(0.1, 0.17, 0.06, 0xe6dfd1, x + (k ? 0.6 : 0), PAVE + 0.65, z, 20)); }
+  for (let k = 0; k < 8; k++) { const z = -8 + k * 2.29; if (Math.abs(z) > 2.6) { metal.push(cyl(0.08, 0.08, 0.85, 0xb9c0c3, 27.55, PAVE + 0.42, z, 14)); lamp.push(cyl(0.082, 0.082, 0.05, 0xffe9c4, 27.55, PAVE + 0.72, z, 14)); } }
+  for (const [x, z, ry] of [[34.95, -9, Math.PI], [34.95, -15, Math.PI], [34.95, 14, Math.PI]]) bench(x, PAVE, z, ry + Math.PI, wood, benchMetal);
   for (const z of [-17.4, -5.8, 12]) {
-    metal.push(cyl(0.055, 0.085, 5.2, 0x343b40, 40, PAVE + 2.6, z, 12), cyl(0.15, 0.17, 0.16, 0x343b40, 40, PAVE + 0.08, z, 16), box(1.5, 0.08, 0.12, 0x343b40, 39.35, PAVE + 5.2, z)); lamp.push(box(0.9, 0.04, 0.09, 0xfff1d0, 39.1, PAVE + 5.14, z)); pools.push({ x: 39, y: PAVE + 0.04, z, r: 6.5, halo: 0.4, hy: 5 });
+    metal.push(cyl(0.055, 0.085, 5.2, 0x343b40, 36.3, PAVE + 2.6, z, 12), cyl(0.15, 0.17, 0.16, 0x343b40, 36.3, PAVE + 0.08, z, 16), box(1.5, 0.08, 0.12, 0x343b40, 35.65, PAVE + 5.2, z)); lamp.push(box(0.9, 0.04, 0.09, 0xfff1d0, 35.4, PAVE + 5.14, z)); pools.push({ x: 35.3, y: PAVE + 0.04, z, r: 6.5, halo: 0.4, hy: 5 });
   }
 
   const flat = (l) => merge(l.map((q) => (q.index ? q.toNonIndexed() : q)));

@@ -16,12 +16,12 @@ import { nexusFront } from './nexusFront.js';
 import { leMeridien, baseBays, baseMeshes, newBase } from './lemeridien.js';
 import { wornPaint } from './roadwear.js';
 import { surfaced } from './textures.js';
-import { NEXUS, MER, LOTTE, toLocal, toWorld } from './d1Frames.js';
+import { NEXUS, MER, NEXUS_ST, MER_ST, LOTTE, toLocal, toWorld } from './d1Frames.js';
 import { sideStreets } from './sideStreets.js';
 import { hotelBack } from './hotelBack.js';
 
 export { NEXUS, MER };   // d1Frames.js
-const inMer = toLocal(MER), inNex = toLocal(NEXUS), inLotte = toLocal(LOTTE);
+const inMer = toLocal(MER_ST), inNex = toLocal(NEXUS_ST), inLotte = toLocal(LOTTE);
 // the forecourts lay their own pavement: the street's stops there
 const ownFront = (x, z) => { const [a, b] = inMer(x, z), [c, d] = inNex(x, z), [, f] = inLotte(x, z); return (a > 20 && b > -21.4 && b < 45) || (c > 20 && d > -21) || f > 41; };
 // the small mapped lanes that wander round these sites are private drives; the street ribbons skip them
@@ -138,7 +138,7 @@ export function nexus() {
   const lotte = lotteHotel();
   g.add(lotte);
   // Le Meridien lives in its own group so it can sit square to the road, not to the Nexus frame
-  const mer = new THREE.Group(), [mx, mz] = inNex(MER.x, MER.z); mer.position.set(mx, 0, mz); mer.rotation.y = MER.ry - NEXUS.ry; g.add(mer);
+  const mer = new THREE.Group(), [mx, mz] = toLocal(NEXUS)(MER.x, MER.z); mer.position.set(mx, 0, mz); mer.rotation.y = MER.ry - NEXUS.ry; g.add(mer);
   { const hotel = leMeridien(); mer.add(hotel); }   // src/city/lemeridien.js, in its own frame round the middle of the block
 
 
@@ -234,7 +234,7 @@ export function roadside() {
     g.add(mesh(merge(zb), wornPaint(std({ roughness: 0.85 }), { wear: 0.85, seed: 55 })));
   }
   // a bus stop with a glass shelter, half way along
-  { const [bx, bz] = toWorld(MER)(44.4, -25.4); g.add(busStop(bx, 0.44, bz, NEXUS.ry), sideStreets(), hotelBack()); }
+  { const [bx, bz] = toWorld(MER_ST)(44.4, -25.4); g.add(busStop(bx, 0.44, bz, NEXUS.ry), sideStreets(), hotelBack()); }
   if (paving.length) g.add(mesh(merge(paving), std({ roughness: 0.9 })));
   if (paver.length) g.add(mesh(merge(paver), surfaced(std({ roughness: 0.86 }), 'paver'), false), mesh(merge(trim), std({ roughness: 0.8 }), false), mesh(merge(pits), std({ roughness: 1 }), false));
   if (trees.length) g.add(plant(shadeTree(81, [0x4a9a20, 0x5aa824]), trees));

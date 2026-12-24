@@ -7,7 +7,7 @@ import { MAT } from './materials.js';
 import { surfaced } from './textures.js';
 import { turf, coping, beds, bench } from './underBridge.js';
 import { plant, youngTree, shrub, leafMaterial } from './plants.js';
-import { MER, NEXUS, ROW } from './d1Frames.js';
+import { MER_ST as MER, NEXUS_ST as NEXUS, ROW } from './d1Frames.js';
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, ...o });
 const at = (f) => { const g = new THREE.Group(); g.position.set(f.x, 0, f.z); g.rotation.y = f.ry; return g; };
@@ -30,7 +30,7 @@ export function sideStreets() {
   }
   { // ---- the lane between Le Meridien and The Nexus: asphalt, stone kerbs, a clipped hedge and flowers along the Nexus side ----
     const g = at(NEXUS), kerb = [], hedge = [], strip = [[-24, -23.1], [35.6, -23.1], [35.6, -21.4], [-24, -21.4]], lane = turf([[-30, -28.2], [42.4, -28.2], [42.4, -23.4], [-30, -23.4]], 0.14, 0x5d5f62);
-    lane.material = MAT.concrete(); g.add(lane, turf(strip, 0.26, 0x5f9038), beds(strip, 0.26, { seed: 64, rim: 0.5, belt: 1.2, drift: 0.2 })); coping(strip, 0.27, kerb);
+    lane.material = MAT.concrete(); paved(g, [[35.8, -23.2], [40, -23.2], [40, -21], [35.8, -21]], 0.3, kerb); g.add(lane, turf(strip, 0.26, 0x5f9038), beds(strip, 0.26, { seed: 64, rim: 0.5, belt: 1.2, drift: 0.2 })); coping(strip, 0.27, kerb);
     kerb.push(box(66.4, 0.34, 1.0, 0xcdbfa9, 3.2, 0.17, -28.7)); for (let x = -26; x < 38; x += 4) kerb.push(box(1.6, 0.02, 0.1, 0xe9e6de, x, 0.152, -25.8));
     for (let x = -23.4; x < 35; x += 0.6) hedge.push({ x, y: 0.26, z: -21.9, ry: x * 3, s: 0.62 });
     g.add(mesh(merge(kerb), MAT.stone()), instances(shrub(632, [0x2f6d24, 0x3f7f2c]), leafMaterial, hedge, false)); G.add(g);
