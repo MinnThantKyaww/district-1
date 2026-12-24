@@ -2,6 +2,7 @@
 // Ton Duc Thang along the museum's south side and round behind, with lawns, big trees and hedges between it and the old barracks, and a
 // planted strip on The Landmark's side. VnStay's photo of The Landmark shows the low stone wall and lawn along the pavement.
 // My own design: the lotus bowl and benches, the flowers, the lamps and the exact bed outlines. Local frame of tdtrow.js.
+import { ROW } from './d1Frames.js';
 import * as THREE from 'three';
 import { box, cyl, ball, paint, merge, mesh, inside, instances, rng } from './kit.js';
 import { soft } from './shape3d.js';
@@ -14,8 +15,8 @@ import { shrub, leafMaterial, plant, shadeTree } from './plants.js';
 
 const FX = -21, IN = 198.4, OUT = 203.4;                  // the drive: between z 198.4 and 203.4, then south behind the barracks
 const rect = (x0, x1, z0, z1) => [[x1, z0], [x1, z1], [x0, z1], [x0, z0]];
-const SOUTH = rect(-51.6, -34.6, 190.8, 196.6), EAST = rect(-33.2, -24.8, 205.2, 210.8), WEST = rect(-48.6, -40.2, 205.2, 210.8), BACK = rect(-50.4, -46, 214.4, 258), NORTH = rect(-52, -34.6, 145.6, 150.6);
-const BOWL = [-36.7, 208], LAWNS = [SOUTH, EAST, WEST, BACK, NORTH], ROW = { x: -230, z: 139, ry: -0.253 };
+const SOUTH = rect(-51.6, -34.6, 190.8, 196.6), EAST = rect(-33.2, -24.8, 205.2, 210.8), WEST = rect(-48.6, -40.2, 205.2, 210.8), NORTH = rect(-52, -34.6, 145.6, 150.6);
+const BOWL = [-36.7, 208], LAWNS = [SOUTH, EAST, WEST, NORTH];
 // for carpet.js: grass blades on these lawns
 export function museumYardLawn(X, Z) {
   if (X < -345 || X > -270 || Z < 265 || Z > 400) return null;
@@ -43,7 +44,7 @@ export function museumYard(G) {
     G.add(turf(q, 0.13, 0x5f9038)); coping(q, 0.12, kerb);
     G.add(beds(q, 0.13, { seed: 71 + i, free: (x, z) => !(q === NORTH && x > -37.6) && !(q === SOUTH && x > -37.6) }));
   });
-  const big = [[-29.6, 208, 0.86], [-44, 208, 0.9], [-42.4, 193.8, 0.72], [-49, 193.8, 0.66], [-48.2, 220, 0.8], [-48.2, 233, 0.86], [-48.2, 246, 0.8], [-41.2, 148.2, 0.64], [-48.4, 148.2, 0.7]];
+  const big = [[-29.6, 208, 0.86], [-44, 208, 0.9], [-42.4, 193.8, 0.72], [-49, 193.8, 0.66], [-41.2, 148.2, 0.64], [-48.4, 148.2, 0.7]];
   G.add(plant(shadeTree(95, [0x3f7f28, 0x528f34, 0x68a53c]), big.map(([x, z, s], i) => ({ x, y: 0.12, z, s, ry: i * 1.9 }))));
   // ---- the bay: stone floor, a lotus bowl, two benches ----
   stone.push(box(6.6, 0.12, 5.6, 0xd6cdbc, BOWL[0], 0.14, BOWL[1])); for (const q of [-1, 1]) stone.push(box(6.6, 0.13, 0.3, 0xa9765f, BOWL[0], 0.142, BOWL[1] + q * 2.5), box(0.3, 0.13, 5, 0xa9765f, BOWL[0] + q * 3.15, 0.142, BOWL[1]));
@@ -51,7 +52,6 @@ export function museumYard(G) {
   G.add(lotusBowl(BOWL[0], 0.216, BOWL[1], 1.25)); bench(BOWL[0] - 2.5, 0.2, BOWL[1], 0, wood, legs); bench(BOWL[0] + 2.5, 0.2, BOWL[1], Math.PI, wood, legs);
   // ---- clipped hedges: along the museum's side walls and the barracks' wall ----
   for (let x = -51.4; x < -38; x += 0.62) hedge.push({ x, y: 0.12, z: 191.4, s: 0.62 + r() * 0.1, ry: r() * 6 }, { x, y: 0.12, z: 150, s: 0.62 + r() * 0.1, ry: r() * 6 });
-  for (let z = 215; z < 257.6; z += 0.62) hedge.push({ x: -46.7, y: 0.12, z, s: 0.66 + r() * 0.1, ry: r() * 6 });
   // ---- the street front: the museum's low wall and rails carried on to the barracks, with gate piers at the drive ----
   { const a = OUT + 1.0, b = 210.7, l = b - a, m = (a + b) / 2, X = FX - 0.9;
     stone.push(box(0.42, 0.6, l, 0x8f8a80, X, 0.3, m), box(0.56, 0.1, l + 0.1, 0xeae3d4, X, 0.65, m)); for (let z = a + 0.3; z < b; z += 0.19) metal.push(box(0.028, 0.9, 0.028, 0xf0f1ee, X, 1.15, z));

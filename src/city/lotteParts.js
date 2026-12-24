@@ -32,14 +32,14 @@ export function lotteTower() {
 
   // ---- the middle, and the lower shoulders one bay wide, set back 1.6 m ----
   const SH = 9.4 + FL * 12;
-  wall.push(box(34, H, 45.4, CREAM, -2, H / 2, 70)); for (const z of [44.65, 95.35]) wall.push(box(31, SH, 5.3, CREAM, -2.1, SH / 2, z));
+  wall.push(box(34, H, 45.4, CREAM, -2, H / 2, 70)); for (const z of [95.35]) wall.push(box(31, SH, 5.3, CREAM, -2.1, SH / 2, z));
   for (let k = 1; k <= 15; k++) line(-2, 70, 34, 45.4, 9.4 + FL * k);
-  for (const z of [44.65, 95.35]) { for (let k = 1; k <= 11; k++) line(-2.1, z, 31, 5.3, 9.4 + FL * k); line(-2.1, z, 31, 5.3, SH + 0.2, TRIM, 0.5, 0.5); line(-2.1, z, 31, 5.3, SH - 0.35, TRIM, 0.25, 0.25); }
+  for (const z of [95.35]) { for (let k = 1; k <= 11; k++) line(-2.1, z, 31, 5.3, 9.4 + FL * k); line(-2.1, z, 31, 5.3, SH + 0.2, TRIM, 0.5, 0.5); line(-2.1, z, 31, 5.3, SH - 0.35, TRIM, 0.25, 0.25); }
   const front = { axis: 'x', p: X1, s: 1 }, back = { axis: 'x', p: X0, s: -1 }, sf = { axis: 'x', p: 13.4, s: 1 };
   for (let k = 0; k < 14; k++) for (let j = 0; j < 14; j++) { const z = 70 + (j - 6.5) * 3.16, y = Y0 + FL * k + FL * 0.55; window(front, z, y, true); window(back, z, y, false); }
-  for (let k = 0; k < 11; k++) for (const z of [44.65, 95.35]) window(sf, z, Y0 + FL * k + FL * 0.55, true);
-  for (let k = 0; k < 15; k++) for (const [p, s, q] of [[42, -1, 0], [98, 1, 0], [47.3, -1, 1], [92.7, 1, 1]]) {
-    const y = 9.4 + FL * k + FL * 0.55; if (q ? y < SH + 2 : y > SH - 1) continue; if (!q && s > 0 && y < 43.6) continue;   // the wing stands against that end
+  for (let k = 0; k < 11; k++) for (const z of [95.35]) window(sf, z, Y0 + FL * k + FL * 0.55, true);
+  for (let k = 0; k < 15; k++) for (const [p, s, q] of [[98, 1, 0], [47.3, -1, 2], [92.7, 1, 1]]) {
+    const y = 9.4 + FL * k + FL * 0.55; if (q === 1 ? y < SH + 2 : !q && y > SH - 1) continue; if (!q && s > 0 && y < 43.6) continue;   // the wing stands against that end
     for (let j = 0; j < 9; j++) window({ axis: 'z', p, s }, -15.2 + j * 3.25, y, false);
   }
   // the top floor: a loggia behind balustrade panels between short piers

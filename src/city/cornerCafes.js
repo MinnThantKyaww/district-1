@@ -85,6 +85,12 @@ export function redCafe(G) {
   south('stone', box(2.9, GF, 0.4, RD, -D / 2 + 1.4, GF / 2, -0.2)); for (const y of [1.3, 2.8]) south('stone', box(2.1, 1.1, 0.05, RD2, -D / 2 + 1.4, y, 0.02)); back('stone', box(S, GF, 0.4, RD, 0, GF / 2, -0.2)); for (let i = 0; i < 4; i++) back('stone', box(2.1, 2.6, 0.05, RD2, -S / 2 + S / 4 * (i + 0.5), 2.0, 0.02));
   for (const [add, L] of [[front, S], [south, D], [back, S]]) { add('dark', box(L + 0.2, 0.9, 0.34, K, 0, 3.68, 0.1)); for (const y of [3.27, 4.09]) add('metal', box(L + 0.24, 0.05, 0.38, 0xd8ab4a, 0, y, 0.11)); }
   room(front, r, S - 0.5, 8.6, 0.3, 3.35, { wall: 0xe6c79a, wood: 0x6a3a2a, open: true });
+  // the terrace: a floor of patterned cement tiles under the outside tables, with a stone edge (my own design; the paving here was one plain pattern)
+  { const list = [], TILE = 0.6, tones = [0xe9dcc3, 0xb5543f, 0x4f6f6a]; for (const [x0, x1, z0, z1] of [[OX + 0.55, OX + 4.75, 294.4, 311.2], [OX - 11.45, OX + 0.55, 306.4, 311.2]]) {
+    const nx = Math.round((x1 - x0) / TILE), nz = Math.round((z1 - z0) / TILE), a = (x1 - x0) / nx, b = (z1 - z0) / nz;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = x0 + a * (i + 0.5), z = z0 + b * (j + 0.5), d = (i + j) % 2; list.push(paint(new THREE.PlaneGeometry(a - 0.015, b - 0.015).rotateX(-H90).translate(x, 0.06, z), tones[d ? 0 : (i % 4 === j % 4 ? 2 : 1)])); if (d) list.push(paint(new THREE.CircleGeometry(0.13, 4).rotateX(-H90).translate(x, 0.064, z), 0xb5543f)); } }
+    for (const [w, d, x, z] of [[0.16, 16.96, OX + 4.83, 302.8], [16.36, 0.16, OX - 3.35, 311.28], [0.16, 4.8, OX - 11.53, 308.8], [4.36, 0.16, OX + 2.65, 294.32]]) list.push(box(w, 0.08, d, 0x8f877a, x, 0.04, z));
+    G.add(mesh(merge(list.map((q) => { const f = q.index ? q.toNonIndexed() : q; f.deleteAttribute('uv'); return f; })), std({ roughness: 0.6 }), false)); }
   const draw = (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#f0c767'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${h * 0.74}px Georgia, "Times New Roman", serif`; c.fillText('CÀ PHÊ', w / 2, h * 0.54); c.fillRect(w * 0.06, h * 0.49, w * 0.16, h * 0.04); c.fillRect(w * 0.78, h * 0.49, w * 0.16, h * 0.04); };
   const a = sheet(5.4, 0.8, 768, draw, 0.75), b = sheet(5.4, 0.8, 768, draw, 0.75); a.position.set(OX + 0.3, 3.7, C); b.rotation.y = -H90; b.position.set(cx + 0.6, 3.7, Z1 + 0.3); G.add(a, b);
   // flower boxes, roof terrace planting, wall lanterns
@@ -107,6 +113,6 @@ export function redCafe(G) {
 
 // the strip between the barracks and their street wall: a lawn with a stone edge, flower beds and three small flowering trees
 export function barracksYard(G) {
-  const kerb = []; for (const [i, q] of [[[-28.9, 216.8], [-28.9, 241.2], [-24.7, 241.2], [-24.7, 216.8]], [[-28.9, 252.8], [-28.9, 259.6], [-26.8, 259.6], [-26.8, 252.8]]].entries()) { G.add(turf(q, 0.12, 0x5f9038)); coping(q, 0.11, kerb); G.add(beds(q, 0.12, { seed: 51 + i })); } G.add(mesh(merge(kerb), std({ roughness: 0.85 })));
-  G.add(plant(shadeTree(93, [0xf6e9a8, 0xffffff, 0x5a9a3a]), [220.5, 229, 237.5].map((z, i) => ({ x: -26.8, y: 0.1, z, ry: i * 2, s: 0.5 }))));
+  const kerb = []; for (const [i, q] of [[[-34.9, 216.8], [-34.9, 241.2], [-24.7, 241.2], [-24.7, 216.8]], [[-34.9, 252.8], [-34.9, 259.6], [-26.8, 259.6], [-26.8, 252.8]]].entries()) { G.add(turf(q, 0.12, 0x5f9038)); coping(q, 0.11, kerb); G.add(beds(q, 0.12, { seed: 51 + i })); } G.add(mesh(merge(kerb), std({ roughness: 0.85 })));
+  G.add(plant(shadeTree(93, [0xf6e9a8, 0xffffff, 0x5a9a3a]), [220.5, 229, 237.5].map((z, i) => ({ x: -30, y: 0.1, z, ry: i * 2, s: 0.72 }))));
 }

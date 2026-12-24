@@ -6,6 +6,7 @@
 // glass on tapered steel beams held by raking struts; a dark granite sign wall behind a lily hedge. Guesses: the drive, the gardens beside
 // and behind the hotel, and the ground floor of the sides and back.
 // Local frame: the middle of the glass block, +x the road and river, +z the Nexus, -z the Waterfront.
+import { MER } from './d1Frames.js';
 import * as THREE from 'three';
 import { box, cyl, rod, v3, merge, mesh, canvasTexture, instances, rng, inside, distToLine } from './kit.js';
 import { glassMaterial } from './marina.js';
@@ -16,18 +17,18 @@ import { plant, shadeTree, youngTree, shrub, leafMaterial } from './plants.js';
 import { turf, coping, beds, slabPath, bench, edgeDist, CORAL, WHITE, MAGENTA, GOLD } from './underBridge.js';
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
-const FRAME = { x: -250.9, z: -12.5, ry: -0.3416 }, C = Math.cos(FRAME.ry), S = Math.sin(FRAME.ry);   // the same as MER in nexus.js
+const FRAME = MER, C = Math.cos(FRAME.ry), S = Math.sin(FRAME.ry);
 const FL = 3.5, SOFFIT = 9.6, TOP = 80.6, PAVE = 0.42, FLOOR = 0.96;
 const TRAV = 0xcdbfa8, TRAV2 = 0xbfb098, PALE = 0xd9dcdb, WHITEP = 0xf3f4f3, DARK = 0x173c45;
 
 // gardens (local): between the hotel and the Waterfront, the long one beside the Nexus, and the court behind
 const NORTHG = [[11.4, -30.6], [31, -30.8], [39.4, -29.4], [41.2, -21.6], [11.4, -21.6]];
 const SOUTHG = [[-18, 21.8], [29.5, 21.8], [29.5, 32.4], [-18, 32.4]];
-const REAR = [[-15.8, -31], [-15.8, 32.4], [-20, 32.4], [-22, -26], [-27.4, -44], [-13.6, -72.4], [-7.6, -66.4], [4.6, -63], [1.4, -38], [1.4, -31.8]];
+const REAR = [[-15.8, -31], [-15.8, 32.4], [-20, 32.4], [-22, -26], [-26, -46.2], [0.6, -42.6], [1, -38], [1, -31.8]];   // ends at the footway of Ngo Van Nam street
 const ISLAND = [[29, -11.6], [30.2, -12.8], [36.8, -12.8], [38, -11.6], [38, 11.6], [36.8, 12.8], [30.2, 12.8], [29, 11.6]];
 const LAWN = 0.3;
-const COURT = [[1.2, -31.2], [11.2, -31.2], [11.6, -30.5], [31, -30.7], [39.5, -29.4], [45.5, -32], [45.5, -40], [34, -43], [34, -34], [2.9, -39], [1.2, -38.6]];   // the paved passage between the hotel and the Waterfront
-const PATHS = [[[-17, 27.1], [-6, 26.2], [6, 28], [18, 26.4], [28.6, 27.1]], [[-18.6, 29], [-18.8, 10], [-19, -12], [-19.6, -30], [-16, -45], [-13.5, -60], [-13.6, -69]], [[-16, -45], [-8, -47.5], [-1, -46]], [[13, -26.2], [24, -26.8], [33, -25.6], [40.4, -25.2]]];
+const COURT = [[1.2, -31.2], [11.2, -31.2], [11.6, -30.5], [31, -30.7], [39.5, -29.4], [45.5, -32], [45.5, -36], [34, -37.6], [1.4, -42.4]];   // the paved passage between the hotel and the Waterfront
+const PATHS = [[[-17, 27.1], [-6, 26.2], [6, 28], [18, 26.4], [28.6, 27.1]], [[-18.6, 29], [-18.8, 10], [-19, -12], [-19.6, -30], [-18.6, -44.6]], [[13, -26.2], [24, -26.8], [33, -25.6], [40.4, -25.2]]];
 const onPath = (x, z, pad) => PATHS.some((p) => distToLine(p, x, z) < 0.95 + pad);
 export function merLawn(wx, wz) {
   const dx = wx - FRAME.x, dz = wz - FRAME.z, x = dx * C - dz * S, z = dx * S + dz * C;
@@ -180,9 +181,9 @@ export function leMeridien() {
     const pots = []; for (let i = 0; i < 6; i++) { const x = 5 + i * 2.7, z = -35.7 + i * 0.41; stone.push(cyl(0.52, 0.36, 0.62, i % 2 ? 0xcfc5b4 : 0xc4baa8, x, 0.44, z, 28), cyl(0.56, 0.56, 0.08, 0xdcd4c5, x, 0.76, z, 28)); pots.push({ x, y: 0.74, z, ry: i * 2, s: 0.85 }); }
     g.add(instances(shrub(812, [0x2f7030, 0x4f9a3c]), leafMaterial, pots, false)); }
   PATHS.forEach((p, i) => slabPath(p, LAWN, stone, { seed: 40 + i, w: 1.6 }));
-  for (const [x, z, ry] of [[-3, 24.9, -Math.PI / 2], [12, 25, -Math.PI / 2], [-17.4, -2, Math.PI], [-17.4, -20, Math.PI], [-12, -53, Math.PI], [22, -28.6, -Math.PI / 2], [30, -28.4, -Math.PI / 2]]) bench(x, LAWN, z, ry, wood, metal);
-  for (const [x, z] of [[-9, 25], [6, 26], [21, 25], [-18, 18], [-18, 4], [-18, -12], [-18.4, -28], [-15, -51], [17, -25], [28, -25], [37, -24]]) { metal.push(cyl(0.07, 0.08, 0.72, 0x3a3e42, x, LAWN + 0.36, z, 12), cyl(0.12, 0.12, 0.05, 0x3a3e42, x, LAWN + 0.9, z, 14)); lamp.push(cyl(0.065, 0.065, 0.15, 0xffe9c4, x, LAWN + 0.8, z, 12)); pools.push({ x, y: LAWN + 0.05, z, r: 4, halo: 0.25, hy: 0.8 }); }
-  g.add(plant(shadeTree(617, [0x3f8a2c, 0x57a035]), [{ x: -21.6, y: 0.3, z: -40, ry: 1, s: 0.8 }, { x: -7, y: 0.3, z: -56, ry: 3, s: 0.8 }, { x: -7, y: 0.3, z: -40.5, ry: 5, s: 0.65 }]), plant(youngTree(619), [{ x: -10, y: 0.3, z: 30, ry: 1, s: 0.8 }, { x: 2, y: 0.3, z: 30.4, ry: 2, s: 0.8 }, { x: 14, y: 0.3, z: 30, ry: 3, s: 0.8 }, { x: 25, y: 0.3, z: 30.2, ry: 4, s: 0.8 }, { x: 36.5, y: 0.3, z: -28, ry: 2, s: 0.75 }, { x: 17, y: 0.3, z: -29, ry: 4, s: 0.7 }]));
+  for (const [x, z, ry] of [[-3, 24.9, -Math.PI / 2], [12, 25, -Math.PI / 2], [-17.4, -2, Math.PI], [-17.4, -20, Math.PI], [22, -28.6, -Math.PI / 2], [30, -28.4, -Math.PI / 2]]) bench(x, LAWN, z, ry, wood, metal);
+  for (const [x, z] of [[-9, 25], [6, 26], [21, 25], [-18, 18], [-18, 4], [-18, -12], [-18.4, -28], [-10, -41], [17, -25], [28, -25], [37, -24]]) { metal.push(cyl(0.07, 0.08, 0.72, 0x3a3e42, x, LAWN + 0.36, z, 12), cyl(0.12, 0.12, 0.05, 0x3a3e42, x, LAWN + 0.9, z, 14)); lamp.push(cyl(0.065, 0.065, 0.15, 0xffe9c4, x, LAWN + 0.8, z, 12)); pools.push({ x, y: LAWN + 0.05, z, r: 4, halo: 0.25, hy: 0.8 }); }
+  g.add(plant(shadeTree(617, [0x3f8a2c, 0x57a035]), [{ x: -22.4, y: 0.3, z: -37, ry: 1, s: 0.7 }, { x: -7, y: 0.3, z: -37.6, ry: 5, s: 0.62 }]), plant(youngTree(619), [{ x: -10, y: 0.3, z: 30, ry: 1, s: 0.8 }, { x: 2, y: 0.3, z: 30.4, ry: 2, s: 0.8 }, { x: 14, y: 0.3, z: 30, ry: 3, s: 0.8 }, { x: 25, y: 0.3, z: 30.2, ry: 4, s: 0.8 }, { x: 36.5, y: 0.3, z: -28, ry: 2, s: 0.75 }, { x: 17, y: 0.3, z: -29, ry: 4, s: 0.7 }]));
 
   // ---- one mesh per material ----
   g.add(mesh(merge(glass), glassMaterial(true, true)), mesh(merge(wingGlass), glassMaterial(true)), mesh(merge(grid), std({ roughness: 0.45, metalness: 0.4 })), mesh(merge(pale), std({ roughness: 0.6 })), mesh(merge(grey), std({ roughness: 0.75 })), mesh(merge(white), std({ roughness: 0.4 })));

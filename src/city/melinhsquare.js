@@ -1,13 +1,13 @@
 // The two buildings on the south-west of Công trường Mê Linh, rebuilt from a drone photo of the square and the owner's street photo of
 // Melinh Point (Art Deco: red-brown granite, pale arched portals, a clock, a curved glass bay and an arched crown).
-// Renaissance Riverside: a cream hotel slab with a tight grid of small windows on a rose-granite base. Sizes are judged from the photos.
+// The Renaissance Riverside beside it is in renaissance.js.
 import * as THREE from 'three';
 import { coatedGlass } from './materials.js';
 import { box, cyl, ball, merge, mesh, paint, canvasTexture, batch } from './kit.js';
 import { glowAtNight, lightWindows } from './paint.js';
 
-const clean = (p) => { const f = p.index ? p.toNonIndexed() : p; f.deleteAttribute('uv'); return f; };
-const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
+export const clean = (p) => { const f = p.index ? p.toNonIndexed() : p; f.deleteAttribute('uv'); return f; };
+export const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 
 // an arched opening: a rectangle w wide up to the spring line, then a half circle; `rim` > 0 gives just the frame round it
 function arch(w, h, depth, color, u, y, out, rim = 0) {
@@ -18,7 +18,7 @@ function arch(w, h, depth, color, u, y, out, rim = 0) {
 }
 
 // build one face in its own space (u along the wall, y up, out from the middle), then turn it to side k of the building
-function onFaces(lists, w, d, fill) {
+export function onFaces(lists, w, d, fill) {
   for (let k = 0; k < 4; k++) {
     const part = lists.map(() => []), wide = k % 2 ? d : w, half = (k % 2 ? w : d) / 2;
     fill(part, wide, half, k);
@@ -26,7 +26,7 @@ function onFaces(lists, w, d, fill) {
   }
 }
 
-function sign(text, w, h, ink, x, y, z) {
+export function sign(text, w, h, ink, x, y, z) {
   const map = canvasTexture(1024, Math.round(1024 * h / w), (c, cw, ch) => {
     c.clearRect(0, 0, cw, ch);
     c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -219,47 +219,6 @@ export function melinhPoint({ x, z }, ry) {
     mesh(merge(glass.map(clean)), lightWindows(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 2.85, FL)),
     new THREE.Mesh(merge(lit.map(clean)), glowAtNight(std({ roughness: 0.5, emissive: 0x000000 }), 0xffb860, 1.1)),
     dial, sign('MELINH POINT', 12, 1.8, '#f6dfa4', 0, TOP + 9.5, Z + (R + 0.5) * BOW + 0.3), ...frontSigns(D / 2 + 1.0));
-  batch(g);
-  g.position.set(x, 0, z); g.rotation.y = ry;
-  return g;
-}
-
-export function renaissance({ x, z }, ry) {
-  const g = new THREE.Group(), stone = [], glass = [], lit = [], arched = [];
-  const W = 33, D = 26, BASE = 15, TOP = 76, FL = 3.3;
-  const CREAM = 0xf1e7d2, SHADE = 0xd9c9ab, ROSE = 0xb4745f, DARK = 0x4a3b36, PANE = 0x40606c, GOLD = 0xc9a15a;
-  stone.push(box(W + 3, BASE, D + 3, ROSE, 0, BASE / 2, 0), box(W + 4, 0.7, D + 4, SHADE, 0, 0.35, 0), box(W + 4.2, 0.9, D + 4.2, CREAM, 0, BASE, 0), box(W + 3.6, 0.4, D + 3.6, CREAM, 0, 6.6, 0));
-  stone.push(box(W, TOP - BASE, D, CREAM, 0, (BASE + TOP) / 2, 0));
-  for (let y = BASE + FL * 4; y < TOP - 4; y += FL * 4) stone.push(box(W + 1.1, 0.42, D + 1.1, SHADE, 0, y + 0.1, 0));
-  stone.push(box(W + 2, 1.1, D + 2, CREAM, 0, TOP + 0.2, 0), box(W - 7, 5.6, D - 7, CREAM, 0, TOP + 3.4, 0), box(W - 4.5, 0.8, D - 4.5, DARK, 0, TOP + 6.5, 0), box(W - 16, 2.6, D - 14, SHADE, 0, TOP + 8, 0));
-  lit.push(box(W + 4.4, 0.14, D + 4.4, 0xffd9a0, 0, BASE - 0.55, 0), box(W + 2.2, 0.12, D + 2.2, 0xffd9a0, 0, TOP - 0.4, 0));
-  onFaces([stone, glass, lit, arched], W, D, ([st, gl, lamps, ag], wide, half) => {
-    const out = half + 1.5;
-    const bays = Math.floor((wide - 1) / 4.6), pitch = wide / bays;
-    for (let i = 0; i < bays; i++) {   // arched shopfronts, then two floors of tall windows in the rose base
-      const u = -wide / 2 + (i + 0.5) * pitch;
-      st.push(arch(pitch - 1.5, 5.6, 0.3, SHADE, u, 0.7, out, 0.35));
-      ag.push(arch(pitch - 1.5, 5.6, 0.12, PANE, u, 0.7, out));
-      lamps.push(box(pitch - 2.1, 2.6, 0.04, 0x8c7a62, u, 2.1, out + 0.14));
-      for (const y of [8.9, 12.3]) { st.push(box(2.3, 2.7, 0.16, CREAM, u, y, out + 0.02)); gl.push(box(1.8, 2.2, 0.16, PANE, u, y, out + 0.09)); }
-    }
-    for (let y = BASE + 2.2; y < TOP - 1.4; y += FL) for (let u = -wide / 2 + 1.7; u <= wide / 2 - 1.6; u += 2.48) {
-      gl.push(box(1.35, 1.9, 0.14, PANE, u, y, half + 0.04));
-      st.push(box(1.7, 0.16, 0.3, SHADE, u, y - 1.04, half + 0.1));
-    }
-    for (const u of [-wide / 2 + 0.4, -wide / 6, wide / 6, wide / 2 - 0.4]) st.push(box(0.55, TOP - BASE, 0.36, CREAM, u, (BASE + TOP) / 2, half + 0.14));
-    for (let u = -(wide - 7) / 2 + 1.6; u <= (wide - 7) / 2 - 1.4; u += 2.6) gl.push(box(1.7, 3.6, 0.14, PANE, u, TOP + 3.2, half - 3.45));
-  });
-  g.add(mesh(merge(stone.map(clean)), std({ roughness: 0.66 })),
-    mesh(merge(arched.map(clean)), glowAtNight(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 0xffc878, 0.3)),   // big arched glass: an even warm lobby glow, not the room grid (which drew lit squares inside the arches)
-    mesh(merge(glass.map(clean)), lightWindows(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 2.48, FL)),
-    new THREE.Mesh(merge(lit.map(clean)), glowAtNight(std({ roughness: 0.5 }), 0xffc878, 1.0)));
-  for (let k = 0; k < 4; k++) {
-    const half = (k % 2 ? W : D) / 2 - 2.2, name = sign('RENAISSANCE', 15, 2.1, '#8a6427', 0, TOP + 5.2, 0), turn = k * Math.PI / 2;
-    name.position.set(Math.sin(turn) * (half - 1.2), TOP + 5.2, Math.cos(turn) * (half - 1.2)); name.rotation.y = turn; g.add(name);
-  }
-  stone.length = 0;
-  g.add(mesh(merge([box(W - 18, 0.5, D - 16, GOLD, 0, TOP + 9.5, 0)].map(clean)), std({ roughness: 0.3, metalness: 0.7 })));
   batch(g);
   g.position.set(x, 0, z); g.rotation.y = ry;
   return g;

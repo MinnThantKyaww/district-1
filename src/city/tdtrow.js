@@ -5,6 +5,7 @@
 //   east side (river): a long concrete riverside platform (the EDULaR / Bach Dang wharf deck) with orange paving patches, a dark
 //   sunken rectangle, a rail, lamps and a band of trees on the bank.
 // Local frame: origin on the road centre at world (-230, 139), +x toward the river, +z south along the road (bearing -0.253 rad).
+import { ROW } from './d1Frames.js';
 import * as THREE from 'three';
 import { box, cyl, ball, rod, paint, merge, mesh, canvasTexture, instances, festoon, v3 } from './kit.js';
 import { glassMaterial } from './marina.js';
@@ -18,7 +19,7 @@ import { glowAtNight } from './paint.js';
 import { surfaced } from './textures.js';
 import { lightPools } from './glow.js';
 
-export const ROW = { x: -230, z: 139, ry: -0.253 };
+export { ROW };   // d1Frames.js
 // the motorbikes parked in a row on the footway in front of the cream café block (Street View: a packed row under the café); world spots
 // for life.js to build with parkedBikes(), the same way as BD_BIKES
 export const TDT_BIKES = (() => {
@@ -54,7 +55,7 @@ const board = (w, h, px, paint) => {
   return p;
 };
 // where the street trees stand, every 13 m: none before a door, a gate or the drive (The Landmark's portico z 107-123, the museum gate, the drive z 198-203)
-const treeAt = (z) => z !== 160 && z !== 264 && Math.abs(z - 170.5) > 6 && Math.abs(z + ((z * 7) % 5) - 115) > 11 && Math.abs(z + ((z * 7) % 5) - 200.9) > 4;
+const treeAt = (z) => z > 60 && z !== 160 && z !== 264 && Math.abs(z - 170.5) > 6 && Math.abs(z + ((z * 7) % 5) - 115) > 11 && Math.abs(z + ((z * 7) % 5) - 200.9) > 4;
 const FX = -21;           // the front line of the west-side blocks (a 4 m footway off the road edge)
 
 // a floor-by-floor facade on the +x face: window bays over sills between solid end bays
@@ -80,7 +81,7 @@ export function southRow() {
 
   // ---------- Every Half Coffee Roasters: a small two-storey cafe at the south corner of Lotte's wing ----------
   {
-    const z0 = 40, z1 = 52, d = 12, H = 8.2;
+    const z0 = 44.6, z1 = 56.6, d = 12, H = 8.2;
     const mid = (z0 + z1) / 2;
     // Recess the shop behind the stone piers, keeping the pavement clear.
     const front = (parts, x, y, offset, depth, height, width, color) =>
@@ -143,6 +144,20 @@ export function southRow() {
       for (const side of [-1, 1])
         front(P.trim, 0.27, 5.3, z + side * 0.94, 0.04, 1, 0.04, bronze);
     }
+    // The two side walls stand free since the cafe moved to the street corner: windows on both floors, a stone base, striped canopies and planters
+    // on the street side (my own design; no photo of these sides was found).
+    const boxes = [];
+    for (const [wz, n] of [[z1, 1], [z0, -1]]) {
+      const w = (parts, x, y, out, len, height, depth, color) => parts.push(box(len, height, depth, color, FX + x, y, wz + n * out));
+      w(P.trim, -6, 0.45, 0.06, d, 0.5, 0.14, 0x8f7a68); w(P.trim, -6, 3.95, 0.07, d, 0.16, 0.16, bronze);
+      for (const x of [-4.2, -7.6, -11]) for (const [y, h, wide] of [[2.0, 2.0, 2.2], [5.95, 2.0, 1.5]]) {
+        w(P.win, x, y, 0.05, wide, h, 0.06, 0x6f8c98); for (const e of [-1, 0, 1]) w(P.trim, x + e * wide / 2, y, 0.1, 0.09, h, 0.12, bronze); for (const e of [-1, 0.3, 1]) w(P.trim, x, y + e * h / 2, 0.1, wide + 0.1, 0.08, 0.12, bronze);
+        w(P.sill, x, y - h / 2 - 0.1, 0.16, wide + 0.4, 0.1, 0.34, ivory);
+        if (y < 3) for (let k = 0; k < 8; k++) P.trim.push(box(0.31, 0.05, 0.95, k % 2 ? ivory : 0xa8502f, 0, 0, 0).rotateX(n * 0.42).translate(FX + x - 1.085 + k * 0.31, 3.28, wz + n * 0.52));
+      }
+      if (n > 0) for (const x of [-4.2, -7.6, -11]) { w(P.trim, x, 0.62, 0.62, 2.2, 0.5, 0.44, 0x6e4f39); for (let k = 0; k < 5; k++) boxes.push({ x: FX + x - 0.84 + k * 0.42, y: 0.8, z: wz + 0.62, s: 0.62, ry: k * 2 }); }
+    }
+    G.add(instances(shrub(64, [0x3d7a2c, 0x5a9a3a]), leafMaterial, boxes, false));
     // Right-hand lightbox with round ends and a stacked wordmark.
     front(P.trim, 0.16, 3.94, -3.68, 0.2, 0.94, 1.52, bronze);
     for (const side of [-1, 1])
@@ -266,7 +281,7 @@ export function southRow() {
   }
 
   // the footway in front of the whole row, with a bus stop on the plaza between The Landmark and the museum
-  P.wall.push(box(4.2, 0.36, 160, 0xcfc9bb, FX + 2, 0.19, 124), box(4.2, 0.36, 90, 0xcfc9bb, FX + 2, 0.19, 249));
+  P.wall.push(box(4.2, 0.36, 12.2, 0xcfc9bb, FX + 2, 0.19, 50.6), box(4.2, 0.36, 139, 0xcfc9bb, FX + 2, 0.19, 134.5), box(4.2, 0.36, 90, 0xcfc9bb, FX + 2, 0.19, 249));
   // Ease down to the square's existing stone paving beside the red cafe.
   P.wall.push(box(4.2, 0.18, 6.02, 0xcfc9bb, FX + 2, 0.106, 297, 0, Math.atan(0.348 / 6)));
   G.add(busStop(FX + 2.6, 0.37, 155.5, 0)); sunflowers(G, FX + 1.3, 0.38, 193);
@@ -275,12 +290,12 @@ export function southRow() {
     mesh(merge(P.win), glowAtNight(std({ roughness: 0.25, metalness: 0.2 }), 0xffd9a0, 0.5)), mesh(merge(P.sill), std({ roughness: 0.8 })), mesh(merge(P.dark), glassMaterial()));
 
   // the footway is paved: grey-buff pavers with a pale granite band every 13 m and a tree pit of dark grating at each trunk
-  for (const [L, zc] of [[160, 124], [90, 249]]) G.add(mesh(paint(new THREE.PlaneGeometry(4.16, L).rotateX(-Math.PI / 2), 0xcdbfa9).translate(FX + 2, 0.39, zc), surfaced(std({ roughness: 0.86 }), 'paver'), false));
+  for (const [L, zc] of [[12.2, 50.6], [139, 134.5], [90, 249]]) G.add(mesh(paint(new THREE.PlaneGeometry(4.16, L).rotateX(-Math.PI / 2), 0xcdbfa9).translate(FX + 2, 0.39, zc), surfaced(std({ roughness: 0.86 }), 'paver'), false));
   { const t = Math.atan(0.348 / 6), g = paint(new THREE.PlaneGeometry(4.16, 6.0).rotateX(-Math.PI / 2), 0xcdbfa9).translate(0, 0.104, 0).rotateX(t).translate(FX + 2, 0.106, 297), e = [-1.9, 1.9].map((x) => box(0.26, 0.03, 6.0, 0xe0d8c8, x, 0.104, 0).rotateX(t).translate(FX + 2, 0.106, 297));   // the ramp down to the square, paved like the rest
     for (let i = 0; i < 2; i++) e.push(box(4.18, 0.03, 0.4, 0xe9e2d3, 0, 0.106, i ? 2.7 : -2.7).rotateX(t).translate(FX + 2, 0.106, 297)); G.add(mesh(g, surfaced(std({ roughness: 0.86 }), 'paver'), false), mesh(merge(e), std({ roughness: 0.8 }), false)); }
   // a granite gutter closes the thin strip of grass between the kerb and the road
-  G.add(mesh(paint(new THREE.PlaneGeometry(1.3, 153.8).rotateX(-Math.PI / 2), 0xb5ada0).translate(FX + 4.75, 0.385, 120.9), surfaced(std({ roughness: 0.9 }), 'paver'), false), mesh(merge([box(0.3, 0.4, 153.8, 0xd2cabb, FX + 5.5, 0.2, 120.9), box(1.8, 0.3, 6.4, 0xb9b0a0, FX + 4.97, 0.07, 201, 0, 0, -0.19)]), std({ roughness: 0.85 })));
-  const bands = [], pits = []; for (let z = 49.5; z < 292; z += 13) bands.push(box(4.18, 0.02, 0.5, 0xe9e2d3, FX + 2, 0.398, z)); for (const x of [FX + 0.12, FX + 3.95]) bands.push(box(0.26, 0.02, 160, 0xe0d8c8, x, 0.396, 124), box(0.26, 0.02, 90, 0xe0d8c8, x, 0.396, 249));
+  G.add(mesh(paint(new THREE.PlaneGeometry(1.3, 132.8).rotateX(-Math.PI / 2), 0xb5ada0).translate(FX + 4.75, 0.385, 131.4), surfaced(std({ roughness: 0.9 }), 'paver'), false), mesh(merge([box(0.3, 0.4, 132.8, 0xd2cabb, FX + 5.5, 0.2, 131.4), box(1.8, 0.3, 6.4, 0xb9b0a0, FX + 4.97, 0.07, 201, 0, 0, -0.19)]), std({ roughness: 0.85 })));
+  const bands = [], pits = []; for (let z = 49.5; z < 292; z += 13) if (z < 57 || z > 65) bands.push(box(4.18, 0.02, 0.5, 0xe9e2d3, FX + 2, 0.398, z)); for (const x of [FX + 0.12, FX + 3.95]) bands.push(box(0.26, 0.02, 12.2, 0xe0d8c8, x, 0.396, 50.6), box(0.26, 0.02, 139, 0xe0d8c8, x, 0.396, 134.5), box(0.26, 0.02, 90, 0xe0d8c8, x, 0.396, 249));
   for (let z = 56; z < 293; z += 13) if (treeAt(z)) { const tz = z + ((z * 7) % 5), x = FX + 3.0; pits.push(box(1.7, 0.02, 1.9, 0x4a4640, x, 0.398, tz)); for (const q of [-1, 1]) bands.push(box(1.8, 0.05, 0.1, 0xb9b0a0, x, 0.402, tz + q * 0.98)); bands.push(box(0.1, 0.05, 1.9, 0xb9b0a0, x - 0.88, 0.402, tz)); }
   G.add(mesh(merge(bands), std({ roughness: 0.8 }), false), mesh(merge(pits), std({ roughness: 1 }), false));
 

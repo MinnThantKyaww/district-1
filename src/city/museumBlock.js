@@ -3,20 +3,21 @@
 // own back building with a flat brown roof, a market hall with a wide blue metal roof against it, a red-roofed block to the south, and
 // narrow houses side by side out to Thi Sách street. Plots of those four: the map. The narrow houses (sizes, fronts, colours): my own design.
 // Local frame of tdtrow.js (x to the river, z down the road).
+import { ROW } from './d1Frames.js';
 import * as THREE from 'three';
 import { box, cyl, merge, mesh, inside, instances, rng, paint } from './kit.js';
 import { glowAtNight } from './paint.js';
 
-const ROW = { x: -230, z: 139, ry: -0.253 }, C = Math.cos(ROW.ry), S = Math.sin(ROW.ry);
+const C = Math.cos(ROW.ry), S = Math.sin(ROW.ry);
 const local = (X, Z) => [(X - ROW.x) * C - (Z - ROW.z) * S, (X - ROW.x) * S + (Z - ROW.z) * C];
 const world = ([x, z]) => [ROW.x + x * C + z * S, ROW.z - x * S + z * C];
 // the ground the houses may use: off the streets by a footway, off the museum's drive
 const NORTH = [[-57, 127], [-104, 127], [-112, 131.5], [-200, 86], [-200, 160.9], [-130.5, 199.5], [-119, 209.5], [-104, 204], [-57, 204]];
 const SOUTHB = [[-62, 207], [-119, 209.5], [-103, 231.2], [-64, 285.6], [-62, 285.6]];
 const WEST = [[-146.2, 211.4], [-160.5, 243], [-200, 225], [-200, 182]];   // across Thi Sách street
-const MUSEUM = [[-53.4, 160], [-87, 160.8], [-87, 189.6], [-53.4, 188.6]], HALL = [[-101.6, 146.2], [-84.2, 155.7], [-95.6, 176.4], [-113, 166.9]];
+const FRONT = [[-50, 151], [-64.4, 151], [-64.4, 190], [-50, 190]], MUSEUM = [[-64.2, 160], [-87, 160.8], [-87, 189.6], [-64.2, 188.6]], HALL = [[-101.6, 146.2], [-84.2, 155.7], [-95.6, 176.4], [-113, 166.9]];
 const RED = [[-98.6, 236], [-78.4, 222.3], [-60.8, 248.2], [-81, 261.8]], SMALL = [[-60.7, 208.2], [-60.5, 218.7], [-74.2, 228.2], [-79.2, 221]];
-const PLOTS = [MUSEUM, HALL, RED, SMALL];
+const PLOTS = [FRONT, MUSEUM, HALL, RED, SMALL];   // FRONT: the museum itself (landmark.js)
 // far.js: the generic building standing here is left out
 export function inMuseumBlock(X, Z) {
   if (X < -500 || X > -270 || Z < 150 || Z > 440) return false;
@@ -84,7 +85,7 @@ export function museumBlock() {
     const L = len(P, Q); roof.push(box(L, 0.18, 0.34, c, (P[0] + Q[0]) / 2, y + h + 0.03, (P[1] + Q[1]) / 2, Math.atan2(-(Q[1] - P[1]), Q[0] - P[0])));
   };
   // ---- the museum's back building: white, three floors, a flat brown roof with its pale plant house ----
-  { const h = block(MUSEUM, 3, 0xf2eee4, 3.4); roof.push(prism(grow(MUSEUM, -0.6), h, 0.44, 0x9c7a66)); wall.push(box(8, 2.6, 7, 0xeeeae0, -70, h + 1.6, 174, 0), box(3.4, 1.3, 2.2, 0xc4c8c8, -80, h + 1, 167, 0), box(3.4, 1.3, 2.2, 0xc4c8c8, -80, h + 1, 171, 0)); trim.push(box(8.5, 0.2, 7.5, 0xcfc8b8, -70, h + 3, 174, 0)); }
+  { const h = block(MUSEUM, 3, 0xf2eee4, 3.4); roof.push(prism(grow(MUSEUM, -0.6), h, 0.44, 0x9c7a66)); wall.push(box(8, 2.6, 7, 0xeeeae0, -72, h + 1.6, 174, 0), box(3.4, 1.3, 2.2, 0xc4c8c8, -80, h + 1, 167, 0), box(3.4, 1.3, 2.2, 0xc4c8c8, -80, h + 1, 171, 0)); trim.push(box(8.5, 0.2, 7.5, 0xcfc8b8, -70, h + 3, 174, 0)); }
   // ---- the market hall: pale walls with a high band of windows, a wide blue metal roof with standing seams ----
   { wall.push(prism(HALL, 0, 7.4, 0xe6e2d6)); trim.push(prism(grow(HALL, 0.12), 0, 1, 0x8b8f90)); HALL.forEach((_, i) => { const s = side(HALL, i); windows(s, s.w - 1.6, out(HALL, s) * 0.02, 2, 1, 2.6, 1.3); });
     pitched(HALL, 7.5, 3.1, 0x4f6f9c, 0); }

@@ -1567,7 +1567,7 @@ export function marina() {
         for (const t of [0, 0.5, 1]) steel.push(cyl(0.03, 0.03, 1.1 - t * 0.7, 0xcfd3d6, 10.8 + t * 2.6, (1.1 - t * 0.7) / 2, z, 6));
       }
       steel.push(rod(v3(10.8, 1.05, -8.9), v3(10.8, 1.05, 8.9), 0.04, 0.04, 0xcfd3d6, 5));
-      sb.add(mesh(merge(gran), std({ roughness: 0.75 })), mesh(merge(steel), std({ roughness: 0.25, metalness: 0.8 })));
+      void gran; void steel;   // (not added: these steps sat inside the tower's wall and only a dark wedge showed; the coffee shop is there now, waterfrontCafe.js)
       // the curved stainless canopy rings that wrap the tower base: two bands sweeping round the front
       const ring = (r, y, h, th) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48, 1, true, -th / 2 + Math.PI / 2, th), std({ color: 0xdfe3e6, roughness: 0.5, metalness: 0.25, side: THREE.DoubleSide })); m.position.set(-14, y, 0); m.castShadow = true; return m; };
       // (the floating stainless rings that cut through the trees at this corner are gone: the tower's own cantilever canopy carries the line)

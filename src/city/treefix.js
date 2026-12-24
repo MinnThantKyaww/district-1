@@ -11,6 +11,8 @@ const SPOTS = [
   [-159.2, -208.2], [-144.4, -196.9], [-118.8, -249.3], [-122.2, -235.5], [-111.7, -260.0], [-117.6, -263.2], [-104.0, -260.5],
   // one on the island under the bridge approach: its crown grew into a pier
   [-191.8, -95.3],
+  // two on the new footway of Ngo Van Nam street and at the kerb before Le Meridien
+  [-241.5, -32.9], [-223.0, 51.9],
   // one in the Nexus front garden, where the steel ring stands now
   [-227.6, 67.1],
   // seven in front of the Marina stage: they hid the LED wall from the steps and the river (user, 2026-12-23)

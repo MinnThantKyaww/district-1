@@ -12,7 +12,7 @@ import { glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
 import { shrub, flowerClump, leafMaterial, plant, shadeTree } from './plants.js';
 
-const FX = -21, OX = FX - 9, Y = 0xf0cb82, Y2 = 0xe9bf72, W = 0xf6eedb, W2 = 0xe6dcc4, G1 = 0x2f6a52, G2 = 0x3d7d62, TILE = 0xb4573c;
+const FX = -21, OX = FX - 15, Y = 0xf0cb82, Y2 = 0xe9bf72, W = 0xf6eedb, W2 = 0xe6dcc4, G1 = 0x2f6a52, G2 = 0x3d7d62, TILE = 0xb4573c;
 
 // a hip roof with raised tile ribs on the two long slopes
 function hip(P, x0, x1, z0, z1, y, h) {

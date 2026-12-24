@@ -148,7 +148,6 @@ export function lottePool() {
     [[-1, 95.2], [8, 94.6], [18, 94.6], [25, 95.6], [24.5, 98.6], [19, 100.2], [12.5, 100.1], [5, 100.4], [-0.6, 98.4]],
     [[-11.6, 95], [-6.4, 94.8], [-4, 97], [-6, 99.4], [-11.4, 99.6]],
     [[-11.6, 124.6], [-4, 124.4], [6, 123.6], [15, 123.4], [21, 124.4], [21.4, 127.8], [15, 128.8], [2, 128.9], [-11.4, 128.8]],
-    [[29.2, 111], [33.4, 110.4], [36, 112.6], [34.6, 115.6], [30.4, 115.8], [28.6, 113.6]],
     [[35.9, 97], [36.4, 95], [33, 94.6], [28.6, 95], [28, 97.4], [31, 98.8]],
   ].map(blob);
   const bush = [], ferns = [], blooms = [[], []], palms = [], ups = [];
@@ -165,7 +164,7 @@ export function lottePool() {
     const n = Math.max(1, Math.round(L / 3.2)); for (let i = 0; i < n; i++) { const t = n === 1 ? 0 : (i / (n - 1) - 0.5) * 1.5, x = cx + t * L, z = cz + (i % 2 ? 0.6 : -0.6); if (!inside(inner, x, z)) continue; palms.push({ x, y: D + 0.36, z, ry: i * 2.3 + k, s: 0.5 + (i % 3) * 0.07 }); ups.push({ x, y: D + 0.55, z, r: 2.6, halo: 0.55, hy: 1.5 }); }
   });
   g.add(farCopy(instances(shrub(611, [0x2f6f2a, 0x3f8a32, 0x5a9f3c]), leafMaterial, bush, false)), farCopy(instances(lily(612), std({ side: THREE.DoubleSide }), ferns, false)), farCopy(instances(flowerClump(613, 0xfff3e2), leafMaterial, blooms[0], false)), farCopy(instances(flowerClump(614, 0xf26a4f), leafMaterial, blooms[1], false)));
-  g.add(plant(oilPalm(31), palms), lightPools(ups, { power: 0.75, color: 0xffd08a }), hedges([[-0.4, 93.55, 36, 93.55, 1], [37, 95, 37, 98, 0.95], [37, 101.4, 37, 129, 0.95], [-10, 129.6, 36, 129.6, 1]], 22));
+  g.add(plant(oilPalm(31), palms), lightPools(ups, { power: 0.75, color: 0xffd08a }), hedges([[-0.4, 93.55, 36, 93.55, 1], [37, 95, 37, 98, 0.95], [37, 101.4, 37, 117, 0.95], [-10, 129.6, 29.6, 129.6, 1]], 22));
 
   // ---- loungers in pairs, an umbrella and a little table between them ----
   const beds2 = [], open = [], shut = [];
@@ -177,19 +176,19 @@ export function lottePool() {
 
   // ---- the pool bar under a dark steel pergola ----
   {
-    const X = 31.2, Z = 120.9, W = 10;
+    const X = 32, Z = 114.9, W = 8.8;
     sand.push(box(W, 0.35, 5, 0xe9ddc6, X, D + 3.2, Z + 0.6), box(W, 3.05, 0.3, 0xe9ddc6, X, D + 1.52, Z + 2.9), box(0.4, 3.05, 5, 0xe9ddc6, X - W / 2 + 0.2, D + 1.52, Z + 0.6), box(0.4, 3.05, 5, 0xe9ddc6, X + W / 2 - 0.2, D + 1.52, Z + 0.6), box(W + 0.5, 0.14, 5.5, 0xf6f0e2, X, D + 3.44, Z + 0.6));
     wood.push(box(W - 1.6, 1.0, 0.6, 0x7a5436, X, D + 0.5, Z - 1.5), box(W - 1.3, 0.07, 0.85, 0xf1ece0, X, D + 1.04, Z - 1.5), box(W - 1.4, 2.6, 0.1, 0x6b4a32, X, D + 1.5, Z + 2.68));
-    for (let k = 0; k < 15; k++) wood.push(box(0.05, 0.86, 0.04, 0x9c6e48, X - 4.2 + k * 0.6, D + 0.5, Z - 1.82));
-    for (let s = 0; s < 3; s++) { const y = D + 1.25 + s * 0.55; wood.push(box(7, 0.05, 0.34, 0xc79a66, X, y, Z + 2.45)); lamp.push(box(7, 0.03, 0.04, 0xffe0ae, X, y - 0.04, Z + 2.3)); for (let k = 0; k < 22; k++) wood.push(cyl(0.04, 0.05, 0.2 + r() * 0.1, [0x2f7a5a, 0xc9843a, 0xe6e2d4, 0x7a2f35, 0x3d7fa0][Math.floor(r() * 5)], X - 3.3 + k * 0.31, y + 0.14, Z + 2.42, 8)); }
-    for (let k = 0; k < 6; k++) { const x = X - 3.6 + k * 1.44; steel.push(cyl(0.03, 0.03, 0.72, 0x33393d, x, D + 0.37, Z - 2.45, 8), cyl(0.2, 0.22, 0.02, 0x33393d, x, D + 0.02, Z - 2.45, 16)); wood.push(cyl(0.21, 0.19, 0.07, 0xb07642, x, D + 0.76, Z - 2.45, 18)); lamp.push(cyl(0.09, 0.15, 0.2, 0xffe6bd, x, D + 2.35, Z - 1.5, 14)); steel.push(cyl(0.01, 0.01, 0.6, 0x33393d, x, D + 2.75, Z - 1.5, 4)); }
-    for (const x of [X - 5, X, X + 5]) for (const z of [Z - 5.4, Z - 2.9]) steel.push(box(0.12, 2.9, 0.12, 0x33393d, x, D + 1.45, z));
-    for (const z of [Z - 5.4, Z - 2.9]) steel.push(box(W, 0.18, 0.12, 0x33393d, X, D + 2.95, z)); for (let k = 0; k <= 26; k++) steel.push(box(0.05, 0.13, 3.6, 0x33393d, X - 4.95 + k * 0.38, D + 3.09, Z - 4.1));
+    for (let k = 0; k < 15; k++) wood.push(box(0.05, 0.86, 0.04, 0x9c6e48, X - 3.5 + k * 0.5, D + 0.5, Z - 1.82));
+    for (let s = 0; s < 3; s++) { const y = D + 1.25 + s * 0.55; wood.push(box(7, 0.05, 0.34, 0xc79a66, X, y, Z + 2.45)); lamp.push(box(7, 0.03, 0.04, 0xffe0ae, X, y - 0.04, Z + 2.3)); for (let k = 0; k < 22; k++) wood.push(cyl(0.04, 0.05, 0.2 + r() * 0.1, [0x2f7a5a, 0xc9843a, 0xe6e2d4, 0x7a2f35, 0x3d7fa0][Math.floor(r() * 5)], X - 3 + k * 0.285, y + 0.14, Z + 2.42, 8)); }
+    for (let k = 0; k < 6; k++) { const x = X - 3.1 + k * 1.24; steel.push(cyl(0.03, 0.03, 0.72, 0x33393d, x, D + 0.37, Z - 2.45, 8), cyl(0.2, 0.22, 0.02, 0x33393d, x, D + 0.02, Z - 2.45, 16)); wood.push(cyl(0.21, 0.19, 0.07, 0xb07642, x, D + 0.76, Z - 2.45, 18)); lamp.push(cyl(0.09, 0.15, 0.2, 0xffe6bd, x, D + 2.35, Z - 1.5, 14)); steel.push(cyl(0.01, 0.01, 0.6, 0x33393d, x, D + 2.75, Z - 1.5, 4)); }
+    for (const x of [X - 4.4, X, X + 4.4]) for (const z of [Z - 5.4, Z - 2.9]) steel.push(box(0.12, 2.9, 0.12, 0x33393d, x, D + 1.45, z));
+    for (const z of [Z - 5.4, Z - 2.9]) steel.push(box(W, 0.18, 0.12, 0x33393d, X, D + 2.95, z)); for (let k = 0; k <= 22; k++) steel.push(box(0.05, 0.13, 3.6, 0x33393d, X - 4.3 + k * 0.39, D + 3.09, Z - 4.1));
   }
   // life rings on the planters, low lamps in the paving edge
   for (const [x, z, a] of [[25.4, 97.2, Math.PI / 2], [-3.6, 97, Math.PI / 2]]) for (let k = 0; k < 8; k++) { const t = new THREE.TorusGeometry(0.3, 0.075, 10, 6, Math.PI / 4).rotateZ((k * Math.PI) / 4).rotateY(a).translate(x, D + 0.55, z); t.deleteAttribute('uv'); cloth.push(paint(t, k % 2 ? 0xffffff : 0xf0592a)); }
   for (const l of [pave, granite, sand, soil, steel, lamp, wood, cloth]) l.forEach((p, i) => { if (p.index) l[i] = p = p.toNonIndexed(); p.deleteAttribute('uv'); });
   g.add(mesh(merge(granite.concat(pave)), std({ roughness: 0.5 })), mesh(merge(sand), glowAtNight(std({ roughness: 0.85 }), 0xffb060, 0.12)), mesh(merge(soil), std({ roughness: 1 })), mesh(merge(steel), std({ roughness: 0.3, metalness: 0.6 })), mesh(merge(lamp), glowAtNight(std(), 0xffd9a0, 1.2), false), mesh(merge(wood), std({ roughness: 0.6 })), mesh(merge(cloth), glowAtNight(std({ roughness: 0.9 }), 0xffd9a0, 0.07)));
-  g.add(lightPools([{ x: 31.2, y: D + 0.03, z: 117.6, r: 5, halo: 0.4, hy: 2.4 }, ...open.map(([x, z]) => ({ x, y: D + 0.03, z, r: 2.6, halo: 0.25, hy: 1.9 }))], { power: 0.6, color: 0xffdca8 }));
+  g.add(lightPools([{ x: 32, y: D + 0.03, z: 111.6, r: 5, halo: 0.4, hy: 2.4 }, ...open.map(([x, z]) => ({ x, y: D + 0.03, z, r: 2.6, halo: 0.25, hy: 1.9 }))], { power: 0.6, color: 0xffdca8 }));
   return g;
 }

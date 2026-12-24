@@ -11,42 +11,25 @@ import { lightPools } from './glow.js';
 import { glowAtNight, boostAtNight } from './paint.js';
 import { lotteHotel } from './lotte.js';
 import { busStop } from './busStop.js';
+import { waterfrontCafe } from './waterfrontCafe.js';
 import { nexusFront } from './nexusFront.js';
 import { leMeridien, baseBays, baseMeshes, newBase } from './lemeridien.js';
 import { wornPaint } from './roadwear.js';
 import { surfaced } from './textures.js';
+import { NEXUS, MER, LOTTE, toLocal, toWorld } from './d1Frames.js';
+import { sideStreets } from './sideStreets.js';
 
-export const NEXUS = { x: -259.5, z: 41.7, ry: -0.3416 };   // square to Ton Duc Thang, like the Waterfront and Le Meridien beside it
-// Le Meridien, lined up with the river road (photo: Nexus, Le Meridien, Waterfront stand in one row, a short gap between each).
-// Its lobby forecourt runs parallel to Ton Duc Thang and ends a few metres off the carriageway; the north face stands 12 m south of the Waterfront.
-export const MER = { x: -250.9, z: -12.5, ry: -0.3416 };
-// is a world point inside the Nexus block or one of its two neighbours? (the map's generic buildings are left out there)
-function merBlock(x, z) {
-  const c = Math.cos(MER.ry), s = Math.sin(MER.ry), dx = x - MER.x, dz = z - MER.z;
-  const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return lx > -32 && lx < 38 && Math.abs(lz) < 25;
-}
-function merFront(x, z) {                                                       // Le Meridien's forecourt strip, where the street pavement gives way to its own
-  const c = Math.cos(MER.ry), s = Math.sin(MER.ry), dx = x - MER.x, dz = z - MER.z;
-  const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return lx > 20 && lx < 35 && Math.abs(lz) < 21;
-}
-// the small mapped lanes that wander round Le Meridien's site are private drives; the street ribbons skip them
-export function merRoadClear(x, z) {
-  const c = Math.cos(MER.ry), s = Math.sin(MER.ry), dx = x - MER.x, dz = z - MER.z;
-  const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return lx > -22 && lx < 34 && Math.abs(lz) < 42;
-}
-// the mapped lanes that cut across Lotte's front court are private; the street ribbons skip them
-export function lotteRoadClear(x, z) {
-  const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
-  const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return lx > -56 && lx < 49 && lz > 12 && lz < 136;
-}
+export { NEXUS, MER };   // d1Frames.js
+const inMer = toLocal(MER), inNex = toLocal(NEXUS), inLotte = toLocal(LOTTE);
+// the forecourts lay their own pavement: the street's stops there
+const ownFront = (x, z) => { const [a, b] = inMer(x, z), [c, d] = inNex(x, z), [, f] = inLotte(x, z); return (a > 20 && b > -21.4 && b < 45) || (c > 20 && d > -21) || f > 41; };
+// the small mapped lanes that wander round these sites are private drives; the street ribbons skip them
+export const merRoadClear = (x, z) => { const [a, b] = inMer(x, z); return (a > -24 && a < 34 && b > -42 && b < 42) || (a > -24 && a < 57.5 && b > 33 && b < 44); };
+export const lotteRoadClear = (x, z) => { const [a, b] = inLotte(x, z); return a > -80 && a < 46 && b > 36 && b < 131; };
+// is a world point inside the Nexus block or one of its neighbours? (the map's generic buildings are left out there)
 export function inNexusBlock(x, z) {
-  const c = Math.cos(NEXUS.ry), s = Math.sin(NEXUS.ry), dx = x - NEXUS.x, dz = z - NEXUS.z;
-  const lx = dx * c - dz * s, lz = dx * s + dz * c;
-  return (Math.abs(lx) < 26 && Math.abs(lz) < 26) || merBlock(x, z) || (lx > -56 && lx < 46 && lz > 22 && lz < 134) || (Math.abs(lx - 2) < 16 && Math.abs(lz + 98) < 16);
+  const [a, b] = inMer(x, z), [c, d] = inNex(x, z), [e, f] = inLotte(x, z);
+  return (a > -34 && a < 38 && Math.abs(b) < 28) || (Math.abs(c) < 28 && Math.abs(d) < 27) || (e > -56 && e < 46 && f > 38 && f < 131) || Math.hypot(x + 224.7, z + 50) < 17;
 }
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 
@@ -154,16 +137,8 @@ export function nexus() {
   const lotte = lotteHotel();
   g.add(lotte);
   // Le Meridien lives in its own group so it can sit square to the road, not to the Nexus frame
-  const mer = new THREE.Group();
-  {
-    const c0 = Math.cos(NEXUS.ry), s0 = Math.sin(NEXUS.ry), dx = MER.x - NEXUS.x, dz = MER.z - NEXUS.z;
-    const lx = dx * c0 - dz * s0, lz = dx * s0 + dz * c0;                       // the target centre in Nexus-local coordinates
-    const dr = MER.ry - NEXUS.ry, cr = Math.cos(dr), sr = Math.sin(dr);
-    mer.rotation.y = dr;
-    mer.position.set(lx - (-6 * cr + -54 * sr), 0, lz - (6 * sr + -54 * cr));   // the block was authored around (-6,-54)
-    g.add(mer);
-  }
-  { const hotel = leMeridien(); hotel.position.set(-6, 0, -54); mer.add(hotel); }   // src/city/lemeridien.js, in its own frame round the middle of the block
+  const mer = new THREE.Group(), [mx, mz] = inNex(MER.x, MER.z); mer.position.set(mx, 0, mz); mer.rotation.y = MER.ry - NEXUS.ry; g.add(mer);
+  { const hotel = leMeridien(); mer.add(hotel); }   // src/city/lemeridien.js, in its own frame round the middle of the block
 
 
 
@@ -180,10 +155,9 @@ export function roadside() {
   for (let i = 0; i < line.length - 1; i++) {
     const [ax, az] = line[i], [bx, bz] = line[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
     const nx = dz / len, nz = -dx / len, ang = Math.atan2(dx, dz);                           // normal points west
-    if (az > 62 || bz > 62) continue;                                                        // the Nexus forecourt takes over further south
     for (let t = 0; t < len; t += 3) {
       const mx = ax + dx * (t / len), mz = az + dz * (t / len);
-      if (merFront(mx + nx * 9.5, mz + nz * 9.5)) continue;   // Le Meridien's own forecourt and trees take over here
+      if (ownFront(mx + nx * 9.5, mz + nz * 9.5) || inMer(mx + nx * 9.5, mz + nz * 9.5)[1] < -41) continue;   // Le Meridien's own forecourt and trees take over here
       { const hh = 0.44 + (Math.round((run + t) / 3) % 2) * 0.012; paving.push(box(6.4, hh, 3.1, 0xcfc9bb, mx + nx * 9.5, hh / 2, mz + nz * 9.5, ang)); }   // a raised footway; alternate tiles differ by a hair so overlaps never z-fight
       { const tile = new THREE.PlaneGeometry(6.0, 3.08).rotateX(-Math.PI / 2); paver.push(paint(tile, 0xcdbfa9).rotateY(ang).translate(mx + nx * 9.5, 0.462, mz + nz * 9.5));   // pavers between two granite lines, a pale band every 12 m
         for (const o of [6.5, 12.5]) trim.push(box(0.4, 0.03, 3.1, 0xe0d8c8, mx + nx * o, 0.462, mz + nz * o, ang)); if (Math.round((run + t) / 3) % 4 === 1) trim.push(box(6.0, 0.02, 0.5, 0xe9e2d3, mx + nx * 9.5, 0.464, mz + nz * 9.5, ang)); }
@@ -259,7 +233,7 @@ export function roadside() {
     g.add(mesh(merge(zb), wornPaint(std({ roughness: 0.85 }), { wear: 0.85, seed: 55 })));
   }
   // a bus stop with a glass shelter, half way along
-  g.add(busStop(-214.4, 0.33, 30, NEXUS.ry));
+  { const [bx, bz] = toWorld(MER)(44.4, -25.4); g.add(busStop(bx, 0.44, bz, NEXUS.ry), sideStreets()); }
   if (paving.length) g.add(mesh(merge(paving), std({ roughness: 0.9 })));
   if (paver.length) g.add(mesh(merge(paver), surfaced(std({ roughness: 0.86 }), 'paver'), false), mesh(merge(trim), std({ roughness: 0.8 }), false), mesh(merge(pits), std({ roughness: 1 }), false));
   if (trees.length) g.add(plant(shadeTree(81, [0x4a9a20, 0x5aa824]), trees));
@@ -283,7 +257,7 @@ function prism(ring, y0, y1, color) {
 }
 export function waterfront() {
   const g = new THREE.Group();
-  const H = 124, BASE = 9;
+  const H = 124, BASE = 9, CAFE = [12, 20];   // the pieces of the curved corner that are the coffee shop
   const smooth = chaikin(WF, 2);
   const cx = WF.reduce((a, p) => a + p[0], 0) / WF.length, cz = WF.reduce((a, p) => a + p[1], 0) / WF.length;
   const shrink = (pts, k) => pts.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]);
@@ -334,6 +308,7 @@ export function waterfront() {
         for (const y of [5.4, 7.2]) steel.push(box(0.1, 0.1, L + 0.06, 0xcfd6d8, mx + ox * 0.2, y, mz + oz * 0.2, ang));
         if (i % 2 === 0) steel.push(box(0.12, 4.3, 0.28, 0xb09660, mx + ox * 0.3, 6.3, mz + oz * 0.3, ang));
         steel.push(box(0.14, 0.2, L + 0.05, 0xb09660, mx + ox * 0.3, 4.15, mz + oz * 0.3, ang));
+        if (i >= CAFE[0] && i <= CAFE[1]) { pave.push(slabPiece(i, 1.45, 6.95, 0.08, 0.16, 0xa49f96), box(5.5, 0.17, 0.06, 0x5f5e5b, mx + ox * 4.2, 0.085, mz + oz * 4.2, ang), facePiece(i, 6.9, 0.3, 0.1, 0.22, 0xc4bcae)); if (i % 2 === 0) mull.push(box(0.2, H - BASE, 0.6, 0xe4ecf1, mx + ox * 0.15, (H + BASE) / 2, mz + oz * 0.15, ang)); continue; }   // the coffee shop stands here: waterfrontCafe.js
         // below that curtain wall the base was a blank dark-navy wall at walking height: the shop-front glazing carries on down to a stone dado, with bronze mullions, a transom and lit bays after dark
         gla.push(box(0.1, 3.6, L + 0.06, 0x3f7f8d, mx + ox * 0.12, 2.35, mz + oz * 0.12, ang));
         stone.push(box(0.34, 0.55, L + 0.08, 0x77756f, mx + ox * 0.17, 0.28, mz + oz * 0.17, ang), box(0.4, 0.08, L + 0.08, 0xa39f94, mx + ox * 0.18, 0.58, mz + oz * 0.18, ang));
@@ -351,6 +326,7 @@ export function waterfront() {
       if (i % 2 === 0) mull.push(box(0.2, H - BASE, 0.6, 0xe4ecf1, mx + ox * 0.15, (H + BASE) / 2, mz + oz * 0.15, ang));
     }
   }
+  g.add(waterfrontCafe({ pushed, slabPiece, facePiece }, CAFE[0], CAFE[1]));
   // the crown's slim posts, two rails between them
   { const rim = shrink(smooth, 0.94), posts = []; let left = 0;
     rim.forEach(([ax, az], i) => { const [bx, bz] = rim[(i + 1) % rim.length], L = Math.hypot(bx - ax, bz - az), ry = Math.atan2(bx - ax, bz - az); if (L < 0.05) return; posts.push(box(3, 0.7, L + 0.9, 0xf4f6f6, (ax + bx) / 2, H + 7.7, (az + bz) / 2, ry)); for (const y of [H + 3.2, H + 5.4]) posts.push(box(0.14, 0.16, L + 0.1, 0xe2e6e8, (ax + bx) / 2, y, (az + bz) / 2, ry)); for (; left < L; left += 2.4) posts.push(box(0.75, 6.3, 0.32, 0xf4f6f6, ax + (bx - ax) * left / L, H + 4.3, az + (bz - az) * left / L, ry)); left -= L; });

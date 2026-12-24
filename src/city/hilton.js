@@ -167,7 +167,12 @@ export function hiltonSaigon() {
   for (const t of [0.42, 0.72]) { const [x, z] = at(E[1], E[2], t), ry = Math.atan2(E[2][0] - E[1][0], E[2][1] - E[1][1]); const part = (list, w, hh, d, c, y, s, o = 0.1) => list.push(box(w, hh, d, c, x + Math.cos(ry) * o + Math.sin(ry) * s, y, z - Math.sin(ry) * o + Math.cos(ry) * s, ry)); for (const s of [-1.5, 1.5]) part(timber, 0.7, 3.5, 0.34, 0xb07a48, FLOOR + 1.75, s); part(timber, 0.7, 0.36, 3.34, 0xb07a48, FLOOR + 3.5, 0); for (const s of [-1.3, -0.05, 0.05, 1.3]) part(dark, 0.08, 3.2, 0.07, FRAME, FLOOR + 1.65, s, 0.2); dark.push(box(1.5, 0.04, 2.7, 0x3d4246, x + 1.2, 0.32, z, ry)); for (const d of [-0.14, 0.14]) lamp.push(cyl(0.03, 0.03, 1.3, 0xe0b566, x + 0.32, FLOOR + 1.25, z + d, 8)); }
   { const p = grow(PODIUM, -0.35), row = (a, b, t0, t1, n) => { const ry = Math.atan2(b[0] - a[0], b[1] - a[1]); for (let k = 0; k < n; k++) { const [x, z] = at(a, b, t0 + (t1 - t0) * k / (n - 1)); dark.push(box(0.6, 0.62, 1.25, 0x25282a, x, 0.6, z, ry)); shrubs.push({ x, y: 0.86, z: z - 0.3, ry: k * 1.3, s: 0.92 }, { x, y: 0.86, z: z + 0.3, ry: k * 2.9, s: 0.86 }); } };
     row(p[1], p[2], 0.06, 0.94, 11); row(p[2], p[3], 0.06, 0.3, 3); row(p[3], p[4], 0.1, 0.9, 8); row(p[0], p[1], 0.1, 0.9, 5); }
+  const hedge = [];
   timber.push(box(0.28, 2.2, 1.1, 0xa98a72, -406.6, 1.4, 527.6, 0.1));
+  // a short arrival drive under the canopy: pale paving with a stone edge, where a car can wait at the doors
+  { const a = [-403.1, 545.8], b = [-399.95, 555.4], n = [0.95, -0.31], q = (p, d) => [p[0] + n[0] * d, p[1] + n[1] * d]; stone.push(prism([q(a, -1.4), q(b, -1.4), q(b, 1.4), q(a, 1.4)], 0.02, 0.055, 0xd9cfbd)); for (const e of [-1.5, 1.5]) stone.push(prism([q(a, e - 0.1), q(b, e - 0.1), q(b, e + 0.1), q(a, e + 0.1)], 0.02, 0.09, 0x8d867a)); }
+  // clipped hedges along the kerb with the way in between them, as in the photo of the drive (chudu24.com)
+  for (const [a, b] of [[[-404.9, 529], [-404.2, 536.5]], [[-404.1, 537.5], [-402.9, 544]]]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = Math.atan2(b[0] - a[0], b[1] - a[1]), [x, z] = at(a, b, 0.5); stone.push(box(1.1, 0.3, L, 0xc9c1b1, x, 0.17, z, ry)); for (let d = 0.35; d < L - 0.2; d += 0.42) for (const e of [-0.24, 0.24]) { const [u, w] = at(a, b, d / L); hedge.push({ x: u + e, y: 0.28, z: w, ry: d * 7 + e, s: 0.7 }); } }
   const FLAGS = [0x173a7a, 0xda251d, 0x173a7a];
   FLAGS.forEach((c, k) => { const x = -401.6 - k * 1.2, z = 560.6 + k * 0.9; white.push(cyl(0.04, 0.07, 8.4, 0xdfe3e4, x, 4.4, z, 10), cyl(0.09, 0.09, 0.1, 0xd9b25c, x, 8.65, z, 10)); const f = new THREE.PlaneGeometry(0.75, 2, 4, 6), P = f.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, Math.sin(P.getX(i) * 5 + P.getY(i) * 2) * 0.1); f.computeVertexNormals(); g.add(new THREE.Mesh(f, new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 0.8 })).translateX(x + 0.42).translateY(7.4).translateZ(z)); });
 
@@ -181,7 +186,7 @@ export function hiltonSaigon() {
   one(lamp, glowAtNight(std({ roughness: 0.4 }), 0xffdfa8, 3), false);
   one(frost, boostAtNight(std({ emissive: 0xffe6c4, roughness: 0.35, transparent: true, opacity: 0.88 }), 0.05, 0.3));
   one(clear, std({ transparent: true, opacity: 0.18, roughness: 0.04, metalness: 0.1, depthWrite: false }), false);
-  g.add(instances(shrub(811, [0x3f8a32, 0x5a9f3c]), leafMaterial, shrubs, false));
+  g.add(instances(shrub(811, [0x3f8a32, 0x5a9f3c]), leafMaterial, shrubs, false), instances(shrub(812, [0x1f5a22, 0x2a6a28, 0x34752c]), leafMaterial, hedge, false));
   g.add(plant(youngTree(623), [{ x: -424.6, y: BASE + 0.2, z: 549.5, ry: 1, s: 0.5 }, { x: -419, y: BASE + 0.2, z: 524.8, ry: 3, s: 0.45 }, { x: -412.6, y: BASE + 0.2, z: 524.8, ry: 5, s: 0.45 }]));
   g.add(lightPools(pools, { power: 0.6, color: 0xffd9a0 }));
   return g;

@@ -14,7 +14,8 @@ import { shrub, shadeTree, plant, leafMaterial, youngTree, flowerClump, grassTuf
 import { glassMaterial } from './marina.js';
 import { glowAtNight, lightWindows } from './paint.js';
 import { poolWater, poolJets } from './poolwater.js';
-import { melinhPoint, renaissance } from './melinhsquare.js';
+import { melinhPoint } from './melinhsquare.js';
+import { renaissance } from './renaissance.js';
 import { hiltonSaigon } from './hilton.js';
 import { mystHotel, grandSaigon } from './melinhhotels.js';
 

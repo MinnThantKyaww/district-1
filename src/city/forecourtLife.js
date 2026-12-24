@@ -1,4 +1,5 @@
 // Cars waiting and people coming and going at the two hotel-and-office fronts on Ton Duc Thang: Le Meridien and The Nexus.
+import { MER, NEXUS as NEX, LOTTE as LOT, toWorld } from './d1Frames.js';
 import * as THREE from 'three';
 import { instances } from './kit.js';
 import { sedan, suv } from './cars.js';
@@ -9,9 +10,9 @@ import { deckYardPeople } from './deckYard.js';
 
 const RY = -0.3416, C = Math.cos(RY), S = Math.sin(RY);
 const frame = (X, Z) => (x, z) => [X + x * C + z * S, Z - x * S + z * C];
-const HOTEL = frame(-250.9, -12.5), NEXUS = frame(-259.5, 41.7);   // the same middles and turn as MER and NEXUS in nexus.js
+const HOTEL = toWorld(MER), NEXUS = toWorld(NEX);   // d1Frames.js
 
-const LOTTE = (x, z) => { const c = Math.cos(0.0633), s = Math.sin(0.0633), X = 26 - (29 * c + 70 * s), Z = 70 - (-29 * s + 70 * c); return NEXUS(X + x * c + z * s, Z - x * s + z * c); };   // lotte.js
+const LOTTE = toWorld(LOT);
 
 const ROWF = (x, z) => { const c = Math.cos(-0.253), s = Math.sin(-0.253); return [-230 + x * c + z * s, 139 - x * s + z * c]; };   // tdtrow.js
 
@@ -22,7 +23,7 @@ export function forecourtCars() {
   for (const [parts, list] of [
     [sedan(), [at(HOTEL, 21.6, 4.6, 0.47, Math.PI, 0x15171b), at(NEXUS, 30.2, 13.2, 0.42, Math.PI, 0xe9e9e6), at(LOTTE, 5.4, 74.6, 0.23, 0.063, 0x1b1d22), court(12, -17.4, -Math.PI / 2, 0xf1efe8), at(ROWF, 11.3, 80.6, BAY, 0.089, 0x8c1f24), at(ROWF, 11.1, 61.4, BAY, 0.089, 0xdfe1e2)]],
     [suv(), [at(HOTEL, 21.6, -3.4, 0.47, Math.PI, 0xe6e4de), at(NEXUS, 30.2, -4.4, 0.42, Math.PI, 0x23272d), at(LOTTE, 5.4, 63.6, 0.23, 0.063, 0xf1f0ec), court(9, 17.4, Math.PI / 2, 0x22252b), at(ROWF, 11.3, 74.2, BAY, 0.089, 0xf0efeb), at(ROWF, 10.9, 49.6, BAY, 0.089, 0x2a3038)]],
-    [taxi(), [at(HOTEL, 25.8, -13.4, 0.47, Math.PI, 0x17b3a6), court(22.4, 9.5, 0)]],
+    [taxi(), [{ x: -400.9, y: 0.06, z: 552.4, ry: 0.315, color: 0x17b3a6 }, at(HOTEL, 25.8, -13.4, 0.47, Math.PI, 0x17b3a6), court(22.4, 9.5, 0)]],
   ]) for (const { geo, mat, tinted } of parts) g.add(instances(geo, mat, tinted ? list : list.map(({ color, ...p }) => p)));
   return g;
 }
@@ -60,8 +61,8 @@ export function forecourtPeople(crowd) {
   for (const s of [0.08, 0.52, 1.3]) walk(WORLD, OUT, 0.35, s); for (const s of [0.27, 0.8, 1.7]) walk(WORLD, IN, 0.35, s);
   walk(WORLD, [[-187.5, 86.4], [-145.4, 93.6]], 0.44, 0.35);
   put(WORLD, -141, 94.6, 0.44, 1.742, 'stand'); put(WORLD, -140.8, 93.9, 0.44, 1.742, 'phone');
-  put(LOTTE, 27.8, 117.3, 0.31, 0, 'stand', plain); put(LOTTE, 29.4, 117.4, 0.31, 0.3, 'phone', plain); walk(LOTTE, [[-3.2, 101.4], [-4.2, 106], [-4.2, 116], [-1, 120.6]], 0.32, 0.3);
-  walk(LOTTE, [[45.9, 40], [45.9, 136]], 0.36, 0.2); walk(LOTTE, [[45.2, 135], [45.2, 42]], 0.36, 0.7); walk(LOTTE, [[36.5, 70.8], [30.6, 72.4], [27.8, 78.2], [18, 79], [13.6, 74], [8.6, 71]], 0.3, 0.4);
+  put(LOTTE, 29.4, 111.3, 0.31, 0, 'stand', plain); put(LOTTE, 31, 111.4, 0.31, 0.3, 'phone', plain); walk(LOTTE, [[-3.2, 101.4], [-4.2, 106], [-4.2, 116], [-1, 120.6]], 0.32, 0.3);
+  walk(LOTTE, [[45.9, 44], [45.9, 116]], 0.36, 0.2); walk(LOTTE, [[45.2, 116], [45.2, 45]], 0.36, 0.7); walk(LOTTE, [[36.5, 70.8], [30.6, 72.4], [27.8, 78.2], [18, 79], [13.6, 74], [8.6, 71]], 0.3, 0.4);
   // the Opera Residence court: doormen at both lobbies, people arriving, walking through from the river side and by the sign
   const OPERA = (x, z) => { const c = Math.cos(-0.35), s = Math.sin(-0.35); return [320 + x * c + z * s, 279 - x * s + z * c]; };
   put(OPERA, 7.4, -24.6, 0.38, 0, 'stand', plain); put(OPERA, 12.8, -24.6, 0.38, 0, 'stand', plain); put(OPERA, 7.4, 24.6, 0.38, Math.PI, 'stand', plain);
@@ -71,12 +72,27 @@ export function forecourtPeople(crowd) {
   walk(OPERA, [[-44, 1], [-9, 1], [2.6, 4.4], [6, 18], [9.4, 23.4]], 0.24, 0.2); walk(OPERA, [[50, -6.6], [25, -6.6], [21, -17], [11, -23.6]], 0.24, 0.6);
   // The Landmark, the bank and the museum: a doorman, people under the portico and at the stop, visitors in the museum garden, walkers both ways
   put(ROWF, -23.4, 113.4, 0.44, R, 'stand', plain); put(ROWF, -20.6, 117.6, 0.4, 0.5, 'phone', plain); put(ROWF, -19.8, 118.5, 0.4, Math.PI + 0.5, 'stand'); put(ROWF, -19.8, 72, 0.38, -R, 'phone');
-  put(ROWF, -18.6, 154.2, 0.38, R, 'stand'); put(ROWF, -18.5, 157, 0.38, R, 'phone', plain); put(ROWF, -34.0, 169.6, 0.37, -R, 'stand'); put(ROWF, -33.8, 171, 0.37, -R, 'crossed', plain); put(ROWF, -27.4, 172.8, 0.15, 0.3, 'phone', plain);
-  walk(ROWF, [[-18.9, 44], [-18.9, 142], [-20.1, 149], [-20.1, 188]], 0.38, 0.15); walk(ROWF, [[-20.0, 186], [-20.0, 150], [-18.7, 141], [-18.7, 46]], 0.38, 0.62); walk(ROWF, [[-19.4, 168.6], [-31.4, 168.6]], 0.16, 0.4); walk(ROWF, [[-19.8, 212], [-19.8, 280]], 0.38, 0.8);
+  put(ROWF, -18.6, 154.2, 0.38, R, 'stand'); put(ROWF, -18.5, 157, 0.38, R, 'phone', plain); put(ROWF, -46.5, 169.6, 0.37, -R, 'stand'); put(ROWF, -46.3, 171, 0.37, -R, 'crossed', plain); put(ROWF, -27.4, 172.8, 0.15, 0.3, 'phone', plain);
+  walk(ROWF, [[-18.9, 66], [-18.9, 142], [-20.1, 149], [-20.1, 188]], 0.38, 0.15); walk(ROWF, [[-20.0, 186], [-20.0, 150], [-18.7, 141], [-18.7, 66]], 0.38, 0.62); walk(ROWF, [[-19.4, 168.6], [-43, 168.6]], 0.16, 0.4); walk(ROWF, [[-19.8, 212], [-19.8, 280]], 0.38, 0.8);
   // 3T: guests on the low chairs (they face each other along the pavement), two people at the door, one looking at the menu
   for (const [z, s] of [[262.9, -1], [262.9, 1], [265.6, 1], [268.3, -1], [268.3, 1]]) put(ROWF, -20.5, z + s * 0.82, 0.38, s > 0 ? Math.PI : 0, 'sit', plain);
   for (const [x, z, s] of [[-27.4, 297.2, -1], [-27.4, 297.2, 1], [-27.4, 303.6, 1], [-33.4, 308.6, -1], [-37.4, 308.6, 1]]) put(ROWF, x, z + s * 0.82, 0.03, s > 0 ? Math.PI : 0, 'sit', plain);   // the red corner cafe
   put(ROWF, -26.6, 283.2, 0.03, -R, 'stand', plain); put(ROWF, -26.4, 284.8, 0.03, -R, 'phone'); put(ROWF, -26.2, 294.6, 0.03, 0.6, 'phone', plain);
   put(ROWF, -21.9, 271.6, 0.36, -R, 'phone', plain); put(ROWF, -21.6, 270.2, 0.36, -R, 'stand'); walk(ROWF, [[-18.9, 284], [-18.9, 214]], 0.38, 0.3);
+  // Starbucks at The Waterfront: guests under the umbrellas, inside at the counter, two baristas. World positions printed from waterfrontCafe.js (the city is built after the people).
+  const W = -RY;   // a world heading for put(), which adds RY
+  [[-197.29, -51.84, 2.88], [-196.88, -53.38, -0.26], [-196.33, -55.63, 2.98], [-196.07, -57.21, -0.16], [-196.82, -64.58, -2.71], [-197.49, -66.03, 0.43]].forEach(([x, z, f], i) => { if (i !== 3) put(WORLD, x, z, 0.18, W + f, 'sit', plain); });
+  put(WORLD, -197.98, -56.71, 0.29, W + 1.41 + Math.PI, 'stand', plain); put(WORLD, -197.77, -61.05, 0.29, W + 1.69 + Math.PI, 'phone', plain); put(WORLD, -198.92, -58.41, 0.29, W + 1.48, 'stand', plain); put(WORLD, -198.97, -61.33, 0.29, W + 1.73, 'stand', plain);
+  // the Hilton: two staff at the doors, guests by the car and at the desk
+  put(WORLD, -405.5, 549.6, 0.31, W + 1.93, 'stand', plain); put(WORLD, -403.6, 555.4, 0.31, W + 1.93, 'stand', plain); put(WORLD, -404.1, 551.4, 0.31, W + 2.6, 'phone', plain); put(WORLD, -403.6, 550.6, 0.31, W - 0.6, 'stand', plain);
+  put(WORLD, -413.4, 537.2, 0.43, W + R, 'stand', plain); put(WORLD, -413.5, 539.3, 0.43, W + R, 'stand', plain); put(WORLD, -411.5, 537.4, 0.43, W - R, 'stand', plain);
+  // the Renaissance: two doormen on the step, a guest arriving, two in the lobby
+  const REN = (x, z) => { const c = Math.cos(1.11), s = Math.sin(1.11); return [-356 + x * c + z * s, 626 - x * s + z * c]; }, RF = W + 1.11;
+  put(REN, 18.8, 2.6, 0.31, RF + R, 'stand', plain); put(REN, 18.8, -2.6, 0.31, RF + R, 'stand', plain); put(REN, 20.6, 0.6, 0.21, RF - R, 'stand', plain); put(REN, 15.7, -3.6, 0.48, RF + 0.4, 'phone', plain); put(REN, 16.0, -4.6, 0.48, RF + 0.4, 'stand', plain);
+  // inside the two corner cafes: guests at the window tables, one barista behind each counter
+  for (const u of [-7.8, -5.2, 2.6, 5.2]) for (const e of u === 2.6 ? [1] : [-1, 1]) put(ROWF, -31.45, 284 - u + e * 0.72, 0.34, e > 0 ? Math.PI : 0, 'sit', plain);
+  put(ROWF, -33.65, 286.2, 0.34, R, 'stand', plain);
+  for (const u of [-4.25, 0.95, 3.55]) for (const e of u === 0.95 ? [-1] : [-1, 1]) put(ROWF, -31.45, 300.05 - u + e * 0.72, 0.34, e > 0 ? Math.PI : 0, 'sit', plain);
+  put(ROWF, -37.85, 301.2, 0.34, R, 'stand', plain);
   walk(HOTEL, [[43.6, -15], [44, 30]], 0.45, 0.6); walk(HOTEL, [[27, 9.4], [18.6, 9.4]], 0.47, 1.2);
 }

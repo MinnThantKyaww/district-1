@@ -7,6 +7,8 @@
 //  - a deep lawn with a round fountain pool in front of the portico, a cobbled drive that loops round it from the gate, two bronze
 //    horses on plinths, a row of flagpoles, tall king palms clustered on both sides, clipped hedges and a pink stone fence (lotteParts.js).
 // Local frame (before the group is placed): +x runs toward the road, +z along it; the road fence stands at x = 38 and the podium face at x = -1.
+import { MAT } from './materials.js';
+import { LOTTE, NEXUS, toLocal } from './d1Frames.js';
 import * as THREE from 'three';
 import { lottePool, lotteFountain } from './lottePool.js';
 import { box, cyl, ball, merge, mesh, canvasTexture, instances, paint } from './kit.js';
@@ -24,10 +26,10 @@ const letters = (text, size) => new THREE.MeshBasicMaterial({
 });
 
 // for the grass blades near the camera: a mown height on the lawns, false on paving, beds and pools, undefined outside
+const inLotte = toLocal(LOTTE);
 export function lotteLawn(X, Z) {
-  const C = Math.cos(-0.3416), S = Math.sin(-0.3416), ax = X + 259.5, az = Z - 41.7, nx = ax * C - az * S, nz = ax * S + az * C;
-  const c = Math.cos(0.0633), s = Math.sin(0.0633), dx = nx - (26 - (29 * c + 70 * s)), dz = nz - (70 - (-29 * s + 70 * c)), x = dx * c - dz * s, z = dx * s + dz * c;
-  if (x < -1 || x > 47.5 || z < 47 || z > 138) return undefined;
+  const [x, z] = inLotte(X, Z);
+  if (x < -1 || x > 47.5 || z < 47 || z > 118) return undefined;
   if (Math.abs(z - 70) < 2.7 && x > 9) return false;
   if (x > 38.6) return x < 43 ? 0.09 : false;
   if (z > 92.8 || x > 36.2 || (x < 10.8 && z > 53 && z < 87) || Math.hypot(x - 23, z - 70) < 12.4) return false;
@@ -35,11 +37,9 @@ export function lotteLawn(X, Z) {
 }
 
 export function lotteHotel() {
-  // placed square to the carriageway; local (29, 70) lands on Nexus-local (26, 70), the Nexus frame sitting 6 m further back
-  const L = new THREE.Group();
-  const dr = 0.0633, c = Math.cos(dr), sn = Math.sin(dr), PX = 29, PZ = 70, TX = 26, TZ = 70;
-  L.rotation.y = dr;
-  L.position.set(TX - (PX * c + PZ * sn), 0, TZ - (-PX * sn + PZ * c));
+  // placed square to the carriageway (d1Frames.js); it hangs in the Nexus group, so its place is worked out in that frame
+  const L = new THREE.Group(), [px, pz] = toLocal(NEXUS)(LOTTE.x, LOTTE.z);
+  L.position.set(px, 0, pz); L.rotation.y = LOTTE.ry - NEXUS.ry;
 
   // ---------- the tower and its end wing (set 22 m back from the original line) ----------
   const T = new THREE.Group(); T.position.x = -22; L.add(T);
@@ -148,7 +148,7 @@ export function lotteHotel() {
   {
     L.add(lottePool());
     // a garden gate from the footway (z 98.4 to 101): the fence used to run unbroken, so from the road there was no way in to the pool
-    const G0 = 98.4, G1 = 101, fnz = [box(0.5, 0.7, G0 - 94, 0xd2a592, 38, 0.38, (94 + G0) / 2), box(0.5, 0.7, 130 - G1, 0xd2a592, 38, 0.38, (130 + G1) / 2)], gateIron = [];
+    const G0 = 98.4, G1 = 101, fnz = [box(0.5, 0.7, G0 - 94, 0xd2a592, 38, 0.38, (94 + G0) / 2), box(0.5, 0.7, 117.4 - G1, 0xd2a592, 38, 0.38, (117.4 + G1) / 2)], gateIron = [];
     fnz.push(box(0.8, 1.6, 0.8, 0xd2a592, 38, 0.8, G0 - 0.4), cyl(0.05, 0.62, 0.6, 0xcf9f8b, 38, 1.9, G0 - 0.4, 4));
     for (let k = 0; k < 6; k++) fnz.push(box(1.22, 0.2, 2.3, [0xc8b8a2, 0xbdac95, 0xd0c1ac][k % 3], 37.9 + k * 1.25, 0.12 + Math.min(k, 4) * 0.03, 99.7));                         // stone slabs across the verge
     for (const s of [-1, 1]) {                                                                                                                                                  // two iron leaves standing open, hung on the piers
@@ -158,8 +158,8 @@ export function lotteHotel() {
       gateIron.push(cyl(0.07, 0.07, 0.02, 0xc79a4a, at(1.15), 1.05, z + 0.03 * s, 10));
     }
     L.add(mesh(merge(gateIron), std({ roughness: 0.4, metalness: 0.6 })), lightPools([{ x: 39.6, y: 0.24, z: 99.7, r: 3, halo: 0.3, hy: 2 }], { power: 0.6, color: 0xffd9a0 }));
-    for (let z = 95; z <= 130; z += 6.5) fnz.push(box(1.0, 1.6, 1.0, 0xd2a592, 38, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 38, 1.95, z, 4));
-    for (let z = 94.4; z < 130; z += 0.17) if (z < G0 - 0.8 || z > G1) fnz.push(box(0.03, 0.95, 0.03, 0x4a3226, 38, 1.2, z)); for (const y of [0.85, 1.55]) fnz.push(box(0.05, 0.05, G0 - 94, 0x4a3226, 38, y, (94 + G0) / 2), box(0.05, 0.05, 130 - G1, 0x4a3226, 38, y, (130 + G1) / 2));
+    for (let z = 95; z <= 118; z += 6.5) fnz.push(box(1.0, 1.6, 1.0, 0xd2a592, 38, 0.8, z), cyl(0.05, 0.78, 0.7, 0xcf9f8b, 38, 1.95, z, 4));
+    for (let z = 94.4; z < 117.4; z += 0.17) if (z < G0 - 0.8 || z > G1) fnz.push(box(0.03, 0.95, 0.03, 0x4a3226, 38, 1.2, z)); for (const y of [0.85, 1.55]) fnz.push(box(0.05, 0.05, G0 - 94, 0x4a3226, 38, y, (94 + G0) / 2), box(0.05, 0.05, 117.4 - G1, 0x4a3226, 38, y, (117.4 + G1) / 2));
     L.add(mesh(merge(fnz), std({ roughness: 0.9 })));
   }
 
@@ -173,35 +173,28 @@ export function lotteHotel() {
       c.fillStyle = 'rgba(255,255,255,0.05)'; c.fillRect(0, 0, w, h / 2);                                                // a mown stripe
     });
     grass.repeat.set(2, 24);
-    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 100), new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }));
-    lawn.rotation.x = -Math.PI / 2; lawn.position.set(40.9, 0.09, 88); lawn.receiveShadow = true;
+    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 76), new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }));
+    lawn.rotation.x = -Math.PI / 2; lawn.position.set(40.9, 0.09, 80); lawn.receiveShadow = true;
     L.add(lawn);
     const pave = [], hedge = [], kerb = [];
-    pave.push(box(2.6, 0.3, 100, 0xd6cfc0, 45.7, 0.19, 88));
-    for (let z = 38.8; z < 138; z += 1.6) pave.push(box(2.6, 0.04, 0.05, 0xb5ae9f, 45.7, 0.35, z));                    // paving joints
-    kerb.push(box(0.35, 0.34, 100, 0xece6d8, 47.15, 0.2, 88));
-    for (const [z0, z1] of [[38.5, 62], [78, 98], [101.4, 127], [132, 138]]) hedge.push([43.6, z0, 43.6, z1, 0.85]);
+    pave.push(box(2.6, 0.3, 76, 0xd6cfc0, 45.7, 0.19, 80));
+    for (let z = 42.8; z < 118; z += 1.6) pave.push(box(2.6, 0.04, 0.05, 0xb5ae9f, 45.7, 0.35, z));                    // paving joints
+    kerb.push(box(0.35, 0.34, 88, 0xece6d8, 47.15, 0.2, 86));
+    for (const [z0, z1] of [[47.4, 62], [78, 98], [101.4, 116.6]]) hedge.push([43.6, z0, 43.6, z1, 0.85]);
     L.add(mesh(merge(pave), std({ roughness: 0.9 })), mesh(merge(kerb), std({ roughness: 0.8 })), hedges(hedge, 23));
     const trees = [], beds = [], tufts = [];
-    for (let z = 44; z <= 134; z += 11) trees.push({ x: 45.7, y: 0.34, z: z === 132 ? 136 : z === 99 ? 104 : z + ((z * 7) % 3), ry: z, s: 0.85 + ((z * 3) % 4) * 0.05 });
-    for (let z = 40; z <= 136; z += 2.6) if (z < 62 || (z > 78 && z < 121 && Math.abs(z - 99.7) > 2.6)) beds.push({ x: 42.4, y: 0.1, z, ry: z * 3, s: 0.85 }, { x: 40.6, y: 0.1, z: z + 1.3, ry: z, s: 0.6 });
-    for (let z = 39; z < 122; z += 3.7) if (Math.abs(z - 70) > 3.2 && Math.abs(z - 99.7) > 1.8) tufts.push({ x: 39.6 + ((z * 5) % 3) * 0.1, y: 0.1, z, ry: z * 2, s: 0.55 });
+    for (let z = 55; z <= 112; z += 11) trees.push({ x: 45.7, y: 0.34, z: z === 132 ? 136 : z === 99 ? 104 : z + ((z * 7) % 3), ry: z, s: 0.85 + ((z * 3) % 4) * 0.05 });
+    for (let z = 48; z <= 116; z += 2.6) if (z < 62 || (z > 78 && z < 116 && Math.abs(z - 99.7) > 2.6)) beds.push({ x: 42.4, y: 0.1, z, ry: z * 3, s: 0.85 }, { x: 40.6, y: 0.1, z: z + 1.3, ry: z, s: 0.6 });
+    for (let z = 48; z < 116; z += 3.7) if (Math.abs(z - 70) > 3.2 && Math.abs(z - 99.7) > 1.8) tufts.push({ x: 39.6 + ((z * 5) % 3) * 0.1, y: 0.1, z, ry: z * 2, s: 0.55 });
     L.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees), instances(flowerClump(47, 0xf1b8c8), leafMaterial, beds, false), instances(shrub(61, [0x4f8c3a, 0x5f9f45, 0x6aab4e]), leafMaterial, tufts, false));
   }
 
-  // ---------- the garden north of the court: a curved paved walk, clipped hedges, flower beds, shade trees and benches ----------
+  // ---------- the lane between The Nexus and the hotel (the map's service road runs in here): asphalt, stone kerbs, a planted strip ----------
   {
-    const pv = [], hd = [], bn = [];
-    for (let i = 0; i < 26; i++) { const t = i / 25, x = 10 + t * 34, z = 33 + Math.sin(t * Math.PI * 1.4) * 3.2; pv.push(box(2.2, 0.1, 1.6, i % 2 ? 0xd8cdbb : 0xcfc3b0, x, 0.17, z, -Math.cos(t * Math.PI * 1.4) * 0.35)); }
-    hd.push([15, 27.5, 29, 27.5, 0.85], [30, 39.5, 42, 39.5, 0.85]);
-    for (const [x, z] of [[18, 36.4], [32, 29.8]]) bn.push(box(1.8, 0.1, 0.5, 0x8a6a48, x, 0.55, z), box(1.8, 0.4, 0.06, 0x8a6a48, x, 0.8, z + 0.25), box(0.08, 0.4, 0.4, 0x4a4a4a, x - 0.8, 0.3, z), box(0.08, 0.4, 0.4, 0x4a4a4a, x + 0.8, 0.3, z));
-    L.add(mesh(merge(pv), std({ roughness: 0.85 })), hedges(hd, 24), mesh(merge(bn), std({ roughness: 0.8 })));
-    const trees = [], beds = [], tufts = [], palms = [];
-    for (const [x, z] of [[14, 29], [26, 38.5], [40, 33], [20, 41], [34, 26]]) trees.push({ x, y: 0.1, z, ry: x * z, s: 0.95 + ((x * 3) % 4) * 0.05 });
-    for (let x = 11; x < 46; x += 2.3) beds.push({ x, y: 0.1, z: 31.6 + Math.sin(((x - 10) / 34) * Math.PI * 1.4) * 3.2 + ((x * 7) % 2 ? 1.6 : -1.6), ry: x, s: 0.8 });
-    for (let x = 10; x < 46; x += 3.1) tufts.push({ x, y: 0.1, z: 26 + ((x * 5) % 3), ry: x * 2, s: 0.6 }, { x: x + 1, y: 0.1, z: 40.6 + ((x * 3) % 2), ry: x, s: 0.55 });
-    for (let x = 12; x < 44; x += 7) palms.push({ x, y: 0.1, z: 24.4, ry: x, s: 0.85 });
-    L.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees), instances(flowerClump(52, 0xf1b8c8), leafMaterial, beds, false), instances(shrub(61, [0x4f8c3a, 0x5f9f45, 0x6aab4e]), leafMaterial, tufts, false), plant(palm(11, [0x2c7428, 0x37832e, 0x2a6b26]), palms));
+    const kerb = [], runs = [], palms = [], X0 = -46, X1 = 46.9, lane = turf([[X0, 42.2], [X1, 42.2], [X1, 46.2], [X0, 46.2]], 0.13, 0x5d5f62); lane.material = MAT.concrete(); L.add(lane);
+    for (const z of [42.05, 46.35]) kerb.push(box(z > 44 ? 84 : 89, 0.3, 0.26, 0xcfc7b8, z > 44 ? -4 : -1.5, 0.15, z));
+    for (let x = -40; x < 34; x += 4) kerb.push(box(1.6, 0.02, 0.1, 0xe9e6de, x, 0.142, 44.2));
+    runs.push([-6, 47.0, 36, 47.0, 0.8]); L.add(mesh(merge(kerb), MAT.stone()), hedges(runs, 24));
   }
   return L;
 }

@@ -118,7 +118,7 @@ export function landmark(G) {
 
 // ---- Saigon Riverside Office Center (4B): beige stone panels, green ribbons of glass, a tall arched bay at the top north corner, the bank's blue band ----
 export function riversideOffice(G) {
-  const P = kitOf(), r = rng(4404), Z0 = 54, Z1 = 91.2, D = 26, NF = 14, fl = 3.5, Y0 = 5.6, H = Y0 + fl * NF, BK = FX - D, S = 0xd3c5ab, S2 = 0xe2d7c1, SD = 0xa8997f, T = [0x4fae9c, 0x5cbaa6, 0x43a090];
+  const P = kitOf(), r = rng(4404), Z0 = 65.4, Z1 = 91.2, D = 26, NF = 14, fl = 3.5, Y0 = 5.6, H = Y0 + fl * NF, BK = FX - D, S = 0xd3c5ab, S2 = 0xe2d7c1, SD = 0xa8997f, T = [0x4fae9c, 0x5cbaa6, 0x43a090];
   P.stone.push(box(D - 1, H, Z1 - Z0 - 1, S, (FX + BK) / 2, H / 2, (Z0 + Z1) / 2));
   const face = (ax, a, b, f, n, arched) => {
     const put = (l, along, y, out, L, h, d, c) => l.push(ax === 'z' ? box(d, h, L, c, f + n * out, y, along) : box(L, h, d, c, along, y, f + n * out)), L = b - a, m = (a + b) / 2, A = arched ? a + 9.4 : a + 1.6, B = b - 1.6;
@@ -139,21 +139,21 @@ export function riversideOffice(G) {
     put(P.stone, m, H + 0.25, 0.25, L + 0.6, 0.5, 1.5, S2); put(P.stone, m, H + 1.0, 0, L, 1.1, 0.6, S); put(P.stone, m, H + 1.6, 0.05, L + 0.2, 0.16, 0.8, S2);
   };
   face('z', Z0, Z1, FX, 1, true); face('x', BK, FX, Z0, -1); face('x', BK, FX, Z1, 1); face('z', Z0, Z1, BK, -1);
-  P.stone.push(box(D - 1.4, 0.2, Z1 - Z0 - 1.4, 0xa39c8e, (FX + BK) / 2, H + 0.3, (Z0 + Z1) / 2), box(9, 3, 11, S, FX - 14, H + 1.8, 73), box(9.5, 0.25, 11.5, S2, FX - 14, H + 3.4, 73)); for (let i = 0; i < 4; i++) P.metal.push(box(1.5, 1.2, 2, 0xb8bdc0, FX - 6, H + 1, 60 + i * 7), cyl(0.5, 0.5, 0.1, 0x3b4043, FX - 6, H + 1.65, 60 + i * 7, 18));
+  P.stone.push(box(D - 1.4, 0.2, Z1 - Z0 - 1.4, 0xa39c8e, (FX + BK) / 2, H + 0.3, (Z0 + Z1) / 2), box(9, 3, 11, S, FX - 14, H + 1.8, 79), box(9.5, 0.25, 11.5, S2, FX - 14, H + 3.4, 79)); for (let i = 0; i < 4; i++) P.metal.push(box(1.5, 1.2, 2, 0xb8bdc0, FX - 6, H + 1, 69.5 + i * 6), cyl(0.5, 0.5, 0.1, 0x3b4043, FX - 6, H + 1.65, 69.5 + i * 6, 18));
   // the ground floor: the bank under a blue band at the south half, a stone lobby door at the north
   P.stone.push(box(D - 0.1, 0.38, Z1 - Z0 + 0.4, 0xb0a995, (FX + BK) / 2 - 0.1, 0.19, (Z0 + Z1) / 2));
-  for (let i = 0; i <= 6; i++) { const z = Z0 + 0.9 + i * (Z1 - Z0 - 1.8) / 6; P.stone.push(soft(1.2, 5.3, 1.1, 0.05, S2, FX + 0.25, 2.75, z), box(1.35, 0.6, 1.25, 0x8a7f6c, FX + 0.25, 0.66, z)); }
-  for (let i = 0; i < 6; i++) { const w = (Z1 - Z0 - 1.8) / 6, z = Z0 + 0.9 + w * (i + 0.5); P.lit.push(box(0.06, 3.3, w - 1.1, 0x8fa9a6, FX + 0.12, 2.1, z)); for (const q of [-0.5, -0.17, 0.17, 0.5]) P.metal.push(box(0.1, 3.3, 0.06, 0x474c4e, FX + 0.18, 2.1, z + q * (w - 1.1))); P.metal.push(box(0.12, 0.08, w - 1.1, 0x474c4e, FX + 0.18, 2.85, z)); }
-  P.blue.push(box(0.5, 1.5, 19, 0x1f63c4, FX + 0.95, 4.65, Z1 - 10.2)); P.metal.push(box(2.2, 0.12, 19, 0x6e767c, FX + 1.7, 3.82, Z1 - 10.2)); P.warm.push(box(0.1, 0.04, 18, 0xfff1d6, FX + 2.5, 3.74, Z1 - 10.2));
-  const bank = letters('EXIMBANK', 7.4, 1.0, '#ffffff', '800 96px Arial, sans-serif', 0.8); bank.position.set(FX + 1.22, 4.65, Z1 - 10.2); G.add(bank);
-  P.stone.push(box(3.2, 0.4, 7, S2, FX + 1.4, 4.2, Z0 + 10)); P.warm.push(box(2.6, 0.04, 6, 0xfbe9cc, FX + 1.4, 3.98, Z0 + 10));
-  const plate = letters('SAIGON RIVERSIDE OFFICE CENTER', 6.6, 0.34, '#4a3a28', '700 60px Georgia, serif', 0.05); plate.position.set(FX + 3.02, 4.2, Z0 + 10); G.add(plate);
-  const pots = []; for (const z of [Z0 + 6.6, Z0 + 13.4]) { P.stone.push(cyl(0.44, 0.34, 0.7, 0x7b4a34, FX + 1.35, 0.72, z, 22)); pots.push({ x: FX + 1.35, y: 1.0, z, s: 0.95, ry: z }); }
+  for (let i = 0; i <= 4; i++) { const z = Z0 + 0.9 + i * (Z1 - Z0 - 1.8) / 4; P.stone.push(soft(1.2, 5.3, 1.1, 0.05, S2, FX + 0.25, 2.75, z), box(1.35, 0.6, 1.25, 0x8a7f6c, FX + 0.25, 0.66, z)); }
+  for (let i = 0; i < 4; i++) { const w = (Z1 - Z0 - 1.8) / 4, z = Z0 + 0.9 + w * (i + 0.5); P.lit.push(box(0.06, 3.3, w - 1.1, 0x8fa9a6, FX + 0.12, 2.1, z)); for (const q of [-0.5, -0.17, 0.17, 0.5]) P.metal.push(box(0.1, 3.3, 0.06, 0x474c4e, FX + 0.18, 2.1, z + q * (w - 1.1))); P.metal.push(box(0.12, 0.08, w - 1.1, 0x474c4e, FX + 0.18, 2.85, z)); }
+  P.blue.push(box(0.5, 1.5, 11.6, 0x1f63c4, FX + 0.95, 4.65, Z1 - 6.6)); P.metal.push(box(2.2, 0.12, 11.6, 0x6e767c, FX + 1.7, 3.82, Z1 - 6.6)); P.warm.push(box(0.1, 0.04, 11, 0xfff1d6, FX + 2.5, 3.74, Z1 - 6.6));
+  const bank = letters('EXIMBANK', 7.4, 1.0, '#ffffff', '800 96px Arial, sans-serif', 0.8); bank.position.set(FX + 1.22, 4.65, Z1 - 6.6); G.add(bank);
+  P.stone.push(box(3.2, 0.4, 7, S2, FX + 1.4, 4.2, Z0 + 6.2)); P.warm.push(box(2.6, 0.04, 6, 0xfbe9cc, FX + 1.4, 3.98, Z0 + 6.2));
+  const plate = letters('SAIGON RIVERSIDE OFFICE CENTER', 6.6, 0.34, '#4a3a28', '700 60px Georgia, serif', 0.05); plate.position.set(FX + 3.02, 4.2, Z0 + 6.2); G.add(plate);
+  const pots = []; for (const z of [Z0 + 2.4, Z0 + 10]) { P.stone.push(cyl(0.44, 0.34, 0.7, 0x7b4a34, FX + 0.8, 0.72, z, 22)); pots.push({ x: FX + 0.8, y: 1.0, z, s: 0.95, ry: z }); }
   G.add(instances(shrub(62, [0x3d7a2c, 0x5a9a3a]), leafMaterial, pots, false)); finish(G, P, 1.0);
 }
 
 // ---- the museum and its garden ----
-const M = { z0: 152, z1: 189, x: -38.5 };   // the shops of the tower behind start at x -53, so the box is 12.6 m deep and stands 3 m nearer the road than the map shows
+const M = { z0: 152, z1: 189, x: -51 };   // the map's outline has its front at x -53
 export const MUSEUM_GARDEN = [[FX - 1.6, 145.5], [FX - 1.6, 164.6], [M.x + 5.4, 164.6], [M.x + 5.4, 145.5]], GARDEN_S = [[FX - 1.6, 176.4], [FX - 1.6, 194], [M.x + 5.4, 194], [M.x + 5.4, 176.4]];
 function bonsai(P, leaves, x, y, z, s, seed) {
   const r = rng(seed); P.stone.push(cyl(0.52 * s, 0.36 * s, 0.6 * s, 0xb4553a, x, y + 0.3 * s, z, 24), cyl(0.57 * s, 0.57 * s, 0.09 * s, 0xc4684a, x, y + 0.6 * s, z, 24), cyl(0.48 * s, 0.48 * s, 0.03, 0x4a3524, x, y + 0.64 * s, z, 20));
@@ -184,14 +184,14 @@ export function museum(G) {
   P.metal.push(orb(0.36, 0.34, 0.62, 0xb98a48, X + 2.6, 2.78, zc, 20), cyl(0.15, 0.19, 0.3, 0xb98a48, X + 2.6, 3.1, zc, 16), orb(0.24, 0.31, 0.22, 0xc49450, X + 2.62, 3.44, zc, 20));
   for (const [z, s] of [[-8.4, 1.25], [-4.6, 1.0], [4.6, 1.0], [8.4, 1.25]]) bonsai(P, leaves, X + 3.4, 0.36, zc + z, s, Math.round(z * 10) + 200);
   // the way in from the road, paved in bands, between two garden beds with stone kerbs; lamps with opal globes and benches along it
-  P.stone.push(box(12.4, 0.14, 11, 0xcfc6b5, FX - 5.4, 0.07, zc)); for (let i = 0; i < 6; i++) P.stone.push(box(0.5, 0.165, 11, 0xa9765f, FX - 0.6 - i * 2.2, 0.074, zc));
+  P.stone.push(box(24.6, 0.14, 11, 0xcfc6b5, FX - 11.5, 0.07, zc)); for (let i = 0; i < 11; i++) P.stone.push(box(0.5, 0.165, 11, 0xa9765f, FX - 0.6 - i * 2.2, 0.074, zc));
   const kerb = [], lamps = []; for (const [k, poly] of [MUSEUM_GARDEN, GARDEN_S].entries()) {
     G.add(turf(poly, 0.17, 0x5f9038)); coping(poly, 0.16, kerb); const cx = (poly[0][0] + poly[2][0]) / 2, cz = (poly[0][1] + poly[1][1]) / 2;
     G.add(beds(poly, 0.17, { seed: 31 + k, free: (x, z) => Math.hypot(x - cx, z - cz) > 3.4 }));
-    P.stone.push(cyl(2.9, 2.9, 0.14, 0xd9d0bf, cx, 0.2, cz, 40), cyl(2.2, 2.2, 0.16, 0xb98a70, cx, 0.2, cz, 40), cyl(1.3, 1.45, 0.5, 0xd8cfbe, cx, 0.45, cz, 32), cyl(1.15, 1.15, 0.05, 0x4a3524, cx, 0.72, cz, 28)); trees.push({ x: cx, y: 0.7, z: cz, s: 0.62, ry: k * 2 });
+    P.stone.push(cyl(2.9, 2.9, 0.14, 0xd9d0bf, cx, 0.2, cz, 40), cyl(2.2, 2.2, 0.16, 0xb98a70, cx, 0.2, cz, 40), cyl(1.3, 1.45, 0.5, 0xd8cfbe, cx, 0.45, cz, 32), cyl(1.15, 1.15, 0.05, 0x4a3524, cx, 0.72, cz, 28)); trees.push({ x: cx, y: 0.7, z: cz, s: 0.62, ry: k * 2 }, { x: cx - 7.6, y: 0.17, z: cz - 4, s: 0.7, ry: 1 + k }, { x: cx + 7.4, y: 0.17, z: cz + 4.2, s: 0.66, ry: 3 + k });
     for (let i = 0; i < 12; i++) ring.push({ x: cx + Math.cos(i * 0.524) * 0.92, y: 0.72, z: cz + Math.sin(i * 0.524) * 0.92, s: 0.7, ry: i });
   }
-  for (const z of [zc - 5.2, zc + 5.2]) for (const x of [FX - 3.4, FX - 9.9]) { P.dark.push(cyl(0.16, 0.22, 0.45, 0x22302b, x, 0.3, z, 14), cyl(0.05, 0.08, 3.0, 0x22302b, x, 1.9, z, 12)); for (const [dx, dy, dz] of [[0, 3.75, 0], [0, 3.35, 0.42], [0, 3.35, -0.42]]) P.warm.push(ball(0.2, 0xfff6e2, x + dx, dy, z + dz, 2)); P.dark.push(rod(v3(x, 3.1, z - 0.42), v3(x, 3.1, z + 0.42), 0.03, 0.03, 0x22302b, 8), cyl(0.04, 0.04, 0.35, 0x22302b, x, 3.45, z, 8)); lamps.push({ x, z, y: 0.16, r: 5, hy: 3.5, halo: 0.6 }); }
+  for (const z of [zc - 5.2, zc + 5.2]) for (const x of [FX - 3.4, FX - 9.9, FX - 16.4, FX - 22]) { P.dark.push(cyl(0.16, 0.22, 0.45, 0x22302b, x, 0.3, z, 14), cyl(0.05, 0.08, 3.0, 0x22302b, x, 1.9, z, 12)); for (const [dx, dy, dz] of [[0, 3.75, 0], [0, 3.35, 0.42], [0, 3.35, -0.42]]) P.warm.push(ball(0.2, 0xfff6e2, x + dx, dy, z + dz, 2)); P.dark.push(rod(v3(x, 3.1, z - 0.42), v3(x, 3.1, z + 0.42), 0.03, 0.03, 0x22302b, 8), cyl(0.04, 0.04, 0.35, 0x22302b, x, 3.45, z, 8)); lamps.push({ x, z, y: 0.16, r: 5, hy: 3.5, halo: 0.6 }); }
   const wood = [], legs = []; bench(FX - 6.6, 0.15, zc - 4.7, -Math.PI / 2, wood, legs); bench(FX - 6.6, 0.15, zc + 4.7, Math.PI / 2, wood, legs);
   // the front: a low stone wall with a pale cap, slim white gate piers and iron rails, the name on terracotta
   for (const [a, b] of [[143.6, zc - 5.8], [zc + 5.8, 196]]) { const m = (a + b) / 2, l = b - a; P.stone.push(box(0.42, 0.6, l, 0x8f8a80, FX - 0.9, 0.3, m), box(0.56, 0.1, l + 0.1, 0xeae3d4, FX - 0.9, 0.65, m)); for (let z = a + 0.3; z < b; z += 0.19) P.metal.push(box(0.028, 0.9, 0.028, 0xf0f1ee, FX - 0.9, 1.15, z)); P.metal.push(box(0.05, 0.05, l, 0xf0f1ee, FX - 0.9, 1.6, m), box(0.05, 0.04, l, 0xf0f1ee, FX - 0.9, 0.92, m)); for (let z = a; z <= b + 0.1; z += l / Math.round(l / 5)) P.stone.push(box(0.5, 1.75, 0.5, 0xf0ebdf, FX - 0.9, 0.87, z), box(0.64, 0.12, 0.64, 0xfaf6ec, FX - 0.9, 1.8, z)); }
