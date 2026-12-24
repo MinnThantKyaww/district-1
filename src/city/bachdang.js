@@ -1462,7 +1462,11 @@ function riversidePark() {
   const { x0, x1, z0 } = BDP, z1 = PIER3.z - 17, cx = (x0 + x1) / 2, random = rng(91);
   const bushes = [], flowers = [], trees = [], palms = [];
   const px = (z) => cx + Math.sin((z - z0) / 9) * 2.2;
-  for (let z = z0 + 1; z < z1 - 1; z += 1.5) { const a = Math.atan2(px(z + 1.5) - px(z), 1.5); pave.push(box(2.4, 0.08, 2.2, 0xcfc8b6, px(z), 0.06, z + 0.75, -a)); }
+  { // one winding ribbon with a paler edge on both sides (it was a row of turned slabs with jagged edges)
+    const side = (o) => Array.from({ length: Math.floor((z1 - z0 - 2) / 0.6) + 1 }, (_, i) => { const z = z0 + 1 + i * 0.6, s = Math.atan((px(z + 0.1) - px(z - 0.1)) / 0.2); return [px(z) + o * Math.cos(s), z - o * Math.sin(s)]; });
+    const strip = (a, b, h, c) => pave.push(paint(new THREE.ExtrudeGeometry(new THREE.Shape([...side(a), ...side(b).reverse()].map(([x, z]) => new THREE.Vector2(x, -z))), { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2), c));
+    strip(-1.15, 1.15, 0.1, 0xcfc8b6); strip(-1.38, -1.15, 0.14, 0xe6dfcf); strip(1.15, 1.38, 0.14, 0xe6dfcf);
+  }
   for (let z = z0 + 6; z < z1 - 4; z += 14) {
     const x = px(z) + 1.9; seat.push(box(0.5, 0.08, 1.8, 0x9a7048, x, 0.5, z), box(0.1, 0.45, 1.8, 0x9a7048, x + 0.22, 0.78, z), box(0.5, 0.4, 0.1, 0x3a3f44, x, 0.25, z - 0.8), box(0.5, 0.4, 0.1, 0x3a3f44, x, 0.25, z + 0.8));
     const lx = px(z + 7) - 1.9; pole.push(cyl(0.08, 0.12, 4, 0x2e4a3a, lx, 2.1, z + 7, 8)); lamp.push(ball(0.28, 0xfff2d0, lx, 4.2, z + 7, 1));

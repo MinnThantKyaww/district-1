@@ -18,9 +18,11 @@ import { harbourCorner, harbourWalls, inHarbourCorner } from './harbourCorner.js
 import { majesticHotel, riversideHotel, runamCorner, libertyHotel, cornerWalls, inCornerRow, hotelRoofs } from './cornerHotels.js';
 import { poolWater, poolJets } from './poolwater.js';
 import { friendshipWalls } from './friendship.js';
+import { towerLight } from './towerlight.js';
+import { fireworks } from './fireworks.js';
 import { parkedBikes } from './parking.js';
 import { motorbike } from './vehicles.js';
-import { melinhPoint, MELINH, PIERS, shopPane, shopMaterial } from './melinhsquare.js';
+import { melinhPoint, melinhWide, MELINH, PIERS, shopPane, shopMaterial } from './melinhsquare.js';
 import { renaissance, hotelRing } from './renaissance.js';
 import { hiltonSaigon } from './hilton.js';
 import { treasury, timesSquare, treasuryWalls, inTreasury } from './treasury.js';
@@ -42,7 +44,7 @@ const OTHERS = {
 };
 // outlines the player cannot walk through: the mapped plots of these towers are skipped above, so their walls are listed here
 const wall = ({ x, z, ry }, q) => { const c = Math.cos(ry), s = Math.sin(ry); return q.map(([u, v]) => [x + u * c + v * s, z - u * s + v * c]); };
-export const towerWalls = () => [...cornerWalls(), ...treasuryWalls(), ...harbourWalls(), ...stationWalls(), hotelRing(OTHERS.renaissance), wall(OTHERS.melinh, [[-14.4, -32.6], [14.4, -32.6], [14.4, 17], [-14.4, 17]]), ...PIERS.map(([u, w]) => { const a = (u - w / 2) * MELINH.sx, b = (u + w / 2) * MELINH.sx; return wall(OTHERS.melinh, [[a, 16.8], [b, 16.8], [b, 21], [a, 21]]); }), ...friendshipWalls(), wall(VCB, [[-13, -18], [13, -18], [15, -8], [16.5, 19.5], [-16.5, 19.5], [-15, -8]])];
+export const towerWalls = () => [...cornerWalls(), ...treasuryWalls(), ...harbourWalls(), ...stationWalls(), hotelRing(OTHERS.renaissance), wall(OTHERS.melinh, [[-14.4 * melinhWide(-32.6), -32.6], [14.4 * melinhWide(-32.6), -32.6], [14.4, 17], [-14.4, 17]]), ...PIERS.map(([u, w]) => { const a = (u - w / 2) * MELINH.sx, b = (u + w / 2) * MELINH.sx; return wall(OTHERS.melinh, [[a, 16.8], [b, 16.8], [b, 21], [a, 21]]); }), ...friendshipWalls(), wall(VCB, [[-13, -18], [13, -18], [15, -8], [16.5, 19.5], [-16.5, 19.5], [-15, -8]])];
 // mapped footprints those buildings replace (skip rule used by far.js)
 export const inCircleTowers = (x, z) => inCornerRow(x, z) || inTreasury(x, z) || inHarbourCorner(x, z) || Math.hypot(x - BITEXCO.x, z - BITEXCO.z) < 52 || Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || (Math.hypot(x - STATUE.x, z - STATUE.z) < 47 && x < STATUE.x + 8);
 // the pavement in front of Melinh Point's doors: no street trees there, only its own planters (Street View)
@@ -518,13 +520,13 @@ function bitexco() {
   // pale edges down both sides of the slanting face, lit after dark
   const edge = []; for (const i of [0, NA]) for (let j = 6; j < NY; j++) edge.push(rod(v3(...bp(i, j)), v3(...bp(i, j + 1)), 0.32, 0.32, 0xeaf1f5, 5));
   // the spiral seam: a dark groove winding up from low on the left to the stem, with a pale lip beside it
-  let prev = null;
+  let prev = null; const seam = [];
   for (let k = 0; k <= 40; k++) {
     const t = k / 40, y = 40 + 112 * t, a = Math.PI * (1.15 - 1.13 * Math.pow(t, 0.8)), r = R(y) + 0.35, p = v3(Math.cos(a) * r, y, Math.sin(a) * r);
-    if (prev) { steel.push(rod(prev, p, 0.34, 0.34, DARK, 5)); } prev = p;
+    if (prev) { steel.push(rod(prev, p, 0.34, 0.34, DARK, 5)); const lift = (q) => v3(q.x * 1.012, q.y + 1.1, q.z * 1.012); seam.push(rod(lift(prev), lift(p), 0.2, 0.2, 0xffe2b0, 5)); } prev = p;
   }
   // fine horizontal fins every few metres, like the real ribbed curtain wall
-  for (let y = 14; y < 150; y += 3.6) stone.push(cyl(R(y) + 0.18, R(y) + 0.18, 0.14, 0x8fb0c8, 0, y, 0, 48));
+  for (let y = 14; y < 150; y += 3.6) stone.push(cyl(R(y) + 0.2, R(y) + 0.2, 0.4, 0xb9cfde, 0, y, 0, 48));
   // (the blade is a smooth half-shell; no round fins above the stem)
   const fins = stone.length, seams = steel.length;
   // podium: grey metal-panel mall with a dark glass band and a sloped glass entrance on the river side
@@ -539,10 +541,12 @@ function bitexco() {
   for (let k = -6; k <= 6; k++) { const f = box(0.14, 0.14, 14.6, 0x8d98a2, 0, 0, 0); f.rotateZ(-0.26).translate(22 + k * 1.15, 18.15 - k * 0.3, -12); steel.push(f); }
   glass.push(box(11, 6, 12, 0x2c3b48, 21, 12.2, 12)); const c2 = box(15, 0.5, 15, 0x59646e, 0, 0, 0); c2.rotateZ(0.2).translate(21, 16.4, 12); stone.push(c2);
   // the helipad: a wide round disc cantilevered from the stem at about 190 m, with a flared underside, a yellow ring and an H
-  const HY = 190, HX = 17, mallGlass = glass.splice(2), mallStone = stone.splice(fins), mallSteel = steel.splice(seams);
+  const HY = 190, HX = 17, mallGlass = glass.splice(2), mallStone = stone.splice(fins), rings = stone.splice(0), mallSteel = steel.splice(seams);
   stone.push(cyl(11.6, 11.6, 0.55, 0xdfe3e5, HX, HY, 0, 40), cyl(11.9, 11.9, 0.3, 0x8d959c, HX, HY - 0.35, 0, 40), cyl(9.2, 9.2, 0.06, 0xf2c230, HX, HY + 0.31, 0, 40), cyl(8.7, 8.7, 0.08, 0xdfe3e5, HX, HY + 0.33, 0, 40), cyl(12.2, 4.0, 5.2, 0xc9d0d5, HX - 1.5, HY - 3.0, 0, 28));
   stone.push(box(0.8, 0.05, 5.6, 0xf2f2ee, HX - 1.4, HY + 0.4, 0), box(0.8, 0.05, 5.6, 0xf2f2ee, HX + 1.4, HY + 0.4, 0), box(0.6, 0.05, 2.8, 0xf2f2ee, HX, HY + 0.41, 0, Math.PI / 2));
   for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; lights.push(box(0.75, 0.3, 0.75, 0xfff0d0, HX + Math.cos(a) * 11.2, HY + 0.4, Math.sin(a) * 11.2)); }
+  // light under the pad: a warm ring at its rim and a soft one where the flare meets the stem
+  seam.push(paint(new THREE.TorusGeometry(11.95, 0.2, 6, 56).rotateX(Math.PI / 2).translate(HX, HY - 0.55, 0), 0xffe2b0), paint(new THREE.TorusGeometry(7.6, 0.16, 6, 44).rotateX(Math.PI / 2).translate(HX - 1.5, HY - 3.6, 0), 0xffe2b0));
   steel.push(cyl(0.1, 0.1, 5, 0xcfd3d6, HX + 10, HY + 2.5, 3, 6), box(0.05, 0.9, 1.4, 0xd8352b, HX + 10, HY + 4.6, 3.8));
   steel.push(cyl(0.1, 0.3, 5, 0xcfd3d6, -11, 264.5, 0, 8));
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 8), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xff3b30 }), 0xff2a20, 2.6));
@@ -552,8 +556,10 @@ function bitexco() {
   tower.add(new THREE.Mesh(merge(edge.map(clean)), glowAtNight(std({ roughness: 0.4 }), 0xe2efff, 1.1)), beacon);
   const pale = () => std({ roughness: 0.55, metalness: 0.2 }), rib = () => std({ roughness: 0.4, metalness: 0.2 });
   g.add(mesh(merge(mallGlass.map(clean)), glassMaterial(true)), mesh(merge(mallStone.map(clean)), pale()), mesh(merge(mallSteel.map(clean)), rib()));
-  tower.add(mesh(merge(glass.slice(0, 1).map(clean)), glassMaterial(true, true, { tall: 3.6, k: 0.55, rooms: 0.75, lit: 0.45, cool: 0.75, from: 12 })),
-    mesh(merge(glass.slice(1).map(clean)), glassMaterial(true, true, { tall: 3.6, k: 1.1, rooms: 0.5, lit: 0.6, cool: 1 })),   // the crown, lit whiter, as in the photos
+  tower.add(mesh(merge(glass.slice(0, 1).map(clean)), glassMaterial(true, true, { tall: 3.6, k: 0.12, rooms: 0.5, lit: 0.2, cool: 0.2, from: 12 })),
+    mesh(merge(glass.slice(1).map(clean)), glassMaterial(true, true, { tall: 3.6, k: 0.75, rooms: 0.5, lit: 0.6, cool: 1 })),   // the crown, lit whiter, as in the photos
+    mesh(merge(rings.map(clean)), towerLight(pale(), { x: BITEXCO.x, z: BITEXCO.z, low: 10, high: 190, colours: [[0.7, 0.88, 1], [0.16, 0.5, 1], [0.5, 0.3, 1], [0.1, 0.62, 0.95]], k: 1.5, turns: 0.7, speed: 0.016 })),   // every floor line is a fine thread of ice, azure and violet light
+    new THREE.Mesh(merge(seam.map(clean)), glowAtNight(std({ roughness: 0.4 }), 0xffc877, 1.5)),
     mesh(merge(stone.map(clean)), pale()), mesh(merge(steel.map(clean)), rib()), new THREE.Mesh(merge(lights.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.6)));
   g.position.set(BITEXCO.x, 0, BITEXCO.z);
   g.rotation.y = 0.2;
@@ -604,9 +610,11 @@ export function circleTowers() {
   g.add(renaissance(OTHERS.renaissance, OTHERS.renaissance.ry), melinhPoint(OTHERS.melinh, OTHERS.melinh.ry));
   // motorbikes side by side at the foot of Mê Linh Point's long side, as in the owner's Street View of April 2026
   { const { x, z, ry } = OTHERS.melinh, c = Math.cos(ry), s = Math.sin(ry), q = rng(1240), spots = [];
-    for (let v = -26; v < 8; v += 0.84) if (Math.abs(v + 10) > 2 && q() < 0.88) spots.push({ x: x + 17.2 * c + v * s, y: 0.05, z: z - 17.2 * s + v * c, ry: ry - Math.PI / 2 });
+    for (let v = -26; v < 8; v += 0.84) if (Math.abs(v + 10) > 2 && q() < 0.88) { const u = 17.2 * melinhWide(v); spots.push({ x: x + u * c + v * s, y: 0.05, z: z - u * s + v * c, ry: ry - Math.PI / 2 }); }
     g.add(parkedBikes(motorbike(), spots, [0xb3202a, 0x23262b, 0xe9e7e0, 0x2f5f9e, 0x5c6670, 0x2e7d62], q)); }
   g.add(mystHotel(OTHERS.myst, OTHERS.myst.ry), grandSaigon(OTHERS.grandsg, OTHERS.grandsg.ry));
+  // the New Year show over the Bạch Đằng side: two barges on the river, and a site behind Bitexco and the IFC so bursts open behind the towers
+  g.add(fireworks({ sites: [{ from: [-150, -2, 900], low: 120, high: 165, r: 40, across: [0.25, 1] }, { from: [-690, 2, 960], low: 215, high: 262, r: 58, across: [0, 1] }, { from: [-170, -2, 1010], low: 115, high: 150, r: 38, across: [0.3, 1] }] }));
   g.add(treasury(), timesSquare(), hotelRoofs());   // the low Treasury in front of Bitexco; Times Square on its real plot across Nguyễn Huệ
   g.add(majesticHotel(), riversideHotel(), runamCorner(), libertyHotel(), harbourCorner());
   return g;

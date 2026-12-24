@@ -56,6 +56,13 @@ export const PIER = { x: 77.1, z: 351.4, ry: -0.327 };
 // Shared deck dimensions in station coordinates. Negative x runs toward the river.
 export const WATERBUS = { ground: 0.34, dock: -1.65, bank: -22.6, inner: -50, length: 52, shift: 12, foot: -33 };
 export function pierFloor(x, z, radius = 0.3) {
+  // Pier 3 on the Bạch Đằng side (bachdang.js pier3): the gangway from the plaza down to the pontoon
+  if (x > -314 && x < -292 && Math.abs(z - 910) < 18) {
+    const u = x + 312, v = Math.abs(z - 910);
+    if (u >= 13 + radius && u <= 18.7 - radius && v <= 17.6 - radius) return -1.5;
+    if (u >= 13 + radius || v > 1.35 - radius) return null;
+    return 0.06 - 1.56 * Math.max(0, Math.min(1, u / 13));
+  }
   const dx = x - PIER.x, dz = z - PIER.z;
   if (Math.abs(dx) > 75 || Math.abs(dz) > 60) return null;
   const c = Math.cos(PIER.ry), s = Math.sin(PIER.ry);

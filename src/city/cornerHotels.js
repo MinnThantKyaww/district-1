@@ -134,8 +134,8 @@ export const kit = () => {
     L.stone.push(...[box(0.07, h, 0.12, 0xfbf6e8, 0, y, out + 0.06), box(w, 0.07, 0.12, 0xfbf6e8, 0, y + h * 0.18, out + 0.06), box(0.12, h, 0.16, 0xfbf6e8, -w / 2, y, out + 0.06), box(0.12, h, 0.16, 0xfbf6e8, w / 2, y, out + 0.06)].map((g) => clean(F.put(s, g))));
   };
   L.add = (F, s, list, into = L.stone) => into.push(...list.map((g) => clean(F.put(s, g))));
-  L.meshes = (tint, wash) => [
-    L.stone.length && mesh(merge(L.stone), floodlit(std({ color: tint }), 0xffcb86, wash * 4, 14, 0.3)),
+  L.meshes = (tint, wash, reach = 14, top = 0.3) => [
+    L.stone.length && mesh(merge(L.stone), floodlit(std({ color: tint }), 0xffcb86, wash * 4, reach, top)),
     L.iron.length && mesh(merge(L.iron), std({ roughness: 0.45, metalness: 0.5 }), false),
     L.pane.length && mesh(merge(L.pane), coatedGlass({ vertexColors: true, roughness: 0.06, color: 0xd2d8de, mirror: 1.5 }), false),
     L.room.length && mesh(merge(L.room), glowAtNight(coatedGlass({ vertexColors: true, roughness: 0.06, color: 0xd2d8de, mirror: 1.5 }), 0xffc27a, 0.75), false),

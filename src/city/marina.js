@@ -5,6 +5,7 @@
 // the Grand Marina Saigon / Saigon Marina IFC press pieces; where exactly each stands, and the look of the
 // stage, are my reading of the satellite view and the Maps photo (a big LED wall, side screens, a truss).
 // Local frame of the site: +x toward the river, +z along the bank toward the bridge, origin at the pin.
+import { fireworks } from './fireworks.js';
 import * as THREE from 'three';
 import { stageDressing, stepBacks, quayBench, screenPicture } from './marinaStage.js';
 import { coatedGlass } from './materials.js';
@@ -1623,39 +1624,8 @@ export function marina() {
     sb.add(lightPools([{ x: 5.5, y: 0.3, z: 0, r: 14, hy: 3, halo: 0.4 }, { x: -2, y: 0.4, z: 0, r: 10, halo: 0 }], { power: 0.9, color: 0xffd9a0 }));
   }
 
-  // ---------- the fireworks: rockets rise from the barges, burst, and fall away ----------
-  const BURSTS = 14, PER = 230, N = BURSTS * PER;
-  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const dot = canvasTexture(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,0.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); }, { repeat: false });
-  const sparks = new THREE.Points(geo, new THREE.PointsMaterial({ map: dot, size: 2.6, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  sparks.frustumCulled = false;
-  site.add(sparks);
-  // a soft halo round every spark, so the bursts shine
-  const halo = new THREE.Points(geo, new THREE.PointsMaterial({ map: dot, size: 10, vertexColors: true, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  halo.frustumCulled = false; sparks.name = halo.name = 'fireworks';   // (look.js leaves them out of the glass reflections)
-  site.add(halo);
-  const palette = [[1, 0.78, 0.35], [1, 0.35, 0.5], [0.4, 0.8, 1], [0.7, 0.55, 1], [0.5, 1, 0.6], [1, 1, 1]];
-  const dirs = [];
-  for (let i = 0; i < PER; i++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u), k = 0.55 + Math.random() * 0.45; dirs.push([r * Math.cos(a) * k, u * k, r * Math.sin(a) * k]); }
-  const shells = Array.from({ length: BURSTS }, (_, i) => ({ k: 1, life: 3.2, id: i, t0: -i * 1.1, from: [0, 0, 0], at: [0, 0, 0], c: palette[0], up: 1.3 }));
-  const arm = (b, now) => {
-    const bz = [-36, 0, 36][Math.floor(Math.random() * 3)];
-    b.t0 = now + Math.random() * 0.8; b.up = 1.2 + Math.random() * 0.5; b.flat = 1;
-    b.from = [BANK + 52 + (Math.random() - 0.5) * 16, 2, bz + (Math.random() - 0.5) * 5];
-    b.at = [b.from[0] + (Math.random() - 0.5) * 50, 72 + Math.random() * 40, b.from[2] + (Math.random() - 0.5) * 60];
-    b.c = palette[Math.floor(Math.random() * palette.length)];
-    b.r = 12 + Math.random() * 10; b.k = 1; b.life = 3.2;
-    if (b.id >= 9) { // from the tower itself: sparks up from the roof, and flat rings of light out from the ledges
-      const ring = b.id % 2 === 0;
-      b.from = [-35 + (Math.random() - 0.5) * 6, ring ? 175 : 243, -66 + (Math.random() - 0.5) * 6];
-      b.at = ring ? [b.from[0], 178, b.from[2]] : [b.from[0] + (Math.random() - 0.5) * 24, 262 + Math.random() * 30, b.from[2] + (Math.random() - 0.5) * 24];
-      b.r = ring ? 62 : 48 + Math.random() * 24; b.flat = ring ? 0.12 : 1; b.up = ring ? 0.3 : 1.0; b.k = 2.3; b.life = 4.4;
-    }
-  };
-  shells.forEach((b, i) => { arm(b, 0); b.t0 = -i * 1.1; });   // every rocket is set up from the start (radius, flatness, position), still staggered mid-show; before, the first ones had no radius, so their sparks were NaN when the page opened at night
+  // ---------- the fireworks (fireworks.js): from the three barges and from the roof of the tower ----------
+  site.add(fireworks({ sites: [{ from: [BANK + 52, 2, 0], low: 82, high: 116, r: 24, across: [0.1, 1] }, { from: [-35, 243, -66], low: 275, high: 300, r: 46, across: [0.35, 0.8] }, { from: [BANK + 52, 2, 30], low: 84, high: 120, r: 26, across: [0.1, 1] }], shells: 12 }));
   let clock = 0, last = performance.now();
   g.userData.update = () => {
     const nowMs = performance.now(), dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; clock += dt;
@@ -1666,30 +1636,6 @@ export function marina() {
     lowerSkin.material.opacity = upperSkin.material.opacity = lit;
     ledSkin.visible = lit > 0.01;
     lowerSkin.material.color.setHSL(0.99, 0.2, 0.92);
-    const on = MOOD.uNight.value > 0.5;
-    sparks.visible = halo.visible = on;
-    if (!on) return;
-    shells.forEach((b, bi) => {
-      let age = clock - b.t0;
-      if (age > b.up + b.life) { arm(b, clock); age = clock - b.t0; }
-      for (let i = 0; i < PER; i++) {
-        const o = (bi * PER + i) * 3;
-        let x = 0, y = 0, z = 0, f = 0;
-        if (age < 0) f = 0;
-        else if (age < b.up) { // the rocket: only the first few sparks draw it, with a short tail
-          const p = age / b.up, q = i < 8 ? Math.max(0, p - i * 0.02) : -1;
-          if (q >= 0) { x = b.from[0] + (b.at[0] - b.from[0]) * q; y = b.from[1] + (b.at[1] - b.from[1]) * q; z = b.from[2] + (b.at[2] - b.from[2]) * q; f = 0.9 - i * 0.1; }
-        } else {
-          const e = age - b.up, d = dirs[i], sp = b.r * (1 - Math.exp(-e * 2.2)) / 1.0;
-          x = b.at[0] + d[0] * sp; y = b.at[1] + d[1] * b.flat * sp - 5.5 * e * e; z = b.at[2] + d[2] * sp;
-          f = Math.max(0, 1 - e / b.life) * (e < 0.12 ? 1.8 : 1) * (0.72 + 0.28 * Math.sin(clock * 26 + i * 1.7));
-        }
-        if (f > 0) { pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; } else { pos[o] = pos[o + 1] = pos[o + 2] = 0; pos[o + 1] = -500; }
-        col[o] = b.c[0] * f * 0.8 * b.k; col[o + 1] = b.c[1] * f * 0.8 * b.k; col[o + 2] = b.c[2] * f * 0.8 * b.k;
-      }
-    });
-    geo.attributes.position.needsUpdate = true;
-    geo.attributes.color.needsUpdate = true;
   };
   return g;
 }

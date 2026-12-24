@@ -12,7 +12,7 @@ import { flatPolygons, ribbons } from './shapes.js';
 import { heroTrees } from './herotrees.js';
 import { airLife } from './airlife.js';
 import { parkForest, grassTuft, shrub, flowerClump, leafMaterial, grassMaterial, shadeTree, plant } from './plants.js';
-import { lightWindows, NOISE } from './paint.js';
+import { lightWindows, NOISE, floodlit } from './paint.js';
 import { ZONE, EDGE, inGalleria, inMetropole, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild, onRiverWalk, shoreAt } from './layout.js';
 import { skyled } from './skyled.js';
 import { stagePark } from './stage.js';
@@ -358,7 +358,7 @@ function buildings(g, map, random, clear) {
   ].map(([wall, glass]) => {
     const tex = facade(wall, glass, random);
     tex.repeat.set(1 / 13, 1 / 13);
-    return lightWindows(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }), 3.25, 3.25, 'far');
+    return floodlit(lightWindows(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }), 3.25, 3.25, 'far'), 0xffb672, 0.3, 11, 0.12);   // street light on the lower walls after dark
   });
   // roof coverings: pale concrete, weathered grey, soft terracotta tile, green-grey membrane, whitewashed
   const roofs = [0xc9c3b4, 0x9a968c, 0xc4876a, 0x7f9a90, 0xe2dccb, 0x6d7076].map(flat);

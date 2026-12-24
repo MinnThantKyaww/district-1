@@ -219,6 +219,7 @@ function frontSigns(out) {
 
 // The satellite shows a long block running back from the square nearly to Hotel Grand Saigon: a tower on a five-floor base, then a lower rear wing.
 export const MELINH = { deep: 44, wing: 13, sx: 0.83, sy: 0.93, sz: 0.9 };
+export const melinhWide = (v) => 1 + 0.17 * Math.max(0, Math.min(1, (20 - v) / 52));   // how much wider than the front, v metres along
 export function melinhPoint({ x, z }, ry) {
   const g = new THREE.Group(), stone = [], glass = [], lit = [], arched = [], pics = [], roofGreen = [];
   const W = 32, D = MELINH.deep, BASE = 21, TOP = 74, FL = 3.5;
@@ -338,6 +339,14 @@ export function melinhPoint({ x, z }, ry) {
   for (const [a, b, y, z0] of roofGreen) for (let u = -a; u <= a; u += 1) for (const s of [-1, 1]) green.push({ x: u, y, z: z0 + s * b, ry: r() * 6, s: r.range(1.0, 1.35) });
   g.add(instances(shrub(736, [0x47663f, 0x5f7f55, 0x7a9670]), leafMaterial, green, false));
   batch(g);
+  // the plot is wider at the back than at the square: the plan opens out towards the hotel, the front keeps its width
+  g.updateMatrixWorld(true);
+  { const p = new THREE.Vector3(), back = new THREE.Matrix4(), m = new THREE.Matrix4();
+    g.traverse((o) => {
+      back.copy(o.matrixWorld).invert();
+      if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); p.setFromMatrixPosition(m).applyMatrix4(o.matrixWorld); p.x *= melinhWide(p.z * MELINH.sz); m.setPosition(p.applyMatrix4(back)); o.setMatrixAt(i, m); } o.instanceMatrix.needsUpdate = true; }
+      else if (o.isMesh) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { p.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); p.x *= melinhWide(p.z * MELINH.sz); p.applyMatrix4(back); a.setXYZ(i, p.x, p.y, p.z); } a.needsUpdate = true; o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox(); }
+    }); }
   g.position.set(x, 0, z); g.rotation.y = ry; g.scale.set(MELINH.sx, MELINH.sy, MELINH.sz);   // the plinth stays inside the mapped plot, a pavement's width off Ngô Đức Kế and Huấn Nghiệp streets
   return g;
 }

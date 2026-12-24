@@ -1,7 +1,7 @@
 // Building fronts with real depth: framed windows, balconies with rails, glass
 // walls, shopfronts with awnings, air conditioners and rooftop water tanks.
 // Footprints come from the map; the fronts themselves are invented.
-import { lightWindows, glowAtNight, MIRRORS } from './paint.js';
+import { lightWindows, glowAtNight, MIRRORS, floodlit } from './paint.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, box, cyl, mesh, instances, paint } from './kit.js';
@@ -14,7 +14,7 @@ const random = rng(2026);
 const FLOOR = 3.3, SHOP = 3.8, TILE = 140, NEAR = 260;
 
 const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
-const wall = grain3d(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), 'mossy_rock', 1.6, 0.12);
+const wall = floodlit(grain3d(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), 'mossy_rock', 1.6, 0.12), 0xffbe80, 0.3, 24, 0.35);   // warm light on the walls after dark
 const glass = lightWindows(new THREE.MeshStandardMaterial({ roughness: 0.06, metalness: 0.45 }), undefined, undefined, true);   // warm lamps only: the white ones flared
 // three ignores envMapIntensity when the material borrows scene.environment, so the window glass takes the mirror map
 // (sky, skyline, land) from look.js like the towers, at a softer strength

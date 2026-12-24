@@ -4,7 +4,7 @@
 // Photos of Hàm Nghi seen on maisonoffice.vn and laodong.vn: long concrete balconies, tall ribbed piers, planters. Colours and layout are my own.
 import * as THREE from 'three';
 import { box, merge, mesh, rng } from './kit.js';
-import { glowAtNight } from './paint.js';
+import { glowAtNight, floodlit } from './paint.js';
 import { front, solid, clean } from './cornerHotels.js';
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, ...o });
@@ -51,7 +51,7 @@ export function upperFronts(list, seen) {
   });
   const put = (l, m, shadow) => { if (l.length) g.add(mesh(merge(l), m, shadow)); };
   const plainPane = (l, color, night) => { if (l.length) { l.forEach((p) => p.deleteAttribute('color')); g.add(new THREE.Mesh(merge(l), night ?? new THREE.MeshStandardMaterial({ color, roughness: 0.22, metalness: 0.1 }))); } };
-  put(wall, std()); put(trim, std()); put(iron, std({ roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide }), false);
+  put(wall, floodlit(std(), 0xffbe80, 0.42, 26, 0.4)); put(trim, floodlit(std(), 0xffcf96, 0.5, 26, 0.5)); put(iron, std({ roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide }), false);
   if (green.length) { green.forEach((p) => p.deleteAttribute('color')); g.add(new THREE.Mesh(merge(green), new THREE.MeshStandardMaterial({ color: 0x4f7d34, roughness: 0.9, flatShading: true }))); }
   plainPane(dark, 0x46667c); plainPane(lit, 0, glowAtNight(new THREE.MeshStandardMaterial({ color: 0x5b7484, roughness: 0.25, metalness: 0.1 }), 0xffc27a, 0.8));
   return g;

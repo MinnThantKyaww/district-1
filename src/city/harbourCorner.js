@@ -9,9 +9,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, merge, mesh, paint, rng, inside } from './kit.js';
-import { glowAtNight } from './paint.js';
+import { glowAtNight, floodlit, lightWindows } from './paint.js';
 import { glassMaterial } from './marina.js';
-import { shopPane } from './melinhsquare.js';
+import { towerLight } from './towerlight.js';
+import { shopPane, shopMaterial } from './melinhsquare.js';
 import { arch } from './melinhhotels.js';
 import { surfaced } from './textures.js';
 import { shadeTree, plant } from './plants.js';
@@ -121,7 +122,7 @@ function office(RING, H, { pier, frame, glass, deep, emblem, crown }) {
   const F = edges(RING).find((f) => f.L > 25), T = (list, into) => K.add(F, F.L / 2, list, into);
   if (crown) for (let i = 0; i < 9; i++) T([box(7.5, 0.16, 0.7, 0xf2f3ee, 1.5, H + 5.6 + i * 0.5, -8 + i * 0.42, 0, 0.5)]); 
   T([-6, -2, 2].map((u) => box(2.6, 1.8, 2.6, 0xc9cdcb, u, H + 1.4, -13.5)).concat([new THREE.CylinderGeometry(0.08, 0.14, 9, 8).translate(5, H + 9.6, -9)].map((q) => paint(q, 0xd9dddc))));
-  g.add(mesh(mergeGeometries(panes.map((q) => (q.index ? q.toNonIndexed() : q))), glassMaterial(true, true)), ...K.meshes(0xffffff, 0.09)); return g;
+  g.add(mesh(mergeGeometries(panes.map((q) => (q.index ? q.toNonIndexed() : q))), glassMaterial(true, true)), ...K.meshes(0xffffff, 0.15, 60, 0.62)); return g;
 }
 
 function ifc() {
@@ -132,7 +133,7 @@ function ifc() {
   let plan = ROUND;
   const at = (k, m) => { const a = plan[(k - 1 + n) % n], b = plan[(k + 1) % n], p = plan[k % n], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); return [p[0] + dz / L * m, p[1] - dx / L * m]; };
   const ring = (m) => IFC.map((_, k) => at(k, m));
-  const glass = [solid(ring(-1.9), P, H, 0x8fb2c4)]; plan = IFC; glass.push(solid(ring(-0.8), 0, P, 0x7d98a6)); plan = ROUND;
+  const glass = [solid(ring(-1.9), P, H, 0x8fb2c4)], base = []; plan = IFC; base.push(solid(ring(-0.8), 7.2, P, 0x8fa9b5)); dark.push(solid(ring(-0.9), 0, 7.2, 0x3a3f42)); plan = ROUND;
   // two plant floors and the crown stand back and stay dark
   for (const y of [70, 131]) dark.push(solid(ring(-1.7), y, y + 4.4, 0x2c343a));
   // the net: one scale per bay and floor pair, its tip pulled out from the glass; the sides catch the light differently as the wall turns
@@ -149,9 +150,18 @@ function ifc() {
   // the lower floors: thin louvres round the drum, a tall glass lobby under a ring canopy
   for (let y = 9.5; y < P - 0.5; y += 1.45) slab.push(solid(ring(0.0), y, y + 0.22, 0xcdbf9c));
   slab.push(solid(ring(0.35), P - 0.5, P + 0.3, 0xe5dabd), solid(ring(3.0), 7.2, 7.9, 0xe9e2cf)); glow.push(solid(ring(2.7), 7.12, 7.2, 0xffe6b0));
+  // the ground floor: a lit lobby and cafés behind clear glass, slim mullions, a rail at door height, two pairs of doors
+  const lobby = [], ROOMS = [5, 1, 9, 4, 5, 8, 11, 5];
+  for (let k = 0; k < n; k++) {
+    const F = front(at(k, -0.8), at(k + 1, -0.8)), w = F.L, put = (list, c, ...a) => list.push(clean(F.put(w / 2, box(...a.slice(0, 3), c, ...a.slice(3)))));
+    lobby.push(F.put(w / 2, shopPane(w - 0.1, 5.4, 0, 3.2, 0.06, ROOMS[Math.floor(k / 2) % 8])));
+    put(stone, 0x4a4f52, 0.09, 6.6, 0.22, -w / 2, 3.6, 0.16); put(stone, 0x4a4f52, w, 0.09, 0.2, 0, 2.95, 0.16); put(stone, 0xb3a78c, w + 0.1, 0.5, 0.3, 0, 0.25, 0.14); put(stone, 0xe0d6bd, w + 0.1, 1.2, 0.2, 0, 6.5, 0.12);
+    if (k === 20 || k === 21) { put(stone, 0xc9a457, 0.05, 1.2, 0.08, -0.12, 1.5, 0.34); put(stone, 0xc9a457, 0.05, 1.2, 0.08, 0.12, 1.5, 0.34); put(stone, 0x4a4f52, 0.07, 2.7, 0.2, 0, 1.6, 0.18); }
+  }
   for (let k = 0; k < n; k += 2) { const [x, z] = at(k, -0.2); stone.push(clean(box(0.5, 7.2, 0.5, 0xd9ccb0, x, 3.6, z))); }
   const flat = (l) => mergeGeometries(l.map((p) => (p.index ? p.toNonIndexed() : p)));
-  g.add(mesh(flat(glass), glassMaterial(true, true)), mesh(flat(scale), glowAtNight(std({ roughness: 0.38, metalness: 0.45 }), 0xffb858, 0.34)), mesh(flat(slab), std({ roughness: 0.5 })), mesh(flat(stone), std()), mesh(flat(dark), std({ roughness: 0.6 })), mesh(flat(glow), glowAtNight(std({ roughness: 0.5 }), 0xffcf80, 0.9), false));
+  g.add(mesh(flat(glass), glassMaterial(true, true)), mesh(flat(scale), towerLight(std({ roughness: 0.38, metalness: 0.45 }), { x: mx, z: mz, low: P, high: H, colours: [[1, 0.58, 0.16], [1, 0.2, 0.26], [0.42, 0.22, 1], [0.06, 0.72, 0.68]], k: 0.62 })), mesh(flat(slab), floodlit(std({ roughness: 0.5 }), 0xffcf8c, 0.5, 30, 0.6)),
+    mesh(flat(base), lightWindows(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.5, envMapIntensity: 1.3 }), 3.2, 4.35, true)), new THREE.Mesh(mergeGeometries(lobby), shopMaterial()), mesh(flat(stone), std()), mesh(flat(dark), std({ roughness: 0.6 })), mesh(flat(glow), glowAtNight(std({ roughness: 0.5 }), 0xffcf80, 0.9), false));
   const F = front(IFC[17], IFC[24]); const b = board(['IFC ONE SAIGON'], 9, 1.0, '#fff3d0', '#3a4248'); g.add(stand(F, F.L / 2, b, 8.6, 3.2));
   return g;
 }
@@ -178,7 +188,7 @@ function midBlocks() {
       }
     });
   }
-  g.add(...K.meshes(0xffffff, 0.06)); roofMeshes(roofs, g); return g;
+  g.add(...K.meshes(0xffffff, 0.13, 18, 0.4)); roofMeshes(roofs, g); return g;
 }
 
 // flower beds with trees and seats before the round tower and the Customs House (my own layout)
@@ -207,4 +217,4 @@ function nhuLan() {   // 50 Hàm Nghi: cream walls, red awnings, a red lettered 
   return g;
 }
 
-export function harbourCorner() { const g = new THREE.Group(); g.name = 'harbourCorner'; g.add(customs(), office(OFFICE, 82, { pier: 0xecd29f, frame: 0xa9b0b6, glass: 0x4f86c6, deep: 0x2c5290, emblem: true, crown: true }), office(TEAL, 62, { pier: 0xf4f3ec, frame: 0xe9ebe6, glass: 0x4a9ca0, deep: 0x2b7078, emblem: false, crown: false }), ifc(), midBlocks(), forecourt(), nhuLan(), hamNghi()); return g; }
+export function harbourCorner() { const g = new THREE.Group(); g.name = 'harbourCorner'; g.add(customs(), office(OFFICE, 82, { pier: 0xefc7a0, frame: 0xa9b0b6, glass: 0x4f86c6, deep: 0x2c5290, emblem: true, crown: true }), office(TEAL, 62, { pier: 0xf4f3ec, frame: 0xe9ebe6, glass: 0x4a9ca0, deep: 0x2b7078, emblem: false, crown: false }), ifc(), midBlocks(), forecourt(), nhuLan(), hamNghi()); return g; }

@@ -115,7 +115,7 @@ export function floodlit(material, color = 0xffa04c, k = 0.6, reach = 40, top = 
     before.call(material, shader, renderer);
     shader.uniforms.uNight = MOOD.uNight;
     shader.vertexShader = 'varying float vRise;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vRise = (modelMatrix * vec4(transformed, 1.0)).y;');
-    shader.fragmentShader = 'uniform float uNight; varying float vRise;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    shader.fragmentShader = (/uniform float uNight\b/.test(shader.fragmentShader) ? '' : 'uniform float uNight; ') + 'varying float vRise;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance += diffuseColor.rgb * vec3(${n(c.r)}, ${n(c.g)}, ${n(c.b)}) * uNight * ${n(k)} * (${n(top)} + ${n(1 - top)} * exp(-max(vRise, 0.0) / ${n(reach)}));`);
   };
   material.customProgramCacheKey = () => `${key}|flood ${[color, k, reach, top]}`;
