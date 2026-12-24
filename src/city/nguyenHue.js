@@ -10,6 +10,7 @@ import { glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { front, clean } from './cornerHotels.js';
+import { upperFronts } from './upperFronts.js';
 import { shopPane, shopMaterial } from './melinhsquare.js';
 import { turf, coping, beds, bench, slabPath, lotusBowl, CORAL, WHITE, GOLD, MAGENTA } from './underBridge.js';
 import { shadeTree, plant, shrub, flowerClump, leafMaterial } from './plants.js';
@@ -68,17 +69,19 @@ export function metroEntrances() {   // photos on giaoducthudo and jamlos: glass
 
 // ---- shops at street level on the plain blocks that line Nguyễn Huệ and Đồng Khởi: a lit window, a door, piers, a lettered board, an awning
 const SHOPS = ['CÀ PHÊ', 'THỜI TRANG', 'NHÀ SÁCH', 'TRÀ', 'PHỞ', 'LỤA', 'HOA TƯƠI', 'QUÀ LƯU NIỆM'], TONES = ['#2f6b62', '#7c2f35', '#23405f', '#5b6b34', '#a0522d', '#5a3a62', '#2d5a3c', '#8a6a2c'], AWN = [0x2f6b62, 0x9c3b40, 0x35607a, 0x7f8f4a, 0xc07a4a, 0x7a5284, 0x3f7a52, 0xc09a4a];
-const STREETS = [[L(-205, -18.5), L(135, -18.5), 31], [L(-205, 18.5), L(135, 18.5), 31], [[-395, 722], [-650, 482], 31]];
+const STREETS = [[L(-205, -18.5), L(135, -18.5), 31], [L(-205, 18.5), L(135, 18.5), 31], [[-395, 722], [-650, 482], 31], [[-480, 1000], [-650, 994], 31], [[-480, 1036], [-640, 1030], 34], [[-448, 859], [-550, 966], 26], [[-526, 1067], [-486, 1150], 24]];
 export function streetShops(rings) {
   const g = new THREE.Group(), pane = [], trim = [], signs = []; g.name = 'streetShops';
   let k = 0;
-  for (const ring of rings) {
+  const seen = (a, b) => { const len = Math.hypot(b[0] - a[0], b[1] - a[1]), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, nx = (b[1] - a[1]) / len, nz = -(b[0] - a[0]) / len; return STREETS.some(([p, q, far]) => { const X = q[0] - p[0], Z = q[1] - p[1], t = ((mx - p[0]) * X + (mz - p[1]) * Z) / (X * X + Z * Z); if (t < 0 || t > 1) return false; const dx = p[0] + X * t - mx, dz = p[1] + Z * t - mz, D = Math.hypot(dx, dz); return D < far && (dx * nx + dz * nz) / D > 0.75; }); };
+  const known = [];
+  for (const block of rings) {
+    const { ring } = block;
     const A = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0), R = A > 0 ? ring : [...ring].reverse();
     R.forEach((a, i) => {
       const b = R[(i + 1) % R.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 3.2) return;
-      const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, nx = (b[1] - a[1]) / len, nz = -(b[0] - a[0]) / len;
-      const seen = STREETS.some(([p, q, far]) => { const X = q[0] - p[0], Z = q[1] - p[1], t = ((mx - p[0]) * X + (mz - p[1]) * Z) / (X * X + Z * Z); if (t < 0 || t > 1) return false; const dx = p[0] + X * t - mx, dz = p[1] + Z * t - mz, D = Math.hypot(dx, dz); return D < far && (dx * nx + dz * nz) / D > 0.75; });
-      if (!seen) return;
+      if (!seen(a, b)) return;
+      if (!known.includes(block)) known.push(block);
       const F = front(a, b), n = Math.max(1, Math.round(len / 4.4)), w = len / n, O = 0.42;
       for (let j = 0; j < n; j++, k++) {
         const s = (j + 0.5) * w, id = (k * 5 + 3) % 8, W = w - 0.55, put = (list, m) => list.push(clean(F.put(s, m)));
@@ -92,6 +95,7 @@ export function streetShops(rings) {
     });
   }
   if (!pane.length) return g;
+  g.add(upperFronts(known, seen));
   const c = document.createElement('canvas'); c.width = 512; c.height = 1024; const q = c.getContext('2d'); q.textAlign = 'center'; q.textBaseline = 'middle';
   SHOPS.forEach((t, i) => { const y = (7 - i) * 128; q.fillStyle = TONES[i]; q.fillRect(0, y, 512, 128); q.strokeStyle = 'rgba(255,240,210,.55)'; q.lineWidth = 4; q.strokeRect(8, y + 10, 496, 108); q.fillStyle = '#fff3dc'; q.font = '600 72px Georgia'; q.fillText(t, 256, y + 68, 440); });
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;

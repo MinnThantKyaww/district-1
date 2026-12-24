@@ -4526,3 +4526,17 @@ Looked at 15 spots by day between the riverside road, the Ba Son bridge and the 
 **Traps:** `lightWindows(glassMaterial())` draws nothing at all: glassMaterial already lights its rooms, use it alone.
 **Own design:** the low blocks, all shop names, bed layouts, office tower backs, metro entrance size.
 **Still weak:** apartment blocks above the shops are plain; Hàm Nghi further west is plain; IFC is stiffer than the real round tower because the mapped plan is a rounded triangle.
+
+## 2026-12-24 (14) Hàm Nghi to Hồ Tùng Mậu, upper floors above the shops, a rounder IFC
+**Area limit:** District 1 river side from under Ba Son bridge to Hàm Nghi, ending at the Hồ Tùng Mậu crossing and the shophouses just past it.
+**References looked at:** Google satellite 2026 (two rows of trees on Hàm Nghi, Như Lan pin at the Hồ Tùng Mậu corner); street photos in Bing Images from maisonoffice.vn, laodong.vn and a street photo of Như Lan (red board, red awnings, parasols).
+**Changed**
+- `src/city/hamNghi.js` (new): planted strip between the through lanes and the north side lane, parked bikes, Như Lan parasols, tables and stools. `harbourJunction.js`: the bare kerb and one lane line on that side removed.
+- `src/city/harbourCorner.js`: Như Lan corner block and seven shophouses (`MID` rows), IFC tower above the podium drawn on a rounder plan (`ROUND`); the podium keeps the mapped plan.
+- `src/city/upperFronts.js` (new), called from `streetShops` in `nguyenHue.js`: real upper floors on the mapped blocks facing Nguyễn Huệ, Đồng Khởi, Hàm Nghi, Hải Triều and Hồ Tùng Mậu.
+- `d1streets.js`: paving instead of grass south of Hàm Nghi. `forecourtLife.js`: guests at Như Lan, walkers on Hải Triều and by the shophouses.
+**Checked:** new places by day, sunset and night (south side by day only); nine walk routes clear.
+**Own design:** the Như Lan building above its awnings, the shophouses, all wall colours and balconies, flowers in the strip.
+**Still weak:** plain end walls on the south side; Hàm Nghi is empty west of the shophouses; painted shop rooms repeat; flat roofs; Hilton back wing and market front.
+
+**Full check:** melinhfront, redroad, marina, drone in day, sunset, night: no console errors, 7 to 16 fps headless, drone 33.1 to 34.5M triangles.

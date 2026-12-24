@@ -11,6 +11,9 @@ Look scores are judged from screenshots, not measured.
 - [x] Nguyễn Huệ promenade inland to the second crossing (7): day, sunset, night
 - [x] Two metro entrances (7): day, sunset, night
 - [~] Shops along Nguyễn Huệ and Đồng Khởi (6): painted rooms repeat; day and night
-- [ ] Apartment blocks above those shops (4): plain painted fronts
-- [ ] Hàm Nghi west of the white tower: plain blocks, wide bare road
+- [x] Apartment blocks above those shops (6): set-in windows, floor bands, balconies on the street sides; day and night. Backs are plain windows
+- [x] Hàm Nghi north side to Hồ Tùng Mậu (6): planted strip, shops, balconies, parked bikes; day, sunset, night
+- [x] Như Lan corner and the shophouses beside it (6): day, sunset, night
+- [~] Hàm Nghi south side (5): new upper floors and shops, the end walls facing the crossing are plain; day
+- [ ] Hàm Nghi west of the shophouses: outside the area, open grass and a few plain blocks
 - [ ] River side opposite Hàm Nghi: looked at by day only, left as it was

@@ -470,7 +470,7 @@ function buildings(g, map, random, clear) {
     const mine = tops.filter((t) => t.roof === i);
     g.add(flatPolygons(mine.map((t) => t.ring), mine.map((t) => t.height + 0.15), mat));
   });
-  g.add(streetShops(tops.filter((t) => t.plain).map((t) => t.ring)));
+  g.add(streetShops(tops.filter((t) => t.plain)));
   if (clutter.length) g.add(mesh(merge(clutter)));
   if (trims.length) g.add(mesh(merge(trims)));
 

@@ -19,11 +19,11 @@ export function harbourJunction(map) {
   for (let x=-510;x<-380;x+=2) {
     const z=mid(x), Z=mid(x+2);
     for (const s of [-1,1]) {
-      kerb(x,z+s*21,x+2,Z+s*21);
-      band(white,x,z+s*20.48,x+2,Z+s*20.48);
+      if(s>0) kerb(x,z+s*21,x+2,Z+s*21);   // the north side is a planted strip now (hamNghi.js)
+      band(white,x,z+s*(s>0?20.48:16.3),x+2,Z+s*(s>0?20.48:16.3));
       band(gold,x,z+s*2.25,x+2,Z+s*2.25,.15,.317,.012,0xe4b34b);
       kerb(x,z+s*1.7,x+2,Z+s*1.7);
-      for (const lane of [6.8,11.4,16]) if ((x+510)%10<4)
+      for (const lane of s<0?[6.8,11.4]:[6.8,11.4,16]) if ((x+510)%10<4)
         band(white,x,z+s*lane,x+2,Z+s*lane);
     }
     band(stone,x,z,x+2,Z,3.2,.29,.32,0x628238);

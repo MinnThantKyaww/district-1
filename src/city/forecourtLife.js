@@ -93,6 +93,8 @@ export function forecourtPeople(crowd) {
   for (const [a, s, pose] of [[-150.5, 1, 'sit'], [-129, -1, 'sit'], [-53.5, 1, 'sit'], [-52.6, 1, 'sit'], [30, -1, 'sit']]) { const [x, z] = walkSpot(a, s * 4.55), [p, q] = walkSpot(a, 0); put(WORLD, x, z, 0.07, W + Math.atan2(p - x, q - z), pose, plain); }
   // Hàm Nghi corner: people passing the Customs House and the round tower
   walk(WORLD, [[-368.8, 948], [-369.4, 970], [-370, 992]], 0.08, 0.4); walk(WORLD, [[-375.9, 990], [-375.6, 970], [-375.2, 950]], 0.08, 1.3); walk(WORLD, [[-462, 1063.5], [-436, 1064.5], [-410, 1065.5]], 0.08, 0.8); walk(WORLD, [[-394, 1056], [-392, 1070], [-394, 1086]], 0.08, 1.6);
+  put(WORLD, -596.9, 986.5, 0.02, W + 1.6, 'sit', plain); put(WORLD, -590.95, 986.8, 0.02, W - 1.6, 'sit', plain); put(WORLD, -587.9, 987.1, 0.02, W + 1.6, 'sit', plain); put(WORLD, -600.5, 985.6, 0.05, W + 3, 'stand', plain);
+  walk(WORLD, [[-503, 929], [-520, 947], [-535, 964]], 0.08, 0.5); walk(WORLD, [[-618, 985.4], [-640, 983.5], [-656, 982.6]], 0.08, 1.2);
   { const [x, z] = walkSpot(-305, 1.2), [p, q] = walkSpot(-305, 2.6); put(WORLD, x, z, 0.08, W + Math.atan2(p - x, q - z), 'stand', plain); put(WORLD, p, q, 0.08, W + Math.atan2(x - p, z - q), 'phone', plain); }
   put(WORLD, -350.2, 775.6, 0.34, W + 1.2, 'stand', plain); put(WORLD, -339.6, 686.6, 0.34, W + 1.5, 'stand', plain); put(WORLD, -338.9, 663.4, 0.34, W + 1.5, 'stand', plain);
   put(WORLD, -413.4, 537.2, 0.43, W + R, 'stand', plain); put(WORLD, -413.5, 539.3, 0.43, W + R, 'stand', plain); put(WORLD, -411.5, 537.4, 0.43, W - R, 'stand', plain);

@@ -15,6 +15,7 @@ import { shopPane } from './melinhsquare.js';
 import { arch } from './melinhhotels.js';
 import { surfaced } from './textures.js';
 import { shadeTree, plant } from './plants.js';
+import { hamNghi, NHU_LAN } from './hamNghi.js';
 import { turf, coping, beds, bench, CORAL, WHITE, GOLD, MAGENTA } from './underBridge.js';
 import { front, solid, kit, clean, board, stand } from './cornerHotels.js';
 
@@ -35,6 +36,8 @@ const MID = [
 ];
 MID.push({ q: [[-487, 959], [-481, 960], [-473, 960], [-470, 964], [-471, 992], [-488, 992]].reverse(), n: 9, c: 0xf1e4cc, a: 0x9c4a38 }, { q: [[-441, 937], [-441, 948], [-500, 946], [-500, 935]], n: 6, c: 0xe3e6dc, a: 0x35607a });
 for (const m of MID) if (m.q.reduce((s, p, i) => { const b = m.q[(i + 1) % m.q.length]; return s + p[0] * b[1] - b[0] * p[1]; }, 0) < 0) m.q.reverse();
+MID.push({ q: [...NHU_LAN], n: 5, c: 0xf5ead2, a: 0xc0392b });
+[[5.6, 4, 0xf3ead4, 0x35607a], [4.8, 3, 0xe9c9a6, 0x3f7358], [6.2, 5, 0xd5e0da, 0x9c4a38], [5, 4, 0xf4f0e6, 0xb5803a], [5.4, 3, 0xeed79a, 0x54586a], [6, 5, 0xd9c3b0, 0x2f6b62], [5.2, 4, 0xcfd9df, 0x9c3b30]].reduce((x, [w, n, c, a]) => { const z = (u) => 982.4 + (u + 620) * 0.075; MID.push({ q: [[x - w, z(x - w) - 15], [x, z(x) - 15], [x, z(x)], [x - w, z(x - w)]], n, c, a, row: true }); return x - w - 0.03; }, -620.1);   // a row of shophouses west of Như Lan; the map has no outlines here, the satellite view shows small roofs
 const TEAL = [[-442, 952.5], [-442.5, 993], [-465, 992], [-464, 951.5]];   // ring 538: the white and green glass tower beside the blue one in the same photos
 export const harbourWalls = () => [CUSTOMS, OFFICE, TEAL, IFC, ...MID.map((m) => m.q)];
 export const inHarbourCorner = (x, z) => [[-396, 969], [-424, 967], [-437, 1093], [-434, 1091], [-436, 1084], [-411, 928], [-431, 907], [-449, 889], [-443, 920], [-459, 921], [-479, 911], [-423, 793.5], [-437.5, 783], [-452, 963], [-453, 972], [-479, 976], [-485, 972], [-470, 942]].some(([a, b]) => Math.hypot(x - a, z - b) < 3.5);
@@ -88,9 +91,13 @@ function office(OFFICE, H, CREAM, GREY, GLASS) {
 
 function ifc() {
   const g = new THREE.Group(), n = IFC.length, cx = -437, cz = 1092, H = 192, P = 24, dark = [], stone = [], scale = [], glow = [], slab = [];
-  const at = (k, m) => { const a = IFC[(k - 1 + n) % n], b = IFC[(k + 1) % n], p = IFC[k % n], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); return [p[0] + dz / L * m, p[1] - dx / L * m]; };
+  // the tower above the podium is rounder than the plot, as in the photos
+  const mx = IFC.reduce((s, p) => s + p[0], 0) / n, mz = IFC.reduce((s, p) => s + p[1], 0) / n, R0 = IFC.reduce((s, p) => s + Math.hypot(p[0] - mx, p[1] - mz), 0) / n;
+  const ROUND = IFC.map(([x, z]) => { const d = Math.hypot(x - mx, z - mz), k = (d * 0.35 + R0 * 0.63) / d; return [mx + (x - mx) * k, mz + (z - mz) * k]; });
+  let plan = ROUND;
+  const at = (k, m) => { const a = plan[(k - 1 + n) % n], b = plan[(k + 1) % n], p = plan[k % n], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); return [p[0] + dz / L * m, p[1] - dx / L * m]; };
   const ring = (m) => IFC.map((_, k) => at(k, m));
-  const glass = [solid(ring(-1.9), P, H, 0x8fb2c4), solid(ring(-0.8), 0, P, 0x7d98a6)];
+  const glass = [solid(ring(-1.9), P, H, 0x8fb2c4)]; plan = IFC; glass.push(solid(ring(-0.8), 0, P, 0x7d98a6)); plan = ROUND;
   // two plant floors and the crown stand back and stay dark
   for (const y of [70, 131]) dark.push(solid(ring(-1.7), y, y + 4.4, 0x2c343a));
   // the net: one scale per bay and floor pair, its tip pulled out from the glass; the sides catch the light differently as the wall turns
@@ -103,10 +110,10 @@ function ifc() {
       tri(scale, L, O, T, 0xd9c9a4); tri(scale, O, R, T, 0xb59f74); tri(scale, L, R, O, 0x8d7a56);
     }
   }
+  glow.push(solid(ring(-0.4), H + 6.6, H + 6.9, 0xffe0a0)); dark.push(solid(ring(-6), H, H + 4, 0x3a4248)); plan = IFC;
   // the lower floors: thin louvres round the drum, a tall glass lobby under a ring canopy
   for (let y = 9.5; y < P - 0.5; y += 1.45) slab.push(solid(ring(0.0), y, y + 0.22, 0xcdbf9c));
-  slab.push(solid(ring(0.35), P - 0.5, P + 0.3, 0xe5dabd), solid(ring(3.0), 7.2, 7.9, 0xe9e2cf)); glow.push(solid(ring(2.7), 7.12, 7.2, 0xffe6b0), solid(ring(-0.4), H + 6.6, H + 6.9, 0xffe0a0));
-  dark.push(solid(ring(-6), H, H + 4, 0x3a4248));
+  slab.push(solid(ring(0.35), P - 0.5, P + 0.3, 0xe5dabd), solid(ring(3.0), 7.2, 7.9, 0xe9e2cf)); glow.push(solid(ring(2.7), 7.12, 7.2, 0xffe6b0));
   for (let k = 0; k < n; k += 2) { const [x, z] = at(k, -0.2); stone.push(clean(box(0.5, 7.2, 0.5, 0xd9ccb0, x, 3.6, z))); }
   const flat = (l) => mergeGeometries(l.map((p) => (p.index ? p.toNonIndexed() : p)));
   g.add(mesh(flat(glass), glassMaterial(true, true)), mesh(flat(scale), glowAtNight(std({ roughness: 0.38, metalness: 0.45 }), 0xffb858, 0.34)), mesh(flat(slab), std({ roughness: 0.5 })), mesh(flat(stone), std()), mesh(flat(dark), std({ roughness: 0.6 })), mesh(flat(glow), glowAtNight(std({ roughness: 0.5 }), 0xffcf80, 0.9), false));
@@ -116,12 +123,12 @@ function ifc() {
 
 function midBlocks() {
   const g = new THREE.Group(), K = kit(), r = rng(88), TRIM = 0xf6f0e2, FL = 3.4;
-  for (const { q, n, c, a } of MID) {
+  for (const { q, n, c, a, row } of MID) {
     const H = 4.2 + (n - 1) * FL, cx = q.reduce((s, p) => s + p[0], 0) / q.length, cz = q.reduce((s, p) => s + p[1], 0) / q.length, sh = (k) => q.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]);
     K.stone.push(solid(q, 0, H, c), solid(sh(0.62), H, H + 3, c), solid(sh(0.66), H + 3, H + 3.3, TRIM));
     edges(q).forEach((F, e) => {
-      if (F.L < 3) return;
-      const m = Math.max(1, Math.round(F.L / 3.7)), w = F.L / m, deep = e % 2 === 0;
+      if (F.L < 3 || (row && Math.abs(F.at(1).nz) < 0.7)) return;
+      const m = Math.max(1, Math.round(F.L / 3.7)), w = F.L / m, deep = row ? F.at(1).nz > 0 : e % 2 === 0;
       K.stone.push(F.band(3.9, 0.35, 0.3, 0, F.L, TRIM), F.band(H - 0.2, 0.4, 0.6, 0, F.L, TRIM), F.sweep([[0.05, H], [0.05, H + 1], [-0.25, H + 1], [-0.25, H]], 0, F.L, c));
       if (deep) for (let f = 1; f < n; f++) K.stone.push(F.band(4.2 + (f - 1) * FL - 0.1, 0.2, 1.1, 0.3, F.L - 0.3, TRIM));
       for (let i = 0; i < m; i++) {
@@ -154,4 +161,10 @@ function forecourt() {
   return g;
 }
 
-export function harbourCorner() { const g = new THREE.Group(); g.name = 'harbourCorner'; g.add(customs(), office(OFFICE, 82, 0xe6cda3, 0xaab4be, 0x4f86c6), office(TEAL, 62, 0xf1efe6, 0xe4e6e0, 0x3f8f98), ifc(), midBlocks(), forecourt()); return g; }
+function nhuLan() {   // 50 Hàm Nghi: cream walls, red awnings, a red lettered board on both streets (street photo seen through Bing Images)
+  const g = new THREE.Group(), q = NHU_LAN;
+  for (const F of edges(q)) { const o = F.at(F.L / 2); if (o.nz < 0.5 && o.nx < 0.5) continue; const w = Math.min(11, F.L * 0.6); g.add(stand(F, F.L / 2, board(['NHƯ LAN'], w, 1.5, '#fff6e2', '#c0301f'), 5.0, 1.42)); }
+  return g;
+}
+
+export function harbourCorner() { const g = new THREE.Group(); g.name = 'harbourCorner'; g.add(customs(), office(OFFICE, 82, 0xe6cda3, 0xaab4be, 0x4f86c6), office(TEAL, 62, 0xf1efe6, 0xe4e6e0, 0x3f8f98), ifc(), midBlocks(), forecourt(), nhuLan(), hamNghi()); return g; }
