@@ -15,18 +15,18 @@ import { glassMaterial } from './marina.js';
 import { glowAtNight, lightWindows } from './paint.js';
 import { poolWater, poolJets } from './poolwater.js';
 import { melinhPoint } from './melinhsquare.js';
-import { renaissance } from './renaissance.js';
+import { renaissance, hotelRing } from './renaissance.js';
 import { hiltonSaigon } from './hilton.js';
 import { mystHotel, grandSaigon } from './melinhhotels.js';
 
-export const VCB = { x: -436, z: 478, ry: 1.18 };   // the front faces the statue; the wing and the yard stay inside the mapped plot, off the roads
+export const VCB = { x: -431, z: 476, ry: 1.1 };   // front face on the mapped front line; the wing tapers inside the mapped plot (best fit of position and turn, checked on the satellite)
 export const HILTON = { x: -417, z: 541 };   // the middle of its mapped plot (OSM building ring 297); the hotel itself is in hilton.js
 export const STATUE = { x: -327, z: 520 };   // the statue stands on the flat river-side edge of a half-round plaza (satellite): radius ~45 m, opening west
 export const BITEXCO = { x: -551, z: 900 };      // Bitexco Financial Tower, 2 Hải Triều: OSM footprint x -589..-513, z 861..939
 // the other buildings round the square, from OSM names and positions (Overpass) and the mapped footprints' orientation
 const OTHERS = {
-  renaissance: { x: -356, z: 626, ry: 1.11 },     // Khách sạn Renaissance Riverside Sài Gòn, 21 floors
-  melinh: { x: -404, z: 606, ry: -2.46 },         // Mê Linh Point
+  renaissance: { x: -351.5, z: 627.2, ry: 1.5 },   // Khách sạn Renaissance Riverside Sài Gòn, 21 floors: the wide face runs along the river road (satellite 2026)
+  melinh: { x: -403, z: 610, ry: 2.42 },         // Mê Linh Point
   grand: { x: -371, z: 722, ry: -0.74 },          // Grand Hotel (1930 colonial)
   majestic: { x: -386, z: 781, ry: -0.73 },       // Majestic Hotel (1925 colonial)
   times: { x: -508, z: 859, ry: -2.33 },          // Saigon Times Square, OSM footprint centre (map ring 541), 22–36 Nguyễn Huệ
@@ -34,13 +34,18 @@ const OTHERS = {
   myst: { x: -448, z: 584, ry: 2.25 },            // The Myst Đồng Khởi, on the triangular block north of Huấn Nghiệp (Google satellite)
   grandsg: { x: -434, z: 650, ry: 2.454 },         // Hotel Grand Saigon, the wedge south of Huấn Nghiệp (OSM way 127)
 };
+// outlines the player cannot walk through: the mapped plots of these towers are skipped above, so their walls are listed here
+const wall = ({ x, z, ry }, q) => { const c = Math.cos(ry), s = Math.sin(ry); return q.map(([u, v]) => [x + u * c + v * s, z - u * s + v * c]); };
+export const towerWalls = () => [hotelRing(OTHERS.renaissance), wall(OTHERS.melinh, [[-15.9, -15.9], [15.9, -15.9], [15.9, 15.9], [-15.9, 15.9]]), wall(VCB, [[-13, -18], [13, -18], [15, -8], [16.5, 19.5], [-16.5, 19.5], [-15, -8]])];
 // mapped footprints those buildings replace (skip rule used by far.js)
 export const inCircleTowers = (x, z) => Math.hypot(x - BITEXCO.x, z - BITEXCO.z) < 52 || Object.values(OTHERS).some((o) => Math.hypot(x - o.x, z - o.z) < 30) || Math.hypot(x - VCB.x, z - VCB.z) < 42 || Math.hypot(x - HILTON.x, z - HILTON.z) < 28 || (Math.hypot(x - STATUE.x, z - STATUE.z) < 47 && x < STATUE.x + 8);
 // the pavement in front of Melinh Point's doors: no street trees there, only its own planters (Street View)
-export const inMelinhDoors = (x, z) => { const dx = x - OTHERS.melinh.x, dz = z - OTHERS.melinh.z, v = dx * Math.sin(2.25) + dz * Math.cos(2.25), u = dx * Math.cos(2.25) - dz * Math.sin(2.25); return v > 0 && v < 34 && Math.abs(u) < 19; };
+export const inMelinhDoors = (x, z) => { const dx = x - OTHERS.melinh.x, dz = z - OTHERS.melinh.z, r = OTHERS.melinh.ry, v = dx * Math.sin(r) + dz * Math.cos(r), u = dx * Math.cos(r) - dz * Math.sin(r); return v > 0 && (v < 34 && Math.abs(u) < 19 || v < 46 && Math.abs(u) < 9); };
 // the two zebra crossings over Tôn Đức Thắng beside the square, relative to the statue: [z, middle of the road there, slope of the road]
 export const CROSSINGS = [[-27, 21.0, -0.07], [5, 18.7, -0.07]];
 export const onCrossing = (x, z) => CROSSINGS.some(([cz, cx]) => Math.abs(z - STATUE.z - cz) < 4 && Math.abs(x - STATUE.x - cx) < 11);
+// the forecourt of Vietcombank Tower: its drive, steps and letters, no street trees
+export const inVcbFront = (x, z) => { const dx = x - VCB.x, dz = z - VCB.z, c = Math.cos(VCB.ry), s = Math.sin(VCB.ry), u = dx * c - dz * s, v = dx * s + dz * c; return v > 20 && v < 42 && Math.abs(u) < 19; };
 export const inMeLinh = (x, z) => (Math.hypot(x - STATUE.x, z - STATUE.z) < 47 && x < STATUE.x + 6) || (x >= STATUE.x && x < STATUE.x + 15 && Math.abs(z - STATUE.z) < 36);
 
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
@@ -111,7 +116,7 @@ function vietcombank() {
   beacon.position.set(0, 206.4, sz); g.add(beacon);
 
   // the wing behind: lower, with close stone louvres on its sides and back, and a lower step at the far end
-  for (const [w, z0, z1, h] of [[30, -18, B, 74], [28, -22, -18, 62]]) {
+  for (const [w, z0, z1, h] of [[30, -14, B, 74], [25, -18, -14, 68], [17, -22, -18, 62]]) {
     const d = z1 - z0, cz = (z0 + z1) / 2;
     glass.push(box(w, h, d, 0x5b7590, 0, h / 2, cz));
     lit(w, h - 6, d, 0, h / 2 + 3, cz);
@@ -165,11 +170,11 @@ function vietcombank() {
   for (const x of [-6.16, 0, 6.16]) { dark.push(box(4.0, 4.4, 0.2, 0x1c2a33, x, 2.2, F - 0.5)); for (const dx of [-2, 0, 2]) steel.push(box(0.14, 4.4, 0.14, 0xcfd4d8, x + dx, 2.2, F - 0.34)); steel.push(box(4.1, 0.16, 0.16, 0xcfd4d8, x, 4.4, F - 0.34)); }
 
   // the forecourt: pale paving, the red brick drive, steps to the doors, a low stone wall with the green letters, clipped columns, six flags
-  stone.push(box(40, 0.16, 12, 0xcdc8bc, -1, 0.1, F + 8));
-  red.push(box(8.5, 0.06, 12.4, 0x9c5b4c, 2, 0.22, F + 8));
+  stone.push(box(40, 0.16, 9.4, 0xcdc8bc, -1, 0.1, F + 6.6));
+  red.push(box(8.5, 0.06, 9.6, 0x9c5b4c, 2, 0.22, F + 6.6));
   for (let k = 0; k < 6; k++) stone.push(box(8, 0.17, 0.45, PALE, 11.5, 0.26 + k * 0.17, F + 5.4 - k * 0.45));
-  stone.push(box(14.6, 0.9, 1.6, PALE, -10.5, 0.55, F + 11), box(0.5, 1.1, 3, STONE, -2.8, 0.65, F + 10.5), box(0.5, 1.1, 3, STONE, 6.9, 0.65, F + 10.5));
-  red.push(box(1.7, 2.3, 0.8, 0xb47a5c, 17.2, 1.6, F + 9.5, 0, 0, 0.06), box(0.14, 1.5, 0.05, 0x7a2a1c, 17.2, 1.7, F + 9.92));
+  stone.push(box(14.6, 0.9, 1.6, PALE, -10.5, 0.55, F + 7.6), box(0.5, 1.1, 3, STONE, -2.8, 0.65, F + 7.1), box(0.5, 1.1, 3, STONE, 6.9, 0.65, F + 7.1));
+  red.push(box(1.7, 2.3, 0.8, 0xb47a5c, 17.2, 1.6, F + 6.1, 0, 0, 0.06), box(0.14, 1.5, 0.05, 0x7a2a1c, 17.2, 1.7, F + 6.52));
   const word = new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.15, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, map: canvasTexture(1024, 200, (c, w, h) => {
     c.font = '900 150px Arial, sans-serif'; c.textBaseline = 'alphabetic'; const t = 'Vietcombank';
     const fit = Math.min(1, 800 / c.measureText(t).width);
@@ -177,9 +182,9 @@ function vietcombank() {
     c.save(); c.translate(822, 4); shield(c, 195); c.restore();
   }, { repeat: false }) });
   const deep = word.clone(); deep.color.set(0x145a32); word.color.set(0x22a058); word.emissiveMap = word.map; glowAtNight(word, 0x22a058, 0.8);
-  for (let k = 0; k < 6; k++) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(12.6, 2.46), k === 5 ? word : deep); pl.position.set(-10.6, 2.0, F + 11.5 + k * 0.06); g.add(pl); }
-  for (let k = 0; k < 8; k++) for (let t = 0; t < 5; t++) clipped.push({ x: -17 + k * 1.85, y: 0.2 + t * 0.9, z: F + 9.4, ry: k * 2 + t, s: 2.0 - t * 0.16, sy: 1.0 });
-  for (const x of [15.8, 18.4, -19.5]) for (let t = 0; t < 3; t++) clipped.push({ x, y: 0.2 + t * 0.75, z: F + 8 - t * 0.1, ry: t * 2, s: 2.0 - t * 0.45 });
+  for (let k = 0; k < 6; k++) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(12.6, 2.46), k === 5 ? word : deep); pl.position.set(-10.6, 2.0, F + 8.1 + k * 0.06); g.add(pl); }
+  for (let k = 0; k < 8; k++) for (let t = 0; t < 5; t++) clipped.push({ x: -17 + k * 1.85, y: 0.2 + t * 0.9, z: F + 6, ry: k * 2 + t, s: 2.0 - t * 0.16, sy: 1.0 });
+  for (const x of [15.8, 18.4, -19.5]) for (let t = 0; t < 3; t++) clipped.push({ x, y: 0.2 + t * 0.75, z: F + 6 - t * 0.1, ry: t * 2, s: 2.0 - t * 0.45 });
   const flagMats = [['#1f8a4c', 0], ['#14543a', 0], ['#da251d', 1], ['#da251d', 1], ['#e9eef2', 0], ['#2f8f55', 0]].map(([col, star]) => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, map: canvasTexture(192, 128, (c, w, h) => {
     c.fillStyle = col; c.fillRect(0, 0, w, h);
     if (star) { c.fillStyle = '#ffdd00'; c.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? 17 : 44; c.lineTo(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r); } c.fill(); }
@@ -187,11 +192,11 @@ function vietcombank() {
   }, { repeat: false }) }));
   flagMats.forEach((m, k) => {
     const x = -15.5 + k * 2.3;
-    steel.push(cyl(0.07, 0.11, 15, 0xd6dade, x, 7.6, F + 10.6, 10), ball(0.16, 0xd8c27a, x, 15.2, F + 10.6, 1));
+    steel.push(cyl(0.07, 0.11, 15, 0xd6dade, x, 7.6, F + 7.2, 10), ball(0.16, 0xd8c27a, x, 15.2, F + 7.2, 1));
     const geo = new THREE.PlaneGeometry(2.0, 1.35, 12, 4), p = geo.attributes.position;
     for (let i = 0; i < p.count; i++) { const u = (p.getX(i) + 1) / 2; p.setZ(i, Math.sin(u * 7 + k) * 0.22 * u); p.setY(i, p.getY(i) - u * u * 0.7); p.setX(i, p.getX(i) * 0.8); }
     geo.computeVertexNormals();
-    const fl = new THREE.Mesh(geo, m); fl.position.set(x + 0.88, 14.2, F + 10.6); g.add(fl);
+    const fl = new THREE.Mesh(geo, m); fl.position.set(x + 0.88, 14.2, F + 7.2); g.add(fl);
   });
 
   g.add(
@@ -202,7 +207,7 @@ function vietcombank() {
     mesh(merge(red.map(clean)), std({ roughness: 0.85 })),
     new THREE.Mesh(merge(lights.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true }), 0xffe2a8, 1.4)),
     instances(shrub(66, [0x2c6424, 0x46862c]), leafMaterial, clipped),
-    plant(shadeTree(34), [{ x: 20.5, y: 0.1, z: F + 11, s: 0.85, ry: 1 }, { x: -22, y: 0.1, z: F + 9, s: 0.95, ry: 3 }]),
+    plant(shadeTree(34), [{ x: 20.5, y: 0.1, z: F + 8, s: 0.85, ry: 1 }, { x: -22, y: 0.1, z: F + 7, s: 0.95, ry: 3 }]),
   );
   g.position.set(VCB.x, 0, VCB.z);
   g.rotation.y = VCB.ry;
@@ -513,8 +518,16 @@ function colonial({ x, z, ry }, { w, d, floors, wall = 0xe9d8a8, roof = 0xb5522e
     const y = f * F + (f === 0 ? 2.5 : 2.3), wh = f === 0 ? 3.4 : 2.7;
     for (let i = 0; i < bays; i++) for (const sz of [-1, 1]) {
       const wx = -w / 2 + (i + 0.5) * pitch, wz = sz * (d / 2 + 0.06);
-      st.push(box(1.9, wh + 0.5, 0.08, 0xf6eed8, wx, y, wz), box(1.5, wh, 0.1, 0x2b3a44, wx, y, wz + sz * 0.03), cyl(0.95, 0.95, 0.1, 0x2b3a44, wx, y + wh / 2, wz + sz * 0.03, 14, Math.PI / 2, 0, 0), box(0.06, wh, 0.12, 0xf6eed8, wx, y, wz + sz * 0.05));
+      st.push(box(1.9, wh + 0.5, 0.08, 0xf6eed8, wx, y, wz), box(0.06, wh, 0.12, 0xf6eed8, wx, y, wz + sz * 0.05));
+      gl.push(box(1.5, wh, 0.1, 0x2b3a44, wx, y, wz + sz * 0.03), cyl(0.95, 0.95, 0.1, 0x2b3a44, wx, y + wh / 2, wz + sz * 0.03, 14, Math.PI / 2, 0, 0));
       if (f > 0) st.push(box(2.1, 0.12, 0.5, 0xf6eed8, wx, y - wh / 2 - 0.2, wz + sz * 0.2));
+    }
+    // the end faces were blank walls: three bays of the same windows, with open shutters and a sill
+    for (let i = -1; i <= 1; i++) for (const sx of [-1, 1]) {
+      const X = (o) => sx * (w / 2 + o), wz = i * (d / 3.2);
+      st.push(box(0.08, wh + 0.5, 1.9, 0xf6eed8, X(0.05), y, wz), box(0.14, wh, 0.06, 0xf6eed8, X(0.12), y, wz), box(0.12, 0.06, 1.5, 0xf6eed8, X(0.13), y + 0.35, wz));
+      gl.push(box(0.1, wh, 1.5, 0x2b3a44, X(0.09), y, wz));
+      if (f > 0) st.push(box(0.5, 0.12, 2.1, 0xf6eed8, X(0.2), y - wh / 2 - 0.2, wz), ...[-1, 1].map((k) => box(0.07, wh, 0.62, 0x5f7a5c, X(0.1), y, wz + k * 1.28)));
     }
   }
   for (let i = 0; i <= Math.round(w / 4.4); i++) for (const sz of [-1, 1]) st.push(box(0.8, h, 0.7, 0xf3ead2, -w / 2 + i * (w / Math.round(w / 4.4)), h / 2, sz * (d / 2 + 0.1)));
@@ -526,7 +539,7 @@ function colonial({ x, z, ry }, { w, d, floors, wall = 0xe9d8a8, roof = 0xb5522e
   rf.scale(w / d * 0.75 + 0.55, 1, 1);
   st.push(rf, box(11, 6, d + 3, wall, 0, h + 3, 0), box(12, 0.8, d + 3.8, 0xf6eed8, 0, h + 6.2, 0), cyl(0.2, 3.4, 4, roof, 0, h + 8.4, 0, 8), ball(0.8, 0xd8c48a, 0, h + 10.8, 0, 2));
   g.add(mesh(merge(st.map(clean)), std({ roughness: 0.75 })));
-  void gl;
+  g.add(mesh(merge(gl.map(clean)), glowAtNight(std({ roughness: 0.25 }), 0xffc98a, 0.32), false));
   g.position.set(x, 0, z); g.rotation.y = ry;
   return g;
 }
@@ -628,7 +641,7 @@ export function circleTowers() {
   const g = new THREE.Group();
   g.add(vietcombank(), hiltonSaigon(), statue(), bitexco(), sunwahTower());
   // front faces: Melinh Point to the statue, the Renaissance to Tôn Đức Thắng and the river
-  g.add(renaissance(OTHERS.renaissance, 1.11), melinhPoint(OTHERS.melinh, 2.25));
+  g.add(renaissance(OTHERS.renaissance, OTHERS.renaissance.ry), melinhPoint(OTHERS.melinh, OTHERS.melinh.ry));
   g.add(mystHotel(OTHERS.myst, OTHERS.myst.ry), grandSaigon(OTHERS.grandsg, OTHERS.grandsg.ry));
   // Times Square occupies the paired 80 m OSM block at ring 541, beside Bitexco.
   // The two similar-height hotel and office slabs sit together inside its mapped block.

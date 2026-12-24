@@ -322,6 +322,7 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
     parts.push(soft(wide ? 25 : 8.6, 1.4, 3, 0.2, 0xd9d2c2, 0, top - 0.7, 0));
     for (const o of wide ? [-11, -3.7, 3.7, 11] : [-2.6, 2.6]) parts.push(box(1, 0.22, 1.1, 0x33363a, o, top + 0.1, 0), box(1.3, 0.2, 1.4, 0xc7c0b0, o, top - 0.05, 0));
     parts.push(soft(wide ? 21 : 6, 1.2, 4.6, 0.3, 0x9d978a, 0, -2.3, 0));
+    if (!wide && c.x < -150) for (let k = 0; k < 6; k++) parts.push(box(3.16, 0.2, 2.56, k % 2 ? 0x2a2d31 : 0xe0ab1c, 0, 0.75 + k * 0.2, 0));   // hazard bands: these legs stand between traffic lanes on Tôn Đức Thắng
     const pier = mesh(merge(parts));
     pier.position.set(c.x, 0, c.z);
     pier.rotation.y = Math.atan2(c.tx, c.tz);

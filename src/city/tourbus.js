@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { v3, box, rod, paint, solid, canvasTexture, rng } from './kit.js';
 import { soft } from './shape3d.js';
 import { wheel, gloss, glass, metal, headlight, taillight } from './cars.js';
+import { cabinGlass, seat, person, wheelOf } from './cabinglass.js';
 
 export const DECK_FLOOR = 2.75;
 export const DECK_SEATS = [];
@@ -237,6 +238,8 @@ function across(points, width, color, out = 0) {
   return paint(g, color);
 }
 
+// the lower deck through its windows: the driver, rows of blue seats, a few passengers
+const LOWER = cabinGlass(glass, 'Tour', [...person(0.62, 1.62, 4.6, 0xf2f2ee), ...wheelOf(0.62, 1.6, 5.2), ...[3.2, 1.0, -0.1, -1.2, -2.2].flatMap((z) => [-0.78, 0.78].map((x) => [x, 1.55, z, 0.42, 0.42, 0.1, 0x3f6fb0])), ...person(0.8, 1.6, 1.0, 0xe0c070), ...person(-0.8, 1.6, -1.2, 0xc86a5a), ...person(0.75, 1.6, -2.2, 0x7fa86a)], 0.6);
 export function doubleDecker() {
   const painted = [], windows = [], trim = [], shine = [];
   // front, back and underside follow the outline; the top deck stays open
@@ -246,19 +249,19 @@ export function doubleDecker() {
   trim.push(box(HALF * 2 - 0.1, 0.02, 10.4, 0x4a4f57, 0, DECK_FLOOR, -0.55), box(HALF * 2 - 0.2, 0.1, 11.5, DARK, 0, 0.52, 0));
 
   // windscreens and rear window
-  windows.push(across([[FRONT + 0.05, 1.12], [FRONT + 0.05, 1.5], [FRONT - 0.02, 2.0], [FRONT - 0.1, 2.38]], HALF - 0.09, 0x38566e, 0.02));
-  windows.push(across([[FRONT - 0.36, 3.08], [FRONT - 0.66, 3.42], [FRONT - 1.0, 3.72]], HALF - 0.13, 0x38566e, 0.025));
-  windows.push(across([[BACK, 1.7], [BACK, 2.45]], HALF - 0.2, 0x38566e, -0.015));
+  windows.push(across([[FRONT + 0.05, 1.12], [FRONT + 0.05, 1.5], [FRONT - 0.02, 2.0], [FRONT - 0.1, 2.38]], HALF - 0.09, 0x2b3a45, 0.02));
+  windows.push(across([[FRONT - 0.36, 3.08], [FRONT - 0.66, 3.42], [FRONT - 1.0, 3.72]], HALF - 0.13, 0x2b3a45, 0.025));
+  windows.push(across([[BACK, 1.7], [BACK, 2.45]], HALF - 0.2, 0x2b3a45, -0.015));
   trim.push(across([[FRONT - 0.09, 2.38], [FRONT - 0.2, 2.72]], HALF - 0.1, DARK, 0.02), box(1.35, 0.11, 0.02, 0xffb028, 0, 2.55, FRONT - 0.11, 0, -0.35));
 
   for (const s of [-1, 1]) {
     // black sweep of the front windows and the lower window band
     trim.push(onSide([[FRONT - 0.02, 1.15], [4.85, 1.15], [4.5, 2.2], [FRONT - 1.05, 3.05], [FRONT - 0.4, 3.02], [FRONT - 0.1, 2.3]], s, 0.012, DARK));
     trim.push(onSide([[-2.5, 1.28], [4.55, 1.28], [4.3, 2.3], [-2.5, 2.3]], s, 0.012, DARK));
-    windows.push(onSide([[5.8, 1.25], [4.98, 1.25], [4.68, 2.15], [5.72, 2.15]], s, 0.02, 0x86b4d6));
-    windows.push(onSide([[FRONT - 0.35, 2.92], [FRONT - 0.98, 2.96], [4.75, 2.4], [FRONT - 0.22, 2.5]], s, 0.02, 0x86b4d6));
+    windows.push(onSide([[5.8, 1.25], [4.98, 1.25], [4.68, 2.15], [5.72, 2.15]], s, 0.02, 0x31424e));
+    windows.push(onSide([[FRONT - 0.35, 2.92], [FRONT - 0.98, 2.96], [4.75, 2.4], [FRONT - 0.22, 2.5]], s, 0.02, 0x31424e));
     for (let z = -2.4; z < 3.7; z += 1.35) {
-      windows.push(onSide([[z + 0.05, 1.36], [z + 1.28, 1.36], [z + 1.28, 2.22], [z + 0.05, 2.22]], s, 0.02, 0x86b4d6));
+      windows.push(onSide([[z + 0.05, 1.36], [z + 1.28, 1.36], [z + 1.28, 2.22], [z + 0.05, 2.22]], s, 0.02, 0x31424e));
       shine.push(box(0.015, 0.025, 1.2, CHROME, s * (HALF + 0.025), 1.95, z + 0.66));
     }
     // wheel arches and wheels
@@ -280,7 +283,7 @@ export function doubleDecker() {
   // the door, on the kerb side
   for (const z of [1.55, 2.3]) {
     trim.push(onSide([[z, 0.52], [z + 0.74, 0.52], [z + 0.74, 2.28], [z, 2.28]], -1, 0.026, DARK));
-    windows.push(onSide([[z + 0.07, 0.68], [z + 0.67, 0.68], [z + 0.67, 2.18], [z + 0.07, 2.18]], -1, 0.032, 0x6a8aa4));
+    windows.push(onSide([[z + 0.07, 0.68], [z + 0.67, 0.68], [z + 0.67, 2.18], [z + 0.07, 2.18]], -1, 0.032, 0x31424e));
   }
 
   // bumpers, grille, plates, wipers
@@ -305,7 +308,7 @@ export function doubleDecker() {
 
   return [
     { geo: mergeGeometries(painted), mat: gloss },
-    { geo: mergeGeometries(windows), mat: glass },
+    { geo: mergeGeometries(windows), mat: LOWER },
     { geo: mergeGeometries(trim), mat: solid },
     { geo: mergeGeometries(shine), mat: metal },
     { geo: mergeGeometries(lamps), mat: headlight },

@@ -3,7 +3,9 @@
 // The Renaissance Riverside beside it is in renaissance.js.
 import * as THREE from 'three';
 import { coatedGlass } from './materials.js';
-import { box, cyl, ball, merge, mesh, paint, canvasTexture, batch } from './kit.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { box, cyl, ball, merge, mesh, paint, canvasTexture, batch, instances, rng } from './kit.js';
+import { shrub, flowerClump, leafMaterial } from './plants.js';
 import { glowAtNight, lightWindows } from './paint.js';
 
 export const clean = (p) => { const f = p.index ? p.toNonIndexed() : p; f.deleteAttribute('uv'); return f; };
@@ -53,7 +55,27 @@ const words = (c, text, x, y, size, ink, font = 'Arial, sans-serif', weight = 70
 
 // The front on the square, from the Street View picture: a tall middle arch with a fan window and the gold clock over the name plate,
 // two lower arches filled with terracotta lattice, shop signs under them, tall slit windows between, and planters on the pavement.
-function frontage(st, gl, lamps, out, ag = gl) {
+// the shops behind the ground-floor glass, painted: a counter with people-high shelves of goods, hanging lamps, a tiled floor. Two shops side by side
+// in one picture; shopPane() picks one. Own design.
+const shopPane = (w, h, u, y, z, k) => { const g = new THREE.PlaneGeometry(w, h).translate(u, y, z), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, (uv.getX(i) + (k % 2)) / 2); return g; };
+function shopMaterial() {
+  const map = canvasTexture(1024, 512, (c) => {
+    const r = rng(733);
+    for (let s = 0; s < 2; s++) {
+      const X = s * 512, wall = c.createLinearGradient(0, 0, 0, 512); wall.addColorStop(0, s ? '#5a4030' : '#6b5a48'); wall.addColorStop(0.75, s ? '#b98a58' : '#cbb083'); c.fillStyle = wall; c.fillRect(X, 0, 512, 512);
+      c.fillStyle = '#6a513c'; c.beginPath(); c.moveTo(X, 512); c.lineTo(X + 70, 420); c.lineTo(X + 442, 420); c.lineTo(X + 512, 512); c.fill();
+      c.strokeStyle = 'rgba(40,26,16,0.5)'; c.lineWidth = 2; for (let i = 0; i <= 8; i++) { c.beginPath(); c.moveTo(X + 70 + i * 46.5, 420); c.lineTo(X + i * 64, 512); c.stroke(); }
+      for (let k = 0; k < 4; k++) { const y = 150 + k * 52; c.fillStyle = '#3a271a'; c.fillRect(X + 84, y + 38, 344, 6); for (let x = X + 90; x < X + 418;) { const w = 9 + r() * 15, h = 14 + r() * 22; c.fillStyle = r.pick(s ? ['#7c3b2c', '#c9a15a', '#e7dcc2', '#46604a', '#3c4e63'] : ['#ece3cf', '#8aa0a5', '#b0704a', '#5f7355', '#d6bd84']); c.fillRect(x, y + 38 - h, w, h); x += w + 3 + r() * 5; } }
+      c.fillStyle = s ? '#4b2f20' : '#e9e0cf'; c.fillRect(X + 120, 366, 260, 74); c.fillStyle = s ? '#c8a873' : '#8d6a48'; c.fillRect(X + 112, 358, 276, 11);
+      for (const x of [150, 256, 362]) { c.strokeStyle = '#1d1712'; c.lineWidth = 2; c.beginPath(); c.moveTo(X + x, 0); c.lineTo(X + x, 70); c.stroke(); const l = c.createRadialGradient(X + x, 86, 4, X + x, 86, 74); l.addColorStop(0, 'rgba(255,232,180,0.95)'); l.addColorStop(1, 'rgba(255,214,140,0)'); c.fillStyle = l; c.fillRect(X + x - 74, 10, 148, 150); c.fillStyle = '#fff0cc'; c.beginPath(); c.arc(X + x, 84, 13, 0, 7); c.fill(); }
+      c.fillStyle = '#241a14'; c.beginPath(); c.arc(X + 300, 306, 14, 0, 7); c.fill(); c.fillStyle = s ? '#ddd3bf' : '#37495a'; c.fillRect(X + 282, 320, 36, 42);   // someone behind the counter
+    }
+  }, { repeat: false });
+  const m = glowAtNight(new THREE.MeshStandardMaterial({ map, roughness: 0.35 }), 0xffe2b8, 0.75); m.emissiveMap = map; return m;
+}
+
+const PLANTERS = [-14.2, -10.2, -6.2, 6.2, 10.2, 14.2];
+function frontage(st, gl, lamps, out, ag = gl, pics = []) {
   const IVORY = 0xeee6d6, WARM = 0xe0d3bd, TERRA = 0xc0643c, BRICK = 0x9d4c30, BROWN = 0x6e463d, MAUVE = 0x8d5f58, PINK = 0xb9a096, DARK = 0x241c1a, BLUE = 0x44708c, BAR = 0x2c3a45, GILT = 0xc9a457;
   // stepped ivory surrounds: three mouldings, each a little further out and narrower
   const surround = (u, w, h) => st.push(arch(w, h, 0.7, IVORY, u, 0.6, out, 1.3), arch(w + 0.5, h + 0.25, 0.95, WARM, u, 0.6, out, 0.3), arch(w + 1.7, h + 0.85, 0.9, IVORY, u, 0.6, out, 0.28), arch(w, h, 1.1, IVORY, u, 0.6, out, 0.14));
@@ -78,7 +100,7 @@ function frontage(st, gl, lamps, out, ag = gl) {
   for (const u of [-2.7, 2.7]) st.push(box(0.95, 6.6, 0.55, 0xa79a8a, u, 3.9, out + 0.35), box(1.15, 0.35, 0.7, BROWN, u, 1.0, out + 0.4), box(1.15, 0.3, 0.7, BROWN, u, 7.2, out + 0.4));
   st.push(box(4.4, 1.5, 0.4, BROWN, 0, 1.4, out + 0.35), box(4.2, 2.9, 0.2, 0x0f1416, 0, 3.75, out + 0.3));
   for (const u of [-4.1, 4.1]) for (let i = 0; i < 4; i++) st.push(box(2.3, 0.2, 1.3 - i * 0.3, 0x8b8079, u, 0.7 + i * 0.2, out + 0.65 - i * 0.15));
-  lamps.push(box(2.0, 2.6, 0.05, 0x8c7a62, -4.1, 2.9, out + 0.12), box(2.0, 2.6, 0.05, 0x8c7a62, 4.1, 2.9, out + 0.12), box(10.2, 0.12, 0.1, 0xffd9a0, 0, 8.95, out + 0.4));
+  pics.push(shopPane(2.2, 4, -4.1, 3.6, out + 0.16, 0), shopPane(2.2, 4, 4.1, 3.6, out + 0.16, 1)); lamps.push(box(10.2, 0.12, 0.1, 0xffd9a0, 0, 8.95, out + 0.4));
 
   // the two side arches: terracotta lattice over a brown shop front
   for (const s of [-1, 1]) {
@@ -90,7 +112,7 @@ function frontage(st, gl, lamps, out, ag = gl) {
     st.push(box(w + 2.6, 0.45, 1.35, IVORY, u, 8.3, out + 0.55), box(w + 2.2, 0.2, 1.2, WARM, u, 7.95, out + 0.5));
     st.push(box(w, 7.4, 0.12, BROWN, u, 4.3, out + 0.05), box(w - 1.2, 3.5, 0.16, DARK, u, 2.35, out + 0.12), box(w - 1.0, 2.5, 0.2, DARK, u, 5.6, out + 0.2));
     st.push(box(0.14, 3.5, 0.2, 0x8b8079, u, 2.35, out + 0.2));
-    lamps.push(box(w - 2.0, 2.2, 0.05, 0x8c7a62, u, 1.9, out + 0.22));
+    pics.push(shopPane(w - 1.6, 3.2, u, 2.35, out + 0.215, s > 0 ? 1 : 0));
     for (const side of [-1, 1]) lamps.push(box(0.16, 0.7, 0.16, 0xffe2b0, u + side * (r + 0.7), 5.2, out + 1.15));   // wall lanterns
   }
 
@@ -104,9 +126,8 @@ function frontage(st, gl, lamps, out, ag = gl) {
   for (const u of [-14.6, 14.6]) for (const y of [15.5, 19.0]) { st.push(box(1.7, 2.6, 0.2, PINK, u, y, out + 0.04)); gl.push(box(1.25, 2.2, 0.16, BLUE, u, y, out + 0.14)); }
 
   // planters with grey-green bushes along the pavement
-  for (const u of [-14.2, -10.2, -6.2, 6.2, 10.2, 14.2]) {
+  for (const u of PLANTERS) {
     st.push(box(2.4, 0.95, 1.1, 0x252526, u, 0.475, out + 3.4), box(2.5, 0.12, 1.2, 0x3a3a3c, u, 0.98, out + 3.4));
-    for (const [du, dy, rr, c] of [[-0.75, 1.35, 0.55, 0x8b9c78], [0, 1.6, 0.68, 0x99aa85], [0.75, 1.35, 0.55, 0x7f916d], [-0.35, 1.8, 0.4, 0xaab896], [0.45, 1.85, 0.38, 0x8b9c78]]) st.push(ball(rr, c, u + du, dy, out + 3.4, 1));
   }
   return MAUVE;
 }
@@ -141,7 +162,7 @@ function frontSigns(out) {
 }
 
 export function melinhPoint({ x, z }, ry) {
-  const g = new THREE.Group(), stone = [], glass = [], lit = [], arched = [];
+  const g = new THREE.Group(), stone = [], glass = [], lit = [], arched = [], pics = [];
   const W = 32, D = 32, BASE = 21, TOP = 74, FL = 3.5;
   const RED = 0x9a4a37, DEEP = 0x7e3a2c, CREAM = 0xead9bd, TERRA = 0xc96f45, PANE = 0x39545e, TEAL = 0x4d8f93, COPPER = 0xc98548;
 
@@ -157,9 +178,9 @@ export function melinhPoint({ x, z }, ry) {
     for (const s of [-1, 1]) st.push(box(3.4, 2.6, 0.14, 0x1f2a33, s * (wide / 2 - 2.15), BASE + 2.4, half + 0.65), box(3.6, 0.3, 0.45, CREAM, s * (wide / 2 - 2.15), BASE + 1.0, half + 0.75));
   });
 
-  onFaces([stone, glass, lit, arched], W, D, ([st, gl, lamps, ag], wide, half, k) => {
+  onFaces([stone, glass, lit, arched, pics], W, D, ([st, gl, lamps, ag, pc], wide, half, k) => {
     const out = half + 1.0;
-    if (k === 0) frontage(st, gl, lamps, out, ag);
+    if (k === 0) frontage(st, gl, lamps, out, ag, pc);
     else {
       // ground-floor portals: a tall middle arch and two lower ones, pale surrounds with a terracotta ring
       for (const [u, aw, ah] of [[0, 7.4, 15.4], [-9.6, 5.6, 11.6], [9.6, 5.6, 11.6]]) {
@@ -167,7 +188,8 @@ export function melinhPoint({ x, z }, ry) {
         ag.push(arch(aw - 0.9, ah - 0.45, 0.2, PANE, u, 0.6, out));
         for (const du of [-aw / 6, aw / 6]) st.push(box(0.12, ah - 2.2, 0.12, CREAM, u + du, (ah - 2.2) / 2 + 0.6, out + 0.28));
         st.push(box(aw - 0.6, 0.75, 0.5, DEEP, u, 6.2, out + 0.3), box(aw - 0.6, 0.1, 0.55, COPPER, u, 6.65, out + 0.3));
-        lamps.push(box(aw - 1.4, 3.6, 0.05, 0x8c7a62, u, 2.6, out + 0.22));   // the lit shopfront
+        pc.push(shopPane(aw - 1, 5.1, u, 3.2, out + 0.22, k + (u > 0 ? 1 : 0)));   // the shop inside
+        st.push(box(aw - 0.9, 0.12, 0.12, CREAM, u, 4.4, out + 0.28));
       }
       // cream pilasters and the small windows above the portals
       for (const u of [-wide / 2 - 0.4, -13.6, -5.4, 5.4, 13.6, wide / 2 + 0.4]) st.push(box(0.9, 13, 0.55, CREAM, u, 6.8, out + 0.2), box(1.25, 0.5, 0.8, CREAM, u, 13.2, out + 0.3));
@@ -219,7 +241,12 @@ export function melinhPoint({ x, z }, ry) {
     mesh(merge(glass.map(clean)), lightWindows(coatedGlass({ vertexColors: true, roughness: 0.05, color: 0xd2d8de, mirror: 1.6 }), 2.85, FL)),
     new THREE.Mesh(merge(lit.map(clean)), glowAtNight(std({ roughness: 0.5, emissive: 0x000000 }), 0xffb860, 1.1)),
     dial, sign('MELINH POINT', 12, 1.8, '#f6dfa4', 0, TOP + 9.5, Z + (R + 0.5) * BOW + 0.3), ...frontSigns(D / 2 + 1.0));
+  g.add(new THREE.Mesh(mergeGeometries(pics), shopMaterial()));
+  // leafy box plants in the planters by the doors, a few flowers between
+  const r = rng(735), green = [], bloom = [];
+  for (const u of PLANTERS) for (let e = -1; e <= 1.01; e += 0.4) for (const f of [-0.28, 0.28]) (r() < 0.2 ? bloom : green).push({ x: u + e + r.range(-0.08, 0.08), y: 1.02, z: D / 2 + 4.4 + f, ry: r() * 6, s: r.range(0.75, 1) });
+  g.add(instances(shrub(736, [0x24601f, 0x30752a, 0x3f8a34]), leafMaterial, green, false), instances(flowerClump(737, 0xf2607a), leafMaterial, bloom, false));
   batch(g);
-  g.position.set(x, 0, z); g.rotation.y = ry;
+  g.position.set(x, 0, z); g.rotation.y = ry; g.scale.set(0.92, 0.97, 0.92);   // so its plinth stays inside the mapped plot, off Ngô Đức Kế street
   return g;
 }

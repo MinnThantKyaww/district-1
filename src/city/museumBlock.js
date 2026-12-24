@@ -5,7 +5,9 @@
 // Local frame of tdtrow.js (x to the river, z down the road).
 import { ROW } from './d1Frames.js';
 import * as THREE from 'three';
-import { box, cyl, merge, mesh, inside, instances, rng, paint } from './kit.js';
+import { box, cyl, merge, mesh, inside, instances, rng, paint, canvasTexture } from './kit.js';
+import { shrub, leafMaterial } from './plants.js';
+import { HILTON_BACK, CORNER } from './squareBack.js';
 import { glowAtNight } from './paint.js';
 
 const C = Math.cos(ROW.ry), S = Math.sin(ROW.ry);
@@ -18,17 +20,25 @@ const WEST = [[-146.2, 211.4], [-160.5, 243], [-200, 225], [-200, 182]];   // ac
 const FRONT = [[-50, 151], [-64.4, 151], [-64.4, 190], [-50, 190]], MUSEUM = [[-64.2, 160], [-87, 160.8], [-87, 189.6], [-64.2, 188.6]], HALL = [[-101.6, 146.2], [-84.2, 155.7], [-95.6, 176.4], [-113, 166.9]];
 const RED = [[-98.6, 236], [-78.4, 222.3], [-60.8, 248.2], [-81, 261.8]], SMALL = [[-60.7, 208.2], [-60.5, 218.7], [-74.2, 228.2], [-79.2, 221]];
 const PLOTS = [FRONT, MUSEUM, HALL, RED, SMALL];   // FRONT: the museum itself (landmark.js)
+// ---- the blocks west of the statue square: between Mạc Thị Bưởi, Đồng Khởi, Hồ Huấn Nghiệp and the Hilton, and across Mạc Thị Bưởi as far as
+// Đông Du (satellite: packed with narrow low houses; there were loose blocks on bare paving). Street lines from the map, world metres. ----
+const lane = (...q) => q.map(([x, z]) => local(x, z));
+const SQ_A = lane([-565, 565], [-529, 599], [-488, 637], [-449, 607], [-435, 596], [-420, 585], [-420, 513], [-435, 512], [-510, 506]), SQ_C = lane([-435, 426], [-565, 565], [-608, 525], [-578, 491], [-567, 479], [-525, 431], [-510, 414], [-482, 383]);
+// the south side of Đồng Khởi as far as the mapped blocks, and the corner beside Vietcombank Tower
+const SQ_D = lane([-565, 565], [-529, 599], [-488, 637], [-540, 700], [-632, 636]), SQ_T = lane([-510, 506], [-462, 455], [-447, 511]);
+const SQ_KEEP = [[lane(...HILTON_BACK), 2.2], [lane(...CORNER), 1.5], [lane([-451, 455], [-462.5, 480], [-457, 500], [-415, 500]), 2.5], [lane(...[[-568.9, 656.5], [-567.1, 658.1], [-576.9, 669.3], [-593.7, 654.7], [-597.2, 651.5], [-587.3, 640.5], [-583.9, 643.5], [-581.1, 645.9], [-569.7, 633.2], [-559.2, 642.5], [-557.6, 644.0]]), 2.5], [lane(...[[-530.9, 616.1], [-567.0, 655.8], [-565.3, 657.3], [-575.7, 668.7], [-563.4, 679.8], [-516.9, 628.6]]), 2.5], [lane(...[[-562.5, 679.8], [-529.8, 709.6], [-500.3, 680.1], [-496.2, 683.9], [-492.9, 687.0], [-471.9, 666.2], [-513.5, 628.0]]), 2.5], [lane([-421, 523], [-411, 523], [-403, 559], [-418, 570], [-428, 547]), 2.5], [lane([-449.8, 571], [-435.4, 587], [-447, 597], [-460.6, 580]), 3], [lane([-449, 607], [-474, 585], [-472, 578]), 4.5], [lane([-524, 521], [-481, 559]), 4.5]];   // the Hilton, The Myst, two alleys
 // far.js: the generic building standing here is left out
 export function inMuseumBlock(X, Z) {
+  if (X > -615 && X < -415 && Z > 380 && Z < 640) { const [x, z] = local(X, Z); return inside(SQ_A, x, z) || inside(SQ_C, x, z) || inside(SQ_T, x, z); }
   if (X < -500 || X > -270 || Z < 150 || Z > 440) return false;
   const [x, z] = local(X, Z);
   return inside(NORTH, x, z) || inside(SOUTHB, x, z) || inside(WEST, x, z) || Math.hypot(x + 72, z - 260) < 9;
 }
 
-const rows = [];   // the houses: [x, z, w, d, angle, floors]
-function layOut() {
-  if (rows.length) return rows;
-  const r = rng(417), taken = [];
+const sets = {};   // the houses of each part: [x, z, w, d, angle, floors]
+function layOut(part) {
+  if (sets[part]) return sets[part];
+  const rows = (sets[part] = []), r = rng(part === 'square' ? 733 : 417), taken = [];
   const near = (q, x, z, m) => inside(q, x, z) || q.some(([ax, az], i) => { const [bx, bz] = q[(i + 1) % q.length], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < m; });
   // rows side by side along a street (direction a), back to back in pairs with a lane between pairs
   const fill = (zone, ox, oz, a, reach) => {
@@ -46,6 +56,27 @@ function layOut() {
       v += d + (row % 2 ? 3.2 : 0.3);
     }
   };
+  // rows that start at a street line and face it: from a to b, `deep` rows going in to the left-hand side
+  const along = (zone, [ax, az], [bx, bz], deep) => {
+    const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, nx = -uz, nz = ux;
+    for (let row = 0, v = 7.6; row < deep; row++) {
+      const d = r.range(10.5, 12.5);
+      for (let u = 0; u < L;) {
+        const w = r.range(4.4, 7.2), x = ax + ux * (u + w / 2) + nx * (v + d / 2), z = az + uz * (u + w / 2) + nz * (v + d / 2), pts = [];
+        for (const p of [-0.5, -0.17, 0.17, 0.5]) for (const q of [-0.5, -0.25, 0, 0.25, 0.5]) pts.push([x + ux * w * p + nx * d * q, z + uz * w * p + nz * d * q]);
+        const ok = pts.every(([px, pz]) => inside(zone, px, pz) && !zone.some((p0, i) => near([p0, zone[(i + 1) % zone.length]], px, pz, 7.4)) && !SQ_KEEP.some(([q, m]) => near(q, px, pz, m)) && !taken.some((t) => inside(t, px, pz))) && !taken.some((t) => t.some(([tx, tz]) => Math.abs((tx - x) * ux + (tz - z) * uz) < w / 2 - 0.05 && Math.abs((tx - x) * nx + (tz - z) * nz) < d / 2 - 0.05));
+        if (ok) { rows.push([x, z, w, d, Math.atan2(-uz, ux) + (row % 2 ? 0 : Math.PI), 2 + Math.floor(r() * 3.6)]); taken.push([pts[0], pts[4], pts[19], pts[15]]); u += w + 0.02 + (r() < 0.06 ? 2 : 0); } else u += 0.7;
+      }
+      v += d + (row % 2 ? 3 : 0.3);
+    }
+  };
+  if (part === 'square') {
+    along(SQ_A, SQ_A[1], SQ_A[0], 1); along(SQ_A, SQ_A[2], SQ_A[1], 1);   // on Đồng Khởi
+    along(SQ_A, SQ_A[5], SQ_A[2], 1);                                       // on Hồ Huấn Nghiệp
+    along(SQ_A, SQ_A[0], SQ_A[8], 9); along(SQ_A, SQ_A[8], SQ_A[6], 1); along(SQ_C, SQ_C[0], SQ_C[1], 5);
+    along(SQ_D, SQ_D[0], SQ_D[1], 4); along(SQ_D, SQ_D[1], SQ_D[2], 4);
+    return rows;
+  }
   fill(NORTH, -130.5, 199.5, 0.506, 110);   // along Thi Sách's northern arm
   fill(SOUTHB, -103, 231.2, 0.951, 90);     // along the street that runs down to the square
   fill(WEST, -146.2, 211.4, 0.506, 70);
@@ -53,10 +84,12 @@ function layOut() {
 }
 const corners = ([x, z, w, d, a]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => [x + Math.cos(a) * w / 2 * p + Math.sin(a) * d / 2 * q, z - Math.sin(a) * w / 2 * p + Math.cos(a) * d / 2 * q]);
 // what the player may not walk through (far.js SOLID), in world metres
-export const museumBlockRings = () => [...PLOTS, ...layOut().map(corners)].map((q) => q.map(world));
+export const museumBlockRings = () => [...PLOTS, ...layOut('museum').map(corners), ...layOut('square').map(corners)].map((q) => q.map(world));
 
-export function museumBlock() {
-  const g = new THREE.Group(); g.name = 'museumBlock';
+const SIGNS = ['CÀ PHÊ', 'TẠP HÓA', 'PHỞ', 'NHÀ SÁCH', 'BÁNH MÌ', 'MAY ĐO', 'HOA TƯƠI', 'TRÀ', 'CƠM TẤM', 'QUÀ LƯU NIỆM'];
+export function museumBlock(part = 'museum') {
+  const boards = [], pots = [];
+  const g = new THREE.Group(); g.name = part + 'Block';
   g.position.set(ROW.x, 0, ROW.z); g.rotation.y = ROW.ry;
   const wall = [], trim = [], roof = [], pane = [], lit = [], tanks = [], r = rng(92);
   const prism = (q, y0, h, c) => paint(new THREE.ExtrudeGeometry(new THREE.Shape(q.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0, 0), c);
@@ -84,6 +117,7 @@ export function museumBlock() {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.computeVertexNormals(); roof.push(paint(geo, c)); trim.push(prism(q, y - 0.16, 0.16, 0xe4ddcd));
     const L = len(P, Q); roof.push(box(L, 0.18, 0.34, c, (P[0] + Q[0]) / 2, y + h + 0.03, (P[1] + Q[1]) / 2, Math.atan2(-(Q[1] - P[1]), Q[0] - P[0])));
   };
+  if (part === 'museum') {
   // ---- the museum's back building: white, three floors, a flat brown roof with its pale plant house ----
   { const h = block(MUSEUM, 3, 0xf2eee4, 3.4); roof.push(prism(grow(MUSEUM, -0.6), h, 0.44, 0x9c7a66)); wall.push(box(8, 2.6, 7, 0xeeeae0, -72, h + 1.6, 174, 0), box(3.4, 1.3, 2.2, 0xc4c8c8, -80, h + 1, 167, 0), box(3.4, 1.3, 2.2, 0xc4c8c8, -80, h + 1, 171, 0)); trim.push(box(8.5, 0.2, 7.5, 0xcfc8b8, -70, h + 3, 174, 0)); }
   // ---- the market hall: pale walls with a high band of windows, a wide blue metal roof with standing seams ----
@@ -91,17 +125,30 @@ export function museumBlock() {
     pitched(HALL, 7.5, 3.1, 0x4f6f9c, 0); }
   // ---- the red-roofed block and the small house beside it ----
   pitched(RED, block(RED, 3, 0xf0dcae, 3.3) + 0.4, 4.2, 0xb4583c, 7); { const h = block(SMALL, 3, 0xdfe6df, 3); roof.push(prism(grow(SMALL, -0.4), h, 0.44, 0xa9a598)); tanks.push({ x: -69, y: h + 0.44, z: 218.6 }); }
+  }
   // ---- the narrow houses: shop or gate at street level, windows and a balcony above, a flat or tiled roof ----
   const WALLS = [0xf3ead4, 0xe9d3b0, 0xd5e0da, 0xf4f0e6, 0xd9c3b0, 0xcfd9df, 0xeed79a, 0xe7e2d6], SHOPS = [0x9c3b30, 0x35607a, 0x3f7358, 0xc08a34, 0x54586a];
-  for (const [x, z, w, d, a, floors] of layOut()) {
+  for (const [x, z, w, d, a, floors] of layOut(part)) {
     const b = { x, z, a }, h = floors * 3.3, c = r.pick(WALLS), F = d / 2;
     put(wall, b, w - 0.04, h, d, c, 0, h / 2, 0);
-    if (r() < 0.55) { put(pane, b, w - 1, 2.3, 0.08, 0x33424a, 0, 1.3, F); put(trim, b, w - 0.5, 0.5, 0.14, r.pick(SHOPS), 0, 2.85, F + 0.06); put(trim, b, w - 0.4, 0.06, 1.1, r.pick(SHOPS), 0, 2.5, F + 0.55); }
+    if (r() < 0.62) {   // an open shop: a lit window with goods on shelves, a glazed door, timber frame, a lettered board, a striped awning, a plant pot
+      const col = r.pick(SHOPS), sw = w - 1, door = 1.05, side = r() < 0.5 ? 1 : -1, ww = sw - door - 0.12, wx = -side * (door + 0.12) / 2, dx = side * (sw - door) / 2;
+      put(lit, b, ww, 1.75, 0.06, 0xd9c7a2, wx, 1.55, F); put(lit, b, door - 0.1, 2.2, 0.06, 0xc9b48d, dx, 1.2, F);
+      put(trim, b, ww, 0.62, 0.16, col, wx, 0.35, F + 0.04); put(trim, b, ww, 0.07, 0.2, 0xe9e1d0, wx, 0.68, F + 0.07);
+      for (const o of [-ww / 2, 0, ww / 2]) put(trim, b, 0.08, 1.8, 0.12, 0x4a3a2c, wx + o, 1.56, F + 0.05);
+      for (const o of [-door / 2, door / 2]) put(trim, b, 0.08, 2.3, 0.12, 0x4a3a2c, dx + o, 1.2, F + 0.05);
+      put(trim, b, sw, 0.1, 0.14, 0x4a3a2c, 0, 2.42, F + 0.05); put(trim, b, 0.04, 0.4, 0.05, 0xd8b56a, dx - side * 0.38, 1.15, F + 0.09);
+      for (const sy of [1.05, 1.55]) { put(trim, b, ww - 0.2, 0.03, 0.03, 0x6b5238, wx, sy, F + 0.045); for (let o = -ww / 2 + 0.3; o < ww / 2 - 0.2; o += 0.3) put(trim, b, 0.17, r.range(0.16, 0.34), 0.03, r.pick([0xb5452f, 0x3f7358, 0xd9a441, 0x35607a, 0xece3cf, 0x8a5a3a]), wx + o, sy + 0.16, F + 0.045); }
+      put(trim, b, w - 0.5, 0.56, 0.12, col, 0, 2.88, F + 0.06); boards.push({ b, w: Math.min(w - 0.9, 3.6), z: F + 0.125, k: Math.floor(r() * SIGNS.length) });
+      const n = Math.round((w - 0.4) / 0.42), pw = (w - 0.4) / n;
+      for (let k = 0; k < n; k++) { const q = box(pw, 0.035, 1.15, k % 2 ? 0xf3ecdd : col).rotateX(0.3); q.translate((k + 0.5 - n / 2) * pw, 2.42, F + 0.6); trim.push(q.rotateY(b.a).translate(b.x, 0, b.z)); }
+      if (r() < 0.7) { const px = -side * (w / 2 - 0.45), wp = [b.x + Math.cos(b.a) * px + Math.sin(b.a) * (F + 0.4), b.z - Math.sin(b.a) * px + Math.cos(b.a) * (F + 0.4)]; trim.push(cyl(0.24, 0.17, 0.42, 0xa65b3c, wp[0], 0.21, wp[1], 12)); pots.push({ x: wp[0], y: 0.36, z: wp[1], ry: r() * 6, s: 0.34 }); }
+    }
     else { put(trim, b, w - 1.2, 2.4, 0.08, 0x7d8a8c, 0, 1.25, F + 0.02); for (let k = 0; k < 5; k++) put(trim, b, w - 1.2, 0.04, 0.05, 0x5f6b6d, 0, 0.45 + k * 0.42, F + 0.07); }
     windows(b, w - 0.5, F, floors, 1, 2.3, 1.8); windows(b, w - 0.5, -F, floors, 0, 2.6, 1.2);
     for (const s of [-1, 1]) {   // an end wall that stands free, on a street or a lane: windows and a painted base there too
       const ex = x + Math.cos(a) * s * (w / 2 + 0.9), ez = z - Math.sin(a) * s * (w / 2 + 0.9);
-      if (layOut().some((o) => o[0] !== x && inside(corners(o), ex, ez))) continue;
+      if (layOut(part).some((o) => o[0] !== x && inside(corners(o), ex, ez))) continue;
       const e = { x: x + Math.cos(a) * s * w / 2, z: z - Math.sin(a) * s * w / 2, a: a + s * Math.PI / 2 };
       windows(e, d - 2, 0.02, floors, 1, 3.4, 1.4); put(trim, e, d, 0.9, 0.08, 0x9a9285, 0, 0.45, 0.02); put(trim, e, d, 0.16, 0.12, 0xe2dbca, 0, 3.3, 0.02);
     }
@@ -112,6 +159,12 @@ export function museumBlock() {
       if (r() < 0.7) tanks.push({ x: x + Math.sin(a) * d * 0.2, y: h + 0.1, z: z + Math.cos(a) * d * 0.2, ry: a + 0.4 }); }
   }
   const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
+  if (pots.length) g.add(instances(shrub(735, [0x3f8a2a, 0x5a9c34]), leafMaterial, pots, false));
+  if (boards.length) {   // one picture holds all the shop names (plain words, no brands)
+    const map = canvasTexture(512, 64 * SIGNS.length, (c, W) => SIGNS.forEach((s, i) => { c.clearRect(0, i * 64, W, 64); c.fillStyle = '#fff6df'; c.font = '700 44px "Be Vietnam Pro", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, W / 2, i * 64 + 34, W - 20); }), { repeat: false });
+    const geo = boards.map(({ b, w, z, k }) => { const p = new THREE.PlaneGeometry(w, w / 8), uv = p.attributes.uv; for (let i = 0; i < 4; i++) uv.setY(i, 1 - (k + 1 - uv.getY(i)) / SIGNS.length); return p.translate(0, 2.88, z).rotateY(b.a).translate(b.x, 0, b.z); });
+    g.add(mesh(merge(geo), glowAtNight(new THREE.MeshStandardMaterial({ map, alphaTest: 0.4, roughness: 0.6 }), 0xfff0cc, 0.5), false));
+  }
   const parts = [[wall, std({ roughness: 0.9 }), true], [trim, std({ roughness: 0.8 }), false], [roof, std({ roughness: 0.75, side: THREE.DoubleSide }), true], [pane, std({ roughness: 0.35 }), false], [lit, glowAtNight(std({ roughness: 0.35 }), 0xffc98a, 0.55), false]];
   for (const [list, m, cast] of parts) if (list.length) g.add(mesh(merge(list), m, cast));
   const tank = merge([cyl(0.55, 0.55, 1.4, 0xdfe5ea, 0, 1.3, 0, 14, 0, Math.PI / 2), ...[-0.5, 0.5].flatMap((x) => [-0.35, 0.35].map((z) => box(0.06, 0.95, 0.06, 0x7a828a, x, 0.47, z)))]);

@@ -529,7 +529,7 @@ export function oilPalm(seed, colors = [0x3f8a2a, 0x4a9a2a, 0x2f7a22]) {
   for (let i = 1; i < 34; i++) { // frond-base scars, staggered like a cross-hatch
     const k = i / 34, y = height * k, a = i * 2.4;
     const x = lean * k * k + Math.cos(a) * (0.28 - k * 0.04), z = lean * 0.25 * k * k + Math.sin(a) * (0.28 - k * 0.04);
-    trunk.push(box(0.16, 0.2, 0.1, i % 2 ? 0x4c4034 : 0x8a7a64, x, y, z, -a + Math.PI / 2));
+    trunk.push(rod(v3(x - Math.cos(a) * 0.05, y - 0.13, z - Math.sin(a) * 0.05), v3(x + Math.cos(a) * 0.05, y + 0.13, z + Math.sin(a) * 0.05), 0.1, 0.035, i % 2 ? 0x5e5042 : 0x857560, 5));
   }
   const top = last;
   trunk.push(rod(top, v3(top.x, top.y + 0.55, top.z), 0.3, 0.2, 0x6f7f46, 10), ball(0.3, 0x5f7f3a, top.x, top.y + 0.65, top.z, 1));

@@ -43,7 +43,11 @@ function openHelmet() {
   shell.scale(0.132, 0.12, 0.142).translate(0, 1.665, -0.006);
   shell.computeVertexNormals();
   return merge([
-    paint(shell, W), soft(0.19, 0.016, 0.075, 0.007, 0x1d1f23, 0, 1.682, 0.15, 0.2),
+    paint(shell, W),
+    // a thin curved peak, a dark rubber edge round the opening and three air slots over the crown
+    paint(new THREE.CylinderGeometry(0.168, 0.186, 0.007, 28, 1, false, -0.72, 1.44).scale(0.78, 1, 1).rotateX(0.24).translate(0, 1.694, 0.026), 0x1d1f23),
+    paint(new THREE.TorusGeometry(1, 0.035, 6, 48).rotateX(Math.PI / 2).scale(0.124, 0.1, 0.133).translate(0, 1.624, -0.012), 0x1d1f23),
+    ...[-0.045, 0, 0.045].map((x) => soft(0.014, 0.012, 0.07, 0.005, 0x1d1f23, x, 1.7835 - Math.abs(x) * 0.17, 0.012)),
     box(0.01, 0.15, 0.014, 0x1d1f23, -0.108, 1.575, 0.015, 0, 0.18), box(0.01, 0.15, 0.014, 0x1d1f23, 0.108, 1.575, 0.015, 0, 0.18),
   ]);
 }
@@ -182,6 +186,7 @@ const FIT = { head: new THREE.Matrix4().makeTranslation(0, 0.07, 0.022),
   boy: new THREE.Matrix4().makeTranslation(0, 1.665 - 0.232, 0.07).scale(new THREE.Vector3(1.02, 1.02, 1.02)).multiply(new THREE.Matrix4().makeTranslation(0, -1.665, 0)),
   torso: new THREE.Matrix4() };
 
+const X_AXIS = new THREE.Vector3(1, 0, 0);
 // moving poses are a row of frames, and the phase (radians) picks one
 const FRAMES = { walk: 8, aero: 24, play: 2 };
 const BAKED = new WeakSet();
@@ -386,6 +391,7 @@ export class Crowd {
         seated.computeVertexNormals();
         seated.computeBoundingSphere();
       }
+      if (pose === 'ride' || pose === 'call') { node.geometry = geo.clone(); lean.copy(gripHands(node.geometry, /^(grab|pj)/.test(model) ? 'grab' : 'vespa')); }
       const material = node.material;
       material.transparent = false;
       material.depthWrite = true;
@@ -463,4 +469,43 @@ export class Crowd {
     uploadActive(this.shadows.instanceMatrix, this.shadows.count);
     for (const mesh of this.gear.values()) mesh.instanceMatrix.needsUpdate = true;
   }
+}
+
+// Hands on the handlebar. The stored riding pose ends with open hands held side-on a little short of the grips, so for riders the
+// upper body leans in a touch, the forearm carries the hand to the grip, the palm rolls down and the fingers close round it.
+const GRIP = { vespa: [0.31, 1.13, 0.42], grab: [0.29, 1.067, 0.425] };
+export function gripHands(geo, kind) {
+  const g = GRIP[kind], P = geo.attributes.position, S = THREE.MathUtils.smoothstep, n0 = geo.attributes.normal, N = new Float32Array(P.count * 3);
+  const p = new THREE.Vector3(), q = new THREE.Vector3(), n = new THREE.Vector3(), far = [0, 0];
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y > 1.02 && Math.abs(x) > 0.1 && Math.abs(x) < 0.4) far[x > 0 ? 0 : 1] = Math.max(far[x > 0 ? 0 : 1], z); }
+  const tilt = THREE.MathUtils.clamp((0.44 - Math.max(...far)) * 1.3, 0, 0.14);
+  const lean = new THREE.Matrix4().makeTranslation(0, 0.92, -0.24).multiply(new THREE.Matrix4().makeRotationX(tilt)).multiply(new THREE.Matrix4().makeTranslation(0, -0.92, 0.24));
+  for (let i = 0; i < P.count; i++) {
+    p.fromBufferAttribute(P, i); n.fromBufferAttribute(n0, i);
+    const w = S(p.y, 0.93, 1.06); q.copy(p).applyMatrix4(lean); p.lerp(q, w); n.applyAxisAngle(X_AXIS, tilt * w);
+    P.setXYZ(i, p.x, p.y, p.z); n.toArray(N, i * 3);
+  }
+  for (const s of [1, -1]) {
+    let tip = 0; for (let i = 0; i < P.count; i++) { const x = P.getX(i) * s; if (P.getY(i) > 1.0 && x > 0.1 && x < 0.4) tip = Math.max(tip, P.getZ(i)); }
+    if (tip < 0.3) continue;                                                        // this hand is busy (a phone at the ear)
+    const wrist = tip - 0.175, knuckle = tip - 0.112, xs = [], ys = [];
+    for (let i = 0; i < P.count; i++) { const z = P.getZ(i), x = P.getX(i) * s; if (Math.abs(z - knuckle + 0.01) < 0.022 && x > 0.08 && x < 0.4 && P.getY(i) > 1.0) { xs.push(x); ys.push(P.getY(i)); } }
+    if (!xs.length) continue;
+    const mid = (a) => (Math.min(...a) + Math.max(...a)) / 2, xc = mid(xs), yc = mid(ys), R = 0.03;
+    const dx = g[0] - xc, dy = g[1] + R - yc, dz = g[2] - knuckle;
+    for (let i = 0; i < P.count; i++) {
+      p.fromBufferAttribute(P, i); const x = p.x * s;
+      if (x < 0.02 || p.z < wrist - 0.36 || p.y < 0.95) continue;
+      const w = S(p.z, wrist - 0.36, wrist - 0.02) * S(p.y, 0.96, 1.03) * (p.z > wrist - 0.12 ? S(x, 0.05, 0.09) : S(x, 0.1, 0.16));
+      if (!w) continue;
+      n.fromArray(N, i * 3); n.x *= s;
+      const roll = S(p.z, wrist - 0.16, wrist + 0.03) * 1.35, c = Math.cos(roll), k = Math.sin(roll);
+      const ax = x - xc, ay = p.y - yc; let nx = xc + ax * c - ay * k, ny = yc + ax * k + ay * c, nz = p.z;
+      n.set(n.x * c - n.y * k, n.x * k + n.y * c, n.z);
+      if (nz > knuckle) { const a = Math.min(2.9, (nz - knuckle) / R), h = R + (ny - yc); ny = yc - R + h * Math.cos(a); nz = knuckle + h * Math.sin(a); n.applyAxisAngle(X_AXIS, a); }
+      P.setXYZ(i, s * (nx + dx * w), ny + dy * w, nz + dz * w); n.x *= s; n.toArray(N, i * 3);
+    }
+  }
+  geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); P.needsUpdate = true; geo.computeBoundingSphere();
+  return lean;
 }

@@ -11,7 +11,8 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { SOLID, onMap } from './far.js';
 import { motorbikeWheel, MOTORBIKE_WHEELS } from './vehicles.js';
 import { vespa } from './vespa.js';
-import { dog } from './dog.js';
+import { dog, dogGear } from './dog.js';
+import { solid as GEAR } from './kit.js';
 import { dogMoves } from './dogMoves.js';
 import { OPERA_ROOF } from './residence.js';
 import { MOOD } from './paint.js';
@@ -39,6 +40,7 @@ const BIKE_REACH = 1.0;           // the front wheel is this far ahead of the ri
 const DECK_STEP = 0.8;            // the bridge ends sit a little above the road: rolled onto, not a wall
 const LOW = 2.2;                  // a deck lower than this overhead is a wall, not something to pass under
 const MEDIAN_TOP = 0.86;          // the main deck's concrete median (bridge.js): a wall at road level, jumped over or onto
+const WHARF_Y = 0.055;            // the wharf's paving
 const DROP = 1.5;                 // no jumping off anything higher than this
 const EDGE = 3;                   // metres kept in from the edge of the map
 
@@ -305,6 +307,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         out.push({ y: .31, wall: false });
       }
     }
+    // the Bạch Đằng station's wharf platform, on piles over the water opposite the statue (bachdang.js wharf()): it counted as river
+    { const reach = r === BIKE_RADIUS ? BIKE_REACH : r; if (x > -256 && x < -241.35 - reach && z > 502.15 + reach && z < 553.85 - reach) out.push({ y: WHARF_Y, wall: false }); }
     if (OPERA_ROOF.on(x, z, Math.min(r, RADIUS))) out.push({ y: OPERA_ROOF.y, wall: false, roof: true });   // the Opera Residence pool deck, 21 m up
     for (const [k, d] of decks.entries()) {
       if (x < d.x0 || x > d.x1 || z < d.z0 || z > d.z1) continue;
@@ -339,10 +343,12 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   const airborne = () => lift > 0 || vy > 0;
   const feet = () => me.floor + lift;
   const hop = () => {
-    if ((airborne() && !perched) || fallT > 0 || bounceT > 0.4) return;
+    if ((airborne() && !perched) || fallT > 0) return;
     // height = vy² / (2 · GRAV). On the bike: about 1.6 m standing still, up to about 2.7 m at full speed (was 1-1.7 m);
     // on foot about 1.1 m (was 0.77 m)
-    vault = planVault();
+    vault = planVault() ?? (riding ? besideFence() : null);
+    if (bounceT > 0.4 && !vault) return;   // knocked back a moment ago: only a jump over the fence is allowed
+    if (vault) bounceT = 0;
     vy = vault ? vault.up : riding ? 7.8 + Math.min(2.3, Math.abs(me.speed) / 14 * 2.3) : 6.5;
     lift = 1e-3;
     if (riding) {
@@ -357,12 +363,26 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   let vault = null, fallH = 0;   // fallH: how high you were as you crossed, for the camera
   const FENCE = 1.55;
   let why = ''; const no = (s) => { why = s; return null; };   // why the last jump was not a vault, for tests
-  const planVault = () => {
-    if (me.floor < 0.9 || me.speed < -0.1) return null;
+  // On the bike you can hardly ever point straight at the fence: riding into it swings the nose round along it, or knocks you back. So when
+  // the fence is close on one side and you are heading or steering to it, or have just touched it, the jump turns to that side by itself.
+  const besideFence = () => {
+    if (me.floor < 0.9) return null;
+    const on = (x, z) => decksAt(x, z, 0).some((d) => d.bridge), gap = (a) => { for (let s = 0.2; s <= 4.2; s += 0.2) if (!on(me.x + Math.sin(me.ry + a) * s, me.z + Math.cos(me.ry + a) * s)) return s; return 99; };
+    if (!on(me.x, me.z)) return null;
+    const l = gap(Math.PI / 2), r = gap(-Math.PI / 2), side = l <= r ? 1 : -1, near = Math.min(l, r);
+    if (near > 4.2) return no('fence ' + near.toFixed(1));
+    const touched = bounceT > 0 || clockNow - lastHitT < 2.5, ahead = gap(side * 0.9) < near * 1.24 - 0.05, turning = (held.has('KeyA') - held.has('KeyD')) * side > 0;   // ahead: the nose already points a little to it
+    const away = gap(side * 0.9) > near * 1.5 + 0.2;   // riding off from it: an ordinary jump
+    if (!touched && !ahead && !turning && (near > 2.6 || away)) return no('not at the fence');
+    for (const a of [0.35, 0.6, 0.85, 1.1, 1.35, 1.57, 1.9, 2.3]) { const v = planVault(me.ry + side * a, true); if (v) { swing += side * a; return v; } }
+    return null;
+  };
+  const planVault = (ry = me.ry, turned = false) => {
+    if (me.floor < 0.9 || (me.speed < -0.1 && !turned)) return null;
     const over = (x, z, r) => decksAt(x, z, 0).some((d) => d.bridge) || (r > 0 && SIDES.some(([a, b]) => decksAt(x + a * r, z + b * r, 0).some((d) => d.bridge)));
     if (!over(me.x, me.z, 0)) return null;
-    const ux = Math.sin(me.ry), uz = Math.cos(me.ry), at = (s) => [me.x + ux * s, me.z + uz * s];
-    const reach = riding ? 3 + Math.abs(me.speed) * 0.35 : 2.6;
+    const ux = Math.sin(ry), uz = Math.cos(ry), at = (s) => [me.x + ux * s, me.z + uz * s];
+    const reach = riding ? 4.5 + Math.abs(me.speed) * 0.35 : 2.6;
     let out = 0; for (let s = 0.1; s <= reach && !out; s += 0.1) if (!over(...at(s), 0)) out = s;
     if (!out) return no('no edge');
     let past = 0, clear = 0;
@@ -641,12 +661,13 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   new GLTFLoader().load('/models/dog.glb', (file) => {
     const model = file.scene;
     model.traverse((o) => { if (o.isMesh) { dogMind = dogMoves(o.material); o.material = dogMind.material; } });
-    model.scale.setScalar(0.76);          // 0.68 m seated becomes about 0.52 m on the seat (0.52 looked too small)
+    if (dogMind) model.add(new THREE.Mesh(dogGear(0xd8342a), dogMind.dress(GEAR)));   // its red helmet and harness
+    model.scale.setScalar(0.88);          // 0.68 m seated becomes about 0.6 m on the seat
     model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
     dogSeat.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
     dogSeat.clear();
     dogSeat.add(model);
-    DOG_AT[1] = 0.9; DOG_AT[2] = -0.66;   // its seat on the back of the saddle
+    DOG_AT[1] = 0.9; DOG_AT[2] = -0.72;   // its seat on the back of the saddle
     dogSeat.position.set(DOG_AT[0], DOG_AT[1], DOG_AT[2]);
   }, undefined, () => {});
   // it is never quite still: it breathes and sways, turns its head a little, bobs with the road, and lurches in a crash.

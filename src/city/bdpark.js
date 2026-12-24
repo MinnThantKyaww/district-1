@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { box, cyl, ball, rod, v3, merge, mesh, instances, canvasTexture, rng, batch } from './kit.js';
 import { plant, shadeTree, shrub, flowerClump, grassTuft, grassMaterial, leafMaterial } from './plants.js';
+import { flowerTotem } from './flowerTotem.js';
 import { grainGround } from './textures.js';
 import { glowAtNight } from './paint.js';
 
@@ -152,19 +153,11 @@ export function bdPark() {
     const c = at(0.62, ENTRY - 2.5);
     stone.push(cyl(2.7, 2.7, 0.22, 0xb9b6ac, c.x, 0.34, c.z, 32), cyl(2.45, 2.45, 0.24, 0x3f7a2c, c.x, 0.36, c.z, 32));
     for (let k = 0; k < 170; k++) { const a = pr() * 6.3, r = Math.sqrt(pr()) * 2.3; (r < 1.1 ? golds : reds).push({ x: c.x + Math.cos(a) * r, y: 0.46, z: c.z + Math.sin(a) * r, ry: pr() * 6, s: 0.55 + pr() * 0.3 }); }
-    const s = at(0.14, ENTRY + 3), BLUE = 0x2b62b8;
-    stone.push(box(1.6, 0.55, 2.0, 0x2f6d2a, s.x, 0.52, s.z));
-    const curve = [0, 1, 2, 3, 4, 5, 6].map((k) => v3(s.x, 0.8 + k * 0.98, s.z + 0.55 - Math.sin(k / 6 * 2.2) * 1.15));
-    for (let k = 1; k < curve.length; k++) {
-      const a = curve[k - 1], b = curve[k], w = 0.34 - k * 0.028;
-      steel.push(rod(a, b, w, w - 0.02, BLUE, 8), rod(v3(a.x, a.y, a.z + w), v3(b.x, b.y, b.z + w - 0.02), 0.07, 0.07, 0xf2f4f6, 6));
-    }
-    const tip = curve.at(-1);
-    for (let k = 0; k <= 12; k++) { const a = -1.35 + k * 0.225, end = v3(tip.x, tip.y + Math.cos(a) * 1.7, tip.z + Math.sin(a) * 1.7); steel.push(rod(tip, end, 0.03, 0.02, 0xc9ced3, 5), ball(0.07, 0xc9ced3, end.x, end.y, end.z, 0)); }
-    for (const k of [6, 4, 2]) { const p = curve[k]; for (let q = 0; q < 6; q++) { const a = q * 1.05; stone.push(ball(0.25, 0xc92f3c, p.x - 0.05, p.y + Math.cos(a) * 0.3, p.z - 0.5 + Math.sin(a) * 0.3, 1)); } stone.push(ball(0.13, 0xf2c230, p.x - 0.22, p.y, p.z - 0.5, 1)); }
-    stone.push(cyl(0.62, 0.62, 0.12, 0xe8a21c, s.x - 0.15, curve[3].y + 0.4, curve[3].z + 0.75, 24, 0, Math.PI / 2));
+    { const s = at(0.16, ENTRY + 3), tower = flowerTotem(s.x, s.z); tower.position.y = 0.2; g.add(tower); }   // the same festival tower as by the Bạch Đằng gate
     const b = at(0.06, ENTRY + 0.6);
-    stone.push(box(0.65, 1.0, 0.6, 0x1f6b3a, b.x, 0.76, b.z), box(0.7, 0.08, 0.66, 0x17532d, b.x, 1.3, b.z));
+    // a pair of street bins, green and grey, under one small roof
+    for (const [dz, col] of [[-0.36, 0x2c7a48], [0.36, 0x7a848a]]) { stone.push(cyl(0.29, 0.25, 0.82, col, b.x, 0.72, b.z + dz, 20), cyl(0.3, 0.3, 0.05, 0x2b3034, b.x, 1.14, b.z + dz, 20), cyl(0.17, 0.17, 0.02, 0x101315, b.x, 1.17, b.z + dz, 16)); }
+    for (const dz of [-0.74, 0.74]) dark.push(box(0.05, 1.42, 0.05, 0x34393d, b.x, 0.95, b.z + dz)); dark.push(box(0.72, 0.05, 1.66, 0x34393d, b.x, 1.66, b.z));
   }
   // the bus shelter on the kerb: dark steel frame, flat roof, glass back, two map panels and a bench
   {

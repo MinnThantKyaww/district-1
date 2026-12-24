@@ -116,7 +116,9 @@ export function grandSaigon({ x, z }, ry) {
       const u = -wide / 2 + 1 + (i + 0.5) * ap;
       st.push(arch(ap - 1.9, 6.2, 0.35, CREAM, u, 0.7, out, 0.4));
       ag.push(arch(ap - 1.9, 6.2, 0.12, PANE, u, 0.7, out));
-      lamps.push(box(ap - 2.6, 3.2, 0.04, 0x8c7a62, u, 2.5, out + 0.16));
+      lamps.push(box(ap - 2.0, 3.5, 0.04, 0xc7a97c, u, 2.5, out + 0.1));   // the lit lobby and shops behind timber-framed doors (it was a brown board)
+      for (const o of [-0.5, -0.17, 0.17, 0.5]) st.push(box(0.1, 3.5, 0.1, 0x4a3626, u + o * (ap - 2.0), 2.5, out + 0.16));
+      st.push(box(ap - 1.95, 0.16, 0.12, 0x4a3626, u, 4.25, out + 0.16), box(ap - 1.95, 0.08, 0.1, 0x4a3626, u, 3.35, out + 0.16), box(ap - 2.0, 0.5, 0.1, 0x5d4530, u, 1.0, out + 0.16), ...[-0.12, 0.12].map((o) => box(0.05, 0.6, 0.08, 0xd8b56a, u + o, 2.1, out + 0.22)));
       gl.push(box(1.7, 1.5, 0.14, PANE, u, 8.2, out - 0.05));
     }
     // shaft: window bays with shuttered frames, a balconette rail under every window, strong corner quoins

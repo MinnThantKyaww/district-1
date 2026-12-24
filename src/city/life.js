@@ -102,6 +102,12 @@ function traffic(model, road, list, colors) {
     return { meshes, transforms, paintwork, count: 0 };
   }
   const near = batch(false), far = batch(true), batches = [near, far];
+  model.real?.then((r) => {   // a finer model arrives later (the dogs): it replaces the first part, and what they wear the second
+    if (!r) return;
+    for (const b of batches) { b.meshes[0].geometry = r.geo; b.meshes[0].material = r.mat; b.meshes[1].geometry = r.gear; b.meshes[1].material = r.gearMat; b.meshes[1].instanceColor = b.paintwork; }
+    lighterGeometry(r.gear, 0.25).then((g) => (far.meshes[1].geometry = g));
+    lighterGeometry(r.geo, 0.12).then((g) => (far.meshes[0].geometry = g));
+  });
   // Vehicle order and paint are fixed. The packed color arrays can change
   // only when a vehicle switches batches. Zero means not yet assigned.
   const membership = tintedParts ? new Uint8Array(list.length) : null;
@@ -147,6 +153,7 @@ function traffic(model, road, list, colors) {
     list,
     matrices,
     update(t) {
+      model.tick?.(t);
       near.count = far.count = 0;
       let paintChanged = false;
       // brake before moving, from where each one was last frame (so even a big step at a low frame rate cannot jump past you)
@@ -242,6 +249,34 @@ function lanes(road, count, offsets, speed) {
     const dir = i % 2 ? 1 : -1;
     return { dir, lane: dir * (offsets[(i >> 1) % offsets.length] + random.range(-0.4, 0.4)), start: ((i + random.range(0, 0.5)) / count) * road.length, speed };
   });
+}
+
+// Nobody drives through anybody: vehicles sharing a lane keep one speed, and at the start each is moved along until it is clear of the ones
+// placed before it. groups: [list, length, width]. The start slides 1.5 m at a time, back and forth.
+function keepApart(road, groups) {
+  const placed = [], L = road.length;
+  for (const [list, long, wide] of groups) for (const v of list) {
+    if (!v.speed) continue;
+    const clear = (s) => placed.every((w) => {
+      if (w.v.dir !== v.dir || Math.abs(w.v.lane - v.lane) > (w.wide + wide) / 2 + 0.15) return true;
+      const d = Math.abs(((s - w.v.start) % L + L) % L);
+      return Math.min(d, L - d) > (w.long + long) / 2 + 1.2;
+    });
+    const s0 = v.start;
+    for (let k = 1; k < 240 && !clear(v.start); k++) v.start = s0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 1.5;
+    placed.push({ v, long, wide });
+  }
+}
+// the bridge: 11 places in each lane, the fast lane for cars and taxis, the slow one for buses and lorries too (one place is the tour bus's)
+const DECK_PLAN = [['sedan', 'taxi', 'suv', 'sedan', 'taxi', 'sedan', 'suv', 'sedan', 'taxi', 'suv', 'taxi'], ['tour', 'sedan', 'truck', 'suv', 'bus', 'sedan', 'suv', 'truck', 'sedan', 'bus', 'suv']];
+function deckLane(road, list, kind) {
+  let n = 0;
+  for (const dir of [1, -1]) DECK_PLAN.forEach((row, slow) => row.forEach((what, k) => {
+    if (what !== kind) return;
+    const v = list[n++], sway = ((k * 7 + n * 3) % 5 - 2) * 0.012;
+    Object.assign(v, { dir, lane: dir * (slow ? 5.8 : 2.55), speed: slow ? 7.5 : 10.5, start: ((dir > 0 ? 0.3 : 0.55) + k / 11 + sway + (slow ? 0 : 0.045)) * road.length });
+  }));
+  return list;
 }
 
 // a child holding on behind, sitting a little closer to the driver than a grown-up would
@@ -679,8 +714,8 @@ export function buildLife(bridge, seats) {
   const streetY = (z) => 0.084 + 0.025 * THREE.MathUtils.smoothstep(z, 265, 267)
     + 0.205 * THREE.MathUtils.smoothstep(z, 277, 281.5);
   const street = path(walkLine(ROAD, 3).map((p) => ({ x: p.x, y: streetY(p.z), z: p.z })));
-  const deckBikes = traffic(bike, deck, lanes(deck, 110, [8.4, 10.4], 8.5), bikeColors);
-  const streetBikes = traffic(bike, street, lanes(street, 14, [2.0, 3.8], 6), bikeColors);
+  const deckBikes = traffic(bike, deck, lanes(deck, 110, [8.4, 10.4], 8.2), bikeColors);
+  const streetBikes = traffic(bike, street, lanes(street, 14, [2.0, 2.7], 6), bikeColors);
   const crowd = new Crowd();
   riders(crowd, deckBikes);
 
@@ -704,23 +739,23 @@ export function buildLife(bridge, seats) {
   // the red two-floor sightseeing buses, with riders on the open deck
   const tourModel = doubleDecker();
   const halt = { dir: 1, lane: 4.9, start: street.length * 0.2, speed: 0 };
-  const tourStreet = traffic(tourModel, street, [halt, { dir: -1, lane: -2.7, start: 62, speed: 4.5 }]);
-  const tourBridge = traffic(tourModel, deck, [{ dir: 1, lane: 5.8, start: deck.length * 0.3, speed: 7 }, { dir: -1, lane: -5.8, start: deck.length * 0.55, speed: 7 }]);
+  const tourStreet = traffic(tourModel, street, [halt, { dir: -1, lane: -2.7, start: 62, speed: 6 }]);
+  const tourBridge = traffic(tourModel, deck, [{ dir: 1, lane: 5.8, start: deck.length * 0.3, speed: 7.5 }, { dir: -1, lane: -5.8, start: deck.length * 0.55, speed: 7.5 }]);
   deckRiders(crowd, [tourStreet, tourBridge]);
 
   const grab = grabBike();
   // one has pulled over by the kerb, so you can look at it closely
   const stop = { dir: 1, lane: 4.5, start: street.length * 0.36, speed: 0 };
-  const grabStreet = traffic(grab, street, [stop, ...lanes(street, 5, [1.6, 3.4], 6.5)]);
-  const grabBridge = traffic(grab, deck, lanes(deck, 18, [8.6, 10.2], 8));
+  const grabStreet = traffic(grab, street, [stop, ...lanes(street, 5, [1.6, 2.8], 6)]);
+  const grabBridge = traffic(grab, deck, lanes(deck, 18, [8.6, 10.2], 8.2));
   grabRiders(crowd, grabStreet);
   grabRiders(crowd, grabBridge);
   // one waits at the kerb, the rest are out running errands
   const wait = { dir: 1, lane: 4.5, start: street.length * 0.29, speed: 0 };
-  const dogStreet = lanes(street, 4, [2.2, 3.2], 5.5);
+  const dogStreet = lanes(street, 4, [2.2, 2.8], 6);
   dogStreet.unshift(wait);
-  const dogBridge = lanes(deck, 12, [9.4, 8.8], 7.6);
-  const scooter = grabBike(true), puppy = dog(), coats = [0xd99a55, 0xf6efe2, 0x8a5a3a, 0xe9b878, 0x45403d];
+  const dogBridge = lanes(deck, 12, [9.4, 8.8], 8.2);
+  const scooter = grabBike(true), puppy = dog(), coats = [0xffffff, 0xfff4e6, 0xb98a68, 0xf0d2b0, 0x83736a];
   const dogBikes = [[scooter, street, dogStreet], [bike, deck, dogBridge]].map(([model, road, list]) => { // the bridge is far off: light bikes there
     const rides = traffic(model, road, list, [0xf59ab5, 0x8fd3c8, 0xf1efe8, 0xd8352b, 0x9db8e8]);
     pyjamaRiders(crowd, rides);
@@ -744,6 +779,9 @@ export function buildLife(bridge, seats) {
   group.add(temple(crowd));
   group.add(crowd.build());
 
+  const streetCars = traffic(sedan(), street, lanes(street, 2, [2.6], 6), carColors), streetTaxis = traffic(taxi(), street, lanes(street, 2, [2.6], 6), [0x17b3a6]);
+  keepApart(street, [[tourStreet.list, 12.4, 3.1], [streetCars.list, 4.6, 2], [streetTaxis.list, 4.6, 2], [dogStreet, 2.1, 0.8], [grabStreet.list, 2.1, 0.8], [streetBikes.list, 2.1, 0.8]]);
+  keepApart(deck, [[dogBridge, 2.1, 0.8], [grabBridge.list, 2.1, 0.8], [deckBikes.list, 2.1, 0.8]]);
   const parts = [
     deckBikes,
     streetBikes,
@@ -754,14 +792,14 @@ export function buildLife(bridge, seats) {
     ...dogBikes,
     joy,
     park,
-    traffic(sedan(), deck, lanes(deck, 14, [2.5, 5.9], 11), carColors),
-    traffic(suv(), deck, lanes(deck, 12, [5.9, 2.5], 10), carColors),
-    traffic(taxi(), deck, lanes(deck, 8, [2.6], 9.5), [0x17b3a6, 0xf2c230]),
-    traffic(bus(), deck, lanes(deck, 4, [5.8], 7.5), [0x2f9a5c, 0x2f7ec0]),
-    traffic(truck(), deck, lanes(deck, 4, [5.8], 8), [0x2f6fb8, 0xd8453a]),
+    traffic(sedan(), deck, deckLane(deck, lanes(deck, 14, [2.5, 5.9], 11), 'sedan'), carColors),
+    traffic(suv(), deck, deckLane(deck, lanes(deck, 12, [5.9, 2.5], 10), 'suv'), carColors),
+    traffic(taxi(), deck, deckLane(deck, lanes(deck, 8, [2.6], 9.5), 'taxi'), [0x17b3a6, 0xf2c230]),
+    traffic(bus(), deck, deckLane(deck, lanes(deck, 4, [5.8], 7.5), 'bus'), [0x2f9a5c, 0x2f7ec0]),
+    traffic(truck(), deck, deckLane(deck, lanes(deck, 4, [5.8], 8), 'truck'), [0x2f6fb8, 0xd8453a]),
     ...waterfront,
-    traffic(sedan(), street, lanes(street, 2, [2.6], 7), carColors),
-    traffic(taxi(), street, lanes(street, 2, [2.6], 6.4), [0x17b3a6]),
+    streetCars,
+    streetTaxis,
     river,
     birds(),
   ];

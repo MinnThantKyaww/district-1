@@ -87,7 +87,7 @@ export function forecourtPeople(crowd) {
   put(WORLD, -405.5, 549.6, 0.31, W + 1.93, 'stand', plain); put(WORLD, -403.6, 555.4, 0.31, W + 1.93, 'stand', plain); put(WORLD, -404.1, 551.4, 0.31, W + 2.6, 'phone', plain); put(WORLD, -403.6, 550.6, 0.31, W - 0.6, 'stand', plain);
   put(WORLD, -413.4, 537.2, 0.43, W + R, 'stand', plain); put(WORLD, -413.5, 539.3, 0.43, W + R, 'stand', plain); put(WORLD, -411.5, 537.4, 0.43, W - R, 'stand', plain);
   // the Renaissance: two doormen on the step, a guest arriving, two in the lobby
-  const REN = (x, z) => { const c = Math.cos(1.11), s = Math.sin(1.11); return [-356 + x * c + z * s, 626 - x * s + z * c]; }, RF = W + 1.11;
+  const REN = (x, z) => { const c = Math.cos(1.5), s = Math.sin(1.5); return [-351.5 + x * c + z * s, 627.2 - x * s + z * c]; }, RF = W + 1.5;
   put(REN, 18.8, 2.6, 0.31, RF + R, 'stand', plain); put(REN, 18.8, -2.6, 0.31, RF + R, 'stand', plain); put(REN, 20.6, 0.6, 0.21, RF - R, 'stand', plain); put(REN, 15.7, -3.6, 0.48, RF + 0.4, 'phone', plain); put(REN, 16.0, -4.6, 0.48, RF + 0.4, 'stand', plain);
   // inside the two corner cafes: guests at the window tables, one barista behind each counter
   for (const u of [-7.8, -5.2, 2.6, 5.2]) for (const e of u === 2.6 ? [1] : [-1, 1]) put(ROWF, -31.45, 284 - u + e * 0.72, 0.34, e > 0 ? Math.PI : 0, 'sit', plain);

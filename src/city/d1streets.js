@@ -6,12 +6,15 @@ import { box, merge, mesh, inside, rng, batch } from './kit.js';
 import { grainGround } from './textures.js';
 import { plant, shadeTree } from './plants.js';
 import { pavers } from './residence.js';
-import { STATUE, inCircleTowers, inMelinhDoors, onCrossing } from './circletowers.js';
+import { STATUE, inCircleTowers, inMelinhDoors, inVcbFront, onCrossing } from './circletowers.js';
 import { inMelinhLot } from './melinhsite.js';
 
 // west of Tôn Đức Thắng's river frontage, from below the square to the bridge landing
 export const D1_PAVED = [[-520, -270], [-300, -270], [-262, -60], [-288, 380], [-292, 470], [-350, 640], [-520, 640]];
-export const inD1Paved = (x, z) => inside(D1_PAVED, x, z);
+// and the streets south of the square to beyond the Majestic (satellite: city blocks, no lawn): up to Tôn Đức Thắng's west kerb
+export const D1_SOUTH = [[-520, 640], [-520, -270], [-700, -270], [-700, 1000], [-366, 1000], [-357, 900], [-347.5, 776], [-341.5, 705], [-333.5, 594], [-341.5, 612], [-350, 640]];
+export const inD1Paved = (x, z) => inside(D1_PAVED, x, z) || inside(D1_SOUTH, x, z);
+const inNorth = (x, z) => inside(D1_PAVED, x, z);
 
 const WIDTH = { primary: 18, secondary: 14, tertiary: 11, residential: 7, unclassified: 7 };
 const Y = 0.315;
@@ -25,6 +28,7 @@ export function d1Streets(map) {
   const shape = new THREE.Shape(D1_PAVED.map(([x, z]) => new THREE.Vector2(x, -z)));
   const ground = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), grainGround(new THREE.MeshStandardMaterial({ map: tile, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
   ground.position.y = 0.022; ground.receiveShadow = true; g.add(ground);
+  { const s = new THREE.Shape(D1_SOUTH.map(([x, z]) => new THREE.Vector2(x, -z))), south = new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2), ground.material); south.position.y = 0.022; south.receiveShadow = true; g.add(south); }
 
   const segs = [];
   map.roads.forEach((r, id) => {
@@ -47,7 +51,7 @@ export function d1Streets(map) {
   const flat = (w, l, x, z, ry) => new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2).rotateY(ry).translate(x, Y, z);
   for (const s of segs) {
     const mx = s.ax + s.ux * s.L / 2, mz = s.az + s.uz * s.L / 2;
-    if (mx > -288 || mx < -520 || mz < -270 || mz > 640) continue;   // the river road has its own detail
+    if ((mx > -288 || mx < -520 || mz < -270 || mz > 640) && !(mz > 380 && inside(D1_SOUTH, mx, mz) && s.id !== 126 && s.id !== 149)) continue;   // the river road has its own detail
     const ry = Math.atan2(s.ux, s.uz), nx = -s.uz, nz = s.ux, half = s.w / 2;
     for (let t = 0; t < s.L; t += 2) {
       const len = Math.min(2, s.L - t), x = s.ax + s.ux * (t + len / 2), z = s.az + s.uz * (t + len / 2);
@@ -164,7 +168,7 @@ export function d1Streets(map) {
   for (let r = 62; r <= 82; r += 3) for (let a = -1.75; a <= 1.75; a += 3.2 / r) {
     const x = STATUE.x - Math.cos(a) * r, z = STATUE.z + Math.sin(a) * r;
     const gap = Math.min(...segs.map((s) => { const t = Math.min(s.L, Math.max(0, (x - s.ax) * s.ux + (z - s.az) * s.uz)); return Math.hypot(x - s.ax - s.ux * t, z - s.az - s.uz * t) - s.w / 2; }));
-    if (gap < 1.6 || gap > 6 || inCircleTowers(x, z) || inMelinhDoors(x, z) || inMelinhLot(x, z, 2) || map.buildings.some((b) => inside(b, x, z)) || ringTrees.some((t) => Math.hypot(t.x - x, t.z - z) < 6.5)) continue;
+    if (gap < 1.6 || gap > 6 || inCircleTowers(x, z) || inMelinhDoors(x, z) || inVcbFront(x, z) || inMelinhLot(x, z, 2) || map.buildings.some((b) => inside(b, x, z)) || ringTrees.some((t) => Math.hypot(t.x - x, t.z - z) < 6.5)) continue;
     ringTrees.push({ x, y: 0.02, z, ry: tr() * 6.3, s: 0.85 + tr() * 0.3 });
   }
   // Keep the red cafe visible across the north side of the square.
@@ -207,7 +211,7 @@ export function d1Infill(map) {
     const ring = [corner(-w / 2, -d / 2), corner(w / 2, -d / 2), corner(w / 2, d / 2), corner(-w / 2, d / 2)];
     const probe = [...ring, corner(0, 0), corner(0, -d / 2), corner(0, d / 2), corner(-w / 2, 0), corner(w / 2, 0)];
     const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), x1 = Math.max(...xs), z1 = Math.max(...zs);
-    if (probe.some(([px, pz]) => !inD1Paved(px, pz) || near(px, pz)[0] < 6 || Math.hypot(px - STATUE.x, pz - STATUE.z) < 92 || inMelinhLot(px, pz, 4) || inCircleTowers(px, pz) || map.green.some((g) => inside(g, px, pz)))) continue;
+    if (probe.some(([px, pz]) => !inNorth(px, pz) || near(px, pz)[0] < 6 || Math.hypot(px - STATUE.x, pz - STATUE.z) < 92 || inMelinhLot(px, pz, 4) || inCircleTowers(px, pz) || map.green.some((g) => inside(g, px, pz)))) continue;
     if (taken.some(([a, b, c, e]) => x0 < c && x1 > a && z0 < e && z1 > b)) continue;
     taken.push([x0 - 0.6, z0 - 0.6, x1 + 0.6, z1 + 0.6]);
     out.push(ring);

@@ -8,12 +8,14 @@
 // Place: OSM "Cầu tàu số 1" at (-254, 522); the water edge is x about -253; the Trần Hưng Đạo statue stands across the road at (-327, 520).
 // Local frame: origin on the quay edge at world (BD.x, BD.z); +x points at the river (east), +z runs south along the bank;
 // the road-side hedge wall is at local x -26 (world -279).
+import { beds, bench, coping } from './underBridge.js';
 import { MAT } from './materials.js';
 import * as THREE from 'three';
 import { v3, box, cyl, rod, ball, merge, mesh, instances, canvasTexture, rng, paint, batch, festoon } from './kit.js';
 import { soft, orb } from './shape3d.js';
 import { shrub, shadeTree, palm, oilPalm, fanPalm, plant, leafMaterial, flowerClump } from './plants.js';
 import { glowAtNight, boostAtNight } from './paint.js';
+import { flowerTotem } from './flowerTotem.js';
 import { riverTaxi } from './waterbus.js';
 import { sedan, suv } from './cars.js';
 import { lookFor } from './people.js';
@@ -30,15 +32,7 @@ export const BDP = { x0: -327, x1: -314, z0: 853, z1: 903 };   // Công viên B�
 const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o });
 // mown lawn: the vertex colour carries the green, this near-white map adds soft patches and short blade strokes so it is not a flat slab
 let grassCache;
-const grassMat = () => grassCache ??= (() => {
-  const map = canvasTexture(256, 256, (c, w, h) => {
-    const r = rng(5151); c.fillStyle = '#ecf2e2'; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 40; i++) { c.fillStyle = r() < 0.5 ? 'rgba(210,228,190,0.5)' : 'rgba(250,252,244,0.5)'; c.beginPath(); c.arc(r() * w, r() * h, 14 + r() * 26, 0, 7); c.fill(); }
-    for (let i = 0; i < 1400; i++) { c.strokeStyle = r() < 0.5 ? 'rgba(196,216,170,0.7)' : 'rgba(255,255,248,0.6)'; c.lineWidth = 1; const x = r() * w, y = r() * h; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - 0.5) * 4, y - 3 - r() * 4); c.stroke(); }
-  });
-  map.repeat.set(4, 4);
-  return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, map });
-})();
+const grassMat = () => grassCache ??= grainGround(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));   // the ground shader needs no uv (these pieces carry none, so the old grass picture never showed)
 export const inBachDang = (x, z) => (x > -301 && x < -241 && z > 448 && z < 498) || (x > BDP.x0 - 1 && x < BDP.x1 && z > BDP.z0 && z < BDP.z1) || (x > MAJ.x0 - 1 && x < MAJ.x1 + 1 && z > MAJ.z0 && z < MAJ.z1) || (x > BD.x - 27 && x < BD.x + 4 && z > BD.z - 30 && z < BD.z + 50) || (x > PIER3.x - 14 && x < PIER3.x + 4 && z > PIER3.z - 24 && z < PIER3.z + 24) || (x > PIER2.x - 14 && x < PIER2.x + 4 && z > PIER2.z - 24 && z < PIER2.z + 30);
 
 const WATER = -2.5, G = 0.0, DOCK = -1.5;                     // river surface, quay level, pontoon deck
@@ -98,6 +92,19 @@ function wharf(g) {
   rail(parts, [[11.8, G + 0.05, 1.8], [11.8, G + 0.05, 26]]);
   rail(parts, [[0.05, G + 0.05, -26], [11.8, G + 0.05, -26]]);
   parts.push(box(15.8, 0.015, 2.4, 0x4e9a5c, 3.9, G + 0.067, 0));                                  // the green carpet path from the hall to the gangway
+  // a darker stone border round the platform and small diamonds where the joints cross, so the wide floor is not one plain sheet
+  for (const x of [10.7, -23.6]) parts.push(box(1.0, 0.012, 50, 0x9c9688, x, G + 0.061, 0));
+  for (const z of [-24.9, 24.9]) parts.push(box(33.2, 0.012, 1.0, 0x9c9688, -6.45, G + 0.0605, z));
+  for (let i = 0; i < 6; i++) for (let k = 0; k < 9; k++) { const x = -19.2 + i * 4.8, z = -21.2 + k * 4.8; if (Math.abs(z) > 1.8) parts.push(box(0.62, 0.012, 0.62, (i + k) % 2 ? 0xb07a5c : 0x8f897c, x, G + 0.066, z, Math.PI / 4)); }
+  { // long stone planters with timber seats on both sides, facing the river (my own design); clear of the gangway and the rail
+    const seat = [], green = [], bloom = [];
+    for (const z of [-15.6, 8.6, 17.8]) {
+      parts.push(box(1.1, 0.62, 6, 0xd9d1c1, 7.2, G + 0.33, z), box(1.2, 0.07, 6.1, 0xebe5d8, 7.2, G + 0.66, z), box(0.86, 0.03, 5.8, 0x4a3b2c, 7.2, G + 0.7, z));
+      for (const s of [-1, 1]) { for (let k = 0; k < 3; k++) seat.push(box(0.13, 0.05, 5.6, k % 2 ? 0xa87545 : 0x966539, 7.2 + s * (0.66 + k * 0.15), G + 0.47, z)); for (const o of [-2.4, 0, 2.4]) parts.push(box(0.46, 0.07, 0.08, 0x34383c, 7.2 + s * 0.78, G + 0.41, z + o), box(0.07, 0.4, 0.08, 0x34383c, 7.2 + s * 0.92, G + 0.22, z + o)); }
+      for (let o = -2.6; o <= 2.61; o += 0.65) { green.push({ x: 7.2, y: G + 0.68, z: z + o, ry: o * 5, s: 0.42 }); for (const s of [-0.3, 0.3]) bloom.push({ x: 7.2 + s, y: G + 0.68, z: z + o + 0.3, ry: o * 3, s: 0.55 }); }
+    }
+    g.add(mesh(merge(seat.map(clean)), std({ roughness: 0.75 })), instances(shrub(131, [0x2f6d24, 0x4a8c30]), leafMaterial, green, false), instances(flowerClump(132, 0xef6a50), leafMaterial, bloom, false));
+  }
   // round planters with a shrub bed and a tall flag pole each, along the hall front (none south of z 12: the café and its bonsai bowl stand there)
   const flags = [0x2f6fb0, 0xf2b630, 0xd8352b];
   [[-5.5, -20], [-5.5, -9.5], [-5.5, 9.5]].forEach(([x, z], i) => {
@@ -364,13 +371,22 @@ function hall(g) {
   for (const dz of [0.6, 1.8]) parts.push(box(0.5, 0.7, 0.8, 0xc4c8ca, P.x1 + 0.45, 0.75, pcz + dz), cyl(0.28, 0.28, 0.05, 0x2a2d30, P.x1 + 0.45, 1.13, pcz + dz, 12));
   parts.push(box(0.1, 0.06, 3.0, 0x7f868a, P.x1 + 0.2, 0.36, pcz + 1.2), box(0.5, 0.9, 0.55, 0x2f7a44, P.x1 + 0.5, 0.45, pcz - 0.15), box(0.52, 0.08, 0.57, 0x266237, P.x1 + 0.5, 0.92, pcz - 0.15), cyl(0.05, 0.05, P.h - 1.4, 0xe9e9e4, P.x1 + 0.12, 2.2, P.z1 - 0.6, 8));
   // the terrace edge: long timber planters with big tropical leaves and a slatted timber screen (towards Katinat)
-  const tropic = (x, y, z, n, seed) => { for (let k = 0; k < n; k++) { const a2 = k / n * Math.PI * 2 + seed, lh = 0.8 + ((k * 7 + seed * 3) % 5) * 0.18, lean = 0.45 + (k % 3) * 0.15; parts.push(box(0.05, lh, 0.34, k % 3 ? 0x3d8a3c : 0x2c6f30, x + Math.cos(a2) * lh * 0.25, y + lh * 0.42, z + Math.sin(a2) * lh * 0.25, -a2, 0, lean), box(0.02, lh * 0.9, 0.03, 0x7fb070, x + Math.cos(a2) * lh * 0.25, y + lh * 0.43, z + Math.sin(a2) * lh * 0.25, -a2, 0, lean)); } };
+  // broad arching leaves with a pale midrib, each a folded, pointed blade that bends over at the tip
+  const tropic = (x, y, z, n, seed) => { for (let k = 0; k < n + 4; k++) {
+    const a2 = k * 2.4 + seed, L = 0.75 + ((k * 7 + 3) % 5) * 0.14, out = 0.25 + (k % 3) * 0.16;
+    const leaf = new THREE.PlaneGeometry(1, 1, 2, 8), q = leaf.attributes.position, col = [], base = new THREE.Color([0x3f7d34, 0x2f6b32, 0x5a9440][k % 3]), rib = new THREE.Color(0x9cc07c);
+    for (let i2 = 0; i2 < q.count; i2++) { const u = q.getX(i2) * 2, v = q.getY(i2) + 0.5, w = 0.17 * Math.pow(Math.sin(Math.PI * (0.06 + 0.94 * v)), 0.8); q.setXYZ(i2, u * w, v * L * (1 - 0.42 * v * v * out * 2), out * v * v * L + Math.abs(u) * 0.05); const m = u === 0 ? rib : base; col.push(m.r, m.g, m.b); }
+    leaf.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); leaf.computeVertexNormals();
+    leaves.push(leaf.rotateY(a2).translate(x + Math.sin(a2) * 0.06, y, z + Math.cos(a2) * 0.06));
+  } };
+  const leaves = [];
   for (const [qx, qz, qw, qd] of [[P.x0 - 3.0, P.z1 + 1.4, 2.6, 0.7], [P.x0 - 5.8, P.z1 + 1.4, 2.6, 0.7]]) {
     parts.push(box(qw, 0.6, qd, 0x8a6a48, qx, 0.3, qz), box(qw + 0.06, 0.05, qd + 0.06, 0x6e5238, qx, 0.62, qz));
     for (let k = 0; k < Math.max(qw, qd) / 0.9; k++) tropic(qx + (qw > qd ? (k - (qw / 0.9 - 1) / 2) * 0.9 : 0), 0.6, qz + (qd > qw ? (k - (qd / 0.9 - 1) / 2) * 0.9 : 0), 7, k * 1.3 + qx);
   }
   for (let x = P.x0 - 7.0; x < P.x0 - 1.6; x += 0.16) parts.push(box(0.09, 1.5, 0.05, 0x7a5a3c, x, 0.75, P.z1 + 1.85));
   parts.push(box(5.4, 0.06, 0.08, 0x5e4430, P.x0 - 4.3, 1.48, P.z1 + 1.85));
+  g.add(mesh(merge(leaves.map(clean)), std({ roughness: 0.6, side: THREE.DoubleSide })));
   g.add(mesh(merge(parts.map(clean))));
   g.add(new THREE.Mesh(merge(glass.map(clean)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.4, depthWrite: false })));
   g.add(new THREE.Mesh(merge(glow.map(clean)), tintedGlow(1.3)));
@@ -489,9 +505,10 @@ function gate(g) {
     for (const y of [1.6, 2.7, 3.7]) hedge.push(box(0.04, 0.05, len, 0x1a3f19, GX - 0.46, y, zc));
     hedge.push(box(0.04, 0.05, len, 0x1a3f19, GX + 1.16, 3.4, zc));
     // small smooth leaf lumps along the ridge and the base so the outline is soft, not a straight cut
-    const hr = rng(4141), GR = [0x3a7d30, 0x2a5f26, 0x4a9440, 0x5aa24a];
-    for (let z = z0 + 0.2; z < z1; z += 0.42) for (const dx of [-0.15, 0.35, 0.85]) hedge.push(ball(0.2 + hr() * 0.1, GR[Math.floor(hr() * 4)], GX + dx, 4.5 + hr() * 0.1, z + hr() * 0.25, 2, 1, 0.65, 1));
-    for (let z = z0 + 0.3; z < z1; z += 0.55) hedge.push(ball(0.17 + hr() * 0.08, GR[Math.floor(hr() * 4)], GX - 0.5, 0.95 + hr() * 0.1, z + hr() * 0.25, 2, 1, 0.8, 1));
+    const ridge = [], hr = rng(4141), GR = [0x3a7d30, 0x2a5f26, 0x4a9440, 0x5aa24a];
+    for (let z = z0 + 0.2; z < z1; z += 0.42) for (const dx of [-0.15, 0.35, 0.85]) ridge.push({ x: GX + dx, y: 4.32, z: z + hr() * 0.25, ry: hr() * 6, s: 0.55 + hr() * 0.2 });
+    for (let z = z0 + 0.3; z < z1; z += 0.55) ridge.push({ x: GX - 0.5, y: 0.82, z: z + hr() * 0.25, ry: hr() * 6, s: 0.5 + hr() * 0.15 });
+    g.add(instances(shrub(4142, GR), leafMaterial, ridge, false));
   }
   const fy = []; for (const [z0, z1] of fenceZ) for (let z = z0 + 0.6; z < z1; z += 1.3) fy.push({ x: GX - 0.9, y: 0.7 + ((z * 7) % 3) * 0.3, z, ry: z, s: 1.6 });
   g.add(instances(shrub(219, [0x3f8a2a, 0x58a522, 0xe8c22a]), leafMaterial, fy), instances(flowerClump(218, 0xf2c230), leafMaterial, fy.map((f) => ({ ...f, y: f.y + 0.7, s: 0.9 }))));
@@ -523,29 +540,8 @@ function gate(g) {
     g.add(new THREE.Mesh(merge(bulbs.map(clean)), tintedGlow(1.4))); }
   // four tall oil palms in a loose row between the hedge end and the forecourt (Street View, both panoramas)
   g.add(plant(oilPalm(138), [[-6.5, -3.4], [-2.6, -4.1], [1.0, -3.6], [4.6, -4.2]].map(([z, dx], i) => ({ x: GX + dx, y: 0, z, ry: i * 1.7, s: 1.0 + (i % 2) * 0.12 }))));
-  // two tall blue-and-white flower totems (a blue plate, a fan of white rods, pink blossoms, a plain yellow disc, no lettering) on green plinths
-  const tot = [], blossom = [], petal = [], disc = [];
-  for (const [tx, tz] of [[GX - 8.5, -5.5], [GX - 7.8, 37]]) {   // the south one stood half on the footway; now on the grass beside it
-    // a green plinth, then a blue ribbon that rises in a gentle S and thins towards the top, with a narrower white ribbon laid along its road face
-    tot.push(box(2.0, 0.5, 1.6, 0x4a9236, tx, 0.25, tz), box(1.6, 0.1, 1.2, 0x62ad48, tx, 0.55, tz), box(1.0, 0.18, 0.7, 0x2a56a0, tx, 0.69, tz));
-    const zo = (t) => Math.sin(t * Math.PI * 1.15) * 0.55, N = 16;
-    for (let i = 0; i < N; i++) {
-      const t = (i + 0.5) / N, y = 0.8 + t * 4.2, dz = (zo((i + 1) / N) - zo(i / N)) / (4.2 / N), rx = Math.atan(dz);
-      tot.push(box(0.34, 4.2 / N + 0.06, 1.05 - t * 0.4, 0x2d63b4, tx, y, tz + zo(t), 0, rx), box(0.06, 4.2 / N + 0.04, 0.5 - t * 0.2, 0xf2f2ef, tx - 0.2, y, tz + zo(t) + 0.05, 0, rx));
-    }
-    const topZ = tz + zo(1), topY = 5.0;
-    // a fan of white rods, tipped with small pink beads
-    for (let k = -6; k <= 6; k++) { const a = k * 0.16; tot.push(rod(v3(tx - 0.05, topY, topZ), v3(tx - 0.05, topY + Math.cos(a) * 2.0, topZ + Math.sin(a) * 2.0), 0.035, 0.02, 0xeceae6, 5)); blossom.push(ball(0.05, 0xe8a0b8, tx - 0.05, topY + Math.cos(a) * 2.02, topZ + Math.sin(a) * 2.02, 0)); }
-    // five-petal blossoms on the road face
-    for (const [t, side] of [[0.2, -0.25], [0.42, 0.3], [0.62, -0.2], [0.82, 0.18], [0.95, -0.1]]) {
-      const y = 0.8 + t * 4.2, z = tz + zo(t) + side, r = 0.2 + 0.05 * (1 - t);
-      for (let k = 0; k < 5; k++) { const a = k * 1.2566; petal.push(ball(r * 0.62, k % 2 ? 0xd8365c : 0xe8567a, tx - 0.32, y + Math.cos(a) * r, z + Math.sin(a) * r, 1)); }
-      petal.push(ball(r * 0.5, 0xf2c240, tx - 0.4, y, z, 1));
-    }
-    disc.push(new THREE.CylinderGeometry(0.72, 0.72, 0.14, 32).rotateZ(Math.PI / 2).translate(tx - 0.3, 2.45, tz + zo(0.4) - 0.05));
-  }
-  g.add(mesh(merge(tot.map(clean)), std({ roughness: 0.5 })), mesh(merge(blossom.map(clean)), std({ roughness: 0.6 })), mesh(merge(petal.map(clean)), std({ roughness: 0.55 })));
-  for (const d of disc) g.add(new THREE.Mesh(d, new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.4, metalness: 0.2 })));
+  // two tall blue-and-white festival flower towers on the grass (flowerTotem.js); the south one stood half on the footway once
+  for (const [tx, tz] of [[GX - 8.5, -5.5], [GX - 7.8, 37]]) g.add(flowerTotem(tx, tz));
   // tree guards round the two road trees, tall street-light poles with a curved arm over the road, white crowd barriers and cones along the forecourt edge
   const steel = [];
   for (const [tx, tz] of [[GX - 12, GZ - 13], [GX - 12, GZ + 31]]) {
@@ -579,7 +575,7 @@ function gate(g) {
     white.push(box(PX1 - PX0 + 0.4, 0.35, 0.4, 0xf4f3ee, pm, H + 0.1, PZ0), box(PX1 - PX0 + 0.4, 0.35, 0.4, 0xf4f3ee, pm, H + 0.1, PZ1), box(0.4, 0.45, PZ1 - PZ0 + 0.4, 0xf4f3ee, PX0, H + 0.15, (PZ0 + PZ1) / 2));
     for (let z = PZ0 + 0.4; z < PZ1; z += 0.55) white.push(box(PX1 - PX0, 0.1, 0.16, 0xfaf9f4, pm, H + 0.3, z));
     const name = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.3), word); name.rotation.y = -Math.PI / 2; name.position.set(PX0 - 0.25, H + 1.05, (PZ0 + PZ1) / 2); g.add(name);
-    hedge.push(box(6, 0.12, PZ1 - PZ0 + 4, 0x69b238, GX - 5, 0.13, (PZ0 + PZ1) / 2));
+    hedge.push(box(6, 0.12, PZ1 - PZ0 + 4, 0x5f9838, GX - 5, 0.13, (PZ0 + PZ1) / 2));
     for (const [bx, bz] of [[GX - 3.2, PZ0 + 1.2], [GX - 3.2, PZ1 - 1.2], [GX - 6.5, (PZ0 + PZ1) / 2]]) {
       barrier.push(box(0.07, 0.07, 2.2, 0xaeb4b9, bx, 1.05, bz), box(0.07, 0.07, 2.2, 0xaeb4b9, bx, 0.25, bz));
       for (let k = 0; k <= 8; k++) barrier.push(box(0.04, 0.85, 0.04, 0xaeb4b9, bx, 0.65, bz - 1.1 + k * 0.275));
@@ -587,7 +583,7 @@ function gate(g) {
   }
   // the open lawn between the hedge block and the forecourt (Street View panorama): a wide lawn with a gentle dashed path, black bollards, benches
   // and a white gazebo over the plaza, the pontoon open to view behind
-  { const lw = [box(15, 0.12, 12.6, 0x69b238, GX - 8.5, 0.13, 4.3)], lb = [], ld = [];   // the lawn top 3 cm proud of the forecourt (0.16): at the same height the two flickered where they overlap
+  { const lw = [box(15, 0.12, 12.6, 0x5f9838, GX - 8.5, 0.13, 4.3)], lb = [], ld = [];   // the lawn top 3 cm proud of the forecourt (0.16): at the same height the two flickered where they overlap
     const LP = [[GX - 18, 11], [GX - 14, 6], [GX - 9, 1.5], [GX - 3, -1]];
     const lz = (t) => { const u = 1 - t, f = (k) => u * u * u * LP[0][k] + 3 * u * u * t * LP[1][k] + 3 * u * t * t * LP[2][k] + t * t * t * LP[3][k], d = (k) => 3 * u * u * (LP[1][k] - LP[0][k]) + 6 * u * t * (LP[2][k] - LP[1][k]) + 3 * t * t * (LP[3][k] - LP[2][k]); return { x: f(0), z: f(1), ry: Math.atan2(d(0), d(1)) }; };
     for (let i = 0, N = 10; i < N; i++) { const a = lz(i / N), b = lz((i + 1) / N), m = lz((i + 0.5) / N), len = Math.hypot(b.x - a.x, b.z - a.z) + 0.15; lb.push(box(2.8, 0.05, len, i % 2 ? 0x95979a : 0x88898c, m.x, 0.2, m.z, m.ry)); if (i % 2 === 0) ld.push(box(0.5, 0.012, 0.22, 0xdfe2e3, m.x - 0.4, 0.23, m.z, m.ry), box(0.5, 0.012, 0.22, 0xdfe2e3, m.x + 0.5, 0.23, m.z + 0.3, m.ry)); }
@@ -782,7 +778,7 @@ function katinat(g) {
     g.add(new THREE.Mesh(merge(fb.map(clean)), tintedGlow(1.4))); }
   // the lawn in front of the café (south of the ticket hall and the green pavilion, west to the hedge line), with a curving brick path with
   // white dashes from the hall's south end to the café tables
-  const lawn = [box(10, 0.12, 13, 0x69b238, -28, 0.08, 41.5), box(10.6, 0.08, 13.6, 0x9a9a92, -28, 0.05, 41.5)], brick = [], dash = [];
+  const lawn = [box(10, 0.12, 13, 0x5f9838, -28, 0.08, 41.5), box(10.6, 0.08, 13.6, 0x9a9a92, -28, 0.05, 41.5)], brick = [], dash = [];
   const kerb = [box(0.22, 0.16, 13.6, 0xaaaba6, -33.1, 0.1, 41.5), box(10.6, 0.16, 0.22, 0xaaaba6, -28, 0.1, 48.1)];
   g.add(mesh(merge(kerb.map(clean))));
   // a plain dark sign on a post at the lane corner (generic wording, no brand)
@@ -813,9 +809,22 @@ function cornerGarden() {
   const g = new THREE.Group(), stone = [], dark = [], lamp = [], glow = [];
   const random = rng(113), shrubs = [], yellow = [], palms = [], trees = [];
   const X0 = -300, X1 = -280.5, Z0 = 452, Z1 = 527;
+  const KERB = [[433, -289], [454, -293], [467, -294.1], [490, -297], [499, -297], [529, -300], [560, -302]], kerbX = (z) => { const i = Math.max(1, KERB.findIndex((k) => k[0] >= z)), [a, x] = KERB[i - 1], [b, X] = KERB[i]; return x + (X - x) * (z - a) / (b - a); };   // east kerb of the road, from the map
   const pv = new THREE.Mesh(new THREE.PlaneGeometry(Z1 - Z0 - 2, 2.8).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(128, 32, (c, w, h) => { c.fillStyle = '#8e9093'; c.fillRect(0, 0, w, h); for (let x = 0; x < 8; x++) { c.fillStyle = x % 2 ? '#9a9c9f' : '#85878a'; c.fillRect(x * 16, 0, 15, h); } c.fillStyle = '#d4d4d0'; for (let x = 0; x < 4; x++) c.fillRect(8 + x * 32, 13, 14, 5); }) }));
   pv.material.map.repeat.set(1, 14); pv.position.set(-285.2, 0.175, (Z0 + Z1) / 2); g.add(pv);
-  g.add(mesh(merge([box(X1 - X0 - 1, 0.1, Z1 - Z0 + 1, 0x69b238, (X0 + X1) / 2 - 0.5, 0.11, (Z0 + Z1) / 2)].map(clean))));
+  g.add(mesh(merge([box(X1 - X0 - 1, 0.1, Z1 - Z0 + 1, 0x5f9838, (X0 + X1) / 2 - 0.5, 0.11, (Z0 + Z1) / 2)].map(clean)), grassMat()));
+  { // the lawn across from the statue was one bare slab: long flower beds along the road kerb and the path, two shade trees and benches facing the
+    // square, clear of both crossings (my own design)
+    const kerbs = [], wood = [], iron = [], free = (x, z) => [493.7, 525.7].every((c) => Math.abs(z - c) > 3.4);
+    for (const [road, z0, z1, s] of [[1, 457, 489.6, 1], [1, 497.8, 521.6, 2], [0, 470, 489.6, 3], [0, 498, 521.4, 4]]) {
+      const at = road ? (z) => kerbX(z) + 0.7 : () => -290.6, zs = [z0, ...[467, 490, 499].filter((z) => z > z0 && z < z1), z1];
+      const poly = [...zs.map((z) => [at(z), z]), ...zs.reverse().map((z) => [at(z) + 1.6, z])]; coping(poly, 0.17, kerbs, { w: 0.16 });
+      g.add(beds(poly, 0.17, { seed: 40 + s, free, colours: s % 2 ? [0xef6a50, 0xfbf6ea, 0xef6a50] : [0xd8408c, 0xfbf6ea, 0xf2c230], rim: 2, step: 0.36, run: 8 }));
+    }
+    for (const z of [472, 505, 515]) { kerbs.push(box(1.5, 0.08, 3.0, 0xcfc7b8, -292.1, 0.18, z)); bench(-292.0, 0.2, z, 0, wood, iron, 2.2); }
+    trees.push({ x: -294.4, y: 0, z: 510, ry: 2, s: 0.7 });
+    g.add(mesh(merge(kerbs.map(clean)), std({ roughness: 0.85 })), mesh(merge(wood.map(clean)), std({ roughness: 0.75 })), mesh(merge(iron.map(clean)), std({ roughness: 0.5, metalness: 0.4 })));
+  }
   // Land the existing zebras on the park footpath. These ramps follow the
   // waterfront-side skew of the Tôn Đức Thắng crossings.
   for (const [roadX, crossingZ] of [[-306,493],[-308.3,525]]) {
@@ -838,7 +847,7 @@ function cornerGarden() {
   ],0xcac5b9),PAVING,false));
   // the yellow-flowering fence itself is built by gate() from z 498 to the gap; north of it the car park has a low clipped hedge
   for (let z = Z0 + 4; z < 494; z += 9) shrubs.push({ x: -281.6, y: 0.05, z, ry: z, s: 0.9 });
-  for (const [x, z] of [[-297.5, 482], [-297.5, 466], [-297.5, 454], [-297.5, 496]]) trees.push({ x, y: 0, z, ry: x, s: 0.62 });
+  for (const z of [482, 466, 456, 498.5]) trees.push({ x: kerbX(z) + 3.4, y: 0, z, ry: z, s: 0.62 });   // (they stood at a fixed x, on the road where the kerb slants)
   // grey utility pillar with its cabinet and louvres on top
   stone.push(box(1.6, 3.6, 1.6, 0x7d8388, -282.3, 1.8, 500), box(2.0, 0.35, 2.0, 0x6b7176, -282.3, 3.75, 500), box(1.5, 1.2, 1.4, 0xc9c6bd, -282.3, 4.5, 500), box(2.1, 0.9, 1.9, 0x7d8388, -282.3, 5.55, 500), box(0.5, 0.5, 0.3, 0x9ea3a6, -283.2, 2.8, 500));
   // black bollard lights along the path and the double-globe lamps
@@ -867,13 +876,13 @@ function northBlock() {
     const sett = canvasTexture(256, 256, (c) => { const r = rng(616); c.fillStyle = '#6f7274'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) for (let x = ((y / 16) % 2) * 8; x < 256; x += 16) { const v = 122 + Math.floor(r() * 34); c.fillStyle = `rgb(${v},${v + 2},${v + 4})`; c.fillRect(x + 1, y + 1, 14, 14); } }, { repeat: true, srgb: true });
     const sm = new THREE.MeshStandardMaterial({ map: sett, roughness: 0.9 });
     const slab = (w, d, x, z, ru, rv) => { const t = sett.clone(); t.needsUpdate = true; t.repeat.set(ru, rv); const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); m.position.set(x, 0.05, z); m.receiveShadow = true; g.add(m); };
-    g.add(mesh(merge([box(3.6, 0.1, 40, 0x69b238, -247.8, 0.06, 469.5)].map(clean)), grassMat(), false));   // lawn where the grey setts strip beside the railing was
+    g.add(mesh(merge([box(3.6, 0.1, 40, 0x5f9838, -247.8, 0.06, 469.5)].map(clean)), grassMat(), false));   // lawn where the grey setts strip beside the railing was
     // the bank between the end of the riverside walk and the bike park was bare map ground: a real lawn, a setts promenade along the railing with a kerb, two benches, shrubs and a flame tree, so the corner reads as a finished riverside park with no road into the lot
-    g.add(mesh(merge([box(12.0, 0.1, 4.7, 0x69b238, -272.2, 0.06, 447.55), box(20.4, 0.1, 2.6, 0x69b238, -256.0, 0.06, 448.6)].map(clean)), grassMat(), false));
-    g.add(mesh(merge([box(20.4, 0.1, 2.0, 0x69b238, -256.0, 0.06, 446.3)].map(clean)), grassMat(), false));   // grass where the brick (setts) cover was
+    g.add(mesh(merge([box(12.0, 0.1, 4.7, 0x5f9838, -272.2, 0.06, 447.55), box(20.4, 0.1, 2.6, 0x5f9838, -256.0, 0.06, 448.6)].map(clean)), grassMat(), false));
+    g.add(mesh(merge([box(20.4, 0.1, 2.0, 0x5f9838, -256.0, 0.06, 446.3)].map(clean)), grassMat(), false));   // grass where the brick (setts) cover was
     // (the walk stops here: no path continues into the lot; the lawn runs up to the straight black bank fence)
     { // closing the corner: the same black fence turns north to meet the end of the walk's balustrade, and the bare map ground in the gap is covered with lawn
-      g.add(mesh(merge([box(2.6, 0.1, 8.6, 0x69b238, -279.7, 0.06, 445.7)].map(clean)), grassMat(), false));
+      g.add(mesh(merge([box(2.6, 0.1, 8.6, 0x5f9838, -279.7, 0.06, 445.7)].map(clean)), grassMat(), false));
       const cf = [], ax = -278.4, az = 445.3, bx = -278.1, bz = 440.9, L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az);
       for (let t = 0; t <= L + 0.01; t += 1.5) { const k = Math.min(t, L) / L; cf.push(box(0.07, 1.25, 0.07, 0x23272a, ax + (bx - ax) * k, 0.75, az + (bz - az) * k)); }
       for (const y of [0.45, 0.85, 1.22]) cf.push(box(0.04, 0.04, L, 0x2f3438, (ax + bx) / 2, y + 0.12, (az + bz) / 2, ang)); cf.push(box(0.07, 0.04, L, 0x23272a, (ax + bx) / 2, 1.4, (az + bz) / 2, ang));
@@ -925,7 +934,7 @@ function northBlock() {
   }
   if (hedge.length) g.add(mesh(merge(hedge.map(clean)), std({ roughness: 1 })));
   // the ground under the freed car park is still the map's road texture: lay a real lawn over it (x -278.5 to -265, z 450 to 490) so the trees stand on grass, not asphalt
-  g.add(mesh(merge([box(13.5, 0.1, 40, 0x69b238, -271.75, 0.06, 470), box(13.5, 0.06, 0.5, 0x8a8f90, -271.75, 0.05, 449.9)].map(clean)), grassMat(), false));
+  g.add(mesh(merge([box(13.5, 0.1, 40, 0x5f9838, -271.75, 0.06, 470), box(13.5, 0.06, 0.5, 0x8a8f90, -271.75, 0.05, 449.9)].map(clean)), grassMat(), false));
   // a slit of open water where the lawn south of Katinat meets the end of the riverwalk (x -280.5..-277, z 576.4..578): filled with turf so the bank is continuous
   g.add(mesh(merge([box(4.2, 0.7, 1.5, 0x6fa23c, -279.7, -0.1, 577.15)].map(clean)), std({ roughness: 1 })));   // stops at the bank line (x -277.6): the river stays open east of it
   { // the freed strip (x -278.5 to -265, z 450 to 490): shade trees, shrub clumps and flower beds on the lawn

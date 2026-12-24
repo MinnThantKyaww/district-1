@@ -30,10 +30,12 @@ import { nexus, inNexusBlock, roadside, waterfront, inWaterfront, merRoadClear, 
 import { southRow, inSouthRow } from './tdtrow.js';
 import { inBachDang } from './bachdang.js';
 import { BANK } from './riverwalk.js';
-import { circleTowers, inCircleTowers, inMeLinh, STATUE } from './circletowers.js';
+import { circleTowers, inCircleTowers, inVcbFront, inMelinhDoors, inMeLinh, towerWalls, STATUE } from './circletowers.js';
 import { d1Streets, d1Infill } from './d1streets.js';
+import { squareTrees } from './hotelBack.js';
 import { bdPark, inBdPark } from './bdpark.js';
-import { melinhSite, MELINH_LOT, inMelinhLot } from './melinhsite.js';
+import { melinhSite, MELINH_LOT, inMelinhLot, MARKET } from './melinhsite.js';
+import { squareBack, HILTON_BACK } from './squareBack.js';
 import { riverWalk, inRiverWalk, inBankSouth } from './riverwalk.js';
 import { quayWall } from './quaywall.js';
 import { riverJetty } from './riverJetty.js';
@@ -274,13 +276,13 @@ export async function buildFar(map) {
     const [ax, az] = pts[i - 1], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
     return Math.hypot(x - ax - dx * t, z - az - dz * t) < hw + pad;
   }));
-  g.add(residence(), galleria(onMetroRoad), metropole(onMetroRoad), circleTowers(), melinhSite());
+  g.add(residence(), galleria(onMetroRoad), metropole(onMetroRoad), circleTowers(), melinhSite(), squareBack());
   await breathe();
   g.add(streets(map), stagePark(map), d1Streets(map), bdPark());
   await breathe();
   g.add(exhibition(), skyled());
   await breathe();
-  g.add(marinaRoad(), marinaCourt(), underBridge(), museumBlock());
+  g.add(marinaRoad(), marinaCourt(), underBridge(), museumBlock(), museumBlock('square'), squareTrees());
   const harbour = marina();
   g.add(harbour);
   g.userData.marina = harbour.userData.update;
@@ -388,6 +390,7 @@ function buildings(g, map, random, clear) {
     if ((inGalleria(cx, cz) && !(cx > 378 && cx < 385 && cz > 160)) || inOpera(cx, cz) || inPier(cx, cz) || inStageArea(cx, cz) || inCentral(cx, cz) || inSkyled(cx, cz, 4)) continue;
     if (Math.hypot(cx - EXHIBITION.x, cz - EXHIBITION.z) < 12) continue; // built by hand
     if (inWaterfront(cx, cz)) continue; // The Waterfront Saigon, built by hand
+    if (inMelinhLot(cx, cz)) continue; // the block with the low market building (melinhsite.js): the satellite view shows no tower there
     if (Math.abs(cx + 328) < 6 && Math.abs(cz - 952) < 8) continue; // the blue four-storey block beside the Thủ Ngữ flagpole: removed at the user's request, the park is left open
     if (cx > 404 && cx < 426 && cz > -50 && cz < -13) continue; // the peach six-storey block beside the Galleria: removed at the user's request
     if (inSouthRow(cx, cz) || inBankSouth(cx, cz) || inBachDang(cx, cz) || inCircleTowers(cx, cz)) continue; // the frontage south of Lotte, built by hand; the open bank with the floating restaurant
@@ -458,7 +461,7 @@ function buildings(g, map, random, clear) {
     }
   }
   takeBack();
-  SOLID.push(...museumBlockRings());
+  SOLID.push(...museumBlockRings(), HILTON_BACK, MARKET, ...towerWalls());
   byStyle.forEach((list, i) => {
     if (list.length) g.add(mesh(mergeKeepUv(list), styles[i]));
   });
@@ -522,7 +525,7 @@ function trees(g, map, random) {
     if (z > 926 && z < 1011 && x > -340 && x < -310) return;
     if (z > 891 && z < 929 && x > -329 && x < -306) return;
     if (z > 1009 && z < 1166 && x > -386 && x < -317) return; // keep the canal walk clear
-    if (inMelinhLot(x, z, 3) || inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inMetropole(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z) || inRiverWalk(x, z) || inBachDang(x, z) || inMeLinh(x, z)) return; // those places plant their own
+    if (inVcbFront(x, z) || inMelinhDoors(x, z) || inMelinhLot(x, z, 3) || inside(ZONE, x, z) || inDjoy(x, z) || inGalleria(x, z) || inMetropole(x, z) || inOpera(x, z) || inPier(x, z) || inStageArea(x, z) || inCentral(x, z) || inSkyled(x, z, 3) || inWild(x, z) || inNexusBlock(x, z) || inSouthRow(x, z) || inWaterfront(x, z) || inRiverWalk(x, z) || inBachDang(x, z) || inMeLinh(x, z)) return; // those places plant their own
     const spot = { x, z, ry: random() * 6, s: random.range(a, b) }, kind = random() < 0.5 ? 0 : 1;
     if (!onParkPath(x, z) && !crowded(x, z)) spots[kind].push(spot);   // (after the random calls, so no other tree moves)
   };
