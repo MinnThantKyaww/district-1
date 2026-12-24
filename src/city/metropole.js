@@ -14,6 +14,7 @@ import { HALLMARK, METT, CREST } from './layout.js';
 import { glowAtNight } from './paint.js';
 import { coatedGlass } from './materials.js';
 import { pavers } from './residence.js';
+import { metroGarden, inMetroGarden } from './metroGarden.js';
 import { orient, sides, inset, walls, ribbon, floor, ringSlab, beside, shell, flat, slabMat, railMat, towerWall } from './galleria.js';
 
 const random = rng(2030);
@@ -361,7 +362,10 @@ export function metropole(onRoad = () => false) {
     }
   }
   // the lawn between The METT, The Crest and the street behind The Galleria
-  for (let i = 0; i < 60; i++) { const t = random(), x = 466 + t * 32 + random.range(-5, 5), z = 166 - t * 42 + random.range(-5, 5); if (free(x, z, 3)) trees.push({ x, z, ry: random() * 6, s: random.range(1.0, 1.35) }); }
+  for (let i = 0; i < 60; i++) { const t = random(), x = 466 + t * 32 + random.range(-5, 5), z = 166 - t * 42 + random.range(-5, 5); const ry = random() * 6, s = random.range(1.0, 1.35); if (free(x, z, 3) && !inMetroGarden(x, z) && !trees.some((t) => Math.hypot(t.x - x, t.z - z) < 8.5)) trees.push({ x, z, ry, s }); }
+  for (const k of ['bushes', 'flowers']) out[k] = out[k].filter((p) => p.y > 1 || !inMetroGarden(p.x, p.z));
+  g.add(metroGarden());
+  for (let i = trees.length - 1; i >= 0; i--) if (inMetroGarden(trees[i].x, trees[i].z, 1.8)) trees.splice(i, 1);
   g.add(plant(shadeTree(97, [0x4a9a22, 0x6aa828]), trees, false));
   if (roofTrees.length) g.add(plant(youngTree(98), roofTrees, false));
 

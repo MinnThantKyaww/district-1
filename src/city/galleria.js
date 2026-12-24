@@ -16,6 +16,7 @@ import { shadeTree, plant, shrub, flowerClump, leafMaterial } from './plants.js'
 import { GALLERIA_N, GALLERIA_S, GALLERIA_W, GALLERIA_W_TOWER, GALLERIA_COURT } from './layout.js';
 import { glowAtNight } from './paint.js';
 import { water, tileMat, pavers } from './residence.js';
+import { roofTop } from './galleriaRoof.js';
 
 const random = rng(116);
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -375,8 +376,8 @@ function building(ring, index) {
   rails.push(ribbon(inset(T1, -0.5), S1 + 0.55, S1 + 1.55), ribbon(inset(T2, -0.45), S2 + 0.55, S2 + 1.55));
   // the loft's wide flat roof, thin at the edge, held a little above the glass
   stone.push(ringSlab(inset(T3, -1.5), null, TOP + 0.35, 0.34, 0xe4dfd2), ringSlab(inset(T3, -1.5), inset(T3, -1.3), TOP + 0.7, 0.36, 0xe4dfd2));
-  const roofMap = pavers(0xa09a8e, 128, 128, 0.05, '#7a756b');
-  roofMap.repeat.set(1 / 4, 1 / 4);
+  const roofMap = pavers(0xc4bcac, 128, 128, 0.018, '#a39b8c');   // pale, as in the aerial photos (it was a dark checkerboard)
+  roofMap.repeat.set(1 / 2.4, 1 / 2.4);
   g.add(shell(floor(inset(T3, -1.3), TOP + 0.36), std({ map: roofMap, roughness: 0.9 }), false));
   // vertical fins: dark blades every two bays, floor to floor
   const fins = [];
@@ -401,12 +402,6 @@ function building(ring, index) {
   // lift and stair roof, kept clear of the edges
   const [cx, cz] = ring.reduce(([a, b], [x, z]) => [a + x / ring.length, b + z / ring.length], [0, 0]);
   const plant_ = [];
-  sd.forEach((s) => {
-    if (s.len < 12) return;
-    const [x, z] = beside(s, s.len / 2, -9);
-    if (!inside(T3, x, z)) return;
-    plant_.push(box(5.5, 2.6, 4.5, 0xcfc9bc, x, TOP + 1.65, z, s.ry), box(1.2, 0.5, 1.2, 0x8c8f92, x + 2, TOP + 3.2, z, s.ry));
-  });
   void cx; void cz;
 
   // 4 planting on the troughs and terraces: low shrubs, spilling plants, some flowers
@@ -423,6 +418,7 @@ function building(ring, index) {
   spill(inset(ring, 0.9), BASE + 1.55, 1.7, 0);
   spill(inset(T1, -0.25), S1 + 0.55, 1.5, 0);
   spill(inset(T2, -0.22), S2 + 0.55, 1.4, 0);
+  roofTop(inset(T3, 0.6), sides(T3), TOP + 0.36, { solid: plant_, bushes, flowers, seed: index });
   spill(inset(T3, -0.9), TOP + 0.36, 2.6, 0);   // on the roof behind its lip (they stood 0.7 m outside it, in the air)
   // the ground floor planting along the canopy edge
   for (const s of sd) {

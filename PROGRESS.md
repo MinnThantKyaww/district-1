@@ -4398,3 +4398,12 @@ Looked at 15 spots by day between the riverside road, the Ba Son bridge and the 
 - **Glass style on the river front only** (owner's rule): `RIVER_FRONT = 170` m in `far.js`; mapped blocks further back get the plain painted front, dim windows at night (`lightWindows(..., 'far')`). Hand-built landmarks keep their glass. No clear speed gain was measured.
 - **Checked**: `npm run check` stage, wharf, redroad, drone in three lights: no errors, 9-17 fps; stage 16/14/13. After the balcony rails and dimmer windows: redroad and stage by day, redroad and drone at sunset and night.
 - **Weak**: wide plain paving round the new houses; not walked in the game.
+
+## 2026-12-24: District 2 final pass, roofs of The Galleria and the lawn by The METT
+- **Why**: a last look at the District 2 side. The Galleria's roofs (seen from the bridge and drone) were one dark checkerboard with equal boxes; the lawn between The METT, The Crest and the street behind The Galleria was plain grass with trees grown into each other. The "bare Galleria courtyard" noted before was a false alarm: that camera stood inside the building.
+- **References**: aerial photos of The Galleria (infocanho.com, thuduc.iwater.vn, via Bing Images): pale paved roofs, cream lift rooms stepping up. Google satellite view did not load (black).
+- **Changed**: `src/city/galleriaRoof.js` (new: stepped lift rooms with louvres, planted beds in rows, timber decks with slatted shades), `galleria.js` (pale roof paving, uses it), `src/city/metroGarden.js` (new: round court, lotus bowl, three benches, paths, beds, six spaced trees), `metropole.js` (street trees at least 8.5 m apart on that lawn, none on the paths), `carpet.js` (grass blades keep off the court).
+- **Own design**: the roof beds and decks, the whole garden.
+- **Checked**: `npm run check` marina, opera, stage, drone in day, sunset, night: no console errors, 10 to 14 fps headless with the Mac busy. Garden looked at in all three lights, roof by day and night.
+- **Still weak**: the garden is a little dark at night; backs of buildings away from the river stay simple (out of scope: river front only).
+- GitHub push works again through GitHub Desktop (a link to its sign-in helper was missing).
