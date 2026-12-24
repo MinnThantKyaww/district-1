@@ -39,8 +39,8 @@ export function lotteTower() {
   for (let k = 0; k < 14; k++) for (let j = 0; j < 14; j++) { const z = 70 + (j - 6.5) * 3.16, y = Y0 + FL * k + FL * 0.55; window(front, z, y, true); window(back, z, y, false); }
   for (let k = 0; k < 11; k++) for (const z of [95.35]) window(sf, z, Y0 + FL * k + FL * 0.55, true);
   for (let k = 0; k < 15; k++) for (const [p, s, q] of [[98, 1, 0], [47.3, -1, 2], [92.7, 1, 1]]) {
-    const y = 9.4 + FL * k + FL * 0.55; if (q === 1 ? y < SH + 2 : !q && y > SH - 1) continue; if (!q && s > 0 && y < 43.6) continue;   // the wing stands against that end
-    for (let j = 0; j < 9; j++) window({ axis: 'z', p, s }, -15.2 + j * 3.25, y, false);
+    const y = 9.4 + FL * k + FL * 0.55; if (q === 1 ? y < SH + 2 : !q && y > SH - 1) continue;    // the wing stands against that end
+    for (let j = 0; j < 9; j++) if (q || y >= 43.6 || j > 6) window({ axis: 'z', p, s }, -15.2 + j * 3.25, y, false);
   }
   // the top floor: a loggia behind balustrade panels between short piers
   const TY = Y0 + FL * 14;
@@ -54,14 +54,14 @@ export function lotteTower() {
   line(-2, 70, 34, 45.4, 9.4 + FL + 0.1, TRIM, 0.35, 0.3);
 
   // ---- the twelve-floor wing, set back beside it ----
-  const W0 = 98, W1 = 128, HW = 3.5 + FL * 12, wf = { axis: 'x', p: 9, s: 1 };
-  wall.push(box(22, HW, 30, 0xfadcc6, -2, HW / 2, 113));
+  const W0 = 98, W1 = 128, HW = 3.5 + FL * 12, wf = { axis: 'x', p: 4.5, s: 1 };
+  wall.push(box(22, HW, 30, 0xfadcc6, -6.5, HW / 2, 113));
   for (let k = 0; k < 12; k++) {
-    const y = 3.5 + FL * k + FL * 0.55; line(-2, 113, 22, 30, 3.5 + FL * k);
-    for (let j = 0; j < 8; j++) { const z = W0 + 2.6 + j * 3.6; window(wf, z, y, true, 1.4, 1.55); window({ axis: 'x', p: -13, s: -1 }, z, y, false, 1.4, 1.55); }
-    for (let j = 0; j < 5; j++) window({ axis: 'z', p: W1, s: 1 }, -10.6 + j * 4.2, y, false, 1.4, 1.55);
+    const y = 3.5 + FL * k + FL * 0.55; line(-6.5, 113, 22, 30, 3.5 + FL * k);
+    for (let j = 0; j < 8; j++) { const z = W0 + 2.6 + j * 3.6; window(wf, z, y, true, 1.4, 1.55); window({ axis: 'x', p: -17.5, s: -1 }, z, y, false, 1.4, 1.55); }
+    for (let j = 0; j < 5; j++) window({ axis: 'z', p: W1, s: 1 }, -15.1 + j * 4.2, y, false, 1.4, 1.55);
   }
-  line(-2, 113, 22, 30, HW + 0.2, TRIM, 0.5, 0.6); line(-2, 113, 22, 30, HW + 0.85, 0xfadcc6, 0.9, 0); line(-2, 113, 22, 30, HW + 1.35, CAP, 0.2, 0.2); cap.push(box(7, 2.4, 8, 0xeed5c2, -4, HW + 2, 113));
+  line(-6.5, 113, 22, 30, HW + 0.2, TRIM, 0.5, 0.6); line(-6.5, 113, 22, 30, HW + 0.85, 0xfadcc6, 0.9, 0); line(-6.5, 113, 22, 30, HW + 1.35, CAP, 0.2, 0.2); cap.push(box(7, 2.4, 8, 0xeed5c2, -8.5, HW + 2, 113));
 
   g.add(mesh(merge(wall), glowAtNight(std({ roughness: 0.92 }), 0xffb070, 0.17)), mesh(merge(trim.concat(cap)), glowAtNight(std({ roughness: 0.85 }), 0xffb878, 0.24)), mesh(merge(frame), glowAtNight(std({ roughness: 0.8 }), 0xffb878, 0.2), false), mesh(merge(rail), std({ roughness: 0.4, metalness: 0.6 })));
   g.add(mesh(merge(dark), pane(), false), mesh(merge(lit), glowAtNight(pane(), 0xffcf90, 0.75), false));

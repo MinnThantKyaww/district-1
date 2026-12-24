@@ -21,8 +21,8 @@ export function forecourtCars() {
   const at = (f, x, z, y, turn, color) => { const [X, Z] = f(x, z); return { x: X, y, z: Z, ry: RY + turn, color }; };
   const court = (x, z, turn, color) => { const c = Math.cos(-0.35), s = Math.sin(-0.35); return { x: 320 + x * c + z * s, y: 0.21, z: 279 - x * s + z * c, ry: -0.35 + turn, color }; };   // the Opera Residence court
   for (const [parts, list] of [
-    [sedan(), [at(HOTEL, 21.6, 4.6, 0.47, Math.PI, 0x15171b), at(NEXUS, 29.6, 13.2, 0.42, Math.PI, 0xe9e9e6), at(LOTTE, 5.4, 74.6, 0.23, 0.063, 0x1b1d22), court(12, -17.4, -Math.PI / 2, 0xf1efe8), at(ROWF, 11.3, 80.6, BAY, 0.089, 0x8c1f24), at(ROWF, 11.1, 61.4, BAY, 0.089, 0xdfe1e2)]],
-    [suv(), [at(HOTEL, 21.6, -3.4, 0.47, Math.PI, 0xe6e4de), at(NEXUS, 29.6, -4.4, 0.42, Math.PI, 0x23272d), at(LOTTE, 5.4, 63.6, 0.23, 0.063, 0xf1f0ec), court(9, 17.4, Math.PI / 2, 0x22252b), at(ROWF, 11.3, 74.2, BAY, 0.089, 0xf0efeb), at(ROWF, 10.9, 49.6, BAY, 0.089, 0x2a3038)]],
+    [sedan(), [at(HOTEL, 21.6, 4.6, 0.47, Math.PI, 0x15171b), at(NEXUS, 29.6, 13.2, 0.42, Math.PI, 0xe9e9e6), at(LOTTE, 9.9, 74.6, 0.23, 0.063, 0x1b1d22), court(12, -17.4, -Math.PI / 2, 0xf1efe8), at(ROWF, 11.3, 80.6, BAY, 0.089, 0x8c1f24), at(ROWF, 11.1, 61.4, BAY, 0.089, 0xdfe1e2)]],
+    [suv(), [at(HOTEL, 21.6, -3.4, 0.47, Math.PI, 0xe6e4de), at(NEXUS, 29.6, -4.4, 0.42, Math.PI, 0x23272d), at(LOTTE, 9.9, 63.6, 0.23, 0.063, 0xf1f0ec), court(9, 17.4, Math.PI / 2, 0x22252b), at(ROWF, 11.3, 74.2, BAY, 0.089, 0xf0efeb), at(ROWF, 10.9, 49.6, BAY, 0.089, 0x2a3038)]],
     [taxi(), [{ x: -400.9, y: 0.06, z: 552.4, ry: 0.315, color: 0x17b3a6 }, at(HOTEL, 23.4, -13.4, 0.47, Math.PI, 0x17b3a6), court(22.4, 9.5, 0)]],
   ]) for (const { geo, mat, tinted } of parts) g.add(instances(geo, mat, tinted ? list : list.map(({ color, ...p }) => p)));
   return g;
@@ -54,7 +54,7 @@ export function forecourtPeople(crowd) {
   };
   walk(NEXUS, [[35.85, -20], [35.95, 19]], 0.42, 0.1); walk(NEXUS, [[36.1, 18], [35.75, -19]], 0.42, 0.9); walk(NEXUS, [[27.2, 6.2], [21.4, 2.2], [21.2, 1.9]], 0.42, 0.3);
   // Lotte: two doormen, guests arriving, people by the pool and the horses
-  put(LOTTE, 2.2, 67.4, 0.24, R, 'stand', plain); put(LOTTE, 2.2, 72.4, 0.24, R, 'stand', plain); put(LOTTE, 7.4, 68.6, 0.24, -R, 'phone', plain); put(LOTTE, 7.6, 60.4, 0.24, -0.4, 'stand', plain); put(LOTTE, 7.2, 61.4, 0.24, Math.PI - 0.4, 'crossed');
+  put(LOTTE, 6.7, 67.4, 0.24, R, 'stand', plain); put(LOTTE, 6.7, 72.4, 0.24, R, 'stand', plain); put(LOTTE, 11.9, 68.6, 0.24, -R, 'phone', plain); put(LOTTE, 12.1, 60.4, 0.24, -0.4, 'stand', plain); put(LOTTE, 11.7, 61.4, 0.24, Math.PI - 0.4, 'crossed');
   put(LOTTE, 27.6, 57.8, 0.18, -2.4, 'phone'); put(LOTTE, 28.6, 57.4, 0.18, -2.2, 'stand');
   // the river walk from the bridge garden past the jetty, both ways, and the jetty itself (world metres)
   const WORLD = (x, z) => [x, z], OUT = [[-207.1, 133.5], [-186.1, 57.5], [-180.1, 36.6], [-177, 29.4], [-175.1, 19.4], [-158.1, -37.6]], IN = [[-205.8, 134], [-184.8, 58], [-178.8, 37], [-175.8, 30], [-173.8, 20], [-156.8, -37]];
@@ -62,7 +62,7 @@ export function forecourtPeople(crowd) {
   walk(WORLD, [[-187.5, 86.4], [-145.4, 93.6]], 0.44, 0.35);
   put(WORLD, -141, 94.6, 0.44, 1.742, 'stand'); put(WORLD, -140.8, 93.9, 0.44, 1.742, 'phone');
   put(LOTTE, 29.4, 111.3, 0.31, 0, 'stand', plain); put(LOTTE, 31, 111.4, 0.31, 0.3, 'phone', plain); walk(LOTTE, [[-3.2, 101.4], [-4.2, 106], [-4.2, 116], [-1, 120.6]], 0.32, 0.3);
-  walk(LOTTE, [[40.5, 44], [40.5, 116]], 0.36, 0.2); walk(LOTTE, [[39.9, 116], [39.9, 45]], 0.36, 0.7); walk(LOTTE, [[36.5, 70.8], [30.6, 72.4], [27.8, 78.2], [18, 79], [13.6, 74], [8.6, 71]], 0.3, 0.4);
+  walk(LOTTE, [[40.5, 44], [40.5, 116]], 0.36, 0.2); walk(LOTTE, [[39.9, 116], [39.9, 45]], 0.36, 0.7); walk(LOTTE, [[36.9, 70.8], [33.8, 73.6], [29.4, 78], [21.4, 78], [16.6, 73], [12.8, 71]], 0.3, 0.4);
   // the Opera Residence court: doormen at both lobbies, people arriving, walking through from the river side and by the sign
   const OPERA = (x, z) => { const c = Math.cos(-0.35), s = Math.sin(-0.35); return [320 + x * c + z * s, 279 - x * s + z * c]; };
   put(OPERA, 7.4, -24.6, 0.38, 0, 'stand', plain); put(OPERA, 12.8, -24.6, 0.38, 0, 'stand', plain); put(OPERA, 7.4, 24.6, 0.38, Math.PI, 'stand', plain);

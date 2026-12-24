@@ -1,6 +1,6 @@
 // The ground behind the Lotte hotel (it was bare paving against a blank wall): a formal garden of four lawns round a lotus bowl, a glazed back
 // front with a door and canopy, and a delivery bay where the side road meets the building. My own design: no photo of this side was found.
-// Lotte's own frame (lotte.js): the tower's back wall is at x = -41, z 47.3 to 92.7; +x to the river.
+// Lotte's own frame (lotte.js): the tower's back wall is at x = -41 here (the group then moves 4.5 m with the tower), z 47.3 to 92.7; +x to the river.
 import * as THREE from 'three';
 import { box, cyl, rod, merge, mesh, v3 } from './kit.js';
 import { soft } from './shape3d.js';
@@ -38,5 +38,5 @@ export function lotteGarden() {
   for (let i = 0; i < 24; i++) { const a = (i + 0.5) / 24 * Math.PI * 2; rnd.push(box(1.35, 0.03, 0.5, i % 2 ? 0xe6dccb : 0xb98f7c, 0, 0, 0).rotateY(-a + Math.PI / 2).translate(BX + Math.cos(a) * 5.75, 0.045, C + Math.sin(a) * 5.75)); }
   G.add(hedges(runs, 47), plant(shadeTree(94, [0x4a9a20, 0x5aa824]), trees), plant(palm(17), [[-44.4, 62], [-44.4, 68], [-44.4, 82], [-44.4, 88]].map(([x, z]) => ({ x, y: 0, z, ry: z, s: 0.8 }))),
     mesh(merge(kerb), std({ roughness: 0.85 })), mesh(merge(rnd), std({ roughness: 0.85 }), false), mesh(merge(wood), std({ roughness: 0.7 })), mesh(merge(iron), std({ roughness: 0.45, metalness: 0.5 })), mesh(merge(heads), glowAtNight(std({ roughness: 0.5 }), 0xfff1d0, 2.4)), lightPools(pools, { power: 0.55, color: 0xffd9a0 }));
-  finish(G, P, 1.4); return G;
+  G.position.x = 4.5; finish(G, P, 1.4); return G;
 }
