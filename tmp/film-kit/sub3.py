@@ -8,7 +8,7 @@ for i,n in enumerate(S3):
     if n not in names: continue
     l,N,e,k,x=S3[n]; pre=mode=='preview'
     j=dict(name=('pre7/' if pre else 'final/')+n,frames=N,ease=e,keys=k,light=l,**x)
-    j['T']=(9000 if pre else 12000)+40*i
+    if not j.pop('own',0) and 'follow' not in j: j['T']=(9000 if pre else 12000)+40*i
     if pre:
         j.update(gap=1000/24,warm=2,only=[0,N//4,N//2,3*N//4,N-1])
         if 'pointer' in j: j.pop('only'); j.update(frames=48,warm=20)

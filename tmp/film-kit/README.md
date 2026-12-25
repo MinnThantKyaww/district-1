@@ -31,4 +31,5 @@ What the user asked for, all of it must be in the film:
 
 The recorder was tested on the newest game version on 2026-12-25 (`08statue`, `24marina`: good). Not yet tried on it: the gameplay part (`play-drive.js`, `extra/play/`). Watch `out/play*` early. If the riding goes wrong, fix `play-drive.js`.
 Files: `shots3.py` camera paths · `cut.py` order, transitions, titles · `fx.py` the transitions · `music3.py` music and sound · `bursts.json` (optional) `{"24marina":[frames where a firework opens]}` adds soft booms.
+`title.cjs` + `clean-titles.py` make a new title · `teasers.py` cuts the short game pieces for the start and the middle · `python photo.py <picture>` (optional) puts a photo at the very end; keep the photo itself out of git.
 Do not commit this folder (`tmp` is ignored by git).

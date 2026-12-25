@@ -6,11 +6,11 @@ import fx
 FPS=24;B=16;out=sys.argv[1];small='small' in sys.argv
 G1,G2,G3,G4=[max(1,round(len(os.listdir(f'out/final/{g}'))/B)) if os.path.isdir(f'out/final/{g}') else 0 for g in ('51pick','52ride','53leap','54give')]
 # shot, beats, how we get into it
-E=[('01open',9,'open'),('03park',5,'whipd'),('08statue',5,'whipr'),('09landing',5,'whipl'),('04arch',4,'zoom'),('05hue',5,'zoom'),('38marina',6,'whipr'),('37temple',5,'sky'),('36yard',4,'whipl'),('43sleeper',6,'leak'),('42lake',6,'ripple'),('06garden',5,'leak'),('30lake',6,'ripple'),('31swans',5,'fade'),('32deer',5,'fade'),
- ('15melt',10,'sky'),('12sunfl',5,'leak'),('16ripples',9,'whipr'),('10bike',6,'ripple'),('13roof',6,'zoom'),('20melt',10,'whipl'),
- ('40drone',10,'flash'),('21tunnel',4,'whipr'),('22cafe',5,'zoom'),('23lights',6,'leak'),('41harbour',7,'whipl'),('28river',6,'fade'),('29hue',5,'whipr'),('29lake',5,'ripple'),('24marina',7,'flash'),
- ('51pick',G1,'dip'),('52ride',G2,'whipr'),('53leap',G3,'whipl'),('54give',G4,'flash'),('25final',11,'sky2')]
-HALF=dict(whip=8,zoom=9,ripple=13,flash=12,leak=12,fade=7,sky=5,sky2=10,dip=8)
+E=[('00river',12,'open'),('03park',5,'leak'),('09landing',5,'soft'),('04arch',4,'soft'),('05leap',4,'soft'),('38marina',6,'soft'),('37temple',7,'sky'),('26road',5,'soft'),('26boat',5,'soft'),('26cafes',4,'soft'),('36yard',4,'soft'),('39aero',4,'soft'),('35banhmi',3,'soft'),('34market',3,'soft'),('32play',4,'soft'),('33djoy',4,'soft'),('14ride',4,'soft'),('01open',6,'soft'),('43sleeper',6,'leak'),('42lake',8,'ripple'),('30lake',4,'leak'),('31swans',3,'fade'),('32deer',5,'fade'),
+ ('15melt',10,'sky'),('12sunfl',5,'leak'),('06garden',8,'ripple'),('06fish',6,'soft'),('16ripples',9,'soft'),('07beer',6,'ripple'),('08square',12,'soft'),('09wharf',6,'soft'),('27front',5,'soft'),('10bike',6,'leak'),('13roof',6,'soft'),('20melt',10,'soft'),
+ ('40drone',10,'flash'),('21tunnel',4,'soft'),('22cafe',5,'soft'),('46bus',4,'soft'),('48deck',6,'soft'),('27led',8,'soft'),('23lights',6,'leak'),('41harbour',6,'soft'),('28river',5,'fade'),('45lotte',6,'soft'),('47merid',5,'soft'),('44majes',6,'soft'),('29hue',5,'soft'),('29lake',3,'ripple'),('24marina',7,'flash'),
+ ('51pick',G1,'dip'),('52ride',G2,'soft'),('53leap',G3,'soft'),('54give',G4,'flash'),('25zoom',10,'sky2'),('25final',10,'fade'),('99photo',8,'fade')]
+HALF=dict(soft=7,whip=8,zoom=9,ripple=13,flash=12,leak=12,fade=7,sky=5,sky2=10,dip=8)
 kind=lambda k:'whip' if k[:4]=='whip' else k
 def find(s):
     for d in ('out/final/','v1/film/'):
@@ -50,9 +50,9 @@ def title(name):
 def caption(X,q,f):
     T=title(q['s'])
     if T is None: return X
-    g=f-q['a']; L=q['L']; st,ri,ho=(30,22,14) if q['s']=='01open' else (54,24,0) if q['s']=='25final' else (10,12,12)
+    g=f-q['a']; L=q['L']; st,ri,ho=(84,24,14) if q['s']=='00river' else (54,24,0) if q['s']=='25final' else (10,12,12)
     k=min(1,max(0,(g-st)/ri)); 
-    if ho: k=min(k,max(0,min(1,(L-ho-g+ (0 if q['s']!='01open' else -10))/ho)))
+    if ho: k=min(k,max(0,min(1,(L-ho-g+ (0 if q['s']!='00river' else -10))/ho)))
     if k<=0: return X
     e=1-(1-k)**3; off=46 if q['s']=='25final' else 0; dy=int(round(16*(1-e))) if g<L/2 else 0; (x0,y0,x1,y1),c,a=T; y0+=dy+off; y1=min(fx.H,y1+dy+off); h=y1-y0; X=X.copy(); R=X[y0:y1,x0:x1].astype(np.float32); al=a[:h]*k; X[y0:y1,x0:x1]=(R*(1-al)+c[:h]*al).astype(np.uint8); return X
 LEAP=next((q for q in S if q['s']=='53leap'),None);SLOW=json.load(open('leap.json')) if LEAP and os.path.exists('leap.json') else None   # frames of the shot where time is slow
@@ -60,8 +60,11 @@ def barsat(f):
     k=0
     if f<S[0]['z']+20: k=max(k,min(1,(S[0]['z']+20-f)/20))
     if LEAP and SLOW: a,z=LEAP['a']+SLOW[0]-LEAP['o'],LEAP['a']+SLOW[1]-LEAP['o']; k=max(k,min(1,max(0,(f-a+10)/12))*min(1,max(0,(z+8-f)/10)))
-    q=S[-1]
-    if q['s']=='25final': k=max(k,min(1,max(0,(f-q['a']-6)/26)))
+    q=next((q for q in S if q['s']=='25final'),None)
+    if q:
+        e=min(1,max(0,(f-q['a']-6)/26))
+        if q is not S[-1]: e=min(e,max(0,1-(f-q['z']+7)/24))   # the bars open again for the photo at the end
+        k=max(k,e)
     return k*k*(3-2*k)
 def frame(f):
     i=next(i for i,q in enumerate(S) if f<q['z']); q=S[i]; X=None
@@ -78,20 +81,22 @@ def frame(f):
     if small: X=np.asarray(Image.fromarray(X).resize((640,360),Image.BILINEAR))
     return X.tobytes()
 def plan():
-    s=lambda f:round(f/FPS,4); at={q['s']:q for q in S}; P=dict(D=N/FPS,cuts=[[s(q['a']),q['k']] for q in S[1:]],title=s(30))
+    s=lambda f:round(f/FPS,4); at={q['s']:q for q in S}; P=dict(D=N/FPS,cuts=[[s(q['a']),q['k']] for q in S[1:]],title=s(84))
     first=lambda names:next((s(q['a']) for q in S if q['s'] in names),None); sec=[[0,0],[s(S[0]['z']),1]]
     sun,ngt,gam=first(['15melt']),first(['40drone']),first(['51pick','52ride'])
     if sun: sec.append([sun,2])
     if ngt: sec.append([ngt,3]); P['rise']=[ngt]
     if gam: sec.append([gam,4])
     if LEAP and SLOW: a,z=[s(LEAP['a']+x-LEAP['o']) for x in SLOW]; P['slow']=[a,z]; sec+=[[s(LEAP['a']),4],[a,5],[z,4]]
-    if '25final' in at: sec.append([s(at['25final']['a']),6])
+    if '25zoom' in at: sec.append([s(at['25zoom']['a']),6])
     P['sections']=sorted(sec); D=N/FPS; e1=(sun or D); e2=(ngt or D)
     P['amb']=[['river.m4a',0,D,.30],['birds.m4a',0,e1+3,.45],['night.m4a',e2-3,(gam or D),.22]]
-    if gam: g1=s(at['25final']['a']) if '25final' in at else D; P['amb']+=[['birds.m4a',gam,g1,.40]]+([['night.m4a',g1,D,.22]] if g1<D else [])   # the ride is by day
+    if gam: g1=s(at['25zoom']['a']) if '25zoom' in at else D; P['amb']+=[['birds.m4a',gam,g1,.40]]+([['night.m4a',g1,D,.22]] if g1<D else [])   # the ride is by day
     P['boom']=[s(at[k]['a']+x-at[k]['o']) for k,v in json.load(open('bursts.json')).items() if k in at for x in v] if os.path.exists('bursts.json') else []
     if '16ripples' in at: r=np.random.default_rng(2); P['water']=[s(at['16ripples']['a'])+.5+i*.36+float(r.uniform(-.08,.08)) for i in range(14)]
-    if os.path.exists('game.json') and gam: P['game']=[[s(at[k]['a']),v[0]+at[k]['o']/FPS,*v[1:]] for k,v in json.load(open('game.json')).items() if k in at]; P['duck']=[[gam,s(at['25final']['a']) if '25final' in at else D,.62]]
+    if os.path.exists('game.json') and gam: P['game']=[[s(at[k]['a']),v[0]+at[k]['o']/FPS,*v[1:]] for k,v in json.load(open('game.json')).items() if k in at]; P['duck']=[[gam,s(at['25zoom']['a']) if '25zoom' in at else D,.62]]
+    for n in ('05leap','14ride'):   # the game's sound comes forward in its short pieces too
+        if n in at and 'duck' in P: P['duck'].append([s(at[n]['a']),s(at[n]['z']),.7])
     json.dump(P,open('plan.json','w')); return P
 if __name__=='__main__':
     P=plan(); print(len(S),'shots',N,'frames',round(N/FPS,1),'s'); print(' '.join(f"{q['s']}@{q['a']/FPS:.1f}" for q in S))
