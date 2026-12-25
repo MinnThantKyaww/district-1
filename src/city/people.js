@@ -21,6 +21,7 @@ const SHIRTED = ['md1', 'md2', 'md3', 'md4', 'md5'];
 // pose their model lacks was never drawn while their hat, glasses or bag still floated at head height
 const POSES = { f02: 'ground phone pillion ride sit stand', f05: 'cook crossed ground pillion ride sit stand walk', f08: 'ground pillion ride sit stand', f11: 'cook crossed ground phone pillion ride sit stand walk', f12: 'crossed ground phone pillion ride sit walk', fd1: 'phone sit stand walk', fd2: 'phone sit stand walk', fd3: 'crossed phone sit stand walk', fd4: 'crossed phone sit stand walk', fd5: 'crossed phone sit stand walk', fd6: 'crossed phone sit stand walk', ft1: 'crossed phone sit stand walk', ft2: 'crossed phone sit stand walk', ft3: 'crossed phone sit stand walk', ft4: 'crossed phone sit stand walk', kid1: 'stand walk', kid2: 'pillion stand walk', kid3: 'walk', kid4: 'pillion stand walk', kid5: 'stand walk', kid6: 'pillion stand walk', m02: 'cook ground phone pillion ride sit stand walk', m09: 'cook crossed ground phone pillion ride sit stand walk', m10: 'cook ground phone pillion ride sit stand walk', md1: 'crossed ground phone sit stand walk', md2: 'crossed ground phone sit stand walk', md3: 'crossed ground phone sit stand walk', md4: 'crossed ground phone sit stand walk', md5: 'crossed ground phone sit stand walk' };
 const hasPose = (model, pose) => !POSES[model] || POSES[model].split(' ').includes(pose);
+const CHANGED = { md2: '?v=2', md5: '?v=2' };   // browsers keep model files for a year: a repainted one needs a new address
 const WAKE = 150; // metres: a model is fetched once the camera is this close to one of its people
 const NEAR = 30; // metres: full detail inside this
 
@@ -260,7 +261,7 @@ export class Crowd {
         this.queue.forEach((m, i) => { const d = this.dist.get(m) ?? Infinity; if (d < nearest) { nearest = d; pick = i; } });
         const model = this.queue.splice(pick, 1)[0], url = `/models/${dir}/${model}.glb`;
         try {
-          const buffer = await fetch(url).then((r) => r.arrayBuffer());
+          const buffer = await fetch(url + (CHANGED[model] ?? '')).then((r) => r.arrayBuffer());
           // unpack one at a time with a pause between, so decoding never freezes the page
           const scene = await new Promise((done, fail) => loader.parse(buffer, '', (gltf) => done(gltf.scene), fail));
           const pictures = new Set(); scene.traverse((o) => { if (o.material?.map) pictures.add(o.material.map); });

@@ -4798,6 +4798,12 @@ Asked: the gradient colours of the owner's bridge photo; look over D1, D2 and th
 **Full check:** melinhfront, redroad, marina, drone x 3 lights: no console errors. Day and sunset 9 to 17 fps headless; redroad and drone at night 6 to 7, measured twice while macOS's own chronod used two cores, so not a fair number. Draw calls and triangles level with the morning (drone by day 4467 draws, 35.7 M). Rides round the new truck: 17 of 18 clear.
 **Not checked:** speed in a real window at night, the sounds. **Still simple:** the far city outside the area, one Vietcombank corner 3 to 6 m outside its plot (left on purpose), a tuft of grass on the paving in front of the truck.
 
+## 2026-12-24: River: no more black squares, and a tour film
+- Found while filming: now and then one broken pixel (not a number) in the river's mirror picture spread into small black squares on the water. `src/city/water.js` now takes the clean water beside it instead. No outside reference: a bug fix, the look is unchanged.
+- Film: a 16:9 tour, day to sunset to night, drawn frame by frame from the game's own Full graphics at 1920×1080, 24 frames a second. The music is written in code; river, birds, trees, night and bark are the CC0 sounds already in `public/sounds`. The film is not part of the repo.
+- In the film only: the mirror glass uses the plain sky reflection, because the cloud machine (no graphics card) draws the mirror maps black. The game code is not changed for this.
+- Checked: `npm run check` on bridge and harbourfront in day, sunset and night: no console errors. The film: all 1,615 frames scanned for black or broken pictures (none). Not checked: the sound on real speakers.
+
 ## 2026-12-25 (night): today's VinFast cars and Saigon's real street bikes, modelled in Blender (committed and published 2026-12-25)
 Asked: better, realistic vehicles like the VinFast models on 3dmodels.org ("not 1960, current"); then the motorbikes closer to the real ones; no people inside cars unless they look like our real city people.
 - **How:** `tools/carkit.py` (new) builds a body as a distance function in Blender (OpenVDB mesh, exact paint and window cuts, thinned, true normals) and writes a small GLB. `tools/vf3.py`, `tools/vf8.py`, `tools/bikes.py` are the models. Run: `Blender -b --factory-startup --python tools/vf3.py -- public/models/vf3.glb`. Nothing was downloaded; photos were only looked at.

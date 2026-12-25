@@ -185,6 +185,9 @@ const shader = {
       vec3 lobes = texture2D(tDiffuse, coord - dy).rgb + texture2D(tDiffuse, coord + dy).rgb;
       vec3 tails = texture2D(tDiffuse, coord - 2.4 * dy).rgb + texture2D(tDiffuse, coord + 2.4 * dy).rgb;
       vec3 refl = mix(centre, centre * 0.34 + sides * 0.12 + lobes * 0.15 + tails * 0.06, 0.45 + 0.55 * spread);
+      // a broken (not-a-number) pixel in the mirror picture spread into black squares on the river: take clean water beside it instead
+      if (!(dot(refl, vec3(1.0)) < 1e4)) refl = texture2D(tDiffuse, coord + vec2(0.0, 14.0 * px.y)).rgb;
+      if (!(dot(refl, vec3(1.0)) < 1e4)) refl = uHaze * uTint;
 
       // turquoise river (user: green-blue, aesthetic, like a sunlit lagoon): bright jade-cyan close by,
       // deepening to sapphire blue far off, with slow patches of greener water. The sky still
