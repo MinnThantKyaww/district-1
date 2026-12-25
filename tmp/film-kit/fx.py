@@ -1,7 +1,8 @@
 # fx.py: the film's transitions, made from finished frames (uint8 arrays H x W x 3)
-import numpy as np
+import numpy as np, os
 from PIL import Image, ImageFilter
-H,W=1080,1920
+K=2 if os.environ.get('K4')=='1' else 1   # 4K or Full HD
+H,W=1080*K,1920*K
 io=lambda x:np.where(x<.5,4*x**3,1-(-2*x+2)**3/2)          # slow, fast, slow
 def shift(a,d,ax): return np.roll(a,d,ax)
 def box(strip,n,ax):   # moving average along one side, exact
@@ -13,7 +14,7 @@ def whip(A,B,u,d):
     """a fast pan: d = 'l','r','u','d' is where the camera looks to; u 0..1; pictures mirror into each other"""
     ax=1 if d in 'lr' else 0; S=W if ax else H; rev=d in 'lu'
     f=lambda X:np.flip(X,ax) if rev else X; m=lambda X:np.flip(X,ax)
-    tiles=[f(A),m(f(A)),m(f(B)),f(B)]; pos=lambda x:3*S*float(io(np.clip(x,0,1))); x0=pos(u); v=int(min(900,max(1,.75*(pos(u+.035)-pos(u-.035)))))
+    tiles=[f(A),m(f(A)),m(f(B)),f(B)]; pos=lambda x:3*S*float(io(np.clip(x,0,1))); x0=pos(u); v=int(min(900*K,max(1,.75*(pos(u+.035)-pos(u-.035)))))
     idx=np.arange(int(x0)-v//2,int(x0)-v//2+S+v); idx=np.clip(idx,0,4*S-1); k0,k1=idx[0]//S,idx[-1]//S
     big=np.concatenate(tiles[k0:k1+1],ax); r=np.take(big,idx-k0*S,ax); o=box(r,v,ax); o=np.take(o,np.arange(S),ax,mode='clip'); return np.flip(o,ax) if rev else o
 def slide(X,dy):   # look up by dy pixels, the sky mirrored above it
@@ -48,8 +49,8 @@ def zoom(A,B,u,cx=W/2,cy=H/2):
 _y,_x=np.mgrid[0:H,0:W].astype(np.float32)
 def ripple(A,B,u,cx=W*.5,cy=H*.72):
     """a ring runs over the picture like a drop on water; the next place is inside it"""
-    dx,dy=_x-cx,(_y-cy)*1.7; r=np.sqrt(dx*dx+dy*dy)+1e-3; R=-160+(2500)*(u**1.35); q=(r-R)
-    env=np.exp(-(q/150)**2)*min(1,(1-u)*4); am=34*np.sin(q*.052)*env; sx=np.clip(_x+dx/r*am,0,W-1).astype(np.int32); sy=np.clip(_y+dy/r*am/1.7,0,H-1).astype(np.int32)
+    dx,dy=(_x-cx)/K,(_y-cy)/K*1.7; r=np.sqrt(dx*dx+dy*dy)+1e-3; R=-160+(2500)*(u**1.35); q=(r-R)
+    env=np.exp(-(q/150)**2)*min(1,(1-u)*4); am=34*np.sin(q*.052)*env; sx=np.clip(_x+dx/r*am*K,0,W-1).astype(np.int32); sy=np.clip(_y+dy/r*am/1.7*K,0,H-1).astype(np.int32)
     m=np.clip(.5-q/70,0,1)[...,None]; m=m*m*(3-2*m); o=A[sy,sx]*(1-m)+B[sy,sx]*m; o+=(np.clip(np.sin(q*.052+.9),0,1)**6*env*70)[...,None]
     return np.clip(o,0,255).astype(np.uint8)
 def bloom(X):
@@ -60,11 +61,11 @@ def flash(A,B,u,tint=(255,226,178)):
     return np.clip(o,0,255).astype(np.uint8)
 def leak(A,B,u):
     """a soft dissolve under a sweep of sunlight"""
-    k=np.clip((u-.15)/.7,0,1); k=k*k*(3-2*k); o=A*(1-k)+B*k; c=(-.3+1.6*u)*W; a=np.exp(-(((_x-c)+(_y-H/2)*.45)/420)**2)*np.sin(np.pi*u)*.75
+    k=np.clip((u-.15)/.7,0,1); k=k*k*(3-2*k); o=A*(1-k)+B*k; c=(-.3+1.6*u)*W; a=np.exp(-(((_x-c)+(_y-H/2)*.45)/(420*K))**2)*np.sin(np.pi*u)*.75
     L=a[...,None]*np.array([255,158,72],np.float32); return np.clip(255-(255-o)*(255-L)/255,0,255).astype(np.uint8)
 def fade(A,B,u): k=u*u*(3-2*u); return (A*(1-k)+B*k).astype(np.uint8)
 def dip(A,B,u): X,k=(A,1-u*2) if u<.5 else (B,u*2-1); return (X*np.float32(k*k*(3-2*k))).astype(np.uint8)
 def bars(X,k):   # wide-film bars, k 0..1
-    h=int(round(134*k)); 
+    h=int(round(134*K*k)); 
     if h>0: X=X.copy(); X[:h]=0; X[H-h:]=0
     return X

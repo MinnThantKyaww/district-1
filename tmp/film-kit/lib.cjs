@@ -2,6 +2,8 @@ let pw; for (const n of ['playwright-core', 'playwright']) { try { pw = require(
 const { chromium } = pw, fs = require('fs'), PORT = process.env.PORT || 5190;
 // CARD: a real graphics card (Mac, Windows). Without one (cloud) the pictures are drawn by the processor and the glass takes the soft sky picture
 const CARD = process.env.CARD ? process.env.CARD === '1' : process.platform !== 'linux';
+// K4: 3840 x 2160. Lights drawn as points, and the glow, keep the size they have in Full HD; the river's mirror gets twice the detail
+const K4 = process.env.K4 === '1';
 exports.open = async (W, H, light, dpr = 1) => {
   const b = await chromium.launch(CARD ? { channel: process.env.BROWSER_CHANNEL || (process.platform === 'win32' && !fs.existsSync('C:/Program Files/Google/Chrome/Application/chrome.exe') ? 'msedge' : 'chrome'), args: ['--ignore-gpu-blocklist', '--enable-gpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--js-flags=--max-old-space-size=6000'] } : { args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--js-flags=--max-old-space-size=6000'] });
   const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: dpr }); p.setDefaultTimeout(900000);
@@ -17,11 +19,17 @@ exports.open = async (W, H, light, dpr = 1) => {
     window.requestAnimationFrame = (f) => { if (!V.on) return raf((t) => V.on ? q.push([0, f]) : f(t)); q.push([++id, f]); return id; };
     const caf = window.cancelAnimationFrame.bind(window); window.cancelAnimationFrame = (i) => { q = q.filter(([k]) => k !== i); caf(i); };
   });
+  if (K4) await p.addInitScript(() => { const s = WebGL2RenderingContext.prototype.shaderSource; WebGL2RenderingContext.prototype.shaderSource = function (o, t) { return s.call(this, o, t.replace('* 540.0 / d; gl_PointSize = clamp(px, 1.6, 34.0)', '* 1080.0 / d; gl_PointSize = clamp(px, 3.2, 68.0)').replace('clamp(3.2 * 120.0 / max(dist, 1.0), 1.5, 9.0)', 'clamp(6.4 * 120.0 / max(dist, 1.0), 3.0, 18.0)').replace('clamp(px, 1.7, 220.0)', 'clamp(px, 3.4, 440.0)').replace('gl_PointSize = min(260.0,', 'gl_PointSize = min(520.0,')); }; });
   const t0 = Date.now();
   await p.goto(`http://localhost:${PORT}/?view=drone&light=${light}`);
   await p.waitForFunction(() => window.__w && !document.getElementById('loading'), null, { timeout: 900000, polling: 1000 });
   console.log('loaded', ((Date.now() - t0) / 1000).toFixed(0));
   console.log('CARD', await p.evaluate(() => { const g = __w.renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; }));
+  if (K4) console.log('4K', JSON.stringify(await p.evaluate((dpr) => {
+    const R = __w.renderer, E = __w.effects, sp = R.setPixelRatio.bind(R), er = E.resize.bind(E); if (dpr > 1.5) { R.setPixelRatio = () => sp(dpr); E.resize = (w, h) => er(w, h, dpr); }
+    const b = E.composer.passes.find(x => x.threshold !== undefined && x.strength !== undefined), bs = b.setSize.bind(b); b.setSize = (w, h) => bs(w / 2, h / 2);
+    let m = 0; __w.scene.traverse(o => { const t = o.getRenderTarget?.(); if (t?.width && t.width <= 2048) { t.setSize(t.width * 2, t.height * 2); m++; } });
+    dispatchEvent(new Event('resize')); return { mirrors: m, max: R.capabilities.maxTextureSize }; }, dpr)));
   await p.evaluate(() => __v.start());
   // glass takes the soft sky picture in every frame (the mirror pictures come out black without a graphics card), also while the light changes
   if (!CARD) await p.evaluate(() => { const L = new Set(); __w.scene.traverse(o => { for (const m of [].concat(o.material ?? [])) if (m.envMap && !m.isMeshBasicMaterial) L.add(m); }); const S = __w.scene, was = S.onBeforeRender; S.onBeforeRender = function (...a) { for (const m of L) if (m.envMap !== S.environment) { m.envMap = S.environment; m.needsUpdate = true; } return was.apply(this, a); }; console.log('glass', L.size); });

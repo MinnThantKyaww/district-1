@@ -1,6 +1,6 @@
 # Saigon film kit
 
-Makes the cinematic tour film of the game on this computer (Mac or Windows), with its graphics card. Needs Node 22 or newer, Google Chrome, ffmpeg and Python. The finished film: `saigon-film.mp4` (Full HD) and `saigon-film-small.mp4` (for chat apps).
+Makes the cinematic tour film of the game on this computer (Mac or Windows), with its graphics card. Needs Node 22 or newer, Google Chrome (or Edge on Windows), ffmpeg and Python. The finished film: `saigon-film.mp4` (Full HD) and `saigon-film-small.mp4` (for chat apps).
 
 ## Start
 This folder must be at `<project>/tmp/film-kit`. In a terminal:
@@ -15,6 +15,7 @@ This folder must be at `<project>/tmp/film-kit`. In a terminal:
 
 - `npm install` downloads one package, `playwright-core` (it drives the Google Chrome you already have).
 - `check` lists anything still missing, with the command that installs it (ffmpeg; Python with numpy and pillow).
+- **4K:** after `test`, run `node film4k.mjs`, then `cut` with `K4=1` set (PowerShell: `$env:K4='1'; node make-film.mjs cut`). It needs a graphics card with about 10 GB. It makes `saigon-film-4k.mp4` as well as the two smaller files.
 - `test` makes `test-pictures.png`. Look at it first: sharp, right places, no black buildings.
 - `all` records the places, then the gameplay, then joins them with the transitions and music. If it stops, run it again: finished shots are kept.
 - Keep the computer awake (Mac: `caffeinate -i node make-film.mjs all`), with other heavy apps closed. About 5 GB of free disk space is needed.
@@ -29,7 +30,7 @@ What the user asked for, all of it must be in the film:
 - gameplay at the end: choosing the rider, a full turn round the rider beside the bike, getting on, the jump over a car, a delivery
 - cinematic transitions, camera moves and good sound. **No wind or whoosh sounds**: every quick transition has the same soft chime
 
-The recorder was tested on the newest game version on 2026-12-25 (`08statue`, `24marina`: good). Not yet tried on it: the gameplay part (`play-drive.js`, `extra/play/`). Watch `out/play*` early. If the riding goes wrong, fix `play-drive.js`.
+Everything, the gameplay too, was filmed on Windows with a graphics card on 2026-12-25. If the riding goes wrong on a newer game version, fix `play-drive.js`.
 Files: `shots3.py` camera paths · `cut.py` order, transitions, titles · `fx.py` the transitions · `music3.py` music and sound · `bursts.json` (optional) `{"24marina":[frames where a firework opens]}` adds soft booms.
-`title.cjs` + `clean-titles.py` make a new title · `teasers.py` cuts the short game pieces for the start and the middle · `python photo.py <picture>` (optional) puts a photo at the very end; keep the photo itself out of git.
+`title.cjs` + `clean-titles.py` make a new title · `teasers.py` (not used now) cuts short game pieces for the start and the middle · `python photo.py <picture>` (optional) puts a photo at the very end; keep the photo itself out of git.
 Do not commit this folder (`tmp` is ignored by git).

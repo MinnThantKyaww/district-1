@@ -92,6 +92,7 @@ def rec(file,a,b,g,fade=1.5):
     p=subprocess.run(['ffmpeg','-v','error','-stream_loop','-1','-i',SND+file,'-t',str(d),'-ac','2','-ar',str(sr),'-f','f32le','-'],capture_output=True,check=True).stdout
     x=np.frombuffer(p,np.float32).reshape(-1,2).T.astype(np.float64); x=x*.06/np.sqrt((x**2).mean()+1e-9); t=np.arange(x.shape[1])/sr; amb.add(x*np.minimum(1,t/fade)*np.minimum(1,np.maximum(0,(d-t))/fade),a,0,g)
 for file,a,b,g in P['amb']: rec(file,a,b,g)
+for file,a,b,g in P.get('song',[]): rec(file,a,b,g,.12)   # a song sung in the place itself
 # ---- room, balance ----
 def wet(x,s,dec,g):
     ir=int(s*sr); h=rng.standard_normal((2,ir))*np.exp(-np.arange(ir)/sr*dec); h/=np.sqrt((h**2).sum(1,keepdims=True)); N=2**int(np.ceil(np.log2(x.shape[1]+ir))); return x+g*np.fft.irfft(np.fft.rfft(x,N)*np.fft.rfft(h,N),N)[:,:x.shape[1]]

@@ -2,6 +2,7 @@
 import { spawn, spawnSync } from 'node:child_process'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path';
 const KIT = import.meta.dirname, ROOT = path.resolve(KIT, '../..'), what = process.argv[2] || 'all', PORT = +(process.env.PORT || 5190); process.chdir(KIT);
 const say = (...a) => console.log('»', ...a), stop = (m) => { console.error('\n✗ ' + m); process.exit(1); };
+const K4 = process.env.K4 === '1';   // K4=1: film and join in 4K (3840 x 2160)
 const PY = ['python3', 'python'].find(p => spawnSync(p, ['-c', 'import numpy, PIL']).status === 0);
 function check() {
   const bad = [];
@@ -30,8 +31,8 @@ async function places() {
   const shots = left.filter(s => s !== '10bike'); if (shots.length) await py('sub3.py', 'final', ...shots); if (left.includes('10bike')) { const j = JSON.parse(fs.readFileSync('extra/10bike.json')); j.name = 'final/10bike'; j.light = 'sunset'; fs.writeFileSync('jobs/cine/b14x10bike.json', JSON.stringify(j)); }
   await queue('jobs/cine', ['daemon.cjs', 'day', 'cine'], {}, 'places.log'); await py('scan3.py'); }
 async function game() { if (['51pick', '52ride', '53leap', '54give'].every(count)) return say('the gameplay is recorded'); fs.mkdirSync('playjobs', { recursive: true }); if (!waiting('playjobs').length) for (const f of fs.readdirSync('extra/play')) fs.copyFileSync('extra/play/' + f, 'playjobs/' + f); else for (const f of ['01warm.json', '02a.json']) fs.copyFileSync('extra/play/' + f, 'playjobs/' + f);
-  await queue('playjobs', ['play.cjs', process.env.GAME_LIGHT || 'day', 'x', '0'], { DPR: '1.5' }, 'play.log'); await py('finishgame.py'); }
-async function cut() { await py('teasers.py'); await py('cut.py', 'saigon-film.mp4'); const r = await run('ffmpeg', ['-v', 'error', '-y', '-i', 'saigon-film.mp4', '-vf', 'scale=1280:-2', '-c:v', 'libx264', '-crf', '24', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', 'saigon-film-small.mp4']); if (r.code) stop('the small copy failed'); say(`finished: ${KIT}/saigon-film.mp4 and saigon-film-small.mp4`); }
+  await queue('playjobs', ['play.cjs', process.env.GAME_LIGHT || 'day', 'x', '0'], { DPR: K4 ? '3' : '1.5' }, 'play.log'); await py('finishgame.py'); }
+async function cut() { if (/\('(05leap|14ride)',\d/.test(fs.readFileSync('cut.py', 'utf8'))) await py('teasers.py'); await py('cut.py', K4 ? 'saigon-film-4k.mp4' : 'saigon-film.mp4'); if (K4 && (await run('ffmpeg', ['-v', 'error', '-y', '-i', 'saigon-film-4k.mp4', '-vf', 'scale=1920:1080:flags=lanczos', '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-maxrate', '16M', '-bufsize', '32M', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', 'saigon-film.mp4'])).code) stop('the Full HD copy failed'); const r = await run('ffmpeg', ['-v', 'error', '-y', '-i', 'saigon-film.mp4', '-vf', 'scale=1280:-2', '-c:v', 'libx264', '-crf', '24', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', 'saigon-film-small.mp4']); if (r.code) stop('the small copy failed'); say(`finished: ${KIT}/saigon-film.mp4 and saigon-film-small.mp4`); }
 if (!['check', 'test', 'places', 'game', 'cut', 'all'].includes(what)) stop('use: node make-film.mjs check | test | places | game | cut | all');
 check(); if (what === 'check') process.exit(0);
 let s; if (what !== 'cut') { build(); s = await serve(); }
