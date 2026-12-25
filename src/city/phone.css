@@ -40,6 +40,7 @@
 #phone .target span:first-child{text-transform:none;letter-spacing:0;font-size:inherit}
 #phone .today{color:var(--ink);font:600 13px/1.2 system-ui}
 #phone .goalpill{margin:0 2px 36px}
+#phone[data-phase=off]:not(.up) .goalpill{margin-bottom:62px}
 #phone.up .goalpill{margin-bottom:66px}
 #phone .pill{height:6px;border-radius:99px;background:#0b1d3f24;overflow:hidden}
 #phone .fill{display:block;width:var(--w,0%);height:100%;border-radius:99px;background:var(--blue);transition:width .9s cubic-bezier(.3,1,.4,1)}
