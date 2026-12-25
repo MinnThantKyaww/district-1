@@ -4785,3 +4785,15 @@ Asked: correct the "five stars" sentence, no new features, only motion for the c
 **Full check:** melinhfront, redroad, marina, drone x 3 lights: see the result in tmp/check/report.json, 10 to 15 fps headless with the Mac busier than in the morning, draw calls and triangles level.
 **Not tested:** sounds (cannot be heard here), smoothness in a real window, the feel of the steering by hand.
 
+
+## 2026-12-25 (evening): bridge gradient, food stalls, a new bánh mì truck, three weak places (committed and published 2026-12-25)
+Asked: the gradient colours of the owner's bridge photo; look over D1, D2 and the bridge for what is not beautiful yet; polish the bánh mì and food stalls; then make the bánh mì truck completely different.
+- **Ba Son bridge at night (`bridge.js SHOW`, `gradientGlow`):** four gradients by height, the first after the owner's photo (ice blue at the head, pink, orange at the foot, violet cables); 16 s each, 9 s fades; the light on the water follows.
+- **New bánh mì truck (`xeLam.js`, replaces `foodTruck` in vehicles.js):** a xe lam (old Lambro three-wheeler). Form from photos on vietnamnet.vn, xebabanh.net, innovsb.com and vsveicolispeciali.com (Bing Images): round nose, one hooded front wheel, pod lamps, low bed. My own: teal and cream paint, the lifted wings, kitchen, glass bread case, the big bánh mì on the roof, the easel. No maker's name.
+- **Street food (`foodStreet.js`, `bank.js market()`, `life.js`):** printed stall fronts and lit name signs, two real push carts, woven lamps, pennants, soft steam, woven trays of herbs, chillies, limes and shallots instead of blobs; stall keepers wear leaf hats (one had a black suit and sunglasses).
+- **City Planning Exhibition Center at night (`exhibition.js`, new `washAtNight` in paint.js):** walls washed rose to violet, a line of gold light up the entrance. Only day photos were found, so the night light is my own design.
+- **Hàm Nghi, behind IFC One Saigon (`pocketGardens.js`, `STREETS` in nguyenHue.js):** the blank west block has shops, awnings and balconies; the bare paving is a small square with a flowering tree, ring seat, beds and café tables (my own design).
+- **Ferry forecourt (`pocketGardens.js`, `carpet.js`):** grass blades grew out of the granite because the map's green covers it; now clean paving and two flower beds behind the real barriers.
+**Checked:** every place above in day, sunset and night. Rides past the carts, square and forecourt: 23 of 24 clear (the one that stopped is the seller's side of a cart).
+**Full check:** melinhfront, redroad, marina, drone x 3 lights: no console errors. Day and sunset 9 to 17 fps headless; redroad and drone at night 6 to 7, measured twice while macOS's own chronod used two cores, so not a fair number. Draw calls and triangles level with the morning (drone by day 4467 draws, 35.7 M). Rides round the new truck: 17 of 18 clear.
+**Not checked:** speed in a real window at night, the sounds. **Still simple:** the far city outside the area, one Vietcombank corner 3 to 6 m outside its plot (left on purpose), a tuft of grass on the paving in front of the truck.

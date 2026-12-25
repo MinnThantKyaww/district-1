@@ -25,6 +25,7 @@ import { riverTaxi } from './waterbus.js';
 import { sedan, suv } from './cars.js';
 import { lookFor } from './people.js';
 import { flagQuay } from './flagQuay.js';
+import { pocketGardens } from './pocketGardens.js';
 import { riverIsland } from './riverIsland.js';
 import { landingDeck } from './landing.js';
 import { lightPools } from './glow.js';
@@ -568,7 +569,7 @@ function gate(g) {
   }
   for (const pz of [-10, 14]) steel.push(cyl(0.08, 0.13, 8.2, 0x9aa0a4, GX - 19, 4.1, pz, 8), box(2.2, 0.09, 0.09, 0x9aa0a4, GX - 20.1, 8.2, pz), box(0.7, 0.14, 0.3, 0xcfd3d6, GX - 21.1, 8.1, pz));
   for (let z = 12; z < 34; z += 2.5) steel.push(box(0.05, 0.05, 2.3, 0xe8ecef, GX - 16.6, 0.95, z + 1.15), box(0.05, 0.05, 2.3, 0xe8ecef, GX - 16.6, 0.25, z + 1.15), box(0.05, 0.9, 0.05, 0xe8ecef, GX - 16.6, 0.5, z), box(0.05, 0.9, 0.05, 0xe8ecef, GX - 16.6, 0.5, z + 2.3));
-  for (const cz of [14, 22, 30]) steel.push(cyl(0.05, 0.2, 0.62, 0xe8661a, GX - 15.4, 0.34, cz, 8), box(0.4, 0.04, 0.4, 0xe8661a, GX - 15.4, 0.04, cz));
+  for (const cz of [13, 19, 26.5]) steel.push(cyl(0.05, 0.2, 0.62, 0xe8661a, GX - 12.6, 0.38, cz, 8), box(0.4, 0.04, 0.4, 0xe8661a, GX - 12.6, 0.09, cz));   // in front of the flower beds (pocketGardens.js)
   // queue stanchions with a pale-blue belt and cones along the front of the pavilion row (Street View, Mar 2026)
   const belt = [];
   for (let z = 8; z <= 36; z += 4) { steel.push(cyl(0.03, 0.03, 1.0, 0xc9ced2, GX - 3.6, 0.5, z, 6), cyl(0.2, 0.2, 0.03, 0xc9ced2, GX - 3.6, 0.02, z, 10)); if (z < 36) belt.push(box(0.02, 0.07, 4, 0x8fa8d8, GX - 3.6, 0.92, z + 2)); }
@@ -1635,7 +1636,7 @@ export function bachDang(crowd) {
     b.updateMatrix();
     return b;
   });
-  group.add(...boats, pier3(), pier3(PIER2, true), southQuay(), flagpole(), cornerGarden(), northBlock(), majesticPark(), walkStreet(), riversidePark(), friendship(), riverIsland(), flagQuay());
+  group.add(pocketGardens(), ...boats, pier3(), pier3(PIER2, true), southQuay(), flagpole(), cornerGarden(), northBlock(), majesticPark(), walkStreet(), riversidePark(), friendship(), riverIsland(), flagQuay());
   // night light for pier 3 and the flagpole: pools on the pontoon and plaza, a glow along the cruise boat's glass, a lit plinth
   group.add(lightPools([...[-12, 0, 12].map((z) => ({ x: PIER3.x + 16, y: DOCK + 0.055, z: PIER3.z + z, r: 7, halo: 0.5, hy: 3.2 })), { x: PIER3.x - 6, y: 0.09, z: PIER3.z, r: 9, halo: 0, hy: 4 }, { x: PIER3.x + 22.7, y: 1.4, z: PIER3.z + 4, r: 8, halo: 0.15, hy: 4.6 }, { x: -311, y: 0.6, z: 952, r: 9, halo: 0.5, hy: 5 }, ...[-12, 0, 12].map((z) => ({ x: PIER2.x + 16, y: DOCK + 0.055, z: PIER2.z + z, r: 6, halo: 0.45, hy: 3.2 })), { x: PIER2.x - 6, y: 0.21, z: PIER2.z, r: 7, halo: 0, hy: 4 }], { power: 0.42, color: 0xffe0a8 }));
   // the wharf across from the statue: soft pools under the shades and along the stone path, so it is not a dark patch after sunset

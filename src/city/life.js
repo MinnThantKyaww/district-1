@@ -5,7 +5,8 @@ import { lighterGeometry, v3, rng, box, cyl, ball, rod, merge, mesh, solid, inst
 import { Crowd, lookFor, childLook, eye } from './people.js';
 import { uploadActive } from './instanceUpdates.js';
 import { soft } from './shape3d.js';
-import { sedan, suv, taxi, bus, truck, foodTruck, motorbikeWheelPair } from './vehicles.js';
+import { sedan, suv, taxi, bus, truck, motorbikeWheelPair } from './vehicles.js';
+import { foodTruck } from './xeLam.js';
 import { mixed } from './streetbikes.js';
 import { streetVespa } from './vespa.js';   // the traffic, parked and dog bikes are Vespas now, same shape as the one you ride (6.5k triangles, tinted per bike)
 import { doubleDecker, DECK_SEATS, DECK_FLOOR, GUIDE_SPOT } from './tourbus.js';
@@ -499,7 +500,8 @@ function people(crowd, seats) {
     const place = { matrix, phase: seed * 1.7 };
     crowd.add(lookFor(seed++, { pose: random.pick(['stand', 'stand', 'phone', 'crossed']), ...extra }), () => place);
   };
-  for (const s of seats) put(s.x, s.z, s.ry, { pose: s.pose, backpack: false, bag: false }, s.y);
+  let cooks = 0;   // stall keepers wear a leaf hat and everyday clothes (one stood at the phở pot in a black suit and sunglasses)
+  for (const s of seats) put(s.x, s.z, s.ry, { pose: s.pose, backpack: false, bag: false, ...(s.pose === 'cook' ? { hat: 'nonla', shades: false, model: ['f05', 'm02', 'f11'][cooks++ % 3] } : {}) }, s.y);
   for (const t of TENTS) {
     for (let i = 0; i < 9; i++) {
       const a = random() * 6.3, r = t.r + random.range(3.8, 6);
@@ -516,11 +518,13 @@ function people(crowd, seats) {
   // around the food truck and the bánh mì carts
   put(140.5, 213.3, 0.75, { pose: 'phone', model: 'm09', hat: null, backpack: false });
   put(141.6, 212.1, -0.25, { pose: 'crossed', model: 'f11', hat: null, backpack: false });
-  put(138.9, 208.9, -1.2, { pose: 'stand', model: 'm10', hat: null, backpack: false });
-  put(134.4, 209.4, 1.75, { pose: 'cook', hat: 'nonla', backpack: false, bag: false });
-  put(206.3, 212.6, 0.3, { pose: 'cook', hat: 'nonla' });
-  put(133.9, 195.9, -1.1, { pose: 'cook', hat: 'nonla' });
-  put(182.5, 198.7, -1.4, { pose: 'cook', hat: 'nonla', backpack: false, bag: false });   // the vendor behind the teal bánh mì cart (181, 199), facing its customer side
+  put(138.45, 209.86, -1.92, { pose: 'stand', model: 'fd3', hat: null, backpack: false });
+  put(135.93, 208.73, 1.22, { pose: 'cook', hat: 'nonla', backpack: false, bag: false });
+  put(205.72, 213.1, 0.3, { pose: 'cook', hat: 'nonla' });
+  put(181.92, 198.84, -1.4, { pose: 'cook', hat: 'nonla', backpack: false, bag: false });   // the vendor behind the teal bánh mì cart (181, 199), facing its customer side
+  // customers in front of the bánh mì carts: one ordering, one waiting
+  put(206.55, 215.35, 0.3 + Math.PI, { pose: 'stand', hat: null, backpack: false }); put(207.6, 215.9, -2.3, { pose: 'phone', hat: null });
+  put(179.55, 199.0, -1.4 + Math.PI, { pose: 'stand', hat: null, backpack: false });
   for (const p of walkLine(EDGE, 9, 4)) { // looking at the river
     const s = inside(ZONE, p.x + p.nx * 2, p.z + p.nz * 2) ? 1 : -1;
     if (random() < 0.55) put(p.x + p.nx * s * 1.4, p.z + p.nz * s * 1.4, Math.atan2(-p.nx * s, -p.nz * s));
@@ -822,7 +826,7 @@ export function buildLife(bridge, seats) {
   ];
   for (const p of parts) group.add(p.group);
 
-  // the orange food truck at the corner of the market
+  // the bánh mì truck (an old Lambro three-wheeler) at the corner of the market
   const stall = foodTruck();
   stall.position.set(136.8, 0.08, 210);
   stall.rotation.y = -0.35;

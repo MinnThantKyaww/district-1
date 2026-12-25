@@ -129,3 +129,18 @@ export function floodlit(material, color = 0xffa04c, k = 0.6, reach = 40, top = 
   material.customProgramCacheKey = () => `${key}|flood ${[color, k, reach, top]}`;
   return material;
 }
+
+// a wall washed after dark by two colours of light, `low` at height y0 passing into `high` at y1, in the wall's own paint
+export function washAtNight(material, low, high, y0, y1, k = 0.5) {
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey(), a = new THREE.Color(low), b = new THREE.Color(high), n = (v) => Number(v).toFixed(3);
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer);
+    shader.uniforms.uNight = MOOD.uNight;
+    shader.vertexShader = 'varying float vWashY;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vWashY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    shader.fragmentShader = (/uniform float uNight\b/.test(shader.fragmentShader) ? '' : 'uniform float uNight; ') + 'varying float vWashY;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float h = smoothstep(${n(y0)}, ${n(y1)}, vWashY);
+        totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(${n(a.r)}, ${n(a.g)}, ${n(a.b)}), vec3(${n(b.r)}, ${n(b.g)}, ${n(b.b)}), h) * uNight * ${n(k)} * (1.0 - 0.45 * h); }`);
+  };
+  material.customProgramCacheKey = () => `${key}|wash ${[low, high, y0, y1, k]}`;
+  return material;
+}

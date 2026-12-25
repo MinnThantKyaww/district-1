@@ -8,7 +8,7 @@ import { coatedGlass } from './materials.js';
 import { MIRRORS } from './paint.js';
 import { v3, box, cyl, rod, merge, mesh, instances, canvasTexture, rng } from './kit.js';
 import { shrub, leafMaterial, shadeTree, plant, grassTuft, grassMaterial, flowerClump } from './plants.js';
-import { boostAtNight, glowAtNight } from './paint.js';
+import { boostAtNight, glowAtNight, washAtNight } from './paint.js';
 import { lightPools } from './glow.js';
 import { floor, orient } from './galleria.js';
 import { pavers } from './residence.js';
@@ -40,6 +40,8 @@ const panels = canvasTexture(1024, 1024, (c) => {
 });
 const skin = new THREE.MeshStandardMaterial({ color: 0xffffff, map: panels, bumpMap: panels, bumpScale: 2, roughness: 0.46, metalness: 0.12, side: THREE.DoubleSide, emissive: 0x0a0d10, emissiveMap: panels });
 MIRRORS.push([skin, 0.75]);
+// after dark the wings are washed from the ground, gold into rose into violet, a quiet echo of the bridge (own design: no night photo found)
+washAtNight(skin, 0xff6a2c, 0x4a34ff, 2, 30, 0.72);
 // the open metal mesh of the garden side: short louvre blades of many depths, dark gaps between (it closes up to plain silver far away)
 const meshMap = canvasTexture(512, 512, (c) => {
   c.clearRect(0, 0, 512, 512);
@@ -52,8 +54,9 @@ const meshMap = canvasTexture(512, 512, (c) => {
 meshMap.repeat.set(2, 16 / 6);
 const lattice = new THREE.MeshStandardMaterial({ map: meshMap, alphaTest: 0.35, roughness: 0.46, metalness: 0.12, side: THREE.DoubleSide });
 MIRRORS.push([lattice, 0.7]);
+washAtNight(lattice, 0xff7a34, 0x4a34ff, 2, 30, 0.85);
 // the dim halls behind the mesh and inside the clefts
-const inner = glowAtNight(new THREE.MeshStandardMaterial({ color: 0x55626c, roughness: 0.3, metalness: 0.3, side: THREE.DoubleSide }), 0xffb868, 0.16);
+const inner = glowAtNight(new THREE.MeshStandardMaterial({ color: 0x55626c, roughness: 0.3, metalness: 0.3, side: THREE.DoubleSide }), 0xffb868, 0.42);
 MIRRORS.push([inner, 0.45]);
 const BRONZE = 0x9a6d44;
 // the lobby glass shows a warm lit interior after dark (its photos only show daytime, so this is kept modest)
@@ -129,6 +132,7 @@ function face(g, parts, point, cleft) {
   for (const side of [-1, 1]) {
     g.add(surface(1, 16, (s, t) => deep(mid + side * half(t * cleft.top), t * cleft.top, s * D), new THREE.MeshStandardMaterial({ color: 0x5b6671, roughness: 0.45, metalness: 0.4, side: THREE.DoubleSide })));
     parts.push(rod(point(mid + side * cleft.half, 0), point(mid, cleft.top), 0.22, 0.22, 0xe6ebee, 8));
+    lit.push(rod(point(mid + side * cleft.half * 0.985, 0).addScaledVector(n, 0.2), point(mid, cleft.top * 0.985).addScaledVector(n, 0.2), 0.07, 0.07, 0xffffff, 6));   // a line of light up each edge of the cleft
   }
   if (cleft.joints) {
     for (let k = -6; k <= 6; k++) {

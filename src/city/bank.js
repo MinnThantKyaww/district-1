@@ -13,7 +13,8 @@ import { omNuong } from './omnuong.js';
 import { lightPools } from './glow.js';
 import { marketSet, crateHeap } from './marketprops.js';
 import { sandWork } from './sandwork.js';
-import { glowAtNight } from './paint.js';
+import { banhMiCart, board, boardMaterial, bambooLamp, bulbMaterial, lamplit, pennant, STALLS } from './foodStreet.js';
+import { glowAtNight, MOOD } from './paint.js';
 import { MAT } from './materials.js';
 import { EDGE, ZONE, BOUNDS, WALK, FOOTWAY, ROAD, PARK_PATH, TENTS, YARD, RUIN, MARKET, LOT, PADS, padAt, inPads, CASTLE, inLot, isOpen, inDjoy, underBridge, BRIDGE_AT, SUNDAY, inCrescent } from './layout.js';
 import { grainGround, grain3d } from './textures.js';
@@ -750,7 +751,10 @@ function market(random, smoke, seats) {
       box(3.5, 0.88, 1.3, cloth, 0, 0.48, 0), box(3.62, 0.05, 1.46, 0xd0d4d6, 0, 0.94, 0.0), box(3.62, 0.08, 0.05, 0xb8bcc0, 0, 0.92, 0.74),
       box(3.5, 0.05, 1.3, 0x4a4540, 0, 0.06, 0),
     ];
-    for (let i = 0; i < 4; i++) parts.push(box(0.78, 0.6, 0.03, mixHex(cloth, 0x000000, 0.18), -1.31 + i * 0.87, 0.5, 0.66), box(0.1, 0.03, 0.03, 0xc9ccd0, -1.31 + i * 0.87 + 0.3, 0.7, 0.69));
+for (const y of [0.09, 0.87]) parts.push(box(3.5, 0.03, 0.03, 0xc9ccd0, 0, y, 0.665));
+    for (const x of [-1.735, 1.735]) parts.push(box(0.03, 0.78, 0.03, 0xc9ccd0, x, 0.48, 0.665));
+    for (const x of [-1.2, 0, 1.2]) parts.push(...bambooLamp(x, 2.3, 0.72, 2.72));   // woven lamps over the counter
+    for (const x of [-1.3, 1.3]) parts.push(rod(v3(x, 2.68, 1.62), v3(x, 3.22, 1.6), 0.018, 0.018, 0x9da3a8, 6));   // struts of the sign
     for (const x of [-1.85, 1.85]) for (const z of [-0.75, 0.8]) parts.push(cyl(0.04, 0.04, 2.7, 0x9da3a8, x, 1.35, z, 8));
     parts.push(rod(v3(-1.85, 2.72, 0.8), v3(1.85, 2.72, 0.8), 0.03, 0.03, 0x9da3a8, 6), rod(v3(-1.85, 2.72, -0.75), v3(1.85, 2.72, -0.75), 0.03, 0.03, 0x9da3a8, 6));
     // canvas roof, striped, with a scalloped valance and a rolled hem
@@ -765,11 +769,16 @@ function market(random, smoke, seats) {
     for (let i = 0; i < 9; i++) parts.push(...bowl(-1.5 + i * 0.37, 1.58, -0.55, 0.09 + (i % 3) * 0.01), cyl(0.045, 0.05, 0.28, [0x8a3a1a, 0x2f7a3a, 0xc9a13a, 0x7a2a22][i % 4], -1.5 + i * 0.37, 2.17, -0.55, 8), cyl(0.02, 0.02, 0.05, 0xf4f4f0, -1.5 + i * 0.37, 2.34, -0.55, 6));
     // wok on a ring burner, a stock pot, a gas bottle
     parts.push(cyl(0.2, 0.24, 0.16, 0x2b2d30, -1.15, 1.05, -0.1, 12), ball(0.27, 0x1d1f21, -1.15, 1.2, -0.1, 2, 1, 0.45, 1), cyl(0.3, 0.3, 0.4, 0xc8ccd0, 0.95, 1.18, -0.15, 14), cyl(0.31, 0.31, 0.05, 0xb4b8bc, 0.95, 1.4, -0.15, 14), ball(0.04, 0xb4b8bc, 0.95, 1.46, -0.15, 1), cyl(0.17, 0.17, 0.6, 0x7e8a84, 1.45, 0.32, -0.45, 10));
-    // produce trays: crates with leaves, chillies, citrus, onions
-    const crate = (x, c) => [box(0.58, 0.14, 0.42, c, x, 1.05, 0.28), box(0.6, 0.03, 0.44, mixHex(c, 0x000000, 0.2), x, 1.12, 0.28)];
-    [[-0.45, 0x2e7ac2, 0x3f8f2a], [0.25, 0xd2483a, 0xd62b22], [0.95, 0x2e7ac2, 0xf0b52c], [-1.4, 0xd2483a, 0x7a2f6e]].forEach(([x, c, f], i) => {
-      parts.push(...crate(x, c));
-      for (let k = 0; k < 16; k++) parts.push(ball(0.07 + random() * 0.03, i === 0 ? random.pick([0x3f8f2a, 0x5aa832, 0x2f6f22]) : f, x + random.range(-0.24, 0.24), 1.18 + random() * 0.05, 0.28 + random.range(-0.16, 0.16), 1, 1, i === 1 ? 0.5 : 0.9, i === 1 ? 2.2 : 1));
+    // what goes with the food, heaped on woven trays: herbs, chillies, limes, shallots
+    for (let k = 0; k < 272; k++) random();   // (the crates that stood here drew this many: keeps the rest of the seeded market as it was)
+    const R = rng(cloth & 1023);
+    [-0.5, 0.14, 0.78, -1.32].forEach((x, i) => {
+      parts.push(cyl(0.27, 0.21, 0.055, 0xb98343, x, 0.995, 0.3, 22), paint(new THREE.TorusGeometry(0.27, 0.014, 6, 26).rotateX(Math.PI / 2).translate(x, 1.022, 0.3), 0x8f5f2a), cyl(0.25, 0.25, 0.012, 0xd9b06c, x, 1.02, 0.3, 22));
+      const spot = (n, k, top) => { const d = Math.sqrt((k + 0.5) / n), a = k * 2.4; return [x + Math.cos(a) * d * 0.2, 1.03 + (1 - d * d) * top, 0.3 + Math.sin(a) * d * 0.2]; };
+      if (i === 0) for (let k = 0; k < 34; k++) { const [a, b, c] = spot(34, k, 0.13), w = R() * 6.3, l = 0.07 + R() * 0.03; parts.push(rod(v3(a, b, c), v3(a + Math.cos(w) * l, b + 0.03 + R() * 0.03, c + Math.sin(w) * l), 0.026, 0.002, R.pick([0x3f8f2a, 0x5aa832, 0x2f7a26, 0x7cc23f]), 4)); }
+      else if (i === 1) for (let k = 0; k < 26; k++) { const [a, b, c] = spot(26, k, 0.09), w = R() * 6.3, dx = Math.cos(w) * 0.055, dz = Math.sin(w) * 0.055; parts.push(rod(v3(a - dx, b + 0.012, c - dz), v3(a + dx, b + 0.004, c + dz), 0.014, 0.002, k % 6 ? 0xd3261c : 0x4a9a2c, 6), rod(v3(a - dx, b + 0.012, c - dz), v3(a - dx * 1.45, b + 0.022, c - dz * 1.45), 0.005, 0.003, 0x3f7d2a, 4)); }
+      else if (i === 2) { for (let k = 0; k < 17; k++) { const [a, b, c] = spot(17, k, 0.1); parts.push(ball(0.044, R.pick([0x6fa82e, 0x86ba3a, 0x5d9626]), a, b + 0.034, c, 2, 1.12, 0.96, 1)); } for (const [u, v] of [[0.17, 0.12], [-0.13, 0.17]]) parts.push(cyl(0.044, 0.03, 0.03, 0x6fa82e, x + u, 1.045, 0.3 + v, 14), cyl(0.038, 0.038, 0.004, 0xe3efae, x + u, 1.062, 0.3 + v, 14)); }
+      else for (let k = 0; k < 20; k++) { const [a, b, c] = spot(20, k, 0.1), w = R() * 6.3; parts.push(ball(0.038, R.pick([0xb0527a, 0x9a4068, 0xc77898]), a, b + 0.03, c, 2, 1, 0.95, 1), rod(v3(a, b + 0.04, c), v3(a + Math.cos(w) * 0.05, b + 0.066, c + Math.sin(w) * 0.05), 0.016, 0.002, 0xd9b79a, 5)); }
     });
     // cooked food: noodles in the wok, broth in the pot, covered steel pans, roast ducks hanging at the end
     parts.push(ball(0.2, 0xe2b24e, -1.15, 1.2, -0.1, 1, 1, 0.3, 1), cyl(0.27, 0.27, 0.02, 0xc98a2e, 0.95, 1.37, -0.15, 14));
@@ -781,12 +790,12 @@ function market(random, smoke, seats) {
     return merge(parts);
   };
   const colors = [0xd6382c, 0x2e6fb7, 0xe7a52a, 0x2f8a5a];
-  const stallSpots = [];
+  const stallSpots = [], stallPaint = lamplit(1.0, 2.5, 0.55);
   colors.forEach((c, i) => {
     const spots = [0, 1].map((row) => ({ x: 140.5 + i * 7.5, z: row ? 236 : 221.6, ry: row ? Math.PI : 0 }));
     stallSpots.push(...spots);
     for (const sg of spots) { const w = (lx, lz) => [sg.x + Math.cos(sg.ry) * lx + Math.sin(sg.ry) * lz, sg.z - Math.sin(sg.ry) * lx + Math.cos(sg.ry) * lz]; smoke.push(v3(...[w(-1.15, -0.1)[0], 1.5, w(-1.15, -0.1)[1]]), v3(w(0.95, -0.15)[0], 1.7, w(0.95, -0.15)[1])); seats.push({ x: w((i % 2) * 0.15, -0.18)[0], z: w((i % 2) * 0.15, -0.18)[1], ry: sg.ry, pose: 'cook' }); }
-    g.add(instances(stall(c), solid, spots));
+    g.add(instances(stall(c), stallPaint, spots));
   });
   // chalkboard menus hung on the front of every stall, and low plastic stools with a table
   const menu = canvasTexture(256, 192, (c, W, H) => {
@@ -798,113 +807,34 @@ function market(random, smoke, seats) {
     [['Phở bò', '45K'], ['Bún chả', '40K'], ['Cơm tấm', '38K'], ['Bánh xèo', '35K'], ['Gỏi cuốn', '30K']].forEach(([n, p], i) => { c.fillText(n, 24, 78 + i * 25); c.textAlign = 'right'; c.fillText(p, W - 24, 78 + i * 25); c.textAlign = 'left'; });
   }, { repeat: false });
   const menuMat = new THREE.MeshStandardMaterial({ map: menu, roughness: 0.9 });
-  for (const sg of stallSpots) {
-    for (const [dz, flip] of [[1.7, 0], [1.66, 1]]) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.75), menuMat);
-      const ca = Math.cos(sg.ry), sa = Math.sin(sg.ry);
-      m.position.set(sg.x + sa * dz * (flip ? 1 : 1), 2.05, sg.z + ca * dz);
+  const boards = [], bulbs = [];
+  stallSpots.forEach((sg, n) => {
+    const put = (geo) => geo.applyMatrix4(new THREE.Matrix4().makeRotationY(sg.ry).setPosition(sg.x, 0, sg.z));
+    // its name over the awning on both sides, the painted front, and three bulbs in the woven lamps
+    boards.push(put(board('sign' + n, 3.1, 0.454, 0, 3.0, 1.66)), put(board('sign' + n, 3.1, 0.454, 0, 3.0, 1.6, Math.PI)), put(board('front' + n, 3.42, 0.75, 0, 0.48, 0.668)), put(board('front' + n, 3.42, 0.75, 0, 0.48, -0.662, Math.PI)));
+    for (const x of [-1.2, 0, 1.2]) bulbs.push(put(ball(0.055, 0xffffff, x, 2.27, 0.72, 1)));
+    // the menu hangs at one end, clear of the cook's face
+    for (const flip of [0, 1]) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.54), menuMat), z = flip ? 0.84 : 0.88;
+      m.position.set(sg.x + Math.cos(sg.ry) * -1.42 + Math.sin(sg.ry) * z, 1.86, sg.z - Math.sin(sg.ry) * -1.42 + Math.cos(sg.ry) * z);
       m.rotation.y = sg.ry + (flip ? Math.PI : 0);
-      m.position.x = sg.x + sa * (flip ? 1.66 : 1.7); m.position.z = sg.z + ca * (flip ? 1.66 : 1.7);
       g.add(m);
     }
-  }
+  });
   const stools = marketSet();
   g.add(instances(stools, solid, stallSpots.map((sg) => ({ x: sg.x + Math.sin(sg.ry) * 3.0, z: sg.z + Math.cos(sg.ry) * 3.0, ry: sg.ry }))));
 
-  // bánh mì carts: a wheeled cart with a red-painted cabinet and stainless top, a glass showcase of baguettes,
-  // pâté, chả lụa slices, pickled carrot and herbs in steel trays, sauce bottles and a chopping board on the
-  // counter, a big parasol and a double-sided painted sign (local +z is the customer side)
-  const buildCart = (teal) => {
-    const parts = [], glass = [];
-    const RED = teal ? 0x1f7a6a : 0xc4301e, STEEL = 0xcdd2d5, ALU = teal ? 0x8a5a36 : 0xaab0b4, GOLD = 0xd9a04c, DOOR = teal ? 0x16604f : 0xa5260f, STRIPE = teal ? 0xf2ead4 : 0xe8c24a, PARA = teal ? 0x2f6fb5 : 0xc4301e;
-    parts.push(box(1.9, 0.62, 0.78, RED, 0, 0.5, 0), box(1.94, 0.05, 0.82, STRIPE, 0, 0.84, 0), box(1.94, 0.05, 0.82, 0x2b2b2b, 0, 0.18, 0));
-    parts.push(box(0.84, 0.5, 0.025, DOOR, -0.46, 0.5, 0.4), box(0.84, 0.5, 0.025, DOOR, 0.46, 0.5, 0.4), box(0.06, 0.02, 0.03, STEEL, -0.12, 0.6, 0.42), box(0.06, 0.02, 0.03, STEEL, 0.12, 0.6, 0.42));
-    for (let i = 0; i < 6; i++) parts.push(box(0.26, 0.015, 0.02, 0x1b1b1b, 0.7, 0.34 + i * 0.03, 0.41)); // vent slots
-    parts.push(box(2.0, 0.045, 0.92, STEEL, 0, 0.9, 0), box(2.0, 0.07, 0.04, 0xb4babd, 0, 0.88, 0.46)); // stainless counter with rolled lip
-    // frame: four aluminium posts, top rail, sill rail
-    for (const x of [-0.95, 0.95]) for (const z of [-0.4, 0.4]) parts.push(box(0.035, 0.86, 0.035, ALU, x, 1.35, z));
-    parts.push(box(1.96, 0.035, 0.035, ALU, 0, 1.78, 0.4), box(1.96, 0.035, 0.035, ALU, 0, 1.78, -0.4), box(0.035, 0.035, 0.8, ALU, -0.95, 1.78, 0), box(0.035, 0.035, 0.8, ALU, 0.95, 1.78, 0), box(1.96, 0.04, 0.04, ALU, 0, 0.94, 0.4));
-    parts.push(box(2.06, 0.07, 1.0, RED, 0, 1.84, 0), box(2.06, 0.03, 1.0, STRIPE, 0, 1.79, 0));
-    if (teal) { for (let i = 0; i < 9; i++) parts.push(box(0.2, 0.025, 1.04, 0xc9ced1, -0.9 + i * 0.225, 1.93 + (i % 2) * 0.018, 0)); parts.push(box(2.1, 0.02, 0.04, 0x8a5a36, 0, 1.9, 0.52), box(2.1, 0.02, 0.04, 0x8a5a36, 0, 1.9, -0.52)); } // corrugated roof sheet
-    // glass: front pane, two sides, back
-    glass.push(box(1.92, 0.78, 0.012, 0xffffff, 0, 1.36, 0.41), box(0.012, 0.78, 0.8, 0xffffff, -0.96, 1.36, 0), box(0.012, 0.78, 0.8, 0xffffff, 0.96, 1.36, 0), box(1.92, 0.78, 0.012, 0xffffff, 0, 1.36, -0.41));
-    // inside: a glass shelf with trays, and a stack of baguettes on the shelf above and the floor below
-    parts.push(box(1.84, 0.015, 0.7, 0xe8f0f2, 0, 1.38, 0));
-    const tray = (x, y, z, w, c, topC, n = 0) => {
-      parts.push(box(w, 0.045, 0.3, STEEL, x, y, z), box(w - 0.03, 0.02, 0.27, c, x, y + 0.03, z));
-      for (let i = 0; i < n; i++) parts.push(ball(0.04, topC, x + random.range(-w / 2 + 0.05, w / 2 - 0.05), y + 0.06, z + random.range(-0.1, 0.1), 1, 1.2, 0.6, 1));
-    };
-    tray(-0.7, 0.96, 0.05, 0.42, 0xf0dcb2, 0xe9cfa0, 0); // pâté, smooth
-    parts.push(box(0.36, 0.04, 0.2, 0xf1d9c6, -0.7, 1.0, 0.05));
-    tray(-0.22, 0.96, 0.05, 0.42, 0xf6efe6, 0xf2c9bf, 0);
-    for (let i = 0; i < 5; i++) parts.push(cyl(0.07, 0.07, 0.03, 0xf4cdc2, -0.36 + i * 0.07, 1.0 + i * 0.012, 0.05, 10, Math.PI / 2, 0, 0.5)); // slices of chả lụa
-    tray(0.26, 0.96, 0.05, 0.4, 0xe9e2c8, 0xf08a28, 0);
-    for (let i = 0; i < 16; i++) parts.push(rod(v3(0.1 + (i % 8) * 0.04, 0.99, -0.02 + Math.floor(i / 8) * 0.08), v3(0.12 + (i % 8) * 0.04, 1.0, 0.04 + Math.floor(i / 8) * 0.08), 0.012, 0.012, i % 3 ? 0xf0842a : 0xf6f2e6, 4)); // pickled carrot and daikon
-    tray(0.7, 0.96, 0.05, 0.36, 0x3d8a2c, 0x4f9c34, 9); // herbs
-    parts.push(box(0.5, 0.05, 0.28, 0xb59a74, -0.4, 1.46, -0.05), box(0.5, 0.05, 0.28, 0xb59a74, 0.4, 1.46, -0.05));
-    for (let r = 0; r < 12; r++) { // baguettes: tapered, golden, resting crosswise and a bit tilted
-      const x = -0.56 + (r % 6) * 0.2 + random.range(-0.03, 0.03), y = 1.46 + 0.07 + Math.floor(r / 6) * 0.08, z = random.range(-0.1, 0.05), sl = random.range(-0.04, 0.04);
-      const a = v3(x - 0.07, y + sl, z - 0.3), b = v3(x + 0.07, y - sl, z + 0.3);
-      parts.push(rod(a, b, 0.038, 0.04, r % 3 ? GOLD : 0xc88838, 6), rod(a.clone().lerp(b, 0.02), a.clone().lerp(b, 0.1), 0.028, 0.038, 0xe6bf78, 6), rod(b.clone().lerp(a, 0.02), b.clone().lerp(a, 0.1), 0.028, 0.038, 0xe6bf78, 6));
-      for (let k = 0; k < 4; k++) { const q = a.clone().lerp(b, 0.22 + k * 0.17); parts.push(box(0.012, 0.012, 0.085, 0xefd49a, q.x, q.y + 0.036, q.z, 0.5)); } // the scores
-    }
-    for (let r = 0; r < 7; r++) parts.push(rod(v3(0.5 + (r % 4) * 0.09, 1.05, -0.28), v3(0.5 + (r % 4) * 0.09 + 0.06, 1.05 + Math.floor(r / 4) * 0.08, 0.28), 0.036, 0.038, GOLD, 6)); // a bundle waiting on the lower shelf
-    // on the counter, outside the glass: bottles of soy and chilli sauce, a chopping board, a knife, a bag stand
-    const bottle = (x, z, c, cap) => [cyl(0.032, 0.035, 0.16, c, x, 0.99, z, 8), cyl(0.014, 0.02, 0.06, cap, x, 1.1, z, 6)];
-    parts.push(...bottle(0.74, 0.58, 0x6a2a12, 0xf4f0e0), ...bottle(0.82, 0.6, 0xc4301e, 0x2e8a3a), ...bottle(0.9, 0.58, 0xd9a21c, 0xc4301e));
-    parts.push(box(0.46, 0.03, 0.3, 0xc99a62, -0.55, 0.93, 0.62), box(0.2, 0.025, 0.07, 0xd9a04c, -0.58, 0.97, 0.62, 0.2), box(0.26, 0.012, 0.03, 0xc9ccd0, -0.4, 0.96, 0.54, 0.15), box(0.09, 0.02, 0.025, 0x2b2b2b, -0.25, 0.96, 0.54, 0.15));
-    parts.push(cyl(0.012, 0.012, 0.42, 0xaab0b4, 0.2, 1.1, 0.64, 5), rod(v3(0.2, 1.3, 0.64), v3(0.35, 1.3, 0.64), 0.01, 0.01, 0xaab0b4, 4), box(0.2, 0.26, 0.04, 0xf6f2e6, 0.38, 1.12, 0.64, 0, 0, 0.05)); // paper bags on a hook
-    // wheels: two large spoked bicycle wheels, a stand leg at the far end, a push bar
-    const wheelParts = (x, z) => {
-      const w = [paint(new THREE.TorusGeometry(0.3, 0.035, 6, 24).translate(x, 0.34, z), 0x1d1d1d), paint(new THREE.TorusGeometry(0.265, 0.012, 5, 24).translate(x, 0.34, z), 0xc2c7ca), cyl(0.04, 0.04, 0.07, 0x8a8f94, x, 0.34, z, 8, Math.PI / 2)];
-      for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832; w.push(rod(v3(x, 0.34, z), v3(x + Math.cos(a) * 0.265, 0.34 + Math.sin(a) * 0.265, z), 0.005, 0.005, 0xc2c7ca, 3)); }
-      return w;
-    };
-    parts.push(...wheelParts(-0.55, 0.44), ...wheelParts(-0.55, -0.44), cyl(0.012, 0.012, 0.9, 0x6a6f74, -0.55, 0.34, 0, 5, Math.PI / 2));
-    parts.push(rod(v3(0.85, 0.2, 0.3), v3(0.85, 0.0, 0.3), 0.025, 0.02, 0x333333, 5), rod(v3(0.85, 0.2, -0.3), v3(0.85, 0.0, -0.3), 0.025, 0.02, 0x333333, 5));
-    parts.push(rod(v3(-0.95, 0.75, 0.2), v3(-1.5, 1.0, 0.2), 0.016, 0.016, 0x6a6f74, 5), rod(v3(-0.95, 0.75, -0.2), v3(-1.5, 1.0, -0.2), 0.016, 0.016, 0x6a6f74, 5), rod(v3(-1.5, 1.0, 0.2), v3(-1.5, 1.0, -0.2), 0.02, 0.02, 0x2b2b2b, 5));
-    // parasol pole at the back and a gas bottle low behind
-    parts.push(cyl(0.025, 0.025, 2.9, 0x8a8f94, 0.8, 1.45, -0.34, 6), cyl(0.14, 0.14, 0.45, 0x7e8a84, 0.55, 0.38, -0.22, 10));
-    parts.push(...parasol(0.8, 0, -0.34, PARA, { r: 1.55, rim: 2.55, rise: 0.45, pole: 0x8a8f94 }));
-    if (teal) { // a second style: wooden frame, a hanging basket of bread on the side, a crate of drinks, a bicycle bell
-      for (let i = 0; i < 5; i++) parts.push(rod(v3(-1.12, 1.2 - i * 0.02, -0.15 + i * 0.07), v3(-1.45, 1.15 - i * 0.02, -0.15 + i * 0.07), 0.035, 0.038, GOLD, 6));
-      parts.push(box(0.5, 0.3, 0.4, 0x2e7ac2, 0.2, 0.2, -0.08), box(0.5, 0.04, 0.4, 0x1f5f9a, 0.2, 0.37, -0.08));
-      for (let i = 0; i < 6; i++) parts.push(cyl(0.035, 0.035, 0.2, [0xd9442e, 0x2f8a3a, 0xf0b52c][i % 3], 0.05 + (i % 3) * 0.12, 0.48, -0.15 + Math.floor(i / 3) * 0.12, 8));
-    }
-    return { solid: merge(parts), glass: merge(glass) };
-  };
-  const cartKits = [buildCart(false), buildCart(true)];
-  const carts = [{ x: 206, z: 214, ry: 0.3, style: 0 }, { x: 181, z: 199, ry: -1.4, style: 1 }];
-  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xcfe6ec, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, clearcoat: 1 });
+  // bánh mì carts (foodStreet.js): a steel one with castors, a wooden one with cart wheels
+  const carts = [{ x: 206, z: 214, ry: 0.3 }, { x: 181, z: 199, ry: -1.4 }], cartPaint = lamplit(1.0, 1.75, 0.75);
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xe6f2f4, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.09, side: THREE.DoubleSide, depthWrite: false });
   carts.forEach((c, i) => {
-    g.add(instances(cartKits[i].solid, solid, [c]), instances(cartKits[i].glass, glassMat, [c], false));
+    const kit = banhMiCart(i), put = (geo) => geo.applyMatrix4(new THREE.Matrix4().makeRotationY(c.ry).setPosition(c.x, 0.03, c.z));
+    g.add(mesh(put(kit.solid), cartPaint), mesh(put(kit.glass), glassMat, false));
+    boards.push(put(kit.boards)); bulbs.push(put(kit.glow));
   });
-  // the signs: painted on both sides (a double-sided plane would show it mirrored from behind)
-  const painted = (bg, ink, sub, a, b) => canvasTexture(512, 160, (c, W, H) => {
-    c.fillStyle = bg; c.fillRect(0, 0, W, H);
-    c.fillStyle = ink; c.fillRect(0, 0, W, 14); c.fillRect(0, H - 14, W, 14);
-    c.font = 'bold 80px system-ui'; c.textAlign = 'center'; c.fillText(a, W / 2, 106);
-    c.fillStyle = sub; c.font = 'bold 24px system-ui'; c.fillText(b, W / 2, 142);
-  }, { repeat: false });
-  const labelMats = [
-    new THREE.MeshStandardMaterial({ map: painted('#e8b82a', '#b3241a', '#5a1810', 'BÁNH MÌ', 'PATÉ · CHẢ LỤA · THỊT NGUỘI'), roughness: 0.6 }),
-    new THREE.MeshStandardMaterial({ map: painted('#f6f1e2', '#1f7a6a', '#b3241a', 'BÁNH MÌ', 'NÓNG GIÒN · MỚI RA LÒ'), roughness: 0.6 }),
-  ];
-  for (const c of carts) {
-    const ca = Math.cos(c.ry), sa = Math.sin(c.ry);
-    for (const flip of [0, 1]) {
-      const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.6), labelMats[c.style]);
-      const off = flip ? -0.52 : 0.52;
-      sg.position.set(c.x + sa * off, 2.2, c.z + ca * off);
-      sg.rotation.y = c.ry + (flip ? Math.PI : 0);
-      g.add(sg);
-    }
-    for (const dx of [-0.88, 0.88]) {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.4, 5), new THREE.MeshStandardMaterial({ color: 0x6a6f74 }));
-      pole.position.set(c.x + ca * dx, 2.0, c.z - sa * dx);
-      g.add(pole);
-    }
-  }
+  g.add(mesh(merge(boards), boardMaterial(), false), mesh(merge(bulbs), bulbMaterial(3), false));
+  // the lamps' light on the paving in front of every counter
+  g.add(lightPools([...stallSpots, ...carts].map((s) => ({ x: s.x + Math.sin(s.ry) * 1.7, y: 0.05, z: s.z + Math.cos(s.ry) * 1.7, r: 6.2, hy: 2.3, halo: 0 })), { power: 0.6, color: 0xffc27a }));
 
   // cafe umbrellas with low stools
   const umbrella = foodTable;   // red or blue plastic tables and stools, as on the food street (riverPark.js)
@@ -965,13 +895,15 @@ function funfair(random) {
       const p = from.clone().lerp(to, i / n);
       p.y -= Math.sin((i / n) * Math.PI) * 1.1;
       wires.push({ a: last, b: p, w: 0.03 });
-      if (i % 2) flags.push(box(0.5, 0.42, 0.04, bright[i % 5], p.x, p.y - 0.25, p.z, Math.atan2(-(to.z - from.z), to.x - from.x)));
-      else bulbs.push({ x: p.x, y: p.y - 0.14, z: p.z });
+      const ry = Math.atan2(-(to.z - from.z), to.x - from.x), step = to.clone().sub(from).normalize().multiplyScalar(0.36);
+      // cloth pennants, three to a gap, coloured and cream by turns
+      for (const k of [-1, 0, 1]) if (i % 2) { const q = p.clone().addScaledVector(step, k); flags.push(pennant((i + k + 9) % 2 ? bright[(i + k + 9) % 5] : 0xfff4dc, q.x, q.y - 0.01, q.z, ry)); }
+      if (i % 2 === 0) bulbs.push({ x: p.x, y: p.y - 0.14, z: p.z });
       last = p;
     }
   }
   g.add(mesh(merge([...poles, ...flags])), beams(wires, new THREE.MeshStandardMaterial({ color: 0x333333 }), { cast: false }));
-  g.add(instances(new THREE.SphereGeometry(0.12, 6, 5), new THREE.MeshStandardMaterial({ color: 0xfff0c0, emissive: 0xffb347, emissiveIntensity: 2.4 }), bulbs, false));
+  g.add(instances(new THREE.SphereGeometry(0.12, 6, 5), bulbMaterial(2.4), bulbs, false));
   return { group: g, update: () => {} };
 }
 
@@ -996,29 +928,36 @@ function picnics(random, seats, mats) {
 
 // ---- smoke rising from the grills ----
 function smokePuffs(sources) {
-  const tex = canvasTexture(64, 64, (c) => {
-    const grad = c.createRadialGradient(32, 32, 2, 32, 32, 31);
-    grad.addColorStop(0, 'rgba(255,250,240,0.5)');
-    grad.addColorStop(1, 'rgba(255,250,240,0)');
-    c.fillStyle = grad;
-    c.fillRect(0, 0, 64, 64);
-  }, { repeat: false });
-  const per = 8;
-  const pos = new Float32Array(sources.length * per * 3);
+  // steam off the pots: thin wisps that start small, spread, curl and fade out by 3 m; all moved on the graphics card
+  const per = 14, n = sources.length * per, pos = new Float32Array(n * 3), seed = new Float32Array(n * 2);
+  sources.forEach((s, i) => { for (let k = 0; k < per; k++) { const q = i * per + k; pos.set([s.x, s.y, s.z], q * 3); seed.set([k / per + i * 0.137, (i * 1.7 + k * 2.4) % 6.283], q * 2); } });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const points = new THREE.Points(geo, new THREE.PointsMaterial({ map: tex, size: 1.6, transparent: true, depthWrite: false, opacity: 0.5 }));
+  geo.setAttribute('seed', new THREE.BufferAttribute(seed, 2));
+  const uniforms = { uT: { value: 0 }, uH: { value: 800 }, uNight: MOOD.uNight };
+  const points = new THREE.Points(geo, new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false,
+    vertexShader: `attribute vec2 seed; uniform float uT, uH; varying float vA; varying float vS;
+      void main() {
+        float life = fract(uT * 0.16 + seed.x), r = life * life;
+        vec3 p = position + vec3(life * 0.7 + sin(life * 7.0 + seed.y) * 0.16 * life, life * 2.6, -life * 0.35 + cos(life * 6.0 + seed.y * 1.7) * 0.14 * life);
+        vA = smoothstep(0.0, 0.12, life) * (1.0 - life) * (1.0 - life); vS = seed.y;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        vA *= smoothstep(0.8, 3.0, -mv.z) * (1.0 - smoothstep(60.0, 90.0, -mv.z));
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = min(260.0, (0.22 + life * 1.0) * uH * 0.5 * projectionMatrix[1][1] / max(0.1, -mv.z));
+      }`,
+    fragmentShader: `uniform float uNight; varying float vA; varying float vS;
+      void main() {
+        vec2 q = gl_PointCoord * 2.0 - 1.0; float c = cos(vS), s = sin(vS); q = mat2(c, -s, s, c) * q; q.x *= 1.35;
+        q += 0.16 * vec2(sin(q.y * 5.0 + vS), cos(q.x * 4.0 + vS * 2.0));
+        float a = vA * 0.26 * pow(max(0.0, 1.0 - dot(q, q)), 1.6);
+        if (a < 0.003) discard;
+        gl_FragColor = vec4(mix(vec3(0.95, 0.96, 0.97), vec3(0.62, 0.52, 0.44), uNight), a * mix(1.0, 0.75, uNight));
+      }`,
+  }));
   points.frustumCulled = false;
-  return {
-    mesh: points,
-    update(t) {
-      sources.forEach((s, i) => {
-        for (let k = 0; k < per; k++) {
-          const life = (t * 0.22 + k / per + i * 0.13) % 1;
-          pos.set([s.x + life * 1.6 + Math.sin(life * 9 + i) * 0.25, s.y + life * 4.2, s.z - life * 0.9], (i * per + k) * 3);
-        }
-      });
-      geo.attributes.position.needsUpdate = true;
-    },
-  };
+  const size = new THREE.Vector2();
+  points.onBeforeRender = (renderer) => { const rt = renderer.getRenderTarget(); uniforms.uH.value = rt ? rt.height : renderer.getDrawingBufferSize(size).y; };
+  return { mesh: points, update(t) { uniforms.uT.value = t; } };
 }

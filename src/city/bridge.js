@@ -51,26 +51,55 @@ function materials() {
     rail: std({ color: 0x7f8f9c, roughness: 0.42, metalness: 0.6 }),
     joint: std({ color: 0x55585e, roughness: 0.5, metalness: 0.6 }),
     reflect: std({ color: 0xffa21e, emissive: 0x7a4300, roughness: 0.3 }),
-    cable: glowAtNight(std({ color: 0xf2eee2, roughness: 0.45 }), 0x9fd8ff, 0.95),
+    cable: gradientGlow(std({ color: 0xf2eee2, roughness: 0.45 }), 1.05, true),
     led: glowAtNight(std({ color: 0xeef4ff, roughness: 0.4 }), 0xd6e6ff, 1.6),
     sleeve: std({ color: 0x9aa0a6, roughness: 0.4, metalness: 0.6 }),
     lamp: std({ color: 0xffffff, emissive: 0xf4f8ff, emissiveIntensity: 1.6 }),
   });
 }
 
-// at night the bridge runs a slow colour show like the real one in the Google and TikTok photos:
-// pink and blue, each fading into the next
-const SHOW = [0xff3fb4, 0x2f6bff, 0xff6fc8, 0x3f9bff, 0xf040a0, 0x5a7cff].map((c) => new THREE.Color(c));   // mostly pink and blue, as the user asked
-const HOLD = 10, FADE = 8;   // each colour dissolves into the next, like the TikTok video
+// at night the tower wears a colour gradient from its foot to its head and the cables carry it out over the river, as on the photo the user
+// sent (ice blue at the top, pink in the middle, orange at the foot, violet cables). Slowly, each gradient dissolves into the next.
+// [head, middle, foot, cables at the deck]
+const SHOW = [
+  [0x8fb8ff, 0xff2f9c, 0xff4a12, 0x5a3cff],   // the photo
+  [0xff5cc0, 0x7d38ff, 0x1f55ff, 0xff38a4],   // pink over blue
+  [0xffbe5a, 0xff4a4a, 0xc820c0, 0x6a45ff],   // sunset
+  [0x7fdcff, 0x2f6cff, 0x8c30ff, 0x2a66ff],   // river blue to violet
+].map((s) => s.map((c) => new THREE.Color(c)));
+const HOLD = 16, FADE = 9;
 const washes = [];          // soft coloured light on the water under the bridge
-const lit = [];   // [material, how much of the colour it takes (the rest stays white-blue)]
-const tint = new THREE.Color(), white = new THREE.Color(0x7fa4e0);
+const lit = [];             // lights of one colour along the deck
+const G = { gHead: { value: new THREE.Color() }, gMid: { value: new THREE.Color() }, gFoot: { value: new THREE.Color() }, gDeck: { value: new THREE.Color() } };
+const tint = new THREE.Color();
 export function tintBridge(t) {
   const slot = HOLD + FADE, i = Math.floor(t / slot) % SHOW.length, k = Math.min(1, Math.max(0, ((t % slot) - HOLD) / FADE));
-  const ease = k * k * (3 - 2 * k);
-  tint.copy(SHOW[i]).lerp(SHOW[(i + 1) % SHOW.length], ease);
-  for (const [material, share] of lit) material.emissive.copy(white).lerp(tint, share);
+  const ease = k * k * (3 - 2 * k), a = SHOW[i], b = SHOW[(i + 1) % SHOW.length];
+  [G.gHead, G.gMid, G.gFoot, G.gDeck].forEach((u, n) => u.value.copy(a[n]).lerp(b[n], ease));
+  for (const material of lit) material.emissive.copy(G.gDeck.value);
+  tint.copy(G.gFoot.value).lerp(G.gMid.value, 0.45);
   for (const w of washes) w.color.copy(tint).multiplyScalar(w.strength * MOOD.uNight.value);
+}
+// the gradient by height above the river: `cable` starts from the deck colour instead of the foot colour
+function gradientGlow(material, strength, cable = false) {
+  glowAtNight(material, 0xffffff, strength);
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer);
+    Object.assign(shader.uniforms, G);
+    shader.vertexShader = 'varying float vHigh;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      { vec4 hp = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        hp = instanceMatrix * hp;
+      #endif
+        vHigh = (modelMatrix * hp).y; }`);
+    shader.fragmentShader = 'varying float vHigh;\nuniform vec3 gHead, gMid, gFoot, gDeck;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float h = clamp((vHigh - 8.0) / 102.0, 0.0, 1.0);
+        vec3 low = ${cable ? 'gDeck' : 'gFoot'};
+        totalEmissiveRadiance *= h < 0.5 ? mix(low, gMid, smoothstep(0.0, 1.0, h * 2.0)) : mix(gMid, gHead, smoothstep(0.0, 1.0, h * 2.0 - 1.0)); }`);
+  };
+  material.customProgramCacheKey = () => key + '|bridgeGradient' + (cable ? 'C' : 'T');
+  return material;
 }
 
 // the deck's real outline (centre line and ramps: x, z, width w, deck top y), filled in by buildBridge, for anything placed later
@@ -83,7 +112,7 @@ export function nearDeck(x, z, margin = 0) {
 export function buildBridge(map) {
   materials();
   lit.length = 0; washes.length = 0;
-  lit.push([M.cable, 1], [M.led, 1]);
+  lit.push(M.led);
   const group = new THREE.Group();
   const way = (id) => map.bridge.find((b) => b.id === id).pts;
   const sideA = way(321564423);
@@ -505,8 +534,8 @@ function tower(centre, base) {
   const p = (along, y, across) => v3(base.x, y, base.z).addScaledVector(axis, along).addScaledVector(side, across);
   const concrete = M.concrete.clone();
   concrete.side = THREE.DoubleSide;
-  glowAtNight(concrete, 0xd2e2ff, 0.6); // the tower is washed with white light at night, like the photos
-  lit.push([concrete, 1]);
+  gradientGlow(concrete, 0.72);
+  const edge = gradientGlow(M.fascia.clone(), 1.5);   // the raised ribs carry the light lines up the legs
 
   const legs = [1, -1].map((s) => new THREE.CatmullRomCurve3([
     p(-3, -4, s * 19.6), p(-0.5, 13, s * 18.8), p(7, 45, s * 14.2), p(17.5, 80, s * 7.4), p(27.6, 107, s * 3.5),
@@ -531,7 +560,7 @@ function tower(centre, base) {
       });
     }
   });
-  g.add(mesh(mergeGeometries(ribs), M.fascia), beams(joints, M.sleeve, { cast: false }));
+  g.add(mesh(mergeGeometries(ribs), edge), beams(joints, M.sleeve, { cast: false }));
 
   // the two legs close into one pointed head
   const headPts = [];

@@ -70,7 +70,7 @@ export function metroEntrances() {   // photos on giaoducthudo and jamlos: glass
 
 // ---- shops at street level on the plain blocks that line Nguyễn Huệ and Đồng Khởi: a lit window, a door, piers, a lettered board, an awning
 const SHOPS = ['CÀ PHÊ', 'THỜI TRANG', 'NHÀ SÁCH', 'TRÀ', 'PHỞ', 'LỤA', 'HOA TƯƠI', 'QUÀ LƯU NIỆM'], TONES = ['#2f6b62', '#7c2f35', '#23405f', '#5b6b34', '#a0522d', '#5a3a62', '#2d5a3c', '#8a6a2c'], AWN = [0x2f6b62, 0x9c3b40, 0x35607a, 0x7f8f4a, 0xc07a4a, 0x7a5284, 0x3f7a52, 0xc09a4a];
-const STREETS = [[L(-205, -18.5), L(135, -18.5), 31], [L(-205, 18.5), L(135, 18.5), 31], [[-395, 722], [-650, 482], 31], [[-480, 1000], [-650, 994], 31], [[-480, 1036], [-640, 1030], 34], [[-448, 859], [-550, 966], 26], [[-526, 1067], [-486, 1150], 24]];
+const STREETS = [[L(-205, -18.5), L(135, -18.5), 31], [L(-205, 18.5), L(135, 18.5), 31], [[-395, 722], [-650, 482], 31], [[-480, 1000], [-650, 994], 31], [[-480, 1036], [-640, 1030], 34], [[-448, 859], [-550, 966], 26], [[-526, 1067], [-486, 1150], 24], [[-495, 1036.4], [-459, 1110], 14]];   // the last one is the little square behind IFC One Saigon (pocketGardens.js)
 export function streetShops(rings) {
   const g = new THREE.Group(), pane = [], trim = [], signs = []; g.name = 'streetShops';
   let k = 0;
