@@ -68,7 +68,7 @@ body.quiet #story{display:block!important;opacity:1}
 @media(max-width:750px){
   #light{top:65px}
 
-  body #peoplepill{top:auto!important;bottom:151px}
+  #peoplepill{top:118px}   /* under the light buttons, which are on a second line here */
 }
 @media(max-width:410px){
 
@@ -78,6 +78,7 @@ body.quiet #story{display:block!important;opacity:1}
 @media(min-width:640px) and (max-width:750px){
   #light{top:14px}
   #light button{width:78px;font-size:12px;gap:4px}
+  #peoplepill{top:70px}
 
 
 

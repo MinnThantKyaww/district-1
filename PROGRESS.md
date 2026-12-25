@@ -4834,3 +4834,8 @@ Asked: add a group like the first four seconds of a TikTok (@gtavihightlights, v
 **Checked:** the group in day, sunset and night; walks in by the gate, to the group, past it, along the river side and out: clear; into the men, the river and the rail: stopped. **Not checked:** riding the bike on the wharf.
 **My own design:** the lantern, the carton, the exact spot.
 **Full check:** wharf, wharfwalk, melinhfront, drone x 3 lights: no console errors, 13 to 23 fps headless.
+
+## 2026-12-25 (night, 4): menu tidy in narrow windows (committed and published 2026-12-25)
+- **City tour button (`skin.css`):** under 830 px wide the map picture lay on the words; it is now smaller and beside them. Under 640 px (no picture) the words start at the left edge.
+- **"People are on their way" (`actions.css`):** under 750 px two rules cancelled each other and the message jumped onto the light buttons; it now sits below them.
+**Checked:** measured for overlaps at 12 sizes from 390 to 1440 px wide: none, no errors; looked at 600, 740 and 1440 px. Not looked at: the menu while riding in a narrow window.

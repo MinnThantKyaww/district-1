@@ -53,7 +53,11 @@ body.on-job #playkeys{opacity:0!important}
 50%{opacity:.35;transform:translate(3px)}
 }
 @media (width<=830px){
-#tour-toggle{width:min(236px,100vw - 170px);padding-left:9px}
+#tour-toggle{width:min(236px,100vw - 170px);padding-left:76px}
+#tour-toggle .tour-art{width:62px;height:54px;left:6px;bottom:2px}   /* a smaller map, so it stands beside the words and not on them */
+}
+@media (width<=640px){
+#tour-toggle{padding-left:14px}   /* no map picture on the smallest windows */
 }
 #tour-stops:not([hidden]){bottom:calc(100% + 28px)}
 
