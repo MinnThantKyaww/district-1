@@ -4754,3 +4754,34 @@ Checked: melinhfront, redroad, marina, drone in day, sunset, night: no console e
 - **Not looked at:** the new bikes close up at sunset; the IFC corner at sunset; the link preview in a real chat app (needs the live site).
 - **Left on purpose:** one corner of the Renaissance and one of Vietcombank 3 to 6 m outside their plots; the far city is simple blocks.
 - **Seen:** all tour stops in their best light (the aerobics dancers arrive a few seconds after you do on a first visit), the new bikes in the studio and in the parked row by day and night.
+
+## 2026-12-25: final round before release, bridge, D1, D2 and the game (committed and published 2026-12-25)
+Asked: one last check of D1, D2 and the Ba Son bridge, weak 3D made good, and the game play checked. 22 eye-height views by day (bridge 6, D1 8, D2 8), then the game played from the plain link with real clicks and keys: first minute, one whole order (pick up, hand over, paid), Esc.
+**Game**
+- `player.js`: a new player started in tall grass facing a tree, because the game began wherever the opening camera pointed. `FIRST` holds three hand-picked starts (Thủ Thiêm riverside road facing the bridge tower, the statue crossing, the ferry promenade), used when you come down from a high view; a spot with a vehicle within 8 m is moved along the road.
+- `player.js`: running into the back of someone going your way is now a bump, not a fall (`struck` in `hitTraffic`, used in `crash`). Head-on and wall crashes are unchanged.
+- `delivery.js`: a new player's first order is the nearest food place, the shortest drop on the same bank, and 1.7 times the time.
+- `player.js`: the food box hung 9 cm over the grab rail and half of it over nothing. Rebuilt as a strapped bag-box on a chrome tray with two stays.
+- One help box at a time (`#playkeys` hides while `#coach` shows); the people note no longer counts and is hidden in play.
+**3D**
+- `bdpark.js roadSigns()`: the steel frame over Tôn Đức Thắng carried nothing. Now two direction panels (Cầu Ba Son, Mê Linh), a car lane, a motorbike lane and a 50 disc. Layout from Tuổi Trẻ street photos; the exact signs on this frame are my own guess.
+- `bachdang.js leafHedge()/hedgeTop()`: leaf picture laid by size on every face, loose leaves along the tops (the tops were flat green slabs).
+- `treefix.js`: two palms that grew out of the same spot as a shade tree by the river road are off.
+- `djoy.js netting()`: fine sharp cords (it was a blurred plaid up close).
+**Correction:** the Renaissance is within about 1 m of its plot (measured again), not 3 to 6 m. One Vietcombank corner is still outside; left on purpose.
+**Checked:** the changed places in day, sunset and night; build clean. Full check (melinhfront, redroad, marina, drone x 3 lights): no console errors, 12 to 22 fps in headless Chrome. All three start spots ridden for 2.5 s holding W.
+**Not checked:** a whole order ridden by hand (the test placed the bike in the rings), the sounds, speed in a real window, the net's far view at sunset.
+**Ideas not built:** a day's-end score card to share, a photo button, two or three bridge or landmark rides, a lighter first load.
+
+## 2026-12-25 (later): cash, star and start motion, and a riding test of the whole city (committed and published 2026-12-25)
+Asked: correct the "five stars" sentence, no new features, only motion for the cash and the stars/start, then test the riding all over the city and fix it.
+- **Sentence:** "Still hot! Three stars from me." (three is the most you can get).
+- **Motion (`delivery.js`, `delivery.css`, `player.js`):** the pay counts up, coins fly from the pop to the phone, the earnings line and bar climb after them (`cashIn`, `count`); the stars land one by one on their notes (`starsLive`); coming down from a high view the camera drops in behind you over 1.7 s (`introT`, `dropIn`). All off with the system's reduced motion setting.
+- **Guide fault fixed (`minimap.js route()/snap()`):** the way was tied to the nearest road POINT, up to 50 m apart, often on a footpath that leads nowhere: a ring 35 m ahead was offered as 960 m with the arrow backwards. It now starts and ends at the nearest place along a road, counts footways as farther, uses only the roads that hang together, and tells the bridge deck from the road under it by height. 156 ways between 13 places: all found; the longest detours are real river crossings.
+- **Start (`player.js FIRST`):** the Thủ Thiêm start is now past the sightseeing bus that stands at its stop (you rode into it), and with traffic on the spot it takes the one with the most room, never the tall grass again.
+- **Orders:** the food truck's ring moved to clear road ahead of the bus; a first order is picked ahead of you and handed over at a kerb (the pickleball ring among trees caused falls).
+- **Small windows:** the rider button no longer lies under the guide.
+**Tests:** an automatic rider steered with the game's own keys. About 10 km of roads in both districts and over the bridge both ways: every trip arrived; its falls were against vehicles, which stand still in that test. 71 wild rides on the deck and ramps (3.7 km): no drops, never stuck. All 19 delivery stops can be ridden away from. The game started from all 76 camera views: you can always move off (the garden pavilion is narrow, but you can walk out). One whole first order in real time through moving traffic: 59 s, no falls, 3 stars, paid.
+**Full check:** melinhfront, redroad, marina, drone x 3 lights: see the result in tmp/check/report.json, 10 to 15 fps headless with the Mac busier than in the morning, draw calls and triangles level.
+**Not tested:** sounds (cannot be heard here), smoothness in a real window, the feel of the steering by hand.
+

@@ -457,11 +457,22 @@ function leafHedge(w, h, len, x, y, z) {
     }, { srgb: !bump });
     LEAF = { map: mk(false), bump: mk(true) };
   }
-  const map = LEAF.map.clone(), bump = LEAF.bump.clone(); map.needsUpdate = bump.needsUpdate = true;
-  for (const t of [map, bump]) t.repeat.set(len / 1.7, Math.max(0.6, h / 1.7));
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, len), new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 3.2, roughness: 0.97 }));
+  // the leaf picture is laid by size on every face (1.7 m a tile): the top used to get one squashed row of leaves and read as a flat green slab
+  LEAF.mat ??= new THREE.MeshStandardMaterial({ map: LEAF.map, bumpMap: LEAF.bump, bumpScale: 3.2, roughness: 0.97 });
+  const geo = new THREE.BoxGeometry(w, h, len), P = geo.attributes.position, N = geo.attributes.normal, UV = geo.attributes.uv;
+  for (let i = 0; i < P.count; i++) {
+    const ax = Math.abs(N.getX(i)) > 0.5, ay = Math.abs(N.getY(i)) > 0.5;
+    UV.setXY(i, (ax || ay ? P.getZ(i) + z : P.getX(i) + x) / 1.7, (ay ? P.getX(i) + x : P.getY(i) + y) / 1.7);
+  }
+  const m = new THREE.Mesh(geo, LEAF.mat);
   m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
   return m;
+}
+// loose leaves along the top of a clipped hedge, so its outline is soft and not a sawn edge
+function hedgeTop(w, len, x, y, z) {
+  const list = [], r = rng(Math.round(Math.abs(x * 7 + z * 3)) + 5), rows = Math.max(1, Math.round(w / 0.55));
+  for (let d = -len / 2 + 0.2; d < len / 2; d += 0.5) for (let k = 0; k < rows; k++) list.push({ x: x + ((k + 0.5) / rows - 0.5) * w, y: y - 0.1, z: z + d + r() * 0.3, ry: r() * 6, s: 0.5 + r() * 0.18 });
+  return instances(shrub(4142, [0x3a7d30, 0x2a5f26, 0x4a9440, 0x5aa24a]), leafMaterial, list, false);
 }
 
 // the street gate, from Street View (2018-2026): a fence of loose yellow-flowering hedge on a low brick planter along the road side with a gap, and the real entrance, a long
@@ -477,7 +488,7 @@ function gate(g) {
   // hedge wall either side of the gap where the arcade comes in (GX is the hedge line, GZ the middle of the road forecourt)
   { // north of the gap: the loose yellow-flowering fence on a low brick planter, up to the pillar
     const z0 = GAP[0] - 6, z1 = GAP[0], len = z1 - z0, zc = (z0 + z1) / 2;
-    g.add(leafHedge(1.4, 2.9, len, GX + 0.4, 1.45, zc), leafHedge(1.0, 0.4, len, GX + 0.5, 3.1, zc), leafHedge(0.6, 1.3, len, GX - 0.5, 1.25, zc));
+    g.add(leafHedge(1.4, 2.9, len, GX + 0.4, 1.45, zc), leafHedge(1.0, 0.4, len, GX + 0.5, 3.1, zc), leafHedge(0.6, 1.3, len, GX - 0.5, 1.25, zc), hedgeTop(1.1, len, GX + 0.5, 3.3, zc), hedgeTop(0.5, len, GX - 0.5, 1.9, zc));
     hedge.push(box(0.9, 0.6, len, 0x8a5a44, GX - 0.75, 0.3, zc)); fenceZ.push([z0, z1]);
   }
   { // south of the gap (Street View, Mar 2026): a tall dense clipped hedge on a low grey stone-clad wall
@@ -893,7 +904,7 @@ function northBlock() {
     const path = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.16, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, 0.06, 0), new THREE.MeshStandardMaterial({ map: flag, roughness: 0.9 }));
     path.receiveShadow = true; g.add(path);
   }
-  g.add(leafHedge(1.2, 1.0, 53.4, -279.4, 0.5, 471.3), leafHedge(1.25, 0.14, 53.4, -279.4, 1.07, 471.3));   // runs on north to the black fence at z 445, so there is no opening into the lawn
+  g.add(leafHedge(1.2, 1.0, 53.4, -279.4, 0.5, 471.3), leafHedge(1.25, 0.14, 53.4, -279.4, 1.07, 471.3), hedgeTop(1.1, 53.4, -279.4, 1.14, 471.3));   // runs on north to the black fence at z 445, so there is no opening into the lawn
   // the white block over the water and the car park were removed at the user's request: this strip is lawn with trees, shrubs and flower beds
   { // the lawn where the block stood, dressed as a riverside park: setts promenade and kerb along the bank, black steel railing, benches facing the water, globe lamps, a path from the car park, shade trees and flower borders
     const sett = canvasTexture(256, 256, (c) => { const r = rng(616); c.fillStyle = '#6f7274'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) for (let x = ((y / 16) % 2) * 8; x < 256; x += 16) { const v = 122 + Math.floor(r() * 34); c.fillStyle = `rgb(${v},${v + 2},${v + 4})`; c.fillRect(x + 1, y + 1, 14, 14); } }, { repeat: true, srgb: true });

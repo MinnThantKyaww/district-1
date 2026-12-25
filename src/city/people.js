@@ -250,7 +250,7 @@ export class Crowd {
     const pill = document.getElementById('peoplepill');
     const manager = new THREE.LoadingManager();
     manager.onStart = () => { if (pill) pill.style.opacity = '1'; };
-    manager.onProgress = (url, done, total) => { if (pill) pill.textContent = `Loading people ${done}/${total}`; };
+    // (no count: the total grows as you move about, so it read as loading that never ends)
     manager.onLoad = () => { if (pill) pill.style.opacity = '0'; };
     const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
     const dir = 'people_small';   // meshopt copies; the uncompressed originals are kept in assets-src/people-originals

@@ -22,10 +22,18 @@ import { YOU } from './you.js';
 import { pierFloor, WATERBUS } from './layout.js';
 import { grassMaterial, leafMaterial } from './plants.js';
 import { sunflowerMaterial } from './sunflowers.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { fitHelmet } from './helmet.js';
 
 const START = [119, 154];         // on the Thủ Thiêm riverside walk, a few steps ahead of the Walk view
 const START_LOOK = [146, 100];    // facing along the walk toward the bridge
+// hand-picked places to start when you come down from a high view: [x, z, looking at x, z]. The game used to start wherever the camera
+// happened to point, and from the opening view that was tall grass in front of a tree
+const FIRST = [
+  [115, 198.5, 127.5, 170.5],   // Thủ Thiêm: the right-hand lane of the riverside road, just past the sightseeing bus at its stop, the bridge ahead
+  [-309, 556, -299.5, 510],     // District 1: on the river road, the Trần Hưng Đạo statue ahead on the left
+  [-292.6, 785.5, -300, 730],   // District 1: the ferry promenade
+];
 const WALK = 3.0, HURRY = 6.0;   // metres a second on foot (was 1.45 and 3.4)
 const HEAD = 1.55;                // the camera looks at the tourist's head
 const ROUND = [0.35, -0.35, 0.7, -0.7, 1.05, -1.05];   // radians: the turns tried to step round something in the way on foot
@@ -680,13 +688,25 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   // a delivery box on the rear rack (delivery.js shows it while an order is on board): an insulated square box, plain, no app's name
   const cargo = new THREE.Group();
   {
-    const shell = new THREE.MeshStandardMaterial({ color: 0xe0782e, roughness: 0.62 });
-    const trim = new THREE.MeshStandardMaterial({ color: 0x2b2f33, roughness: 0.8 });
-    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; cargo.add(m); };
-    add(new THREE.BoxGeometry(0.44, 0.36, 0.42), shell, 0, 1.24, -1.12);           // the box
-    add(new THREE.BoxGeometry(0.46, 0.035, 0.44), shell, 0, 1.435, -1.12);         // its lid, a little proud
-    add(new THREE.BoxGeometry(0.452, 0.04, 0.432), trim, 0, 1.08, -1.12);          // the dark base band where it sits on the rack
-    add(new THREE.BoxGeometry(0.2, 0.025, 0.03), trim, 0, 1.39, -1.344);           // the lid's catch
+    // an insulated bag-box as riders strap on here: soft corners, dark piping and base, a lid with a zip, two straps and a reflective band.
+    // It sits on a chrome tray carried back from the scooter's own grab rail (top at 0.97 m, ending at z -1.15): the old box hung 9 cm over
+    // the rail and half of it stood over nothing, so from the side it floated behind the dog
+    const std = (color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    const cloth = std(0xe0782e, 0.7), dark = std(0x2b2f33, 0.8), chrome = std(0xc9ced2, 0.25, 0.85), band = std(0xe9edf0, 0.35, 0.2);
+    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; cargo.add(m); return m; };
+    const round = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r), Z = -1.12, Y = 0.995;
+    add(round(0.42, 0.3, 0.38, 0.035), cloth, 0, Y + 0.17, Z);                       // the body
+    add(round(0.435, 0.07, 0.395, 0.03), cloth, 0, Y + 0.345, Z);                    // the lid
+    add(round(0.428, 0.014, 0.388, 0.006), dark, 0, Y + 0.308, Z);                   // the zip round it
+    add(round(0.43, 0.05, 0.39, 0.02), dark, 0, Y + 0.03, Z);                        // the dark base
+    for (const x of [-0.12, 0.12]) add(round(0.035, 0.385, 0.405, 0.006), dark, x, Y + 0.193, Z);   // the straps, over the lid and down
+    add(round(0.424, 0.035, 0.384, 0.006), band, 0, Y + 0.14, Z);                    // the reflective band
+    add(round(0.12, 0.018, 0.03, 0.008), dark, 0, Y + 0.395, Z);                     // the handle
+    const bar = (a, b, r = 0.009) => { const d = b.clone().sub(a), m = add(new THREE.CylinderGeometry(r, r, d.length(), 8), chrome, 0, 0, 0); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); };
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    for (const x of [-0.13, 0, 0.13]) bar(V(x, Y - 0.01, -0.94), V(x, Y - 0.01, -1.31));                     // the tray's rails
+    for (const z of [-0.96, -1.13, -1.3]) bar(V(-0.15, Y - 0.01, z), V(0.15, Y - 0.01, z));
+    for (const x of [-0.09, 0.09]) bar(V(x, Y - 0.01, -1.27), V(x, 0.74, -1.12));                            // two stays down to the tail
   }
   cargo.visible = false;
   bike.add(cargo);
@@ -912,6 +932,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     const dx = x - e[12], dz = z - e[14], lx = dx * e[0] + dz * e[2], lz = dx * e[8] + dz * e[10], b = t.box;
     return Math.min(lx - (b.min.x - r), b.max.x + r - lx, lz - (b.min.z - r), b.max.z + r - lz);
   };
+  let struck = 0, struckT = -1e9;   // how far the last vehicle touched was heading my way (1: the same way, -1: straight at me), and when
   const hitTraffic = (nx, nz) => {
     body3(me.x, me.z, was); body3(nx, nz, next);
     for (const t of nearby) {
@@ -921,7 +942,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       if (feet() > e[13] + t.box.max.y) continue;   // jumped clear over its roof (a car is about 1.5 m, a bus over 3 m)
       for (let k = 0; k < next.length; k++) {
         const [x, z, r] = next[k], [px, pz] = was[k], d = inside3(t, e, x, z, r);
-        if (d > 0 && d > inside3(t, e, px, pz, r)) return true;
+        if (d > 0 && d > inside3(t, e, px, pz, r)) { struck = Math.sin(me.ry) * e[8] + Math.cos(me.ry) * e[10]; struckT = performance.now(); return true; }
       }
     }
     return false;
@@ -1046,6 +1067,12 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   const crash = (hit) => {
     if (bounceT > 0.25) return false;   // a rebound is already under way: a car brushing the bike every frame must not re-trigger it and lock the throttle
     const mag = Math.abs(hit), dir = hit < 0 ? 1 : -1;
+    // running into the back of someone going your way is a bump, not a fall: you lose your speed and the nose swings round them (see deflect).
+    // Holding W used to throw a new player on the ground within four seconds of setting off
+    if (hit > 0 && struck > 0.6 && performance.now() - struckT < 60) {
+      me.speed = Math.min(mag * 0.25, 2.5); bounceT = 0.3; boost = 0; shake = Math.max(shake, Math.min(0.35, mag / 30)); knockSound(Math.min(0.35, mag / 30));
+      return true;
+    }
     // a knock back of a metre or two and a shake of the camera, not a fling: the bike used to bounce off at up to 54 km/h
     me.speed = dir * Math.min(4, 1 + mag * 0.2); bounceT = mag > 3 ? 0.6 : 0.35;
     boost = 0;
@@ -1055,6 +1082,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     if (mag > 9 && riding) { fallT = 1.6; bounceT = 1.6; me.speed = 0; fallSide = lean ? Math.sign(lean) : 1; shake = 1; }
     return true;
   };
+  const INTRO = 1.7, dropIn = new THREE.Vector3();   // the opening camera move: seconds, and how far the camera still is from its place
+  let introT = 0;
   let stuck = 0;
   const watchStuck = (dt, pushing, still) => {
     stuck = pushing && still ? stuck + dt : 0;
@@ -1259,8 +1288,10 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         // arriving from a high view (Drone and so on): start on the ground you are looking at, or else the ground right under the camera
         const look = camera.getWorldDirection(new THREE.Vector3()), cp = camera.position;
         const spots = [];
+        let faces = null;
         if (look.y < -0.05) { const k = Math.min(400, cp.y / -look.y); spots.push([cp.x + look.x * k, cp.z + look.z * k]); }
         spots.push([cp.x, cp.z]);
+        if (cp.y > 14) { const [gx, gz] = spots[0], best = FIRST.map((f) => [Math.hypot(f[0] - gx, f[1] - gz), f]).sort((a, b) => a[0] - b[0])[0]; if (best[0] < 320) faces = best[1]; }
         // not inside a tree or a tall shrub, and none between you and the camera behind you
         const leafy = [], m = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3(), q = new THREE.Quaternion();
         scene.traverseVisible((o) => {
@@ -1278,7 +1309,13 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
           }
         });
         const open = (px, pz) => leafy.every(([lx, lz, r]) => Math.hypot(px - lx, pz - lz) > r + 1 && Math.hypot(px - ahead.x * 4.6 - lx, pz - ahead.z * 4.6 - lz) > r + 0.6);
-        for (const [sx, sz] of spots) { const p = spotNear(sx, sz, open); if (p) { x = p.x; z = p.z; ry = Math.atan2(ahead.x, ahead.z); break; } }
+        // on the spot itself or a few metres along it, wherever no vehicle is passing (6 m off); with all of them busy, the one with the most room.
+        // Never back to where the camera points: that is the tall grass by the bridge
+        const room = (px, pz) => Math.min(...traffic.map((o) => Math.min(99, ...o.matrices.map((v) => Math.hypot(v.elements[12] - px, v.elements[14] - pz)))), 99);
+        const tries = faces ? [0, 4, 8, -4, 12, 16].map((d) => { const a = Math.atan2(faces[2] - faces[0], faces[3] - faces[1]), px = faces[0] + Math.sin(a) * d, pz = faces[1] + Math.cos(a) * d; return [px, pz, a, room(px, pz)]; }).filter(([px, pz]) => !offLimits(px, pz)) : [];
+        const clear = tries.find((c) => c[3] > 6) ?? tries.sort((a, b) => b[3] - a[3])[0];
+        if (clear) { [x, z, ry] = clear; if (!matchMedia('(prefers-reduced-motion: reduce)').matches) introT = INTRO; }
+        else for (const [sx, sz] of spots) { const p = spotNear(sx, sz, open); if (p) { x = p.x; z = p.z; ry = Math.atan2(ahead.x, ahead.z); break; } }
       }
       Object.assign(me, { x, z, ry, speed: 0, phase: 0 });
       lift = vy = 0; jumpReq = false;
@@ -1305,6 +1342,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       riding = false;
       bike.visible = false;
       group.visible = false;
+      camera.position.sub(dropIn); dropIn.set(0, 0, 0); introT = 0;
       camera.position.sub(shook); shook.set(0, 0, 0); shake = kick = 0;
       pulled = pullLast = 0;   // the camera stays where it was pulled to; the next game starts unpulled
       fallT = 0; pool.visible = false;
@@ -1338,6 +1376,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     },
     update(dt, t) {
       if (!playing) return;
+      camera.position.sub(dropIn);   // the opening move is taken off for the step and put back after it, like the knock's shake
       const steps = Math.max(prepare(t), Math.ceil((riding ? RACE : HURRY) * dt / 0.25));
       for (let i = 1; i <= steps; i++) {
         for (const o of nearby) if (!o.fixed) {
@@ -1347,6 +1386,13 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         if (riding) this.ride(dt / steps, t);
         else this.walk(dt / steps, t);
       }
+      if (introT > 0) {   // coming into the game from high up: the camera drops in behind you over 1.7 s instead of cutting
+        introT = Math.max(0, introT - Math.min(dt, 0.05));
+        const e = (introT / INTRO) ** 3;
+        dropIn.copy(camera.position).sub(controls.target).setY(0).normalize().multiplyScalar(11 * e);
+        dropIn.y = 6.5 * e;
+        camera.position.add(dropIn);
+      } else dropIn.set(0, 0, 0);
       Object.assign(YOU, { on: true, x: me.x, y: me.floor, z: me.z });   // the traffic brakes for you (life.js)
       updateGuest(dt);
       throttle += ((riding && held.has('KeyW') && bounceT <= 0 ? 1 : 0) - throttle) * Math.min(1, dt * 6);

@@ -12,7 +12,7 @@ import { mountMotion } from './phonemount.js';
 // stop: where the ring goes, for places with no street right in front (tested: open sky, no wall within 3 m, and the bike can ride there
 // from the street). Without it the ring goes on the nearest street. A ring must never land in a building, a fenced court or a pond.
 const PICKUPS = [
-  { food: 'Bánh mì', from: 'the food truck by the market', at: [133.5, 206] },
+  { food: 'Bánh mì', from: 'the food truck by the market', at: [133.5, 206], stop: [111.9, 195.4] },
   { food: 'Grilled skewers', from: 'the grill under the white umbrella', at: [158.3, 170] },
   { food: 'Cà phê sữa đá', from: 'the café on the riverside deck', at: [66, 331] },
   { food: 'Coffee and cakes', from: 'the kiosk by the Riverstage park', at: [170, 352], stop: [157.8, 348] },
@@ -21,7 +21,7 @@ const PICKUPS = [
   { food: 'Cà phê muối', from: 'the teal café by the waterbus station', at: [-272, 553], d1: true },
 ];
 const DROPS = [
-  { to: 'The Opera Residence', at: [312, 280], stop: [363, 300] },
+  { to: 'The Opera Residence', at: [312, 280], stop: [363, 300], easy: true },
   { to: 'The Galleria Residence', at: [430, 96], stop: [404.1, 41.1] },
   { to: 'The planning exhibition centre', at: [252, 452], stop: [252.1, 428.4] },
   { to: 'The old village temple', at: [108, 475.6] },
@@ -103,7 +103,7 @@ const CUSTOMERS = ['Chị Lan', 'Anh Minh', 'Cô Hoa', 'Anh Tuấn', 'Bé Na', '
 const NOTES = ['Extra chilli, please', 'Call me when you arrive', 'Leave it with the guard', 'Two straws, please', 'Less ice, please',
   'I am by the gate', 'Ring the bell twice', 'No onions, thank you', 'Fast please, I am starving', 'Bring napkins, please'];
 const THANKS = {
-  3: ['Nhanh quá! So fast, thank you!', 'Still hot! Five stars from me.', 'Wow, that was quick. Cảm ơn!'],
+  3: ['Nhanh quá! So fast, thank you!', 'Still hot! Three stars from me.', 'Wow, that was quick. Cảm ơn!'],
   2: ['Cảm ơn! Still warm.', 'Thanks, right on time.', 'Good ride, thank you.'],
   1: ['A bit slow, but thanks.', 'Made it, thank you.', 'Cảm ơn, it is OK.'],
   0: ['It got cold…', 'Late, but I am too hungry to mind.', 'Next time, a bit faster?'],
@@ -119,6 +119,8 @@ const OFFER_TIME = 15;   // seconds to take or skip an order before it goes to s
 const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
 const km = (m) => (m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km');
 const starsHtml = (n) => `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
+// the same stars landing one by one, each on its own note (the star sounds start at 0.38 s, 0.17 s apart)
+const starsLive = (n) => `<span class="stars live">${Array.from({ length: n }, (_, k) => `<em style="--k:${k}">★</em>`).join('')}<i>${'★'.repeat(3 - n)}</i></span>`;
 
 // a round dial that empties as the time runs out (the offer's countdown): its html, and setting it (seconds left, share left 0-1, nearly out)
 const RING_LENGTH = 276.5;
@@ -183,6 +185,44 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   document.body.append(panel, toast, phone, mark, popEl, glow);
   const ICONS = { pick: '<path d="M5 8h14l1.4 11a1.6 1.6 0 0 1-1.6 1.8H5.2A1.6 1.6 0 0 1 3.6 19L5 8ZM8.5 11V6.5a3.5 3.5 0 0 1 7 0V11"/>', drop: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>' };
   const pop = (html, kind) => { popEl.innerHTML = html; popEl.className = ''; void popEl.offsetWidth; popEl.className = 'show ' + kind; };
+  // ---- money coming in: the sum counts up in the pop and on the phone, coins fly from the pop to the phone's earnings line, and that line
+  // and its bar then climb to the new total ----
+  let shown = 0, tally = null;   // shown: the earnings the phone shows; tally: { pay, t, from } while a payment counts up
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const cashIn = (pay, late) => {
+    tally = { pay, from: shown, t: 0 };
+    if (calm.matches) return;
+    setTimeout(() => {   // once the phone is up, so the coins know where to land
+      const a = popEl.getBoundingClientRect(), b = phone.querySelector('.today').getBoundingClientRect();
+      if (!b.width) return;
+      const x0 = a.left + a.width / 2, y0 = a.top + a.height * 0.7, dx = b.left + b.width / 2 - x0, dy = b.top + b.height / 2 - y0;
+      for (let k = 0; k < (late ? 3 : 9); k++) {
+        const c = document.createElement('i');
+        c.className = 'coin'; c.textContent = '₫';
+        c.style.left = x0 + 'px'; c.style.top = y0 + 'px';
+        document.body.append(c);
+        const sx = (Math.random() - 0.5) * 150, sy = -30 - Math.random() * 60;
+        c.animate([
+          { transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 },
+          { transform: `translate(calc(-50% + ${sx}px),calc(-50% + ${sy}px)) scale(1) rotateY(180deg)`, opacity: 1, offset: 0.35, easing: 'cubic-bezier(.5,0,.8,.5)' },
+          { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.55) rotateY(720deg)`, opacity: 0.9 },
+        ], { duration: 820, delay: k * 45, easing: 'cubic-bezier(.2,.8,.4,1)', fill: 'both' }).onfinish = () => c.remove();
+      }
+    }, 260);
+  };
+  const count = (dt) => {
+    if (!tally) return;
+    tally.t += dt;
+    const ease = (u) => { const k = Math.min(1, Math.max(0, u)); return 1 - (1 - k) ** 3; };
+    const a = calm.matches ? 1 : ease(tally.t / 0.75), b = calm.matches ? 1 : ease((tally.t - 0.95) / 0.8);
+    for (const el of document.querySelectorAll('.tally')) el.textContent = '+' + money(Math.round(tally.pay * a / 1000) * 1000);
+    const line = phone.querySelector('.today');
+    line.classList.toggle('landing', b > 0 && b < 1);
+    shown = tally.from + tally.pay * b;
+    line.textContent = money(Math.round(shown / 1000) * 1000);
+    phone.querySelector('.goalpill .fill').style.setProperty('--w', Math.min(100, shown / GOAL * 100).toFixed(1) + '%');
+    if (b >= 1) { shown = tally.from + tally.pay; tally = null; }
+  };
   const flash = (kind) => { glow.className = ''; void glow.offsetWidth; glow.className = 'show ' + kind; };
   const v3 = new THREE.Vector3();
   const placeMark = (T, kindName, togo) => {
@@ -242,7 +282,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   let way = null, wayT = 0, crossed = false;   // the way by road to the stop you are going to; seconds since it was found
   let leg = {};                                  // the stretch being ridden: its full length and how much of it is done
   let raised = false, raisedT = 0;               // the phone up (open) or tucked; raisedT: seconds until it tucks itself
-  const plan = (w, T) => { way = nav?.route(w.x, w.z, T.x, T.z) ?? null; wayT = 0; };
+  const plan = (w, T) => { way = nav?.route(w.x, w.z, T.x, T.z, w.y, T.y) ?? null; wayT = 0; };
   const say = (html, seconds = 2.6) => { toast.innerHTML = html; toast.classList.add('show'); toastT = seconds; };
   // on the bike the phone sits in its handlebar mount and rides with the bike (phonemount.js)
   const mount = mountMotion(phone, player, scene);
@@ -266,9 +306,12 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       const bank = !PICKUPS[all.reduce((a, k) => (far(k) < far(a) ? k : a))].d1;
       const close = all.filter((k) => !PICKUPS[k].d1 === bank);
       const pool = close.length ? close : all;
-      const i = pickOne(pool), p = PICKUPS[i];
+      // a first order is an easy one: the nearest food place and a short ride on the same bank (it could be the Hilton, 1.9 km over the bridge)
+      const first = !coached && done === 0 && tries < 4;
+      const lead = (k) => far(k) + ((PICKUPS[k].at[0] - w.x) * Math.sin(w.ry) + (PICKUPS[k].at[1] - w.z) * Math.cos(w.ry) < 12 ? 150 : 0);   // ahead of you rather than behind
+      const i = first ? [...pool].sort((a, b) => lead(a) - lead(b))[tries % pool.length] : pickOne(pool), p = PICKUPS[i];
       // about one order in three (never two in a row) goes over the bridge to the other bank
-      const over = nav && !crossed && Math.random() < 0.34;
+      const over = nav && !first && !crossed && Math.random() < 0.34;
       let drops = DROPS.filter((d) => (over ? !d.d1 !== !p.d1 : !d.d1 === !p.d1 && (() => { const k = Math.hypot(d.at[0] - p.at[0], d.at[1] - p.at[1]); return k > 120 && k < 560; })()));
       // over the bridge: only the two drop-offs nearest by road, so a crossing stays about two to three minutes
       // (Pier 3 and the Bạch Đằng landing, far down the waterfront, were taking about five)
@@ -276,17 +319,18 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
         drops = drops.map((d) => [d, wayLength(nav.route(p.at[0], p.at[1], d.at[0], d.at[1])) || Infinity])
           .sort((a, b) => a[1] - b[1]).slice(0, 2).map(([d]) => d);
       }
-      const d = pickOne(drops);
+      if (first) { const plain = drops.filter((d) => !d.stop || d.easy); if (plain.length) drops = plain; }   // handed over at the kerb, not in among trees
+      const d = first ? drops.sort((a, b) => Math.hypot(a.at[0] - p.at[0], a.at[1] - p.at[1]) - Math.hypot(b.at[0] - p.at[0], b.at[1] - p.at[1]))[0] : pickOne(drops);
       // no street within reach and no tested spot: no order there, rather than a ring inside the place itself
       const stop = (o) => { const s = o.stop ?? nav?.kerb(...o.at); return s ? player.spotNear(...s) : null; };
       const P = d && stop(p), D = d && stop(d);
       if (!P || !D) continue;
-      const leg = (a, b) => wayLength(nav?.route(a.x, a.z, b.x, b.z)) || Math.hypot(b.x - a.x, b.z - a.z) * 1.35;
+      const leg = (a, b) => wayLength(nav?.route(a.x, a.z, b.x, b.z, a.y, b.y)) || Math.hypot(b.x - a.x, b.z - a.z) * 1.35;
       const there = leg(w, P), onward = leg(P, D);
       const tag = Math.random() < 0.35 ? pickOne(TAGS) : null;
       const base = Math.round((12000 + Math.round(onward / 50) * 1000) * (tag?.pay ?? 1) / 1000) * 1000;
       return { i, p, d, P, D, there, length: onward, over: !d.d1 !== !p.d1, tag, base, top: base + 15000 + (tag?.tip ?? 0),
-        limit: Math.round((25 + (there + onward) / 9) * (tag?.time ?? 1)), who: pickOne(CUSTOMERS), note: pickOne(NOTES) };
+        limit: Math.round((25 + (there + onward) / 9) * (tag?.time ?? 1) * (first ? 1.7 : 1)), who: pickOne(CUSTOMERS), note: pickOne(NOTES) };
     }
     return null;
   };
@@ -374,7 +418,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     start();   // main.js: on the bike, in the game
     if (!player.riding) return; // A pedestrian on the floating dock must return to shore first.
     on = true;
-    earned = done = starSum = streak = best = 0;
+    earned = done = starSum = streak = best = shown = 0; tally = null;
     pays = [];
     goalHit = false; summary = null;
     phase = 'wait';
@@ -414,9 +458,9 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     document.body.classList.toggle('on-job', phase === 'pickup' || phase === 'drop');
     lastTick = 0;   // the top panel shows only on the way
     phone.classList.toggle('online', on);
-    today.textContent = money(earned);
+    today.textContent = money(Math.round(shown / 1000) * 1000);
     phone.querySelector('.goal').textContent = '/ ' + money(GOAL);
-    const share = Math.min(100, earned / GOAL * 100), pill = phone.querySelector('.goalpill');
+    const share = Math.min(100, shown / GOAL * 100), pill = phone.querySelector('.goalpill');
     pill.setAttribute('aria-valuenow', Math.round(share));
     pill.querySelector('.fill').style.setProperty('--w', share.toFixed(1) + '%');
     let html = '';
@@ -457,7 +501,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
         + `<div class="foot">${quit}<button class="quiet cancel" data-act="cancel" title="Cancel this order (Backspace with the phone open)">Cancel order</button></div></div>`;
     } else if (phase === 'rated') {
       const r = rated;
-      html = `<div class="sheet"><div class="rated">${starsHtml(r.stars)}<b class="cash">+${money(r.pay)}</b>`
+      html = `<div class="sheet"><div class="rated">${starsLive(r.stars)}<b class="cash tally">+${money(tally ? 0 : r.pay)}</b>`
         + `${r.bonus ? `<span class="bonus">incl. ${money(r.bonus)} streak bonus</span>` : ''}${r.streak > 1 ? `<span class="streak">Streak ×${r.streak}</span>` : ''}</div>`
         + `<div class="who"><span class="av">${r.who.split(' ').pop()[0]}</span><span><b>${r.who}</b><em>${r.thanks}</em></span></div></div>`;
       title(r.late ? 'Delivered late' : 'Delivered', ` · +${money(r.pay)}`);
@@ -524,6 +568,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
         clockEl.textContent = now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
       }
       coachStep(dt);
+      count(dt);
       if (!on) return;
       if (!player.active) { end(); return; }
       const me = player.where();
@@ -606,9 +651,11 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
           if (late) sfx('late');
           else { sfx('cash'); for (let k = 0; k < stars; k++) setTimeout(() => sfx('star', k), 380 + k * 170); if (streak > 1) setTimeout(() => sfx('streak'), 420 + stars * 170); }
           flash(late ? 'late' : 'drop');
-          pop(`${starsHtml(stars)}<b>+${money(pay)}</b>${streak > 1 && !late ? `<small>Streak ×${streak}</small>` : ''}`, late ? 'late' : 'drop');
+          pop(`${starsLive(stars)}<b class="tally">+${money(0)}</b>${streak > 1 && !late ? `<small>Streak ×${streak}</small>` : ''}`, late ? 'late' : 'drop');
           if (!goalHit && earned >= GOAL) { goalHit = true; setTimeout(() => sfx('goal'), 1100); say(`<small>Goal reached</small><b>${money(GOAL)} today</b><span>keep riding for more</span>`, 3.4); }
           raise(true, 4.2);
+          if (tally) shown = tally.from + tally.pay;
+          cashIn(pay, late);
           paint();
           return;
         }

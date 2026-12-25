@@ -44,4 +44,9 @@ Look scores are my judgement from screenshots at eye height, not measurements. B
 
 ## Left
 - [x] The teal office on Hàm Nghi: replaced by hamNghiTowers.js
-- [ ] One corner of the Renaissance and one of Vietcombank stand 3 to 6 m outside their plots
+- [x] Renaissance: measured again, within about 1 m of its plot (2026-12-25)
+- [~] One corner of Vietcombank stands 3 to 6 m outside its plot (left on purpose)
+- [x] Sign frame over Tôn Đức Thắng: empty -> 7 (day, sunset, night)
+- [x] Clipped hedges by the Bạch Đằng gate: 5 -> 7 (day, sunset, night)
+- [x] Pickleball court net: 4 -> 7 (day, night)
+- [x] Food box on the bike: floating -> 7 (day, sunset)

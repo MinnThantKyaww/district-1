@@ -9,6 +9,44 @@ import { flowerTotem } from './flowerTotem.js';
 import { grainGround } from './textures.js';
 import { glowAtNight } from './paint.js';
 
+// The blue signs on the frame over the road, for traffic riding north: two direction panels with real places, a car lane, a motorbike lane
+// and a 50 km/h disc. Laid out like the frames in Tuoi Tre's street photos ("Hoa mat voi bien bao giao thong"); the frame hung empty before.
+function roadSigns(x, z, steel) {
+  const W = 1024, H = 512, BLUE = '#0b4ea2';
+  const face = canvasTexture(W, H, (c) => {
+    c.fillStyle = BLUE; c.fillRect(0, 0, W, H);
+    const board = (bx, by, w, h) => { c.fillStyle = BLUE; c.fillRect(bx, by, w, h); c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath(); c.roundRect(bx + 9, by + 9, w - 18, h - 18, 14); c.stroke(); };
+    const arrow = (ax, ay, turn) => { c.save(); c.translate(ax, ay); c.rotate(turn); c.fillStyle = '#fff'; c.beginPath(); for (const [px, py] of [[0, -74], [38, -24], [14, -24], [14, 70], [-14, 70], [-14, -24], [-38, -24]]) c.lineTo(px, py); c.fill(); c.restore(); };
+    c.textBaseline = 'middle';
+    const words = (a, b, tx, ty) => { c.fillStyle = '#fff'; c.font = '700 60px Arial, sans-serif'; c.fillText(a, tx, ty - 38, 380); c.font = '600 46px Arial, sans-serif'; c.fillText(b, tx, ty + 38, 380); };
+    board(0, 0, 560, 256); arrow(88, 128, 0); words('CẦU BA SON', 'Thủ Thiêm', 160, 128);
+    board(0, 256, 560, 256); arrow(92, 384, -0.8); words('CT. MÊ LINH', 'Đồng Khởi', 172, 384);
+    for (const [bx, bike] of [[560, false], [760, true]]) {
+      board(bx, 0, 200, 256); c.fillStyle = c.strokeStyle = '#fff';
+      const m = bx + 100;
+      if (!bike) { c.beginPath(); c.roundRect(m - 52, 78, 104, 46, 12); c.fill(); c.beginPath(); c.moveTo(m - 40, 82); c.lineTo(m - 26, 44); c.lineTo(m + 26, 44); c.lineTo(m + 40, 82); c.fill(); c.fillRect(m - 46, 120, 20, 18); c.fillRect(m + 26, 120, 20, 18); c.fillStyle = BLUE; c.fillRect(m - 24, 54, 48, 22); }
+      else { c.lineWidth = 9; for (const s of [-36, 36]) { c.beginPath(); c.arc(m + s, 114, 20, 0, 7); c.stroke(); } c.lineWidth = 11; c.beginPath(); c.moveTo(m - 36, 112); c.lineTo(m - 6, 82); c.lineTo(m + 22, 84); c.lineTo(m + 36, 112); c.moveTo(m + 22, 84); c.lineTo(m + 14, 58); c.stroke(); c.beginPath(); c.roundRect(m - 34, 72, 40, 13, 6); c.fill(); }
+      c.fillStyle = '#fff'; c.beginPath(); for (const [px, py] of [[0, 62], [-34, 18], [-11, 18], [-11, -42], [11, -42], [11, 18], [34, 18]]) c.lineTo(m + px, 184 + py * 0.8); c.fill();
+    }
+    c.fillStyle = '#fff'; c.fillRect(560, 256, 464, 256);
+    c.beginPath(); c.arc(688, 384, 122, 0, 7); c.fillStyle = '#c8202a'; c.fill(); c.beginPath(); c.arc(688, 384, 90, 0, 7); c.fillStyle = '#fff'; c.fill();
+    c.fillStyle = '#16181b'; c.font = '700 112px Arial, sans-serif'; c.textAlign = 'center'; c.fillText('50', 688, 392);
+  }, { repeat: false });
+  const parts = [], put = (geo, cx, u0, v0, uw, vh, w, h) => {
+    const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (u0 + uv.getX(i) * uw) / W, 1 - (v0 + (1 - uv.getY(i)) * vh) / H);
+    geo.translate(cx, 7.2, z + 0.05); parts.push(geo);
+    if (h) steel.push(box(w, h, 0.05, 0x8d949a, cx, 7.2, z), box(0.08, h + 0.2, 0.08, 0x8d949a, cx - w * 0.3, 7.2, z - 0.06), box(0.08, h + 0.2, 0.08, 0x8d949a, cx + w * 0.3, 7.2, z - 0.06));
+  };
+  const board = (cx, w, h, u0, v0, uw, vh) => put(new THREE.PlaneGeometry(w, h), cx, u0, v0, uw, vh, w, h);
+  board(x - 13.6, 4.8, 2.2, 0, 256, 560, 256);
+  board(x - 8.4, 4.8, 2.2, 0, 0, 560, 256);
+  board(x - 4.8, 1.72, 2.2, 560, 0, 200, 256);
+  board(x - 2.7, 1.72, 2.2, 760, 0, 200, 256);
+  { const w = 1.3; put(new THREE.CircleGeometry(w / 2, 32), x - 1.0, 566, 262, 244, 244); steel.push(cyl(w / 2, w / 2, 0.05, 0x8d949a, 0, 0, 0, 28).rotateX(Math.PI / 2).translate(x - 1.0, 7.2, z)); }
+  const mat = new THREE.MeshStandardMaterial({ map: face, roughness: 0.45, emissive: 0xffffff, emissiveMap: face, emissiveIntensity: 0.16 });   // reflective sheeting: readable at night
+  return mesh(merge(parts), mat, false);
+}
+
 const Z0 = 580, Z1 = 718, ENTRY = 652, STOP = 616;   // STOP: the bus shelter
 const lerp = (table, z) => { for (let i = 1; i < table.length; i++) if (z <= table[i][0]) { const [a, xa] = table[i - 1], [b, xb] = table[i]; return xa + (xb - xa) * Math.max(0, (z - a) / (b - a)); } return table.at(-1)[1]; };
 const roadX = (z) => lerp([[575, -302.6], [610, -305.6], [650, -308.6], [690, -311.6], [730, -314.6]], z);       // the road kerb
@@ -181,6 +219,7 @@ export function bdPark() {
     steel.push(cyl(0.24, 0.3, 7.8, GREY, x, 4.1, z, 10));
     for (const dz of [-0.35, 0.35]) for (const y of [6.6, 7.8]) steel.push(box(L, 0.11, 0.11, GREY, x - L / 2, y, z + dz));
     for (let k = 0; k < 12; k++) { const a = x - k * L / 12, b = x - (k + 1) * L / 12; for (const dz of [-0.35, 0.35]) steel.push(rod(v3(a, k % 2 ? 7.8 : 6.6, z + dz), v3(b, k % 2 ? 6.6 : 7.8, z + dz), 0.045, 0.045, GREY, 5)); steel.push(box(0.07, 0.07, 0.7, GREY, a, 7.8, z)); }
+    g.add(roadSigns(x, z + 0.44, steel));
   }
   // planting in layers: flower drifts against the hedge and by the river walk, clumps of low shrubs, one big old tree (fourth Street View)
   const low = [];
