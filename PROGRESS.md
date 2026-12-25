@@ -4707,3 +4707,9 @@ Checked: melinhfront, redroad, marina, drone in day, sunset, night: no console e
 - `parkfront` (Bạch Đằng Park) was a flat look down at the lawn; now it looks along the quay wall to the city.
 - Files: `index.html`, `src/city/main.js`, `src/city/skin.css`.
 - Checked: the 11 new stops and parkfront in day, sunset and night (`npm run check`: no console errors; 0-1 fps, this machine has no graphics card). The list, a click, Next, Back and a number key each brought the right view and light. Weak: the frame rate and the far glass towers (black on this machine only?) still need a look on a real PC.
+
+## 2026-12-24: River: no more black squares, and a tour film
+- Found while filming: now and then one broken pixel (not a number) in the river's mirror picture spread into small black squares on the water. `src/city/water.js` now takes the clean water beside it instead. No outside reference: a bug fix, the look is unchanged.
+- Film: a 16:9 tour, day to sunset to night, drawn frame by frame from the game's own Full graphics at 1920×1080, 24 frames a second. The music is written in code; river, birds, trees, night and bark are the CC0 sounds already in `public/sounds`. The film is not part of the repo.
+- In the film only: the mirror glass uses the plain sky reflection, because the cloud machine (no graphics card) draws the mirror maps black. The game code is not changed for this.
+- Checked: `npm run check` on bridge and harbourfront in day, sunset and night: no console errors. The film: all 1,615 frames scanned for black or broken pictures (none). Not checked: the sound on real speakers.
