@@ -8,7 +8,7 @@ import { butterflyMaterials, butterflyWing } from './butterfly.js';
 import { v3, box, rod, merge, mesh, instances, rng, walkLine, inside, paint } from './kit.js';
 import { orb } from './shape3d.js';
 import { shrub, flowerClump, shadeTree, plant, leafMaterial } from './plants.js';
-import { WILD } from './layout.js';
+import { WILD, WILD_POND, pondWobble, wildPondRim } from './layout.js';
 import { WATER_Y } from './water.js';
 import { glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
@@ -236,14 +236,9 @@ function butterflies(count, spot) {
 function meadow() {
   const g = new THREE.Group();
   const { x: cx, z: cz, r: R } = WILD;
-  const pond = { x: cx - 6, z: cz + 5, rx: 11, rz: 8 };
+  const pond = WILD_POND;
   const inPond = (x, z, pad = 0) => ((x - pond.x) / (pond.rx + pad)) ** 2 + ((z - pond.z) / (pond.rz + pad)) ** 2 < 1;
-  // an uneven edge for the water
-  const wobble = (a) => 1 + 0.08 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 7);
-  const rim = Array.from({ length: 72 }, (_, i) => {
-    const a = (i / 72) * Math.PI * 2;
-    return new THREE.Vector2(Math.cos(a) * pond.rx * wobble(a), Math.sin(a) * pond.rz * wobble(a));
-  });
+  const rim = wildPondRim().map(([x, y]) => new THREE.Vector2(x, y));
   // Preserve the seeded placement of stones, flowers and wildlife after retiring the bump texture.
   for (let i = 0; i < 900 * 8; i++) random();
   const water = reflectingPond(new THREE.ShapeGeometry(new THREE.Shape(rim)).rotateX(Math.PI), new THREE.MeshStandardMaterial({ color: 0x12c9ae, roughness: 0.1, metalness: 0.22, side: THREE.DoubleSide, emissive: 0x04584a, envMapIntensity: 0.7 }), 1, 0.9);
@@ -294,7 +289,7 @@ function meadow() {
     afloat.push({ x, y: 0.16, z, s: 0.85 + drift() * 0.5, ry: drift() * 6 });
   }
   g.add(instances(lantern, paper, afloat, false), instances(flame, glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), 0xffc36a, 2.4), afloat, false));
-  const bollards = [0.3, 1.2, 2, 2.9, 3.7, 4.6, 5.5].map((a) => ({ x: pond.x + Math.cos(a) * (pond.rx + 1.5) * wobble(a), y: 0, z: pond.z + Math.sin(a) * (pond.rz + 1.5) * wobble(a) }));
+  const bollards = [0.3, 1.2, 2, 2.9, 3.7, 4.6, 5.5].map((a) => ({ x: pond.x + Math.cos(a) * (pond.rx + 1.5) * pondWobble(a), y: 0, z: pond.z + Math.sin(a) * (pond.rz + 1.5) * pondWobble(a) }));
   g.add(instances(flat([box(0.14, 0.42, 0.14, 0x3a3d40, 0, 0.21, 0), box(0.2, 0.04, 0.2, 0x3a3d40, 0, 0.56, 0)]), skin, bollards, false),
     instances(box(0.13, 0.12, 0.13, 0xfff0d0, 0, 0.48, 0), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 }), 0xffc070, 2.2), bollards, false),
     lightPools(bollards.map((p) => ({ ...p, y: 0.06, r: 4.6, hy: 0.5, halo: 0.35 })), { power: 0.75, color: 0xffc27a, falloff: 1.8 }));

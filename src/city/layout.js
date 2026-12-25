@@ -127,6 +127,13 @@ export const inSkyled = (x, z, pad = 0) => SKYLED.some((s) => {
 
 // the flower meadow and pond in the park (wildlife.js)
 export const WILD = { x: 338, z: -98, r: 25 };
+// the swan lake in the meadow and its uneven edge; `k` shrinks it (1 = the water's edge)
+export const WILD_POND = { x: WILD.x - 6, z: WILD.z + 5, rx: 11, rz: 8 };
+export const pondWobble = (a) => 1 + 0.08 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 7);
+export const wildPondRim = (k = 1) => Array.from({ length: 72 }, (_, i) => {
+  const a = (i / 72) * Math.PI * 2, w = pondWobble(a) * k;
+  return [Math.cos(a) * WILD_POND.rx * w, Math.sin(a) * WILD_POND.rz * w];
+});
 export const inWild = (x, z, pad = 3) => Math.hypot(x - WILD.x, z - WILD.z) < WILD.r + pad;
 
 export const BRIDGE_AT = (x) => 50 + 0.571 * (x - 73); // z of the bridge centre line

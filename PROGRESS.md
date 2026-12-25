@@ -4839,3 +4839,8 @@ Asked: add a group like the first four seconds of a TikTok (@gtavihightlights, v
 - **City tour button (`skin.css`):** under 830 px wide the map picture lay on the words; it is now smaller and beside them. Under 640 px (no picture) the words start at the left edge.
 - **"People are on their way" (`actions.css`):** under 750 px two rules cancelled each other and the message jumped onto the light buttons; it now sits below them.
 **Checked:** measured for overlaps at 12 sizes from 390 to 1440 px wide: none, no errors; looked at 600, 740 and 1440 px. Not looked at: the menu while riding in a narrow window.
+
+## 2026-12-25: Swan lake: the water no longer disappears from high up
+- Found while filming: from far above, part of the swan lake was covered by grass. Two lawn areas of the map lie under the lake and are drawn a little in front (polygon offset, against flicker), which from far off was more than the 9 cm the water stands above them. No outside reference: a bug fix, the look is unchanged.
+- `shapes.js flatPolygons` can now cut holes; `far.js` leaves the lake's shape out of the lawn; the lake's edge is defined once, in `layout.js` (`WILD_POND`, `wildPondRim`), and `wildlife.js` uses it.
+- Checked by numbers: the lawn lost exactly the lake's area (2 x 260.9 m²), no grass left at the lake's centre, the lawn beside it unchanged; the build passes. Not checked yet: pictures from high up.
