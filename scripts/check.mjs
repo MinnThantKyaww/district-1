@@ -9,7 +9,7 @@ import { mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 const arg = (name, fallback) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
-const VIEWS = arg('views', 'drone,bird,street,river,bridge,opera,stage,park,temple,expo,meadow').split(',');
+const VIEWS = arg('views', 'drone,postcard,street,river,bridge,opera,stage,park,temple,expo,meadow').split(',');
 const LIGHTS = arg('lights', 'day,sunset,night').split(',');
 const PORT = Number(arg('port', 5175));
 const SETTLE = Number(arg('wait', 4)) * 1000; // after each change of view or light

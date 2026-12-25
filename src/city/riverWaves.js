@@ -74,11 +74,10 @@ export const RIVER_WAVES = NOISE + `
 
 // Bend existing environment reflections in world space, including on rotated pools.
 // Modulate brightness without swapping out a surface's tint, emissive or alpha.
-export function riverSurface(material, trail = null, mirror = null) {
+export function riverSurface(material, mirror = null) {
   material.onBeforeCompile = shader => {
     shader.uniforms.spectrum = spectrum;
     shader.uniforms.uWaterTime = waterTime;
-    if (trail) shader.uniforms.uTrail = { value: trail };
     if (mirror) Object.assign(shader.uniforms, mirror);
     shader.vertexShader = 'varying vec3 vWaterWorld;\n' + shader.vertexShader.replace(
       '#include <project_vertex>',
@@ -92,12 +91,9 @@ export function riverSurface(material, trail = null, mirror = null) {
       varying vec3 vWaterWorld;
       uniform float uWaterTime;
       ${mirror ? 'varying vec4 vReflection; uniform sampler2D uMirror; uniform float uNear, uGain, uDark, uNight;' : ''}
-      ${trail ? 'uniform vec4 uTrail[16];' : ''}
     ` + shader.fragmentShader.replace('#include <normal_fragment_maps>', `
       #include <normal_fragment_maps>
       vec2 slope = shelteredWaves(vWaterWorld.xz, uWaterTime);
-      float foam = 0.0;
-      ${trail ? POINTER_RINGS : ''}
       vec3 up = mat3(viewMatrix) * vec3(0.0, 1.0, 0.0);
       float horizontal = smoothstep(0.75, 0.98, dot(normal, up));
       slope *= horizontal;
@@ -112,26 +108,12 @@ export function riverSurface(material, trail = null, mirror = null) {
       float roll = dot(slope, along);
       outgoingLight *= 1.0 + 0.78 * roll + 0.18 * smoothstep(0.12, 0.3, roll);
       ${mirror ? POND_REFLECTION : ''}
-      outgoingLight += vec3(0.75, 0.95, 1.0) * min(foam, 1.0) * 0.66;
       #include <opaque_fragment>
     `);
   };
-  material.customProgramCacheKey = () => mirror ? 'river-pond' : trail ? 'river-surface-trail' : 'river-surface';
+  material.customProgramCacheKey = () => mirror ? 'river-pond' : 'river-surface';
   return material;
 }
-
-const POINTER_RINGS = `
-  for (int i = 0; i < 16; i++) {
-    vec4 r = uTrail[i];
-    float age = uWaterTime - r.z;
-    if (age < 0.0 || age > 4.0) continue;
-    vec2 d = vWaterWorld.xz - r.xy;
-    float front = length(d) / r.w - 0.3 - age * 0.8;
-    float env = exp(-front * front * 0.9) * pow(1.0 - age / 4.0, 1.3) * smoothstep(0.0, 0.12, age);
-    slope += d / max(length(d), 0.001) * cos(front * 6.5) * env * 0.85;
-    foam += pow(max(cos(front * 6.5), 0.0), 3.0) * env;
-  }
-`;
 
 // Keep the original material under the reflected scene. Small facets bend the
 // swans' reflections, with a stronger mirror at a shallow viewing angle.
@@ -161,7 +143,7 @@ export function reflectingPond(geometry, material, gain = 1, dark = 0) {
     uNight: MOOD.uNight,
   };
   pond.material.dispose();
-  pond.material = riverSurface(material, null, mirror);
+  pond.material = riverSurface(material, mirror);
   pond.rotation.x = -Math.PI / 2;
   const reflect = pond.onBeforeRender;
   let others, frame = 0;

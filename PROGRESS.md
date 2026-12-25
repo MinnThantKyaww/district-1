@@ -4844,3 +4844,12 @@ Asked: add a group like the first four seconds of a TikTok (@gtavihightlights, v
 - Found while filming: from far above, part of the swan lake was covered by grass. Two lawn areas of the map lie under the lake and are drawn a little in front (polygon offset, against flicker), which from far off was more than the 9 cm the water stands above them. No outside reference: a bug fix, the look is unchanged.
 - `shapes.js flatPolygons` can now cut holes; `far.js` leaves the lake's shape out of the lawn; the lake's edge is defined once, in `layout.js` (`WILD_POND`, `wildPondRim`), and `wildlife.js` uses it.
 - Checked by numbers: the lawn lost exactly the lake's area (2 x 260.9 m²), no grass left at the lake's centre, the lawn beside it unchanged; the build passes. Not checked yet: pictures from high up.
+
+## 2026-12-25 (2): calm sky pool, the tour keeps the current light, Bird removed, Postcard is now Island
+Asked by the owner. No outside reference needed (settings and names only).
+- **Opera Residence pool (`residence.js`, `main.js`, `riverWaves.js`):** the mouse no longer stirs the water; its own gentle waves stay. The river still answers the mouse.
+- **City tour (`main.js`, `skin.css`):** a stop keeps the light that is on (auto light or the one chosen). It used to switch to its own; that table and the small sun and moon icons are gone.
+- **Stops (`index.html`, `main.js`):** "Bird" removed (49 stops, number keys moved up: 3 Riverside ... 9 Garden); "Postcard" is now "Island" (the view's code name is still `postcard`). `scripts/check.mjs` checks `postcard` in place of `bird`.
+- **Swan lake (the note above):** now also looked at from four angles above and at the water's edge, by day: the whole lake shows.
+**Checked:** the build only. **Not checked:** on screen (pool under the mouse, tour list, Island), `npm run check`.
+**Open:** the owner says the Start delivery button overlaps the illustration (desktop); not found yet, move the button down. Desktop only: no phone layout work.

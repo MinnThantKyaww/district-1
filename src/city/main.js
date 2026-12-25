@@ -25,7 +25,6 @@ import { buildCarpet } from './carpet.js';
 import { updateFarCopies } from './kit.js';
 import { buildWildlife } from './wildlife.js';
 import { windTime } from './plants.js';
-import { stirPool } from './residence.js';
 import { buildPlayer } from './player.js';
 import { buildDelivery } from './delivery.js';
 import { buildCharSelect } from './charselect.js';
@@ -129,7 +128,6 @@ const inGarden = (x, y, z) => [GARDEN.x + x * Math.cos(GARDEN.ry) + z * Math.sin
 const VIEWS = {
   drone: [[6, 138, 372], [114, 34, 90], 62],      // main view
   postcard: [postcard.eye.toArray(), postcard.look.toArray(), 81],
-  bird: [[-190, 430, 470], [80, 0, 70], 62],
   street: [[96, 16, 214], [168, 6, 160], 66],     // over the riverside walk
   bridge: [[-65, 20, -19.5], [75, 36, 53], 72],     // on the deck, looking at the tower
   river: [[-80, 7, 232], [88, 40, 60], 72],       // from a boat
@@ -260,8 +258,7 @@ const STORIES = {
   tulips: ['White tulips\nin bloom', 'Hundreds of tulips,\none petal at a time.'],
   pavilion: ['A bell in\nthe garden', 'Red columns, painted beams\nand lanterns that sway.'],
   drone: ['A bridge over\nthe morning', 'Ba Son leans out across the Saigon River.\nBelow it, the city is already awake.'],
-  postcard: ['A postcard\nfrom Saigon', 'Grass, flowers and one bending tree,\nwith the white cables behind them.'],
-  bird: ['As the birds\nsee it', 'One river, two banks,\nand a single tower between them.'],
+  postcard: ['An island\nby the bridge', 'Grass, flowers and one bending tree,\nwith the white cables behind them.'],
   play: ['Your turn\nto explore', 'Walk the riverside as a tourist.\nW A S D to walk, B to ride a motorbike.'],
   street: ['Along the\nriverside', 'Barbecue tents, young trees\nand motorbikes heading home.'],
   bridge: ['Under the\nwhite cables', 'Six lanes climb toward the tower.\nOpened to the city in 2022.'],
@@ -285,7 +282,7 @@ function tell(name) {
 let flight = null, wide = 62, current = 'drone';
 // three ways to see the place: from the air (the whole scene), on foot (the detail), from a boat (the skyline)
 const MODES = {
-  sky: { go: 'drone', views: ['drone', 'postcard', 'bird', 'top', 'opera', 'galleria', 'skyled', 'stage', 'expo', 'skypool'] },
+  sky: { go: 'drone', views: ['drone', 'postcard', 'top', 'opera', 'galleria', 'skyled', 'stage', 'expo', 'skypool'] },
   walk: { go: 'walk', views: ['walk', 'street', 'close', 'detail', 'garden', 'tulips', 'pavilion', 'park', 'temple', 'lawn', 'cafe', 'highlands', 'katinat', 'lar', 'pier', 'grab', 'dog', 'aerobics', 'djoy', 'funpark', 'meadow', 'bridge', 'bus', 'pavilion', 'rampview', 'redroad', 'wharfgate', 'wharfwalk', 'kimngan', 'everyhalf', 'd1walk', 'd1bank', 'd1north', 'd1wall', 'statue', 'nguyenhue', 'flagquay', 'ring'] },
   bike: { go: 'bike', views: ['bike'] },
   river: { go: 'river', views: ['river', 'quay', 'taxi', 'wharf', 'ferryfront', 'pierthree', 'harbourroad', 'harbourfront', 'pierfront', 'parkfront', 'parkpaving', 'melinhfront', 'melinhcrossing', 'southquay', 'quaywalk', 'landing', 'thungu', 'hamnghi', 'harbourstreet', 'ferrywalk', 'quayfront', 'citylights', 'fireworks', 'bridgelights', 'sidebridge', 'islet', 'lions'] },
@@ -415,35 +412,8 @@ words.onclick = () => {
   words.title = clear ? 'Exit Clear Mode' : 'Enter Clear Mode';
   words.setAttribute('aria-label', words.title);
 };
-// the light each stop looks best in (chosen from pictures of every stop in day, sunset and night, 2026-12-24); the list shows it as a small sun or moon
-const BEST = {
-  citylights: 'sunset', skypool: 'sunset', fireworks: 'night', bridgelights: 'night', sidebridge: 'day', islet: 'day', drone: 'day',
-  postcard: 'sunset', bird: 'day', street: 'day', bridge: 'sunset', river: 'night', top: 'day', marina: 'night',
-  wharfgate: 'day', melinhfront: 'day', parkfront: 'day', d1walk: 'sunset', d1skyline: 'night', d1north: 'sunset', statue: 'sunset',
-  nguyenhue: 'day', flagquay: 'sunset', ring: 'day', lions: 'day', close: 'day', detail: 'day', garden: 'day',
-  tulips: 'day', pavilion: 'day', grab: 'day', dog: 'day', aerobics: 'day', bus: 'day', taxi: 'day',
-  pier: 'day', cafe: 'night', stage: 'sunset', highlands: 'sunset', katinat: 'sunset', lar: 'night', park: 'sunset',
-  temple: 'sunset', meadow: 'day', opera: 'night', galleria: 'night', expo: 'day', skyled: 'sunset', djoy: 'night',
-  funpark: 'night',
-};
-const LIGHT_ICON = {
-  day: '<circle cx="8" cy="8" r="3"/><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M12.5 3.5l-1.1 1.1M4.6 11.4l-1.1 1.1"/>',
-  sunset: '<path d="M4.6 10.5a3.4 3.4 0 0 1 6.8 0M8 3v1.7M2.8 5.3 4 6.5M13.2 5.3 12 6.5M1.5 10.5h13M4 13.2h8"/>',
-  night: '<path d="M13 9.6A5.6 5.6 0 0 1 6.4 3a5.6 5.6 0 1 0 6.6 6.6Z"/>',
-};
-for (const b of stops) {
-  const best = BEST[b.dataset.view];
-  if (!best) continue;
-  b.insertAdjacentHTML('beforeend', `<svg class="best ${best}" viewBox="0 0 16 16" aria-hidden="true">${LIGHT_ICON[best]}</svg>`);
-  b.title += ` · best ${best === 'sunset' ? 'at sunset' : best === 'night' ? 'at night' : 'by day'}`;
-}
-// a stop on the tour: fly there and bring in its light (the A button's two minutes start again)
-function visit(name) {
-  setView(name);
-  if (!BEST[name] || gameOn()) return;
-  changeLight(BEST[name]);
-  cycle.restart();
-}
+// a stop on the tour keeps the light that is on now: by the auto light, or the one you chose (it used to bring its own, the user's change 2026-12-25)
+const visit = (name) => setView(name);
 // Next goes down the list; from a view that is not on it, it starts at the top
 const nextView = () => visit(stops[(stops.findIndex((b) => b.dataset.view === current) + 1) % stops.length].dataset.view);
 
@@ -506,7 +476,6 @@ const pointer = new THREE.Vector2();
 renderer.domElement.addEventListener('pointermove', (e) => {
   pointer.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
   water.stir(pointer, camera);
-  stirPool(pointer, camera);
 });
 // Game mode: Walk is the tourist on foot, Bike is the same man on the motorbike. B swaps on the spot, Esc leaves the game,
 // any other view puts the tourist away
@@ -714,7 +683,7 @@ renderer.setAnimationLoop(() => {
   // prepare every material in the world first, also ones no view below looks at
   await renderer.compileAsync(scene, camera).catch(() => {});
   const frames = (n) => new Promise((r) => { let i = 0; const tick = () => (++i >= n ? r() : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
-  for (const v of ['bird', 'street', 'postcard', 'garden', 'lar', 'opera', 'top']) {
+  for (const v of ['drone', 'street', 'postcard', 'garden', 'lar', 'opera', 'top']) {
     if (!VIEWS[v]) continue;
     setView(v, true);
     await frames(3);
