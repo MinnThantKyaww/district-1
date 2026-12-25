@@ -4840,6 +4840,19 @@ Asked: add a group like the first four seconds of a TikTok (@gtavihightlights, v
 - **"People are on their way" (`actions.css`):** under 750 px two rules cancelled each other and the message jumped onto the light buttons; it now sits below them.
 **Checked:** measured for overlaps at 12 sizes from 390 to 1440 px wide: none, no errors; looked at 600, 740 and 1440 px. Not looked at: the menu while riding in a narrow window.
 
+## 2026-12-25 (delivery phone): no blue ring on the title, shapes behind the numbers (committed on fix/phone-header-outline, not pushed)
+- **Blue ring (`phone.css`):** the browser's keyboard ring went round the whole "New order" bar. It is off for the title bar only; with the keyboard on it, its arrow turns solid white instead. The other phone buttons keep their ring.
+- **Background (owner: "too simple"; `phone-shapes.svg`, new, used in `phone.css`):** flat cut-paper shapes in place of plain yellow: a sun of three discs and three river waves, yellows only. My own design, no outside reference.
+**Checked in the browser pane (1024 x 768):** finding orders, new order, pick up (open and tucked), deliver, delivered, shift complete; the red "time left" colour by hand; no console errors. New order also at 1280 x 720. **Not checked:** wider than 1280, narrow windows, the late screen.
+**Full check:** drone, street x 3 lights: no console errors, 17 to 25 fps headless. On Windows, `npm run check` stops with EPERM while the dev server runs (it cannot delete `tmp/check/build` at once); this run used a copy of the script that retries the delete. The script itself is not changed.
+
+## 2026-12-25 (delivery phone, 2): a table of food behind the numbers (committed on fix/phone-header-outline, not pushed)
+- **Owner: the sun and waves of the entry above "not look good at all".** References, three pictures from the owner: a yellow and blue food poster, a food delivery home page, a fast food poster: flat food seen from above, one hard shadow, cut by the edges. Style only, nothing copied. A Ba Son bridge drawing was tried first and was too plain.
+- **New drawings, our own (`phone-food.svg`, `phone-lime.svg`; `phone-shapes.svg` is gone):** iced milk coffee, bánh mì and a phở bowl on a blue cloth, looking out from behind the white sheet; a lime slice, a leaf and a chilli ring by the title.
+- **`phone.css`:** `--food` puts the table at the sheet's top edge on each screen; about 50 px more yellow above the sheet makes room for it (22 px on the small phone); Go offline on the small phone is solid white. Windows under 640 px high keep the old spacing and only the lime.
+**Checked (headless, 1280 x 800):** start and pick up small; start, finding, new order, pick up, deliver, delivered, shift complete open; start, new order and pick up at 1280 x 620: no console errors. **Not checked:** the late screen, narrow windows.
+**Full check:** drone, street x 3 lights: no console errors, 16 to 21 fps headless (with another headless window open).
+
 ## 2026-12-25: Swan lake: the water no longer disappears from high up
 - Found while filming: from far above, part of the swan lake was covered by grass. Two lawn areas of the map lie under the lake and are drawn a little in front (polygon offset, against flicker), which from far off was more than the 9 cm the water stands above them. No outside reference: a bug fix, the look is unchanged.
 - `shapes.js flatPolygons` can now cut holes; `far.js` leaves the lake's shape out of the lawn; the lake's edge is defined once, in `layout.js` (`WILD_POND`, `wildPondRim`), and `wildlife.js` uses it.

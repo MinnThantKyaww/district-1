@@ -25,6 +25,7 @@ import { buildCarpet } from './carpet.js';
 import { updateFarCopies } from './kit.js';
 import { buildWildlife } from './wildlife.js';
 import { windTime } from './plants.js';
+import { stirPool } from './residence.js';
 import { buildPlayer } from './player.js';
 import { buildDelivery } from './delivery.js';
 import { buildCharSelect } from './charselect.js';
@@ -476,6 +477,7 @@ const pointer = new THREE.Vector2();
 renderer.domElement.addEventListener('pointermove', (e) => {
   pointer.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
   water.stir(pointer, camera);
+  stirPool(pointer, camera);
 });
 // Game mode: Walk is the tourist on foot, Bike is the same man on the motorbike. B swaps on the spot, Esc leaves the game,
 // any other view puts the tourist away
