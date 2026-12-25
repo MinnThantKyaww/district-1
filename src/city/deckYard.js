@@ -14,7 +14,7 @@ import { SEATS } from './riverPark.js';
 import { inLot, inPads, inDjoy, inCrescent, TENTS, CASTLE, SUNDAY } from './layout.js';
 import { lookFor, childLook } from './people.js';
 import { surfaced } from './textures.js';
-import { motorbike } from './vehicles.js';
+import { scooter, stepBike } from './streetbikes.js';
 import { parkedBikes } from './parking.js';
 
 const X0 = 207.75, Z0 = 125.4, RY = -0.5187, C = Math.cos(RY), S = Math.sin(RY), PIER = 24.5, LEG = 8;
@@ -312,7 +312,7 @@ export function deckYard() {
     for (let k = 0; k <= 20; k++) { white.push(box(0.06, 0.008, 1.9, 0xf4f1e8, 54 + k * 0.85, 0.122, z)); if (k < 20 && r() < 0.62) spots.push({ x: 54.42 + k * 0.85, y: 0.115, z, ry: f }); }
     white.push(box(17.06, 0.008, 0.06, 0xf4f1e8, 62.5, 0.122, z + (f ? 0.95 : -0.95)));
   }
-  g.add(parkedBikes(motorbike(), spots, [0xb3202a, 0x23262b, 0xe9e7e0, 0x2f5f9e, 0x5c6670, 0x8a2f2a, 0x2e7d62], r));
+  g.add(parkedBikes([scooter(), stepBike()], spots, [0xb3202a, 0x23262b, 0xe9e7e0, 0x2f5f9e, 0x5c6670, 0x8a2f2a, 0x2e7d62], r));
   steel.push(cyl(0.045, 0.045, 2.6, 0x8d9299, 53, 1.4, 9.4, 12)); blue.push(box(0.75, 0.95, 0.05, 0x1f5fae, 53, 2.4, 9.44)); white.push(box(0.09, 0.55, 0.02, 0xffffff, 52.85, 2.4, 9.475), box(0.28, 0.09, 0.02, 0xffffff, 52.98, 2.63, 9.475), box(0.28, 0.09, 0.02, 0xffffff, 52.98, 2.38, 9.475), box(0.09, 0.3, 0.02, 0xffffff, 53.13, 2.5, 9.475));
   // floodlights clipped under the deck girders wash the court, the tables and the bikes after dark
   for (const [x, z, R] of [[-8, -3, 9], [0, 3, 9], [8, -3, 9], [-8, 4, 8], [8, 4, 8], [-31, 0, 9], [31, 1, 8], [40, 2, 8], [57, 2, 8], [67, 0, 8], [75, 2, 7]]) pools.push({ x, y: CY + 0.03, z, r: R, hy: 5, halo: 0.01 });

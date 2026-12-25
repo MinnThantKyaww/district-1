@@ -26,6 +26,12 @@ const ADD = [{ make: helmet, share: 0.38, tint: [0xf4f2ec, 0xd8352b, 0x2462a8, 0
 const OFF = new Map([[headlight, new THREE.MeshStandardMaterial({ color: 0xdfe5ea, roughness: 0.08, metalness: 0.4 })], [taillight, new THREE.MeshStandardMaterial({ color: 0x9c1a14, roughness: 0.2 })]]);
 export function parkedBikes(bike, spots, colors, random) {
   const group = new THREE.Group();
+  if (Array.isArray(bike[0])) {   // several kinds: the bikes are dealt out along the row; a sleeper's bike (still) stays the last kind, the Vespa he was posed on
+    const n = bike.length, deal = bike.map(() => []);
+    spots.forEach((s, i) => deal[s.still ? n - 1 : (i * 2 + (i % 5 === 0 ? 1 : 0)) % n].push(s));
+    deal.forEach((mine, k) => mine.length && group.add(parkedBikes(bike[k], mine, colors, random)));
+    return group;
+  }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   const placed = spots.map((s) => {
     const lean = s.still ? 0 : -random.range(0.07, 0.13);

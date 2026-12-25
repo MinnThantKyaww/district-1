@@ -1,3 +1,4 @@
+import { uploadWith } from './softUpload.js';
 import { setGameMode } from './actions.js';
 import { setupQuality } from './quality.js';
 import * as THREE from 'three';
@@ -36,6 +37,7 @@ import { chatter as buildChatter } from './chatter.js';
 // 1 unit = 1 metre. x = east, z = south, y = up. Land is y = 0.
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+uploadWith(renderer);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); // sharp enough on a Retina screen, 44% fewer pixels than 2x
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -197,7 +199,7 @@ const VIEWS = {
   sidebridge: [[-105, 3, 120], [20, 40, 40], 70],     // the whole fan of cables, side on, from the middle of the river
   islet: [[-150, 14, 390], [-90, 2, 330], 58],        // the green islet in the river
   lions: [[-60, 5, 372], [-100, 3, 332], 58],         // its two guardian lions
-  statue: [[-298, 3, 545], [-330, 9, 518], 62],       // Mê Linh Square at eye height
+  statue: [[-299, 7.5, 549], [-330, 9.5, 518], 58],   // Mê Linh Square from the front, above the traffic: from the kerb a bus could fill the picture
   nguyenhue: [[-455, 2, 828], [-376, 6, 869], 64],    // the Nguyễn Huệ promenade, looking to the river
   flagquay: [[-300, 2.2, 930], [-330, 6, 985], 64],   // the ASEAN flags along the quay
   ring: [[-307, 1.9, 906], [-321, 2.4, 897.5], 60],   // the friendship ring

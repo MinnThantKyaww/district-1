@@ -271,7 +271,7 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
       span(kerbs, i, edge, 0.26, 0.3, 0.16);
       span(leds, i, (p) => edge(p) - s * 0.02, 0.5, 0.07, 0.05);
       span(leds, i, (p) => edge(p) - s * 0.35, -0.95, 0.1, 0.07); // and a second line under the deck edge // the white light line along each deck edge, as in the night photos
-      span(kerbs, i, (p) => s * (road(p) + 0.18), 0.28, 0.36, 0.5);
+      span(kerbs, i, (p) => s * (road(p) + 0.18), 0.21, 0.36, 0.64);   // its foot goes 0.11 m into the deck: it used to stop 3 cm above, a bright slit with the river showing through
       const ry = Math.atan2(c.tx, c.tz);
       for (let k = 0; k < 20; k++) {
         const p = at(c, edge(c), 0.2).lerp(at(line[i + 1], edge(line[i + 1]), 0.2), k / 20);
@@ -361,7 +361,7 @@ function deck(line, { sidewalks, lamps, towerS, inside, openAt }) {
     g.add(instances(heads, M.lamp, spots, false));
     // warm light on the lanes under each of the two heads (2.62 m out over the lanes, lamps about 32 m apart), with the
     // heads' glint on the asphalt toward the viewer (glow.js sheen)
-    const under = spots.flatMap((p) => [-2.62, 2.62].map((o) => ({ x: p.x + Math.cos(p.ry) * o, y: p.y - 0.5, z: p.z - Math.sin(p.ry) * o, r: 44, halo: 0.9, hy: p.y + 10.37, ry: p.ry, bend: p.bend })));
+    const under = spots.flatMap((p) => [-2.62, 2.62].map((o) => ({ x: p.x + Math.cos(p.ry) * o, y: p.y - 0.62, z: p.z - Math.sin(p.ry) * o, r: 44, halo: 0.9, hy: p.y + 10.37, ry: p.ry, bend: p.bend })));
     // 22 m across each way with a long soft fade, so the pools of lamps 32 m apart run into each other like real road
     // lighting: brighter under each lamp, never dark between. (At 13 m with the fade in the last 6 m, there was a dark gap
     // between lamps and each pool ended in what looked like a hard line from a rider's low eye.)

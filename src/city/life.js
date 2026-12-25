@@ -6,10 +6,12 @@ import { Crowd, lookFor, childLook, eye } from './people.js';
 import { uploadActive } from './instanceUpdates.js';
 import { soft } from './shape3d.js';
 import { sedan, suv, taxi, bus, truck, foodTruck, motorbikeWheelPair } from './vehicles.js';
+import { mixed } from './streetbikes.js';
 import { streetVespa } from './vespa.js';   // the traffic, parked and dog bikes are Vespas now, same shape as the one you ride (6.5k triangles, tinted per bike)
 import { doubleDecker, DECK_SEATS, DECK_FLOOR, GUIDE_SPOT } from './tourbus.js';
 import { WALK, FOOTWAY, ROAD, TENTS, MARKET, inCrescent, SUNDAY, ZONE, EDGE, DJOY, djoyAt, PIER, pierAt, inPads, inDjoy, CASTLE } from './layout.js';
-import { shrub, leafMaterial, shadeTree, plant } from './plants.js';
+import { shrub, leafMaterial, shadeTree, plant, flowerClump } from './plants.js';
+import { lily } from './marinaRoad.js';
 import { grabBike } from './grabbike.js';
 import { dog } from './dog.js';
 import { djoy, TUNNEL } from './djoy.js';
@@ -69,7 +71,10 @@ const NEAR = 70; // metres: closer than this a vehicle is drawn in full, farther
 
 // vehicles that drive along a road; their matrices are kept so riders can sit on them.
 // Near the camera each is drawn in full; farther away a lighter copy stands in.
+// model may be several models (each a list of parts): vehicle i is then kind i % n, each kind with its own near and far batch
 function traffic(model, road, list, colors) {
+  const kinds = Array.isArray(model[0]) ? model : [model], K = kinds.length;
+  model = kinds[0];
   const group = new THREE.Group();
   group.userData.noMirror = true; // too small to show in the river
   // one colour per vehicle, drawn in the same order as before so the rest of the scene stays the same
@@ -83,7 +88,7 @@ function traffic(model, road, list, colors) {
   }
   // All parts of a vehicle use the same slot and lifetime. Share their
   // attributes within each detail level, never between near and far lists.
-  function batch(distant) {
+  function batch(distant, model) {
     let transforms, paintwork;
     const meshes = model.map(({ geo, mat, tinted }) => {
       const im = new THREE.InstancedMesh(geo, mat, list.length);
@@ -101,7 +106,7 @@ function traffic(model, road, list, colors) {
     });
     return { meshes, transforms, paintwork, count: 0 };
   }
-  const near = batch(false), far = batch(true), batches = [near, far];
+  const nears = kinds.map((k) => batch(false, k)), fars = kinds.map((k) => batch(true, k)), batches = [...nears, ...fars], far = fars[0];
   model.real?.then((r) => {   // a finer model arrives later (the dogs): it replaces the first part, and what they wear the second
     if (!r) return;
     for (const b of batches) { b.meshes[0].geometry = r.geo; b.meshes[0].material = r.mat; b.meshes[1].geometry = r.gear; b.meshes[1].material = r.gearMat; b.meshes[1].instanceColor = b.paintwork; }
@@ -114,7 +119,7 @@ function traffic(model, road, list, colors) {
   const matrices = list.map(() => new THREE.Matrix4());
   // Play reads where each vehicle is and how big it is, so you cannot ride through traffic (player.js)
   const box = new THREE.Box3();
-  for (const { geo } of model) { if (!geo.boundingBox) geo.computeBoundingBox(); box.union(geo.boundingBox); }
+  for (const { geo } of kinds.flat()) { if (!geo.boundingBox) geo.computeBoundingBox(); box.union(geo.boundingBox); }
   group.userData.traffic = { matrices, box, list };
   const at = v3(0, 0, 0), rotation = new THREE.Euler(), sample = {};
   // braking for you (player.js writes YOU): a vehicle with you just ahead in its lane slows to a stop, and the ones
@@ -154,7 +159,7 @@ function traffic(model, road, list, colors) {
     matrices,
     update(t) {
       model.tick?.(t);
-      near.count = far.count = 0;
+      for (const b of batches) b.count = 0;
       let paintChanged = false;
       // brake before moving, from where each one was last frame (so even a big step at a low frame rate cannot jump past you)
       if (lastT !== undefined && t > lastT) yieldTo(t, t - lastT);   // the real step, however long, so a stopped one stays exactly put
@@ -166,11 +171,11 @@ function traffic(model, road, list, colors) {
         px[i] = p.x; py[i] = p.y; pz[i] = p.z; fx[i] = p.dx * v.dir; fz[i] = p.dz * v.dir;
         quat.setFromEuler(rotation.set(-Math.atan(p.slope * v.dir), Math.atan2(p.dx * v.dir, p.dz * v.dir), 0, 'YXZ'));
         matrices[i].compose(at.set(p.x, p.y, p.z), quat, one);
-        const target = at.distanceTo(eye) < NEAR ? near : far;
+        const close = at.distanceTo(eye) < NEAR, target = (close ? nears : fars)[i % K];
         const slot = target.count++;
         matrices[i].toArray(target.transforms.array, slot * 16);
         if (membership) {
-          const batchId = target === near ? 1 : 2;
+          const batchId = close ? 1 : 2;
           if (membership[i] !== batchId) {
             membership[i] = batchId;
             paintChanged = true;
@@ -178,16 +183,17 @@ function traffic(model, road, list, colors) {
         }
       }
       if (paintChanged) {
-        let n = 0, f = 0;
+        for (const b of batches) b.painted = 0;
         for (let i = 0; i < list.length; i++) {
-          if (membership[i] === 1) tint[i].toArray(near.paintwork.array, n++ * 3);
-          else tint[i].toArray(far.paintwork.array, f++ * 3);
+          const b = (membership[i] === 1 ? nears : fars)[i % K];
+          if (b.paintwork) tint[i].toArray(b.paintwork.array, b.painted++ * 3);
         }
       }
       for (const { meshes, transforms, paintwork, count } of batches) {
-        for (const m of meshes) m.count = count;
+        for (const m of meshes) { m.count = count; m.visible = count > 0; }   // an empty batch costs no draw call
+        if (!count) continue;
         uploadActive(transforms, count);
-        if (paintChanged) uploadActive(paintwork, count);
+        if (paintChanged && paintwork) uploadActive(paintwork, count);
       }
     },
   };
@@ -401,18 +407,21 @@ function aerobics(crowd) {
 // four planters with a shade tree each frame the class on the open bricks (a plaza with no tree or seat is a bare floor: Glass House
 // recipe), 6 to 12 m from the rows so nobody exercises under a crown; low stone kerb, soil, shrubs and one bench between each pair
 function classPlanters() {
-  const g = new THREE.Group(), parts = [], soil = [], trees = [], bushes = [];
+  const g = new THREE.Group(), parts = [], trees = [], bushes = [], pink = [], white = [], blades = [], r = rng(407);
   for (const [dx, dz, i] of [[-13, -4, 0], [14, -3, 1], [-12, 11, 2], [13, 12, 3]]) {
     const x = AEROBICS.x + dx, z = AEROBICS.z + dz;
     parts.push(soft(3.4, 0.55, 3.4, 0.12, 0xcdc6b4, x, 0.36, z), box(3.0, 0.04, 3.0, 0x4a3a28, x, 0.64, z));
     trees.push({ x, z, ry: i * 1.7, s: 0.8 + (i % 2) * 0.12 });
-    for (let k = 0; k < 3; k++) bushes.push({ x: x + Math.cos(k * 2.1 + i) * 1.1, z: z + Math.sin(k * 2.1 + i) * 1.1, y: 0.62, s: 0.5 + k * 0.08, ry: k * 2 });
+    // planted full, no bare soil: a band of one flower colour round the rim, strap leaves behind it, low bushes at the foot of the trunk
+    for (let a = -1.32; a <= 1.33; a += 0.24) for (const [u, v] of [[a, -1.32], [a, 1.32], [-1.32, a], [1.32, a]]) (i % 2 ? white : pink).push({ x: x + u + r.range(-0.05, 0.05), y: 0.62, z: z + v + r.range(-0.05, 0.05), ry: r() * 6.3, s: r.range(0.52, 0.7) });
+    for (let a = -1; a <= 1.01; a += 0.29) for (const [u, v] of [[a, -0.98], [a, 0.98], [-0.98, a], [0.98, a]]) blades.push({ x: x + u + r.range(-0.08, 0.08), y: 0.62, z: z + v + r.range(-0.08, 0.08), ry: r() * 6.3, s: r.range(0.75, 1.05) });
+    for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2 + i, d = 0.66 + (k % 2) * 0.1; bushes.push({ x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, y: 0.6, s: r.range(0.45, 0.62), ry: k * 2 }); }
   }
   for (const [dx, dz, ry] of [[-13, 3.5, Math.PI / 2], [14, 4.5, -Math.PI / 2]]) {
     const x = AEROBICS.x + dx, z = AEROBICS.z + dz;
     parts.push(box(0.5, 0.06, 1.9, 0x8a5a34, x, 0.46, z), box(0.5, 0.42, 0.08, 0x3a3d42, x, 0.22, z - 0.75), box(0.5, 0.42, 0.08, 0x3a3d42, x, 0.22, z + 0.75));
   }
-  g.add(mesh(merge(parts)), plant(shadeTree(61, [0x4a9a20, 0x62ad24]), trees), instances(shrub(62), leafMaterial, bushes, false));
+  g.add(mesh(merge(parts)), plant(shadeTree(61, [0x4a9a20, 0x62ad24]), trees), instances(shrub(62, [0x3d7a2c, 0x5a9a3a]), leafMaterial, bushes, false), instances(flowerClump(63, 0xf0709a), leafMaterial, pink, false), instances(flowerClump(64, 0xfff4e6), leafMaterial, white, false), instances(lily(65), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }), blades, false));
   return g;
 }
 
@@ -720,15 +729,17 @@ export function buildLife(bridge, seats) {
   const streetY = (z) => 0.084 + 0.025 * THREE.MathUtils.smoothstep(z, 265, 267)
     + 0.205 * THREE.MathUtils.smoothstep(z, 277, 281.5);
   const street = path(walkLine(ROAD, 3).map((p) => ({ x: p.x, y: streetY(p.z), z: p.z })));
-  const deckBikes = traffic(bike, deck, lanes(deck, 110, [8.4, 10.4], 8.2), bikeColors);
-  const streetBikes = traffic(bike, street, lanes(street, 14, [2.0, 2.7], 6), bikeColors);
+  const bikes3 = mixed(bike);   // scooters, step-throughs and Vespas, a third each
+  const riding = mixed(bike, true);   // the same three with the side stand folded
+  const deckBikes = traffic(riding, deck, lanes(deck, 110, [8.4, 10.4], 8.2), bikeColors);
+  const streetBikes = traffic(riding, street, lanes(street, 14, [2.0, 2.7], 6), bikeColors);
   const crowd = new Crowd();
   riders(crowd, deckBikes);
 
   riders(crowd, streetBikes);
   const waterfront = routes.flatMap((road, i) => {
     const plan = waterfrontPlan(road, i !== 1, i);
-    const bikes = traffic(bike, road, plan.bike, bikeColors);
+    const bikes = traffic(riding, road, plan.bike, bikeColors);
     riders(crowd, bikes);
     return [bikes, traffic(sedan(), road, plan.sedan, carColors),
       traffic(suv(), road, plan.suv, carColors), traffic(taxi(), road, plan.taxi, [0x17b3a6, 0xf2c230]),
@@ -834,10 +845,10 @@ export function buildLife(bridge, seats) {
     const nap = new THREE.Matrix4().makeRotationY(b.ry).setPosition(b.x, b.y, b.z);
     crowd.add(lookFor(7300 + k, { model: 'grab1', pose: 'nap', hat: null, backpack: false, mask: null, shades: false, scale: 1 }), () => ({ matrix: nap, phase: 0 }));
   });
-  group.add(parkedBikes(bike, parked, bikeColors, random));
-  group.add(parkedBikes(bike, BDPARK_BIKES, bikeColors, random));   // the riverside park kerb
-  group.add(parkedBikes(bike, TDT_BIKES, bikeColors, random));   // the row in front of the cream café block on Tôn Đức Thắng
-  if (BD_BIKES.length) group.add(parkedBikes(bike, BD_BIKES, bikeColors, random));   // the Bạch Đằng station car park (removed; guarded because an empty list cannot be merged)
+  group.add(parkedBikes(bikes3, parked, bikeColors, random));
+  group.add(parkedBikes(bikes3, BDPARK_BIKES, bikeColors, random));   // the riverside park kerb
+  group.add(parkedBikes(bikes3, TDT_BIKES, bikeColors, random));   // the row in front of the cream café block on Tôn Đức Thắng
+  if (BD_BIKES.length) group.add(parkedBikes(bikes3, BD_BIKES, bikeColors, random));   // the Bạch Đằng station car park (removed; guarded because an empty list cannot be merged)
 
   // a camera spot beside the waiting Grab bike
   const at = street.at(stop.start, stop.lane), turn = Math.atan2(at.dx, at.dz);

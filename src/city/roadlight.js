@@ -84,7 +84,8 @@ export function roadLights(map) {
     }
   }
   // the Thủ Thiêm carriageway beside the park (drawn on the bank's own ground, not in the map roads)
-  for (const p of walkLine(ROAD, 34, 17)) spots.push({ x: p.x, z: p.z, y: 0.335, r: 24, halo: 0.9, hy: 10.7, ry: Math.atan2(-p.dz, p.dx), stretch: ALONG });
+  for (const p of walkLine(ROAD, 34, 17)) spots.push({ x: p.x, z: p.z, y: p.z < 268 ? 0.16 : 0.335,   // (this road lies at 0.08; higher, the light hung over it and stained wheels and shoes)
+    r: 24, halo: 0.9, hy: 10.7, ry: Math.atan2(-p.dz, p.dx), stretch: ALONG });
   // the pools lie at 0.335, just over the asphalt (streets are drawn at 0.3 to 0.315); at 0.14 they were hidden under it
   const group = new THREE.Group();
   if (poles.length) {

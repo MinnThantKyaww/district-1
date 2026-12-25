@@ -38,7 +38,7 @@ export function tallPosts(stationRoad, asphaltWidth) {
     const onLawn = Math.hypot(px - 134.5, pz - 309) < reach * 0.5 + 3;
     const picnicPark = px >= 185 - reach / 2 && px <= 290 + reach / 2
       && pz >= -20 - reach / 2 && pz <= 70 + reach / 2;
-    spots.push({ x: px, y: onLawn ? 0.008 : picnicPark ? 0.088 : 0.35, z: pz, r: reach, hy: h + baseY - 0.2, halo: 0.17 * h, dx: -nx * arm, dz: -nz * arm });
+    spots.push({ x: px, y: onLawn ? 0.008 : picnicPark ? 0.088 : px > 95 && px < 285 && pz > 115 && pz < 272 ? 0.16 : 0.35, z: pz, r: reach, hy: h + baseY - 0.2, halo: 0.17 * h, dx: -nx * arm, dz: -nz * arm });
     // 2026-12-20: a 26 m pool alone spreads so thin it vanished at night (the expo walk read unlit); a tight core right under
     // the head gives each lamp the bright spot a real cobra-head throws, with the wide pool as its soft skirt
     const hx = x + nx * arm * 1.25, hz = z + nz * arm * 1.25;
@@ -183,7 +183,7 @@ export function tallPosts(stationRoad, asphaltWidth) {
       const x = p.x + ox * c + oz * sn, z = p.z - ox * sn + oz * c, l = Math.hypot(p.x - x, p.z - z);
       post(x, z, (p.x - x) / l, (p.z - z) / l, 8, 22);
     }
-    for (const [cx, cz] of p.courts) courtSpots.push({ x: p.x + cx * c + cz * sn, y: 0.4, z: p.z - cx * sn + cz * c, r: Math.max(p.w, 14) * 1.15, halo: 0 });
+    for (const [cx, cz] of p.courts) courtSpots.push({ x: p.x + cx * c + cz * sn, y: 0.17, z: p.z - cx * sn + cz * c, r: Math.max(p.w, 14) * 1.15, halo: 0 });
   }
   group.add(lightPools(courtSpots, { power: 0.8, color: 0xc4dcff }));
   // big floodlight masts over the fair plaza (carousel, picnic umbrellas, canopies, court lane): 18 m poles each carrying a bank of
@@ -226,7 +226,7 @@ export function tallPosts(stationRoad, asphaltWidth) {
     // (polish 2026-12-20); the halo stays on the lamp bank
     const toMid = Math.hypot(158 - x, 190 - z), throwD = Math.min(toMid, 26) * 0.7;
     const fx = (158 - x) / (toMid || 1) * throwD, fz = (190 - z) / (toMid || 1) * throwD;
-    bankPools.push({ x: x + fx, y: 0.4, z: z + fz, r: 56, hy: 18.4, halo: 3.4, dx: fx, dz: fz });
+    bankPools.push({ x: x + fx, y: 0.16, z: z + fz, r: 56, hy: 18.4, halo: 3.4, dx: fx, dz: fz });
   }
   if (bank.length) {
     group.add(new THREE.Mesh(merge(bank), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.4 }), 0xfff6e6, 4.2)));

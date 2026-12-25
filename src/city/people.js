@@ -3,6 +3,7 @@
 // so hundreds of people can walk, sit and ride at once.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { softUpload } from './softUpload.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { v3, rng, cyl, box, rod, merge, solid, canvasTexture, paint } from './kit.js';
 import { helmetShell, helmetTrim, helmetVisor, helmetPeak, shellPaint, visorGlass, VISOR_TINTS } from './helmet.js';
@@ -269,7 +270,10 @@ export class Crowd {
         try {
           const buffer = await fetch(url).then((r) => r.arrayBuffer());
           // unpack one at a time with a pause between, so decoding never freezes the page
-          await new Promise((done) => loader.parse(buffer, '', (gltf) => { this.ready(model, gltf.scene); done(); }, done));
+          const scene = await new Promise((done, fail) => loader.parse(buffer, '', (gltf) => done(gltf.scene), fail));
+          const pictures = new Set(); scene.traverse((o) => { if (o.material?.map) pictures.add(o.material.map); });
+          for (const map of pictures) { map.anisotropy = 16; await softUpload(map); }
+          this.ready(model, scene);
         } catch (e) { console.warn('people model failed', model); }
         this.loaded.add(model);
         manager.itemEnd(url);

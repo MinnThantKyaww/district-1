@@ -6,7 +6,7 @@ import { MAT } from './materials.js';
 import { shrub, leafMaterial, shadeTree, plant, flowerClump } from './plants.js';
 import { parasol } from './parasol.js';
 import { parkedBikes } from './parking.js';
-import { motorbike } from './vehicles.js';
+import { scooter, stepBike } from './streetbikes.js';
 import { CORAL, GOLD } from './underBridge.js';
 import { fairyLights, treeSpots } from './walkLights.js';
 
@@ -28,7 +28,7 @@ export function hamNghi() {
   // bikes side by side at the kerb, noses to the street
   const spots = []; const line = (x0, x1, z, dz, ry) => { for (let x = x0; x < x1; x += 0.82) if (r() < 0.86) spots.push({ x, y: 0.05, z: z + (x - x0) * dz, ry }); };
   line(-535, -520, 992.9, 0.02, 0); line(-513, -503, 993.2, 0.02, 0); line(-613, -601, 985.6, 0.04, 0);
-  g.add(parkedBikes(motorbike(), spots, [0xb3202a, 0x23262b, 0xe9e7e0, 0x2f5f9e, 0x5c6670, 0x2e7d62], r));
+  g.add(parkedBikes([scooter(), stepBike()], spots, [0xb3202a, 0x23262b, 0xe9e7e0, 0x2f5f9e, 0x5c6670, 0x2e7d62], r));
   // Như Lan: parasols, low tables and stools on the corner pavement
   [[-597, 986.4, 0xd8402f], [-592.5, 986.8, 0x2f8a5b], [-588, 987, 0xf1e6cf]].forEach(([x, z, c], i) => {
     cloth.push(...parasol(x, 0.03, z, c, { r: 1.5 })); wood.push(box(0.9, 0.05, 0.6, 0xc9d0d3, x + 0.8, 0.6, z), box(0.06, 0.58, 0.06, 0x7d868a, x + 0.8, 0.32, z));

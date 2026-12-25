@@ -22,7 +22,7 @@ import { towerLight } from './towerlight.js';
 import { fireworks } from './fireworks.js';
 import { launchBarges } from './barges.js';
 import { parkedBikes } from './parking.js';
-import { motorbike } from './vehicles.js';
+import { scooter, stepBike } from './streetbikes.js';
 import { melinhPoint, melinhWide, MELINH, PIERS, shopPane, shopMaterial } from './melinhsquare.js';
 import { renaissance, hotelRing } from './renaissance.js';
 import { hiltonSaigon } from './hilton.js';
@@ -613,7 +613,7 @@ export function circleTowers() {
   // motorbikes side by side at the foot of Mê Linh Point's long side, as in the owner's Street View of April 2026
   { const { x, z, ry } = OTHERS.melinh, c = Math.cos(ry), s = Math.sin(ry), q = rng(1240), spots = [];
     for (let v = -26; v < 8; v += 0.84) if (Math.abs(v + 10) > 2 && q() < 0.88) { const u = 17.2 * melinhWide(v); spots.push({ x: x + u * c + v * s, y: 0.05, z: z - u * s + v * c, ry: ry - Math.PI / 2 }); }
-    g.add(parkedBikes(motorbike(), spots, [0xb3202a, 0x23262b, 0xe9e7e0, 0x2f5f9e, 0x5c6670, 0x2e7d62], q)); }
+    g.add(parkedBikes([scooter(), stepBike()], spots, [0xb3202a, 0x23262b, 0xe9e7e0, 0x2f5f9e, 0x5c6670, 0x2e7d62], q)); }
   g.add(mystHotel(OTHERS.myst, OTHERS.myst.ry), grandSaigon());
   // the New Year show over the Bạch Đằng side: two barges on the river, and a site behind Bitexco and the IFC so bursts open behind the towers
   g.add(launchBarges([[-150, 900], [-170, 1010]]));

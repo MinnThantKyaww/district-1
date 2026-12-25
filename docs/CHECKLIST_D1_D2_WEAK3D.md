@@ -36,6 +36,11 @@ Look scores are my judgement from screenshots at eye height, not measurements. B
 - [x] IFC One Saigon forecourt: 4 -> 7 (day, sunset, night)
 - [x] Eximbank office, side wall: 2 -> 7 (day, night)
 - [x] Block beside Nguyễn Huệ, across from the Treasury: empty -> 6 (day, night)
+- [x] Street bikes, moving and parked: 5 -> 8 (day, night, 2026-12-25)
+- [x] Cars, front and back: 6 -> 7 (day, night, 2026-12-25)
+- [x] Plaza tree beds by the dance class: 3 -> 8 (day, night, 2026-12-25)
+- [x] IFC One Saigon, corner by the crossing: 3 -> 7 (day, night, 2026-12-25)
+- [x] Ba Son bridge wall, slit at its foot: closed (day, 2026-12-25)
 
 ## Left
 - [x] The teal office on Hàm Nghi: replaced by hamNghiTowers.js
