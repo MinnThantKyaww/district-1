@@ -8,6 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { v3, rng, cyl, box, rod, merge, solid, canvasTexture, paint } from './kit.js';
 import { helmetShell, helmetTrim, helmetVisor, helmetPeak, shellPaint, visorGlass, VISOR_TINTS } from './helmet.js';
 import { soft, orb } from './shape3d.js';
+import { chinStrap, faceMask, noMask } from './facemask.js';
 import { uploadActive } from './instanceUpdates.js';
 
 const W = 0xffffff;
@@ -52,16 +53,6 @@ const CAMERA = () => merge([
 ]);
 const FOOD_BOX = () => merge([soft(0.4, 0.4, 0.34, 0.04, W, 0, 1.24, -0.28), box(0.41, 0.07, 0.35, 0xf4f2ec, 0, 1.33, -0.28)]);
 
-// the cloth face mask nearly every Saigon rider wears, with its ear loops
-const MASK = () => {
-  const cup = new THREE.SphereGeometry(1, 20, 10, Math.PI * 0.2, Math.PI * 0.6, Math.PI * 0.42, Math.PI * 0.4);
-  cup.scale(0.083, 0.082, 0.112).translate(0, 1.632, 0.006);
-  return merge([
-    paint(cup, W),
-    ...[-1, 1].map((s) => rod(v3(s * 0.067, 1.632, 0.07), v3(s * 0.083, 1.65, -0.004), 0.0035, 0.0035, W, 5)),
-    ...[1.612, 1.628].map((y) => box(0.07, 0.003, 0.004, 0xd6d6d6, 0, y, 0.116)),
-  ]);
-};
 const SHADES = () => merge([
   ...[-1, 1].flatMap((s) => [
     orb(0.027, 0.018, 0.006, 0x14161a, s * 0.033, 1.7, 0.122, 14),
@@ -128,7 +119,7 @@ export function lookFor(seed, extra = {}) {
 }
 
 // accessories: [shape, colour, which part of the body they follow]
-const gear = {};
+const gear = {}, strapOn = {};   // strapOn: model -> how the helmet sits on it
 const make = (name, build) => (gear[name] ??= build());
 const MALE = /^(m\d|md\d|grab|guide|pk4|pk5|sw[56])/;
 function worn(l) {
@@ -139,7 +130,8 @@ function worn(l) {
   // every rider wears the open-face helmet (the user's call, 2026-12-19); the roomier "snug" fit for men, the lady fit for women
   if (l.hat === 'helmet') {
     const fits = l.child ?? (l.open || face === 'woman' ? 'lady' : 'snug'), colour = l.helmet ?? l.accent;
-    list.push([make('helmetshell', helmetShell), colour, fits, shellPaint], [make('helmettrim', helmetTrim), W, fits]);
+    list.push([make('helmetshell', helmetShell), colour, fits, shellPaint], [make('helmettrim', () => helmetTrim(undefined, false)), W, fits], [make('strap:' + l.model, noMask), W, 'skin']);
+    strapOn[l.model] = fits;
     if (l.visor) list.push([make('visor' + l.visor, () => helmetVisor(l.visor === 'up')), VISOR_TINTS[(colour >> 3) % VISOR_TINTS.length], fits, visorGlass]);
     else list.push([make('helmetpeak', helmetPeak), W, fits]);
   }
@@ -148,7 +140,7 @@ function worn(l) {
   if (l.grab) list.push([make('helmetlogo', HELMET_LOGO), W, 'snug', logo()]);
   if (l.grab === 'driver') list.push([make('backlogo', BACK_LOGO), W, 'torso', logo()]);
   if (l.hat === 'visor') list.push([make('visor', VISOR), l.helmet ?? W, face]);
-  if (l.mask) list.push([make('mask', MASK), l.mask, face]);
+  if (l.mask) list.push([make('mask:' + l.model, noMask), l.mask, 'skin']);   // cut to this model's own face when it arrives (ready)
   if (l.shades) list.push([make('shades', SHADES), W, face]);
   if (l.shoulderBag && !l.backpack) list.push([make('shoulderbag', SHOULDER_BAG), l.shoulderBag, 'torso']);
   if (l.backpack) list.push([make('backpack', BACKPACK), l.accent, 'torso']);
@@ -168,7 +160,7 @@ const FIT = { head: new THREE.Matrix4().makeTranslation(0, 0.07, 0.022),
   // children's heads are lower (and the boys' a touch further forward)
   girl: new THREE.Matrix4().makeTranslation(0, 1.665 - 0.232, 0.02).scale(new THREE.Vector3(1.02, 1.02, 1.02)).multiply(new THREE.Matrix4().makeTranslation(0, -1.665, 0)),
   boy: new THREE.Matrix4().makeTranslation(0, 1.665 - 0.232, 0.07).scale(new THREE.Vector3(1.02, 1.02, 1.02)).multiply(new THREE.Matrix4().makeTranslation(0, -1.665, 0)),
-  torso: new THREE.Matrix4() };
+  torso: new THREE.Matrix4(), skin: new THREE.Matrix4() };
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 // moving poses are a row of frames, and the phase (radians) picks one
@@ -391,6 +383,10 @@ export class Crowd {
       material.customProgramCacheKey = () => (tops ? 'person-top' : 'person');
       const body3d = this.instanced(node.geometry, material, capacity);
       if (detail !== 'hi') body3d.castShadow = false;   // far people keep their soft blob shadow only: ~420 meshes no longer redraw into the shadow map
+      const mask = detail === 'hi' && gear['mask:' + model] && this.gear.get(gear['mask:' + model]);
+      const strap = detail === 'hi' && gear['strap:' + model] && this.gear.get(gear['strap:' + model]);
+      if (strap) strap.geometry = chinStrap(model, node.geometry, new THREE.Matrix4().fromArray(node.userData.head).premultiply(lean), FIT[strapOn[model]]) ?? strap.geometry;
+      if (mask) mask.geometry = faceMask(model, node.geometry, new THREE.Matrix4().fromArray(node.userData.head).premultiply(lean)) ?? mask.geometry;
       this.shapes.set(`${model}/${pose}/${detail}`, {
         mesh: body3d,
         head: new THREE.Matrix4().fromArray(node.userData.head).premultiply(lean),

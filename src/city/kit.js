@@ -15,7 +15,7 @@ export function lighterGeometry(geo, keep = 0.3, minTris = 300) {
     const tris = (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
     let job = Promise.resolve(geo);
     if (tris >= minTris) {
-      const flat = !geo.index;
+      const flat = !geo.index || geo.userData.split;   // split: an indexed model with hard edges (the Blender vehicles); weld it first or nothing can collapse
       let src = geo;
       if (flat) {
         src = geo.clone();
@@ -24,7 +24,7 @@ export function lighterGeometry(geo, keep = 0.3, minTris = 300) {
       }
       job = simplifier.modify(src, Math.floor(src.attributes.position.count * (1 - keep)))
         .then((g) => {
-          if (flat) g.computeVertexNormals();
+          if (flat) { g.computeVertexNormals(); const n = g.attributes.normal; for (let i = 0; i < n.count; i++) if (!(n.getX(i) ** 2 + n.getY(i) ** 2 + n.getZ(i) ** 2 > 1e-8)) n.setXYZ(i, 0, 1, 0); }   // two sides that cancel leave no direction: a NaN pixel, and it blackens every glass reflection
           return g.index.count / 3 < tris * 0.85 ? g : geo;
         })
         .catch(() => geo);

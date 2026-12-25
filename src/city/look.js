@@ -214,7 +214,7 @@ export function setupSky(renderer, scene) {
       p.off = p.hide.filter((o) => o.visible);
       scene.traverse((o) => {
         if (!o.visible) return;
-        if (o.isReflector || o.name === 'fireworks') { p.off.push(o); return; }   // a burst caught in this still picture stayed on the towers as a white flare all night
+        if (o.isReflector || o.name === 'fireworks' || o.userData.traffic || o.userData.noStill) { p.off.push(o); return; }   // passing traffic (and parked bikes and cars) does not belong in a still picture, and one glint off it too bright for the format blackens the whole glass   // a burst caught in this still picture stayed on the towers as a white flare all night
         const g = o.isMesh && o.geometry; if (!g?.attributes?.position || o.userData.noShrink || o === sky) return;
         if (o.isSkinnedMesh) { p.off.push(o); return; }
         // too small to be seen in a reflection: leaving these out makes the picture many times quicker to take

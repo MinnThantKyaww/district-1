@@ -52,7 +52,8 @@ export function helmetShell() {
   return paint(toHead(e), W);
 }
 // lining, rim, ear bolts, strap with a red buckle, two vents
-export function helmetTrim(e = 0xc79a4b) {
+// (strap false: the crowd's straps are laid round each face, facemask.js chinStrap)
+export function helmetTrim(e = 0xc79a4b, strap = true) {
   let t = [paint(sheet(40, 4, -Math.PI, Math.PI, (e) => brim(e) - 0.5, (e) => brim(e) + 0.02, 0.93, true), 0x6e4527)], n = Array.from({ length: 44 }, (e, t) => {
     let n = -Math.PI + t / 44 * Math.PI * 2;
     return onShell(n, brim(n), 0.985);
@@ -61,9 +62,9 @@ export function helmetTrim(e = 0xc79a4b) {
   for (let e of [-1, 1]) {
     let n = onShell(e * 1.3, 1.62, 1.03);
     t.push(cyl(0.021, 0.023, 0.014, 0x17181b, n.x, n.y, n.z, 16, 0, Math.PI / 2, -e * 0.22), cyl(0.009, 0.009, 0.018, 0x9aa0a6, n.x + e * 0.002, n.y, n.z, 10, 0, Math.PI / 2, -e * 0.22));
-    t.push(rod(v3(e * 0.108, -0.075, 0.022), v3(e * 0.079, -0.125, 0.045), 0.007, 0.007, 0x141518, 5), rod(v3(e * 0.079, -0.125, 0.045), v3(0, -0.146, 0.058), 0.007, 0.007, 0x141518, 5));
+    if (strap) t.push(rod(v3(e * 0.108, -0.075, 0.022), v3(e * 0.079, -0.125, 0.045), 0.007, 0.007, 0x141518, 5), rod(v3(e * 0.079, -0.125, 0.045), v3(0, -0.146, 0.058), 0.007, 0.007, 0x141518, 5));
   }
-  t.push(soft(0.02, 0.026, 0.014, 0.004, 0xd0221c, -0.085, -0.116, 0.044, 0, 0, -0.5));
+  if (strap) t.push(soft(0.02, 0.026, 0.014, 0.004, 0xd0221c, -0.085, -0.116, 0.044, 0, 0, -0.5));
   for (let e of [-0.036, 0.036]) {
     let n = Math.sqrt(1 - (e / RX) ** 2 - (0.075 / RZ) ** 2) * RY;
     t.push(soft(0.03, 0.007, 0.018, 0.003, 0x1c1d20, e, n + 0.001, 0.075, 0.52, 0, -e * 6));

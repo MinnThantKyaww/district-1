@@ -1,4 +1,5 @@
 // Cars waiting and people coming and going at the two hotel-and-office fronts on Ton Duc Thang: Le Meridien and The Nexus.
+import { vf3, vf8 } from './vinfast.js';
 import { MER, NEXUS as NEX, LOTTE as LOT, toWorld } from './d1Frames.js';
 import * as THREE from 'three';
 import { instances } from './kit.js';
@@ -23,12 +24,14 @@ const LOTTE = toWorld(LOT);
 const ROWF = (x, z) => { const c = Math.cos(-0.253), s = Math.sin(-0.253); return [-230 + x * c + z * s, 139 - x * s + z * c]; };   // tdtrow.js
 
 export function forecourtCars() {
-  const g = new THREE.Group(), BAY = 0.06; g.name = 'forecourtCars';
+  const g = new THREE.Group(), BAY = 0.31; g.name = 'forecourtCars'; g.userData.noStill = true;
   const at = (f, x, z, y, turn, color) => { const [X, Z] = f(x, z); return { x: X, y, z: Z, ry: RY + turn, color }; };
   const court = (x, z, turn, color) => { const c = Math.cos(-0.35), s = Math.sin(-0.35); return { x: 320 + x * c + z * s, y: 0.21, z: 279 - x * s + z * c, ry: -0.35 + turn, color }; };   // the Opera Residence court
   for (const [parts, list] of [
-    [sedan(), [at(HOTEL, 21.6, 4.6, 0.47, Math.PI, 0x15171b), at(NEXUS, 29.6, 13.2, 0.42, Math.PI, 0xe9e9e6), at(LOTTE, 8.6, 98.6, 0.23, 0.063, 0x1b1d22), court(12, -17.4, -Math.PI / 2, 0xf1efe8), at(ROWF, 11.3, 80.6, BAY, 0.089, 0x8c1f24), at(ROWF, 11.1, 61.4, BAY, 0.089, 0xdfe1e2)]],
-    [suv(), [at(HOTEL, 21.6, -3.4, 0.47, Math.PI, 0xe6e4de), at(NEXUS, 29.6, -4.4, 0.42, Math.PI, 0x23272d), at(LOTTE, 8.6, 84.2, 0.23, 0.063, 0xf1f0ec), court(9, 17.4, Math.PI / 2, 0x22252b), at(ROWF, 11.3, 74.2, BAY, 0.089, 0xf0efeb), at(ROWF, 10.9, 49.6, BAY, 0.089, 0x2a3038)]],
+    [vf3 ?? sedan(), [court(12, -17.4, -Math.PI / 2, 0xe79ab0), at(ROWF, 11.3, 80.6, BAY, 0.089, 0xf2bd12)]],
+    [vf8 ?? suv(), [at(HOTEL, 21.6, -3.4, 0.47, Math.PI, 0xf1f1ee), at(LOTTE, 8.6, 84.2, 0.23, 0.063, 0x1f3f78), at(ROWF, 11.3, 74.2, BAY, 0.089, 0x8a1420)]],
+    [sedan(), [at(HOTEL, 21.6, 4.6, 0.47, Math.PI, 0x15171b), at(NEXUS, 29.6, 13.2, 0.42, Math.PI, 0xe9e9e6), at(LOTTE, 8.6, 98.6, 0.23, 0.063, 0x1b1d22), at(ROWF, 11.1, 61.4, BAY, 0.089, 0xdfe1e2)]],
+    [suv(), [at(NEXUS, 29.6, -4.4, 0.42, Math.PI, 0x23272d), court(9, 17.4, Math.PI / 2, 0x22252b), at(ROWF, 10.9, 49.6, BAY, 0.089, 0x2a3038)]],
     [taxi(), [{ x: -400.9, y: 0.06, z: 552.4, ry: 0.315, color: 0x17b3a6 }, at(HOTEL, 23.4, -13.4, 0.47, Math.PI, 0x17b3a6), court(22.4, 9.5, 0)]],
   ]) for (const { geo, mat, tinted } of parts) g.add(instances(geo, mat, tinted ? list : list.map(({ color, ...p }) => p)));
   return g;

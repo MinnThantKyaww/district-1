@@ -1,3 +1,4 @@
+import { vf3, vf8, withVF } from './vinfast.js';
 import { southbound, cityBound, bridgeBound } from './waterfrontRoutes.js';
 // Motorbikes, cars, people, boats, birds and floating water plants.
 import * as THREE from 'three';
@@ -87,6 +88,7 @@ function traffic(model, road, list, colors) {
       if (k === 0) tint[i] = new THREE.Color(color);
     }
   }
+  if (tintedParts) for (let i = 0; i < list.length; i++) { const p = kinds[i % K].paint; if (p) tint[i] = new THREE.Color(p[(Math.floor(i / K) * 3 + list.length) % p.length]); }
   // All parts of a vehicle use the same slot and lifetime. Share their
   // attributes within each detail level, never between near and far lists.
   function batch(distant, model) {
@@ -101,7 +103,7 @@ function traffic(model, road, list, colors) {
         paintwork ??= new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3), 3);
         im.instanceColor = paintwork;
       }
-      if (distant) lighterGeometry(geo, 0.2).then((g) => (im.geometry = g));
+      if (distant) lighterGeometry(geo, model.far ?? 0.2).then((g) => (im.geometry = g));
       group.add(im);
       return im;
     });
@@ -745,8 +747,8 @@ export function buildLife(bridge, seats) {
     const plan = waterfrontPlan(road, i !== 1, i);
     const bikes = traffic(riding, road, plan.bike, bikeColors);
     riders(crowd, bikes);
-    return [bikes, traffic(sedan(), road, plan.sedan, carColors),
-      traffic(suv(), road, plan.suv, carColors), traffic(taxi(), road, plan.taxi, [0x17b3a6, 0xf2c230]),
+    return [bikes, traffic(withVF(sedan(), vf3), road, plan.sedan, carColors),
+      traffic(withVF(suv(), vf8), road, plan.suv, carColors), traffic(taxi(), road, plan.taxi, [0x17b3a6, 0xf2c230]),
       traffic(bus(), road, plan.bus, [0x2f9a5c, 0x2f7ec0])];
   });
   const joy = djoy(crowd, seats); // first, so its chairs get people too
@@ -800,7 +802,7 @@ export function buildLife(bridge, seats) {
   group.add(temple(crowd));
   group.add(crowd.build());
 
-  const streetCars = traffic(sedan(), street, lanes(street, 2, [2.6], 6), carColors), streetTaxis = traffic(taxi(), street, lanes(street, 2, [2.6], 6), [0x17b3a6]);
+  const streetCars = traffic(withVF(sedan(), vf3), street, lanes(street, 2, [2.6], 6), carColors), streetTaxis = traffic(taxi(), street, lanes(street, 2, [2.6], 6), [0x17b3a6]);
   keepApart(street, [[tourStreet.list, 12.4, 3.1], [streetCars.list, 4.6, 2], [streetTaxis.list, 4.6, 2], [dogStreet, 2.1, 0.8], [grabStreet.list, 2.1, 0.8], [streetBikes.list, 2.1, 0.8]]);
   keepApart(deck, [[dogBridge, 2.1, 0.8], [grabBridge.list, 2.1, 0.8], [deckBikes.list, 2.1, 0.8]]);
   const parts = [
@@ -813,8 +815,8 @@ export function buildLife(bridge, seats) {
     ...dogBikes,
     joy,
     park,
-    traffic(sedan(), deck, deckLane(deck, lanes(deck, 14, [2.5, 5.9], 11), 'sedan'), carColors),
-    traffic(suv(), deck, deckLane(deck, lanes(deck, 12, [5.9, 2.5], 10), 'suv'), carColors),
+    traffic(withVF(sedan(), vf3), deck, deckLane(deck, lanes(deck, 14, [2.5, 5.9], 11), 'sedan'), carColors),
+    traffic(withVF(suv(), vf8), deck, deckLane(deck, lanes(deck, 12, [5.9, 2.5], 10), 'suv'), carColors),
     traffic(taxi(), deck, deckLane(deck, lanes(deck, 8, [2.6], 9.5), 'taxi'), [0x17b3a6, 0xf2c230]),
     traffic(bus(), deck, deckLane(deck, lanes(deck, 4, [5.8], 7.5), 'bus'), [0x2f9a5c, 0x2f7ec0]),
     traffic(truck(), deck, deckLane(deck, lanes(deck, 4, [5.8], 8), 'truck'), [0x2f6fb8, 0xd8453a]),

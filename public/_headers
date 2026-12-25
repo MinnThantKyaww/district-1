@@ -33,3 +33,11 @@
   Cache-Control: public, max-age=86400
 /sounds/*
   Cache-Control: public, max-age=86400
+/models/vf3.glb
+  Content-Type: application/json
+/models/vf8.glb
+  Content-Type: application/json
+/models/scooter.glb
+  Content-Type: application/json
+/models/stepbike.glb
+  Content-Type: application/json

@@ -32,6 +32,7 @@ export function parkedBikes(bike, spots, colors, random) {
     deal.forEach((mine, k) => mine.length && group.add(parkedBikes(bike[k], mine, colors, random)));
     return group;
   }
+  group.userData.noStill = true;   // left out of the glass towers' reflections (look.js)
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   const placed = spots.map((s) => {
     const lean = s.still ? 0 : -random.range(0.07, 0.13);
