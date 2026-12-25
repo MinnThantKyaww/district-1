@@ -87,7 +87,8 @@ def plan():
     if LEAP and SLOW: a,z=[s(LEAP['a']+x-LEAP['o']) for x in SLOW]; P['slow']=[a,z]; sec+=[[s(LEAP['a']),4],[a,5],[z,4]]
     if '25final' in at: sec.append([s(at['25final']['a']),6])
     P['sections']=sorted(sec); D=N/FPS; e1=(sun or D); e2=(ngt or D)
-    P['amb']=[['river.m4a',0,D,.30],['birds.m4a',0,e1+3,.45],['night.m4a',e2-3,D,.22]]
+    P['amb']=[['river.m4a',0,D,.30],['birds.m4a',0,e1+3,.45],['night.m4a',e2-3,(gam or D),.22]]
+    if gam: g1=s(at['25final']['a']) if '25final' in at else D; P['amb']+=[['birds.m4a',gam,g1,.40]]+([['night.m4a',g1,D,.22]] if g1<D else [])   # the ride is by day
     P['boom']=[s(at[k]['a']+x-at[k]['o']) for k,v in json.load(open('bursts.json')).items() if k in at for x in v] if os.path.exists('bursts.json') else []
     if '16ripples' in at: r=np.random.default_rng(2); P['water']=[s(at['16ripples']['a'])+.5+i*.36+float(r.uniform(-.08,.08)) for i in range(14)]
     if os.path.exists('game.json') and gam: P['game']=[[s(at[k]['a']),v[0]+at[k]['o']/FPS,*v[1:]] for k,v in json.load(open('game.json')).items() if k in at]; P['duck']=[[gam,s(at['25final']['a']) if '25final' in at else D,.62]]

@@ -3,7 +3,7 @@ const { chromium } = pw, fs = require('fs'), PORT = process.env.PORT || 5190;
 // CARD: a real graphics card (Mac, Windows). Without one (cloud) the pictures are drawn by the processor and the glass takes the soft sky picture
 const CARD = process.env.CARD ? process.env.CARD === '1' : process.platform !== 'linux';
 exports.open = async (W, H, light, dpr = 1) => {
-  const b = await chromium.launch(CARD ? { channel: 'chrome', args: ['--ignore-gpu-blocklist', '--enable-gpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--js-flags=--max-old-space-size=6000'] } : { args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--js-flags=--max-old-space-size=6000'] });
+  const b = await chromium.launch(CARD ? { channel: process.env.BROWSER_CHANNEL || (process.platform === 'win32' && !fs.existsSync('C:/Program Files/Google/Chrome/Application/chrome.exe') ? 'msedge' : 'chrome'), args: ['--ignore-gpu-blocklist', '--enable-gpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--js-flags=--max-old-space-size=6000'] } : { args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--js-flags=--max-old-space-size=6000'] });
   const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: dpr }); p.setDefaultTimeout(900000);
   p.on('pageerror', e => console.log('PE', e.message)); p.on('crash', () => { console.log('CRASH'); process.exit(4); });
   await p.addInitScript(() => {

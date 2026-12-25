@@ -17,12 +17,12 @@
     const T = S.phase === 'pickup' ? S.P : S.phase === 'drop' ? S.D : null;
     if (T) {
       if (!goal || goal.x !== T.x || goal.z !== T.z) { goal = { x: T.x, z: T.z }; way = w.nav.route(me.x, me.z, T.x, T.z) ?? [[me.x, me.z], [T.x, T.z]]; way = way.map(q => [q[0] ?? q.x, q[1] ?? q.z]); way.push([T.x, T.z]); if (window.__straight) way = [[me.x, me.z], window.__aim ?? [T.x, T.z]]; }
-      const d = Math.hypot(T.x - me.x, T.z - me.z), v = P.kmh / 3.6; let [ax, az] = d < 14 ? [T.x, T.z] : ahead(way, me.x, me.z, 5 + v * 0.65);
+      const d = Math.hypot(T.x - me.x, T.z - me.z), v = P.kmh / 3.6; let [ax, az] = d < 14 ? [T.x, T.z] : ahead(way, me.x, me.z, 5 + v * 0.65); const lane = d < 20 || window.__straight ? 0 : (window.__lane ?? 0) + (seen.round > 0 ? 2.2 : 0); if (lane) { const h = Math.atan2(ax - me.x, az - me.z); ax -= Math.cos(h) * lane; az += Math.sin(h) * lane; }
       let e = Math.atan2(ax - me.x, az - me.z) - me.ry; e = Math.atan2(Math.sin(e), Math.cos(e));
       const [fx, fz] = ahead(way, me.x, me.z, 12 + v * 1.7); let bend = Math.atan2(fx - me.x, fz - me.z) - me.ry; bend = Math.abs(Math.atan2(Math.sin(bend), Math.cos(bend)));
       press('KeyA', e > 0.045); press('KeyD', e < -0.045);
       const S0 = Math.sin(me.ry), C0 = Math.cos(me.ry); let room = 99; for (const q of P.near(me.x + S0 * 7, me.z + C0 * 7).traffic) { const dx = q[0] - me.x, dz = q[2] - me.z, f = dx * S0 + dz * C0, l = Math.abs(dx * C0 - dz * S0); if (f > 0.5 && l < 1.9) room = Math.min(room, f); }
-      seen.room = Math.round(room); const want = Math.min(room < 18 && !window.__leap ? Math.max(0, (room - 5) * 0.8) : 99, d < 34 ? 2.5 + d * 0.28 : 99, bend > 0.8 ? 5 : bend > 0.35 ? 9 : (window.__top ?? 17));
+      if (room < 8 && v < 0.6 && !window.__leap) seen.stuck = (seen.stuck ?? 0) + ms / 1000; else seen.stuck = 0; if (seen.stuck > 0.5) seen.round = 2.5; else if (seen.round > 0) seen.round -= ms / 1000; seen.room = Math.round(room); const want = Math.min(room < 18 && !window.__leap ? (seen.round > 0 ? 3 : Math.max(0, (room - 5) * 0.8)) : 99, d < 34 ? 2.5 + d * 0.28 : 99, bend > 0.8 ? 5 : bend > 0.35 ? 9 : (window.__top ?? 17));
       if (window.__leap) { press('ShiftLeft', !P.lift); if (window.__line) way = window.__line; } press('KeyW', v < want); press('KeyS', v > want + 1.5);
       seen.d = Math.round(d);
     } else { for (const k of ['KeyA', 'KeyD', 'KeyS']) press(k, false); if (S.phase === 'rated') { press('KeyW', false); press('KeyS', P.kmh > 3); } }
@@ -62,22 +62,22 @@
       if (did.on && t - did.on > 0.5) w.held.add('KeyW'); if (did.on && t - did.on > 2.2) { w.held.clear(); next(); did.cut = 1; } return;
     }
     if (scene === 2) {
-      window.__top = 15; if (once('road', () => { const k = w.nav.kerb(66, 331), way = xy(w.nav.route(130, 150, k[0], k[1])); const [x, z, ry] = back(way, 62); stand(P, x, z, ry, 1.6); did.r = [x, z, ry, k]; })) return 'road ' + JSON.stringify(did.r);
+      window.__top = 15; if (once('road', () => { const k = w.nav.kerb(66, 331), way = xy(w.nav.route(130, 150, k[0], k[1])); const [x, z, ry] = back(way, 62); window.__lane = w.opt.lane ?? 2.4; stand(P, x, z, ry, window.__lane); did.r = [x, z, ry, k]; })) return 'road ' + JSON.stringify(did.r);
       if (s > 0.35) window.__skip = false; if (s < 0.35) return;
       if (s > 0.9 && once('online', () => D.begin())) return 'online';
       if (s > 2.1 && S.phase === 'wait' && !did.offer) { did.offer = 1; return 'offer ' + order(P, D, t, true); }
       if (s > 4.4 && S.phase === 'offer' && once('yes', () => D.accept())) return 'accept';
-      if (S.phase === 'drop') { did.got ??= t; if (t - did.got > 1.7) next(); }
+      if (S.phase === 'drop') { if (!did.got) { did.got = t; window.__straight = true; window.__aim = [me.x + Math.sin(me.ry) * 80, me.z + Math.cos(me.ry) * 80]; window.__fresh(); } if (t - did.got > 1.7) next(); }
       if (s > 26) return 'end'; return;
     }
     if (scene === 3) {   // over the bridge: catch up with a car in its own lane and jump right over its roof
       const ux = -0.888, uz = -0.46, line = (o) => [[-65 - 400 * ux - o * 0.46, -19.5 - 400 * uz + o * 0.888], [-65 + 400 * ux - o * 0.46, -19.5 + 400 * uz + o * 0.888]];
       const pos = (c) => { const e = c.m.elements, x = e[12] + 65, z = e[14] + 19.5; return [x * ux + z * uz, -x * 0.46 + z * 0.888, e[13]]; };
-      if (once('deck', () => {
+      if (!did.deck) { window.__skip = true; const go = (() => {
         const cars = []; w.scene.traverse(o => { const q = o.userData.traffic; if (q && q.box.max.y > 1.2 && q.box.max.y < 1.95 && q.box.max.z - q.box.min.z < 6 && q.box.max.x - q.box.min.x < 6 && Math.max(q.box.max.z - q.box.min.z, q.box.max.x - q.box.min.x) > 3.2) for (const m of q.matrices) cars.push({ m, box: q.box }); });
-        const L = w.opt.gap ?? 24, fit = cars.map(c => ({ c, p: pos(c) })).filter(({ p }) => p[1] < -4 && p[1] > -13 && p[2] > 8 && p[0] > (w.opt.from ?? -20) && p[0] < 66).map(q => ({ ...q, free: Math.min(99, ...cars.filter(k => k !== q.c).map(pos).filter(p => Math.abs(p[1] - q.p[1]) < 2.4 && p[0] > q.p[0] - L - 6).map(p => p[0] < q.p[0] ? 0 : p[0] - q.p[0])) })).map(q => ({ ...q, free: q.free > 38 ? 38 : q.free })).sort((a, b) => b.free - a.free || a.p[0] - b.p[0]);
+        const L = w.opt.gap ?? 24, fit = cars.map(c => ({ c, p: pos(c) })).filter(({ p }) => p[1] < -4 && p[1] > -13 && p[2] > 8 && p[0] > (w.opt.from ?? -95) && p[0] < (w.opt.to ?? 12)).map(q => ({ ...q, free: Math.min(99, ...cars.filter(k => k !== q.c).map(pos).filter(p => Math.abs(p[1] - q.p[1]) < 2.4 && p[0] > q.p[0] - L - 6).map(p => p[0] < q.p[0] ? 0 : p[0] - q.p[0])) })).map(q => ({ ...q, free: q.free > 38 ? 38 : q.free })).sort((a, b) => b.free - a.free || a.p[1] - b.p[1]); if (!(fit[0]?.free > 34) && s < 40) return false;
         did.n = [cars.length, fit.length, fit[0]?.p.map(Math.round), fit[0]?.free]; const q = fit[0]; did.car = q?.c; did.h = q?.c.box.max.y; const o = q ? q.p[1] : -9.6, s0 = q ? q.p[0] - L : -62;
-        window.__leap = true; window.__line = line(o); window.__top = 25; stand(P, -65 + s0 * ux - o * 0.46, -19.5 + s0 * uz + o * 0.888, Math.atan2(ux, uz)); })) return 'deck ' + JSON.stringify([did.n, did.h]);
+        window.__leap = true; window.__line = line(o); window.__top = 25; stand(P, -65 + s0 * ux - o * 0.46, -19.5 + s0 * uz + o * 0.888, Math.atan2(ux, uz)); return true; })(); if (go) { did.deck = 1; from = t; return 'deck ' + JSON.stringify([did.n, did.h, +s.toFixed(1)]); } return; }
       if (s > 0.8) window.__skip = false;
       const x = me.x + 65, z = me.z + 19.5, my = x * ux + z * uz, v = P.kmh / 3.6;
       if (did.car && !did.over) { const p = pos(did.car), dt0 = t - (did.pt ?? t), cv = did.ps !== undefined && dt0 > 0 ? (p[0] - did.ps) / dt0 : 10; did.ps = p[0]; did.pt = t; window.__line = line(p[1]); const f = p[0] - my, rel = v - cv; did.f = [f, rel, cv].map(a => +a.toFixed(1)); if (f < 3.6 + rel * 0.27) { did.over = t; window.__slow = 0.42; P.jump(); return 'jump over ' + JSON.stringify(did.f); } }
@@ -86,8 +86,8 @@
       if (did.down && t - did.down > 0.16 || s > 11) { window.__cam = null; document.body.classList.remove('film'); window.__leap = false; window.__line = null; window.__slow = 1; w.held.delete('ShiftLeft'); next(); } return;
     }
     if (scene === 4) {
-      if (once('town', () => { const way = xy(w.nav.route(...(w.opt.town ?? [-318, 700]), S.D.x, S.D.z)); const [x, z, ry] = back(way, w.opt.back ?? 58); did.way = way.slice(-4).map(q => q.map(Math.round)); did.at = [x, z, ry, S.to]; window.__straight = !!w.opt.straight; window.__aim = null; stand(P, x, z, ry, w.opt.side ?? 0); })) return 'town ' + JSON.stringify([did.at, did.way]);
-      if (s > 0.9) window.__skip = false;
+      if (once('town', () => { const way = xy(w.nav.route(...(w.opt.town ?? [-318, 700]), S.D.x, S.D.z)); const [x, z, ry] = back(way, w.opt.back ?? 58); did.way = way.slice(-4).map(q => q.map(Math.round)); did.at = [x, z, ry, S.to]; window.__straight = !!w.opt.straight; window.__aim = null; const C = Math.cos(ry), N = Math.sin(ry), free = (o) => Math.min(60, ...P.near(x + N * 14, z + C * 14).traffic.concat(P.near(x + N * 40, z + C * 40).traffic).map(q => { const dx = q[0] - (x - C * o), dz = q[2] - (z + N * o), f = dx * N + dz * C, l = Math.abs(dx * C - dz * N); return l < 1.9 && f > -8 ? Math.max(0, f) : 60; })); const side = [0, 2.6, -2.6].map(o => [o, free(o)]).sort((a, b) => b[1] - a[1])[0]; did.side = side; window.__lane = side[0]; stand(P, x, z, ry, side[0]); })) return 'town ' + JSON.stringify([did.at, did.way, did.side]);
+      if (s > 2.6 && P.kmh > 20 || s > 9) window.__skip = false; if (s < 60) { const e = document.getElementById('paypop'); if (e && window.__skip && s > 2.3) e.className = ''; }
       if (S.phase === 'rated') { did.paid ??= t; if (t - did.paid > 4.2) return 'end'; } if (s > 26) return 'end';
     }
   };

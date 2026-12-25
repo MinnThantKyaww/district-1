@@ -69,7 +69,7 @@ def chime(t,g=1,up=True):
     for i,q in enumerate(m): fx.add(pluck(q,2.6,.35),t-.30+i*.075,(-.6,.6)[i%2],.24*g)
 for t,k in P['cuts']:
     if k=='fade': continue
-    chime(t,1.0 if k!='flash' else 1.15,k[-1]!='l')
+    chime(t)
     if k=='flash': fx.add(sub(1.8,85,34,7),t,0,.50)
     elif k=='ripple':
         for i,m in enumerate((86,81,90)): fx.add(drop(m),t-.2+i*.17,rng.uniform(-.6,.6),.12)

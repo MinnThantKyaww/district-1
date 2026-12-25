@@ -3,8 +3,8 @@ let pw; for (const n of ['playwright-core', 'playwright']) { try { pw = require(
 const { chromium } = pw, fs = require('fs'), http = require('http');
 const [,, tr, out] = process.argv, track = JSON.parse(fs.readFileSync(tr)), src = fs.readFileSync('../../src/city/sound.js', 'utf8');
 (async () => {
-  const srv = http.createServer((q, r) => { if (q.url === '/sound.js') { r.setHeader('content-type', 'text/javascript'); r.end(src + '\nexport const __ctx = () => ctx; export const __wake = wake;'); } else { r.setHeader('content-type', 'text/html'); r.end('<p>x'); } }).listen(5192);
-  const b = await chromium.launch(process.platform === 'linux' ? {} : { channel: 'chrome' }), p = await b.newPage(); p.on('pageerror', e => console.log('PE', e.message)); p.on('console', m => console.log(m.text())); await p.goto('http://localhost:5192/');
+  const srv = http.createServer((q, r) => { if (q.url === '/sound.js') { r.setHeader('content-type', 'text/javascript'); r.end(src.replace(/(function hiss\([^)]*\) \{)/, '$1 if (sweep) return; /* the film has no wind or whoosh: every sliding noise is left out */') + '\nexport const __ctx = () => ctx; export const __wake = wake;'); } else { r.setHeader('content-type', 'text/html'); r.end('<p>x'); } }).listen(5192);
+  const b = await chromium.launch(process.platform === 'linux' ? {} : { channel: process.env.BROWSER_CHANNEL || (process.platform === 'win32' && !fs.existsSync('C:/Program Files/Google/Chrome/Application/chrome.exe') ? 'msedge' : 'chrome') }), p = await b.newPage(); p.on('pageerror', e => console.log('PE', e.message)); p.on('console', m => console.log(m.text())); await p.goto('http://localhost:5192/');
   const b64 = await p.evaluate(async (track) => {
     const FPS = 24, D = track.length / FPS + 2, O = OfflineAudioContext;
     window.AudioContext = class { constructor() { const c = new O(2, Math.ceil(D * 48000), 48000); Object.defineProperty(c, 'state', { get: () => 'running' }); c.resume0 = c.resume.bind(c); c.resume = () => Promise.resolve(); return window.__c = c; } };
