@@ -538,9 +538,7 @@ pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = e => releaseP
 addEventListener('blur', () => releasePad());
 // the time of day: three buttons at the top, or Z to go round them
 const LIGHTS = ['day', 'sunset', 'night'];
-let light = 'day', wantLight = 'day', fading = false;
-const fade = document.getElementById('fade');
-const FADE = { day: '#fff3d6', sunset: '#ff9a5a', night: '#070c26' };
+let light = 'day';
 const markLight = (name) => {
   for (const b of document.querySelectorAll('[data-light]')) {
     const active = b.dataset.light === name;
@@ -549,24 +547,17 @@ const markLight = (name) => {
   }
 };
 function setLight(name) {   // instant: used at load and by the checks
-  light = wantLight = name;
+  light = name;
   sky.setMood(name);
-  effects.setMood(name);
+  effects.wear(sky.live);
   markLight(name);
 }
-// from the buttons and Z: the screen washes into the new light and the switch happens under the wash (the sky and reflections rebuild there)
-function changeLight(name) {
+// from the buttons and Z the light moves over in a few seconds; by itself (the A button) it takes its time, like a real evening
+function changeLight(name, seconds = 6) {
+  if (name === light) return;
+  light = name;
   markLight(name);
-  wantLight = name;
-  if (fading || name === light) return;
-  fading = true;
-  fade.style.setProperty('--c', FADE[name]);
-  fade.classList.add('in');
-  setTimeout(() => {
-    setLight(wantLight);
-    fade.classList.remove('in');
-    setTimeout(() => { fading = false; if (wantLight !== light) changeLight(wantLight); }, 850);
-  }, 340);
+  sky.fadeTo(name, seconds);
 }
 for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => { changeLight(b.dataset.light); cycle.restart(); };
 // [ and ] step back and forward through Sky, Walk and River (no Ctrl combos)
@@ -575,10 +566,10 @@ addEventListener('keydown', (e) => {
   const order = Object.keys(MODES).filter(mode => gameOn() || mode !== "bike"), i = order.indexOf(modeOf(current));
   setView(MODES[order[(i + (e.key === ']' ? 1 : -1) + order.length) % order.length]].go);
 });
-const nextLight = () => changeLight(LIGHTS[(LIGHTS.indexOf(wantLight) + 1) % 3]);
+const nextLight = (seconds) => changeLight(LIGHTS[(LIGHTS.indexOf(light) + 1) % 3], seconds);
 addEventListener('keydown', (e) => { if (e.key === 'z' && !e.metaKey && !e.ctrlKey) { nextLight(); cycle.restart(); } });
 const wanted = new URLSearchParams(location.search).get('light');
-const cycle = lightCycle({ next: nextLight, still: LIGHTS.includes(wanted) });   // the A button: day, evening and night by themselves; ?light= holds one still
+const cycle = lightCycle({ next: () => nextLight(20), still: LIGHTS.includes(wanted) });   // the A button: day, evening and night by themselves; ?light= holds one still
 setLight(LIGHTS.includes(wanted) ? wanted : 'day');
 const asked = new URLSearchParams(location.search).get('view');
 life.update(0); // puts the boats on the river before a view looks for one
@@ -652,6 +643,7 @@ renderer.setAnimationLoop(() => {
   postcard.update(t, camera);
   // the light turns golden as you come into the garden
   const golden = 1 - THREE.MathUtils.smoothstep(Math.hypot(camera.position.x - GARDEN.x, camera.position.z - GARDEN.z), 30, 70);
+  if (sky.changing) { sky.step(dt); effects.wear(sky.live); }   // day, evening and night flow into each other (look.js)
   sky.update(t, camera, controls.target, camera.position.y < 40 ? golden : 0);
   quality.update();
   if (frame % 15 === 0) shrinkSmall(camera);

@@ -165,7 +165,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
         <span class="countdown"></span><svg class="expand" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 13l6-6 6 6"/></svg>
       </button>
       <div class="target"><span>Shift goal</span><span class="today"></span><span class="goal"></span></div>
-      <div class="goalpill" role="progressbar" aria-label="Shift earnings" aria-valuemin="0" aria-valuemax="100"><div class="marks"><span>0</span><span>50</span><span>100</span></div><div class="pill"><i class="fill"></i></div></div>
+      <div class="goalpill" role="progressbar" aria-label="Shift earnings" aria-valuemin="0" aria-valuemax="100"><div class="pill"><i class="fill"></i></div></div>
       <button class="start" data-act="online" title="Start delivering food (O)">Start delivery<kbd>O</kbd><svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 9h15m-6-6 6 6-6 6"/></svg></button>
       <button class="stop" data-act="offline" title="Go offline (Shift + O)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 1.8v5.6"/><path d="M4.6 4.2a5 5 0 1 0 6.8 0"/></svg>Go offline<kbd>Shift O</kbd></button>
     </header>
@@ -240,6 +240,7 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   let on = false, phase = 'off', stage = 'pickup', order = null, offer = null, left = 0, limit = 1, wait = 0, offerT = 0;
   let lastTick = 0, earned = 0, done = 0, starSum = 0, streak = 0, best = 0, pays = [], goalHit = false, lastPick = -1, toastT = 0, crashes = 0, rated = null, summary = null;
   let way = null, wayT = 0, crossed = false;   // the way by road to the stop you are going to; seconds since it was found
+  let leg = {};                                  // the stretch being ridden: its full length and how much of it is done
   let raised = false, raisedT = 0;               // the phone up (open) or tucked; raisedT: seconds until it tucks itself
   const plan = (w, T) => { way = nav?.route(w.x, w.z, T.x, T.z) ?? null; wayT = 0; };
   const say = (html, seconds = 2.6) => { toast.innerHTML = html; toast.classList.add('show'); toastT = seconds; };
@@ -403,6 +404,10 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   // ---- what the phone shows: drawn again when the phase changes; the live numbers are set every frame in tick() ----
   const stopIcon = kind => `<svg class="stop-icon ${kind}" aria-hidden="true" viewBox="0 0 24 24">${ICONS[kind]}</svg>`;
   const route = (o) => `<ol class="route"><li>${stopIcon("pick")}<span><small>Pick up · ${km(o.there)}</small><b>${o.p.from}</b></span></li><li>${stopIcon("drop")}<span><small>Drop off · ${km(o.length)}${o.over ? ' · over the river' : ''}</small><b>${o.d.to}</b></span></li></ol>`;
+  const quit = '<button class="quiet" data-act="offline" title="Go offline (Shift + O)">Go offline</button>';
+  // the title line; the part after the dot shows only while the phone is tucked (open, the screen has the big numbers)
+  let titled = '';
+  const title = (main, rest = '') => { const k = main + rest; if (k === titled) return; titled = k; line.replaceChildren(main, Object.assign(document.createElement('span'), { className: 'rest', textContent: rest })); };
   const paint = () => {
     phone.dataset.phase = phase;
     countdown.textContent = phase === 'offer' ? OFFER_TIME + 's' : '';
@@ -414,47 +419,48 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     const share = Math.min(100, earned / GOAL * 100), pill = phone.querySelector('.goalpill');
     pill.setAttribute('aria-valuenow', Math.round(share));
     pill.querySelector('.fill').style.setProperty('--w', share.toFixed(1) + '%');
-    const tagChip = (o) => (o.tag ? `<span class="tag ${o.tag.id}">${o.tag.label}<small>${o.tag.note}</small></span>` : '');
     let html = '';
     if (phase === 'off') {
       html = summary
-        ? `<div class="card"><small>Shift earnings</small><b>${money(earned)}</b>
+        ? `<div class="sheet"><div class="card"><small>Shift earnings</small><b>${money(earned)}</b>
             <div class="figs"><span><b>${done}</b>${done === 1 ? 'order' : 'orders'}</span>
             <span><b>${starsHtml(Math.round(starSum / done))}</b>rating</span></div>
-            <div class="cols" aria-hidden="true">${summary.pays.map((pay, i, all) => {   // the last five orders as columns, the best one brighter
+            <div class="cols" aria-hidden="true"${summary.pays.length < 2 ? ' hidden' : ''}>${summary.pays.map((pay, i, all) => {   // the last five orders as columns, the best one brighter
           const most = Math.max(...all);
           return `<span class="${pay === most ? 'top' : ''}" style="--h:${Math.round(30 + 58 * (pay / most) ** 1.6)}px;animation-delay:${i * 90}ms"><em>${Math.round(pay / 1000)}k</em></span>`;
         }).join('')}</div></div>`
-        : `<ol class="route card"><li>${stopIcon("pick")}<span><b>Pick up at the orange ring</b><small>Slow to 30 km/h or less inside the ring.</small></span></li>`
+        : `<div class="sheet"><ol class="route"><li>${stopIcon("pick")}<span><b>Pick up at the orange ring</b><small>Slow to 30 km/h or less inside the ring.</small></span></li>`
           + `<li>${stopIcon("drop")}<span><b>Deliver to the green ring</b><small>Finish on time to build a tip streak.</small></span></li></ol>`;
-      html += '<button class="go" data-act="online">' + (summary ? 'Start new shift' : 'Start delivery') + '</button>';
-      line.textContent = summary ? 'Shift complete' : 'Food delivery';
+      html += '<button class="go" data-act="online">' + (summary ? 'Start new shift' : 'Start delivery') + '</button></div>';
+      title(summary ? 'Shift complete' : 'Food delivery');
     } else if (phase === 'wait') {
-      html = '<div class="radar"><i></i><i></i><i></i><b></b></div><div class="find"><b>Looking for orders…</b></div>'
-        + '';   // Go offline is the header button now (always shown on a shift)
-      line.textContent = 'Finding orders…';
+      html = '<div class="radar"><i></i><i></i><i></i><b></b></div><div class="find"><b>Looking for orders near you</b><small>Keep riding, the phone opens when one comes in.</small></div>'
+        + `<div class="foot">${quit}</div>`;   // tucked, the same button sits in the header
+      title('Finding orders');
     } else if (phase === 'offer') {
       // like the real offer cards: the dish, a two-stop route, the fare, a quiet Skip and a wide Accept that counts down inside itself
       const o = offer;
-      html = `<div class="offer"><div class="pay"><div><small>Up to</small><b>${money(o.top)}</b><span>${clock(o.limit)} to deliver</span></div>${knobHtml('offer-left')}</div>`
-        + `<b class="food">${o.p.food}</b>${tagChip(o)}`
-        + route(o) + '</div>'
-        + '<div class="two"><button class="ghost" data-act="skip">Skip</button><button class="go accept" data-act="accept"><span>Accept</span><i class="secs"></i></button></div>';
-      line.textContent = 'New order';
+      html = `<div class="pay"><div><b>${money(o.top)}</b><small>up to · ${clock(o.limit)} to deliver</small></div>${knobHtml('offer-left')}</div>`
+        + `<div class="sheet offer"><b class="food">${o.p.food}</b>${o.tag ? `<p class="extra"><b>${o.tag.label}</b>${o.tag.note}</p>` : ''}`
+        + route(o)
+        + '<div class="two"><button class="ghost" data-act="skip">Skip</button><button class="go accept" data-act="accept"><span>Accept</span></button></div></div>';
+      title('New order');
     } else if (phase === 'pickup' || phase === 'drop') {
       const o = order, two = phase === 'drop';
-      line.textContent = two ? 'Deliver' : 'Pick up';
-      html = `<ol class="steps"><li class="done">Accepted</li><li class="${two ? 'done' : 'now'}">Picked up</li><li class="${two ? 'now' : ''}">Delivered</li></ol>`
-        + `<div class="job">${stopIcon(two ? "drop" : "pick")}<small>${two ? 'Deliver to' : 'Pick up at'}</small><b>${two ? o.d.to : o.p.from}</b><span class="live"></span></div>`
+      title(two ? 'Deliver' : 'Pick up');
+      // one big thing (how far), the time beside it, one line that fills along the whole order; then where, who, and two quiet buttons
+      html = `<div class="trip"><div class="nums"><b class="far"></b><span class="left"></span></div>`
+        + `<div class="track" role="progressbar" aria-label="Order progress" aria-valuemin="0" aria-valuemax="100"><i class="run"></i><span class="at shop${two ? ' done' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.pick}</svg></span><span class="at home"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.drop}</svg></span></div></div>`
+        + `<div class="sheet"><div class="job"><small>${o.p.food} ${two ? 'to' : 'from'}</small><b>${two ? o.d.to : o.p.from}</b></div>`
         + `<div class="who"><span class="av">${o.who.split(' ').pop()[0]}</span><span><b>${o.who}</b><em>${o.note}</em></span></div>`
-        + tagChip(o)
-        + '<button class="cancel" data-act="cancel" title="Cancel this order (Backspace with the phone open)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg>Cancel order<kbd>⌫</kbd></button>';
+        + (o.tag ? `<p class="extra"><b>${o.tag.label}</b>${o.tag.note}</p>` : '')
+        + `<div class="foot">${quit}<button class="quiet cancel" data-act="cancel" title="Cancel this order (Backspace with the phone open)">Cancel order</button></div></div>`;
     } else if (phase === 'rated') {
       const r = rated;
-      html = `<div class="rated"><small>${r.late ? 'Delivered late' : 'Delivered'}</small>${starsHtml(r.stars)}<b class="cash">+${money(r.pay)}</b>`
+      html = `<div class="sheet"><div class="rated">${starsHtml(r.stars)}<b class="cash">+${money(r.pay)}</b>`
         + `${r.bonus ? `<span class="bonus">incl. ${money(r.bonus)} streak bonus</span>` : ''}${r.streak > 1 ? `<span class="streak">Streak ×${r.streak}</span>` : ''}</div>`
-        + `<div class="who"><span class="av">${r.who.split(' ').pop()[0]}</span><span><b>${r.who}</b><em>${r.thanks}</em></span></div>`;
-      line.textContent = `Delivered · +${money(r.pay)}`;
+        + `<div class="who"><span class="av">${r.who.split(' ').pop()[0]}</span><span><b>${r.who}</b><em>${r.thanks}</em></span></div></div>`;
+      title(r.late ? 'Delivered late' : 'Delivered', ` · +${money(r.pay)}`);
     }
     screen.innerHTML = html;
     phone.classList.toggle('goal-hit', goalHit);
@@ -533,9 +539,8 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       if (phase === 'rated') { if ((wait -= dt) <= 0) { phase = 'wait'; wait = 2.5 + Math.random() * 3; paint(); } return; }
       if (phase === 'offer') {
         offerT -= dt;
-        const k = Math.max(0, offerT / OFFER_TIME), btn = $('.accept', phone), secs = $('.secs', phone);
+        const k = Math.max(0, offerT / OFFER_TIME), btn = $('.accept', phone);
         if (btn) btn.style.setProperty('--k', k.toFixed(3));   // the Accept button empties as the time runs out
-        if (secs) secs.textContent = Math.ceil(Math.max(0, offerT)) + ' s';
         const sec = Math.ceil(offerT);
         setKnob($('.offer-left', phone), offerT, k, offerT <= 5);
         if (countdown.textContent !== sec + "s") countdown.textContent = Math.max(0, sec) + 's';
@@ -622,9 +627,18 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
       time.textContent = left > 0 ? clock(left) : 'late';
       panel.classList.toggle('hurry', left < 15);
       placeMark(T, stage === 'pickup' ? 'pick' : 'drop', togo);
-      const live = $('.job .live', phone);
-      if (live) live.textContent = `${km(togo)} · ${left > 0 ? clock(left) + ' left' : 'late'}`;
-      line.textContent = `${stage === 'pickup' ? 'Pick up' : 'Deliver'} · ${km(togo)} · ${left > 0 ? clock(left) : 'late'}`;
+      // the phone's big numbers, and the order line: the first half is the way to the food, the second the way to the customer
+      if (leg.stage !== stage || leg.order !== order) leg = { stage, order, full: Math.max(togo, 1), k: 0 };
+      if (togo > leg.full) { leg.full = togo; leg.k = 0; }   // the way was not known yet, or it got longer
+      else if (togo > 0) leg.k = Math.max(leg.k, 1 - togo / leg.full);
+      const far = $('.trip .far', phone);
+      if (far) {
+        const timeLeft = left > 0 ? clock(left) + ' left' : 'late', leftEl = $('.trip .left', phone), track = $('.track', phone), part = ((stage === 'pickup' ? 0 : 50) + leg.k * 50).toFixed(1);
+        if (far.textContent !== km(togo)) far.textContent = km(togo);
+        if (leftEl.textContent !== timeLeft) { leftEl.textContent = timeLeft; leftEl.classList.toggle('low', left < 15); }
+        if (track.dataset.k !== part) { track.dataset.k = part; track.style.setProperty('--p', part + '%'); track.setAttribute('aria-valuenow', Math.round(part)); }
+      }
+      title(stage === 'pickup' ? 'Pick up' : 'Deliver', ` · ${km(togo)} · ${left > 0 ? clock(left) : 'late'}`);
     },
   };
 }

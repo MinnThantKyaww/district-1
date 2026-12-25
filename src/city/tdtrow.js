@@ -7,7 +7,8 @@
 // Local frame: origin on the road centre at world (-230, 139), +x toward the river, +z south along the road (bearing -0.253 rad).
 import { ROW } from './d1Frames.js';
 import * as THREE from 'three';
-import { box, cyl, ball, rod, paint, merge, mesh, canvasTexture, instances, festoon, v3 } from './kit.js';
+import { box, cyl, ball, rod, paint, merge, mesh, canvasTexture, instances, festoon, v3, rng } from './kit.js';
+import { fairyLights, treeSpots } from './walkLights.js';
 import { glassMaterial } from './marina.js';
 import { riversideOffice, landmark, museum, sunflowers } from './landmark.js';
 import { busStop } from './busStop.js';
@@ -294,7 +295,7 @@ export function southRow() {
   { const t = Math.atan(0.348 / 6), g = paint(new THREE.PlaneGeometry(4.16, 6.0).rotateX(-Math.PI / 2), 0xcdbfa9).translate(0, 0.104, 0).rotateX(t).translate(FX + 2, 0.106, 297), e = [-1.9, 1.9].map((x) => box(0.26, 0.03, 6.0, 0xe0d8c8, x, 0.104, 0).rotateX(t).translate(FX + 2, 0.106, 297));   // the ramp down to the square, paved like the rest
     for (let i = 0; i < 2; i++) e.push(box(4.18, 0.03, 0.4, 0xe9e2d3, 0, 0.106, i ? 2.7 : -2.7).rotateX(t).translate(FX + 2, 0.106, 297)); G.add(mesh(g, surfaced(std({ roughness: 0.86 }), 'paver'), false), mesh(merge(e), std({ roughness: 0.8 }), false)); }
   // a granite gutter closes the thin strip of grass between the kerb and the road
-  G.add(mesh(paint(new THREE.PlaneGeometry(1.3, 132.8).rotateX(-Math.PI / 2), 0xb5ada0).translate(FX + 4.75, 0.385, 131.4), surfaced(std({ roughness: 0.9 }), 'paver'), false), mesh(merge([box(0.3, 0.4, 132.8, 0xd2cabb, FX + 5.5, 0.2, 131.4), box(1.8, 0.3, 6.4, 0xb9b0a0, FX + 4.97, 0.07, 201, 0, 0, -0.19)]), std({ roughness: 0.85 })));
+  G.add(mesh(paint(new THREE.PlaneGeometry(1.3, 132.8).rotateX(-Math.PI / 2), 0xb5ada0).translate(FX + 4.75, 0.385, 131.4), surfaced(std({ roughness: 0.9 }), 'paver'), false), mesh(merge([box(1.0, 0.2, 68, 0x6f6c68, FX + 6.0, 0.185, 97.5), box(0.3, 0.4, 132.8, 0xd2cabb, FX + 5.5, 0.2, 131.4), box(1.8, 0.3, 6.4, 0xb9b0a0, FX + 4.97, 0.07, 201, 0, 0, -0.19)]), std({ roughness: 0.85 })));
   const bands = [], pits = []; for (let z = 49.5; z < 292; z += 13) if (z < 57 || z > 65) bands.push(box(4.18, 0.02, 0.5, 0xe9e2d3, FX + 2, 0.398, z)); for (const x of [FX + 0.12, FX + 3.95]) bands.push(box(0.26, 0.02, 12.2, 0xe0d8c8, x, 0.396, 50.6), box(0.26, 0.02, 139, 0xe0d8c8, x, 0.396, 134.5), box(0.26, 0.02, 90, 0xe0d8c8, x, 0.396, 249));
   for (let z = 56; z < 293; z += 13) if (treeAt(z)) { const tz = z + ((z * 7) % 5), x = FX + 3.0; pits.push(box(1.7, 0.02, 1.9, 0x4a4640, x, 0.398, tz)); for (const q of [-1, 1]) bands.push(box(1.8, 0.05, 0.1, 0xb9b0a0, x, 0.402, tz + q * 0.98)); bands.push(box(0.1, 0.05, 1.9, 0xb9b0a0, x - 0.88, 0.402, tz)); }
   G.add(mesh(merge(bands), std({ roughness: 0.8 }), false), mesh(merge(pits), std({ roughness: 1 }), false));
@@ -303,6 +304,8 @@ export function southRow() {
   const trees = [];
   for (let z = 56; z < 303; z += 13) if (treeAt(z)) trees.push({ x: FX + 3.3, y: 0.3, z: z + ((z * 7) % 5), ry: z, s: 0.95 + ((z * 3) % 4) * 0.06 });
   G.add(plant(shadeTree(83, [0x4a9a20, 0x5aa824]), trees));
+  // warm fairy lights up the trunks and a soft pool of light under each crown: the footway was dim after dark
+  { const fairy = [], q = rng(8301); trees.forEach((t) => treeSpots(fairy, t.x, t.z, t.s, 0, q, t.y)); G.add(fairyLights(fairy, [0xffc070, 0xffa54a]), lightPools(trees.map((t) => ({ x: t.x - 1.2, y: 0.43, z: t.z, r: 5.2, halo: 0 })), { power: 0.5, color: 0xffc58a })); }
 
   // ---------- the river side: the platform on piles, with a band of trees on the bank ----------
   {

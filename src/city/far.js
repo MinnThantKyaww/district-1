@@ -285,7 +285,7 @@ export async function buildFar(map) {
   await breathe();
   g.add(exhibition(), skyled());
   await breathe();
-  g.add(marinaRoad(), marinaCourt(), underBridge(), museumBlock(), museumBlock('square'), squareTrees());
+  g.add(marinaRoad(), marinaCourt(), underBridge(), museumBlock(), museumBlock('square'), museumBlock('hue'), squareTrees());
   const harbour = marina();
   g.add(harbour);
   g.userData.marina = harbour.userData.update;

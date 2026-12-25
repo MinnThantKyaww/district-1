@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { skin } from './carbody.js';
 import { cabinGlass, darkGlass, seat, wheelOf } from './cabinglass.js';
-import { v3, box, cyl, rod, merge, mesh, solid, canvasTexture, paint } from './kit.js';
+import { v3, box, cyl, rod, ball, merge, mesh, solid, canvasTexture, paint } from './kit.js';
 import { soft, orb, profile, hull } from './shape3d.js';
 import { wheel, gloss, glass, sedan, headlight, taillight } from './cars.js';
 
 import { glowAtNight } from './paint.js';
+import { lightPools } from './glow.js';
 
 export { sedan, suv } from './cars.js';
 // bus side windows: the saloon lights are on after dark
@@ -309,5 +310,9 @@ export function foodTruck() {
     board.rotation.y = s * Math.PI / 2;
     group.add(board);
   }
+  // two warm bulbs under the awning and their light on the counter, the table and the paving
+  const bulb = new THREE.Mesh(merge([-0.35, -1.45].map((z) => ball(0.055, 0xfff0d0, 0.98, 1.86, z))), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff }), 0xffcf8a, 5));
+  group.add(bulb, lightPools([{ x: 1.9, y: 0.05, z: -1.0, r: 7.5, hy: 2.2, halo: 0 }], { power: 0.75, color: 0xffc27a }));
+  for (const z of [-0.35, -1.45]) { const l = lightPools([{ x: 0.98, y: 1.86, z, r: 0.01, hy: 1.86, halo: 0.9 }], { power: 0.5, color: 0xffc27a }); group.add(l); }
   return group;
 }

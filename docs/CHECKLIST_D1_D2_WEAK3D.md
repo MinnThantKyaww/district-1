@@ -26,9 +26,17 @@ Look scores are my judgement from screenshots at eye height, not measurements. B
 - [x] LẢR and Riverstage letters: too bright by day -> readable
 - [x] Exhibition Center name wall: half hidden -> readable (day)
 - [x] Temple, blue jars: 4 -> 7 (day)
-- [~] SKY LED car park: fine from the road (day); the screen front was not looked at up close this round
-- [~] The METT garden, sports yard under the bridge: not looked at this round (last seen in earlier rounds)
+- [x] SKY LED car park: 7, screen front seen up close (day, night, 2026-12-25)
+- [x] Sports yard under the bridge: 6 -> 8 (day, night, 2026-12-25)
+- [x] The METT garden: 7, low lamps added (day, night, 2026-12-25)
+- [x] River boats at Pier 2 and 3: 3 -> 7 (day, sunset, night)
+- [x] Timber landing by the flags: 5 -> 7 (day, sunset, night)
+- [x] Highlands Coffee, room inside: 4 -> 7 (day, night)
+- [x] Nguyễn Huệ, fountain and tree lights: 6 -> 8 (day, night)
+- [x] IFC One Saigon forecourt: 4 -> 7 (day, sunset, night)
+- [x] Eximbank office, side wall: 2 -> 7 (day, night)
+- [x] Block beside Nguyễn Huệ, across from the Treasury: empty -> 6 (day, night)
 
 ## Left
-- [ ] The teal office on Hàm Nghi behind the Customs towers: height and front are guesses, no photo found
+- [x] The teal office on Hàm Nghi: replaced by hamNghiTowers.js
 - [ ] One corner of the Renaissance and one of Vietcombank stand 3 to 6 m outside their plots

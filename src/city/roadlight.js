@@ -93,10 +93,10 @@ export function roadLights(map) {
   }
   // a road lamp lights a long band down the road (its optics throw along the kerb), so neighbouring pools join instead of
   // reading as round spots with dark gaps; the glint on dry asphalt stays faint (0.55 read as white puffs at eye height)
-  group.add(lightPools(spots, { power: 0.38, color: 0xfff1de, falloff: 2.0, sheen: 0.2, fade: 0.15 }));   // falloff 2.0: each lamp's own brighter middle shows (1.6 read as one even wash)
+  group.add(lightPools(spots, { power: 0.5, color: 0xffdcae, falloff: 2.0, sheen: 0.26, fade: 0.15 }));   // falloff 2.0: each lamp's own brighter middle shows (1.6 read as one even wash)
   // 2026-12-20: the road pools sit on the lanes, so the pavement and verge under each pole stayed dark (the expo walk read
   // unlit). A real cobra-head spills a softer pool back over the footpath: one small pool just in front of each pole.
   const foot = poles.map((p) => ({ x: p.x - Math.cos(p.ry) * 1.2, y: 0.36, z: p.z + Math.sin(p.ry) * 1.2, r: 9, hy: 10.5, halo: 0 }));
-  if (foot.length) group.add(lightPools(foot, { power: 0.22, color: 0xfff1de, falloff: 1.5, fade: 0.2 }));   // softer, no hot spot at the pole's foot
+  if (foot.length) group.add(lightPools(foot, { power: 0.3, color: 0xffdcae, falloff: 1.5, fade: 0.2 }));   // softer, no hot spot at the pole's foot
   return group;
 }

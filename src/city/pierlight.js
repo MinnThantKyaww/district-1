@@ -27,7 +27,7 @@ export function pierNightLights() {
   for (const z of [-19.8, -9.8, 10.2, 20.2]) { const [x, zz] = pierAt(INNER - 0.3, SHIFT + z); dock.push({ x, z: zz, y: DOCK + 0.06, r: 6.5, hy: DOCK + 3.0, halo: 0.8 }); }
   for (const z of [-16, -10, 0, 10, 16]) { const [x, zz] = pierAt(INNER - 3.6, SHIFT + z); dock.push({ x, z: zz, y: DOCK + 0.06, r: 6.5, hy: DOCK + 1, halo: 0 }); }
   for (const along of [-13, 13]) { const [x, zz] = pierAt(INNER - 10.3, along + SHIFT); boats.push({ x, z: zz, y: WATER + 0.05, r: 11, hy: WATER + 2.2, halo: 4 }); }
-  world.add(lightPools(promenade, { power: 0.5, color: 0xffb860 }), lightPools(dock, { power: 0.55, color: 0x8fe4ff }), lightPools(boats, { power: 0.35, color: 0xffd48a }));
+  world.add(lightPools(promenade, { power: 0.2, color: 0xffb860 }), lightPools(dock, { power: 0.55, color: 0x8fe4ff }), lightPools(boats, { power: 0.35, color: 0xffd48a }));
 
   // everything below is in the station's own frame: -x to the river, z along the bank
   const lit = new THREE.Group();

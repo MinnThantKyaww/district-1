@@ -14,7 +14,7 @@ const TEMPLE = [[80, 449], [184, 455], [178, 512], [76, 512]];
 
 export function tallPosts(stationRoad, asphaltWidth) {
   const group = new THREE.Group();
-  const dark = [], heads = [], spots = [], cores = [];
+  const dark = [], heads = [], spots = [];
   // a post at (x, z) whose arm leans toward the unit vector (nx, nz), h metres tall
   let parkHeads = null;
   const post = (x, z, nx, nz, h = 9, reach = 26, baseY = 0) => {
@@ -43,8 +43,6 @@ export function tallPosts(stationRoad, asphaltWidth) {
     // the head gives each lamp the bright spot a real cobra-head throws, with the wide pool as its soft skirt
     const hx = x + nx * arm * 1.25, hz = z + nz * arm * 1.25;
     const coreLawn = Math.hypot(hx - 134.5, hz - 309) < 9, corePicnic = hx >= 176 && hx <= 299 && hz >= -29 && hz <= 79;
-    // twin poles stand side by side in places; their cores would land on one spot and multiply into a white blob
-    if (cores.every((c) => Math.hypot(c.x - hx, c.z - hz) > 6)) cores.push({ x: hx, y: coreLawn ? 0.008 : corePicnic ? 0.088 : 0.35, z: hz, r: Math.min(9, 0.9 * h), hy: h + baseY - 0.2, halo: 0 });
   };
   // main road: both sides in turn, every 38 m
   let carry = 0, side = 1;
@@ -262,6 +260,5 @@ export function tallPosts(stationRoad, asphaltWidth) {
   group.add(mesh(merge(dark)));
   group.add(new THREE.Mesh(merge(heads), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 0.4 }), 0xfff2d8, 3.2)));
   group.add(lightPools(spots, { power: 0.45, color: 0xfff0d8, falloff: 1.6 }));
-  if (cores.length) group.add(lightPools(cores, { power: 0.18, color: 0xfff0d8, falloff: 1.6 }));   // softer core: a glow under the head, not a spot
   return group;
 }

@@ -14,6 +14,7 @@ import { MAT } from './materials.js';
 import * as THREE from 'three';
 import { shopPane, shopMaterial } from './melinhsquare.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { cruiseBoat } from './cruiseBoat.js';
 import { v3, box, cyl, rod, ball, merge, mesh, instances, canvasTexture, rng, paint, batch, festoon } from './kit.js';
 import { soft, orb } from './shape3d.js';
 import { shrub, shadeTree, palm, oilPalm, fanPalm, plant, leafMaterial, flowerClump } from './plants.js';
@@ -24,6 +25,8 @@ import { riverTaxi } from './waterbus.js';
 import { sedan, suv } from './cars.js';
 import { lookFor } from './people.js';
 import { flagQuay } from './flagQuay.js';
+import { riverIsland } from './riverIsland.js';
+import { landingDeck } from './landing.js';
 import { lightPools } from './glow.js';
 import { grainGround, grain3d } from './textures.js';
 
@@ -971,26 +974,6 @@ function northBlock() {
 
 // ---------------------------------------------------------------- the other piers, parks and the flagpole along the bank to the south
 
-// a white two-deck cruise boat (the Saigon River sightseeing boats that leave from the Bạch Đằng piers), no operator lettering
-function cruiseBoat() {
-  const g = new THREE.Group();
-  const hull = [], white = [], glassL = [], dark = [];
-  const L = 28, W = 6.6;
-  hull.push(box(W, 1.6, L, 0xf4f3ee, 0, 0.3, 0), box(W + 0.1, 0.4, L + 0.1, 0x2a3a52, 0, -0.6, 0), box(W + 0.12, 0.18, L, 0x2f6fb0, 0, 0.65, 0));
-  hull.push(box(W, 1.6, 6, 0xf4f3ee, 0, 0.3, L / 2 + 1.6));
-  hull.push(cyl(0.1, W / 2, 6, 0xf4f3ee, 0, 0.3, L / 2 + 3.4, 4, Math.PI / 2, 0, Math.PI / 4));
-  white.push(box(W - 0.8, 0.12, L - 3, 0xe9e3d3, 0, 1.15, -1));
-  glassL.push(box(W - 0.8, 1.9, 17, 0x7fb4cc, 0, 2.1, -3), box(W - 2, 1.7, 11, 0x7fb4cc, 0, 4.4, -4));
-  white.push(box(W - 0.5, 0.3, 17.4, 0xf4f3ee, 0, 3.15, -3), box(W - 1.7, 0.3, 11.4, 0xf4f3ee, 0, 5.4, -4), box(W - 1.6, 0.14, 11, 0xdedbd1, 0, 5.62, -4));
-  for (const x of [-1, 1]) for (let z = -11; z <= 5; z += 2.8) white.push(box(0.12, 2.0, 0.12, 0xf4f3ee, x * (W / 2 - 0.4), 2.1, z));
-  for (let z = -10; z <= -0.5; z += 3.2) for (const x of [-1, 1]) white.push(box(0.1, 1.7, 0.1, 0xf4f3ee, x * (W / 2 - 1.1), 4.5, z));
-  dark.push(box(2.6, 1.0, 2.0, 0x2a2e34, 0, 4.1, 5.4), box(2.6, 0.2, 2.2, 0xcfd3d6, 0, 4.7, 5.4));
-  white.push(cyl(0.05, 0.05, 3.4, 0xcfd3d6, 0, 7.2, -6, 6), box(1.6, 0.1, 0.6, 0xcfd3d6, 0, 6.4, -6));
-  for (const z of [-12.5, 12.5]) hull.push(cyl(0.3, 0.3, 0.4, 0x8d959c, 0, 1.3, z, 8));
-  g.add(mesh(merge([...hull, ...white, ...dark].map(clean))), new THREE.Mesh(merge(glassL.map(clean)), new THREE.MeshStandardMaterial({ color: 0x7fb4cc, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.45, depthWrite: false })));
-  return g;
-}
-
 // a pier: plaza, gangway and floating pontoon with a canopy. Pier no. 3 beside Bitexco (-312, 910) has a cruise boat alongside; with `small`
 // it is the second wharf (PIER2) with a ticket pavilion and two small sightseeing boats
 const PAVING = grainGround(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
@@ -1190,7 +1173,7 @@ function pier3(P = PIER3, small = false) {
     label.position.set(0.57, 3.47, 0);
     g.add(label);
     batch(g);
-    for (const z of [-12, 5]) { const b = cruiseBoat(); b.scale.setScalar(0.62); b.rotation.y = 0; b.position.set(X1 + 2.6, WATER, z); g.add(b); }
+    for (const z of [-12, 5]) { const b = cruiseBoat(); b.scale.setScalar(0.5); b.rotation.y = 0; b.position.set(X1 + 2.6, WATER, z); g.add(b); }
   } else {
     const boat = cruiseBoat();
     boat.position.set(X1 + 3.7, WATER, 4);
@@ -1422,7 +1405,7 @@ function southQuay() {
     for(const dz of [-.23,.23]) braces.push(box(.08,.71,.055,0x232d30,2.95,-.2,z+dz));
     if(z<18) for(const dir of [-1,1]) braces.push(rod(v3(2.1,-2.14,z+3+dir*2.78),v3(2.1,-.75,z+3-dir*2.78),.075,.075,0x414d50,8));
   }
-  jet.add(mesh(merge(braces)));
+  jet.add(mesh(merge(braces)), landingDeck());
   g.add(jet);
   for(let i=1;i<bank.length;i++){
     const a=bank[i-1],b=bank[i];
@@ -1641,7 +1624,7 @@ export function bachDang(crowd) {
     b.updateMatrix();
     return b;
   });
-  group.add(...boats, pier3(), pier3(PIER2, true), southQuay(), flagpole(), cornerGarden(), northBlock(), majesticPark(), walkStreet(), riversidePark(), friendship(), flagQuay());
+  group.add(...boats, pier3(), pier3(PIER2, true), southQuay(), flagpole(), cornerGarden(), northBlock(), majesticPark(), walkStreet(), riversidePark(), friendship(), riverIsland(), flagQuay());
   // night light for pier 3 and the flagpole: pools on the pontoon and plaza, a glow along the cruise boat's glass, a lit plinth
   group.add(lightPools([...[-12, 0, 12].map((z) => ({ x: PIER3.x + 16, y: DOCK + 0.055, z: PIER3.z + z, r: 7, halo: 0.5, hy: 3.2 })), { x: PIER3.x - 6, y: 0.09, z: PIER3.z, r: 9, halo: 0, hy: 4 }, { x: PIER3.x + 22.7, y: 1.4, z: PIER3.z + 4, r: 8, halo: 0.15, hy: 4.6 }, { x: -311, y: 0.6, z: 952, r: 9, halo: 0.5, hy: 5 }, ...[-12, 0, 12].map((z) => ({ x: PIER2.x + 16, y: DOCK + 0.055, z: PIER2.z + z, r: 6, halo: 0.45, hy: 3.2 })), { x: PIER2.x - 6, y: 0.21, z: PIER2.z, r: 7, halo: 0, hy: 4 }], { power: 0.42, color: 0xffe0a8 }));
   // the wharf across from the statue: soft pools under the shades and along the stone path, so it is not a dark patch after sunset

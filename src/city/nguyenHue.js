@@ -10,6 +10,7 @@ import { glowAtNight } from './paint.js';
 import { lightPools } from './glow.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { front, clean } from './cornerHotels.js';
+import { fairyLights, treeSpots, dryFountain } from './walkLights.js';
 import { upperFronts } from './upperFronts.js';
 import { shopPane, shopMaterial } from './melinhsquare.js';
 import { turf, coping, beds, bench, slabPath, lotusBowl, CORAL, WHITE, GOLD, MAGENTA } from './underBridge.js';
@@ -136,8 +137,10 @@ export function walkStreet() {
   g.add(lotusBowl(C[0], 0.12, C[1], 2.6)); pools.push({ x: C[0], y: 0.18, z: C[1], r: 9, halo: 0 });
   const leaf = (geo, list) => farCopy(instances(geo, leafMaterial, list, false));
   { // a tree row along each kerb, as in the photos
-    const row = []; for (let a = -300; a < 48; a += 10.25) for (const s of [-1, 1]) if (STRETCHES.some(([p, q]) => a > p + 1 && a < q - 1)) { const [x, z] = L(a, s * 11); row.push({ x, z, ry: r() * 6, s: r.range(0.82, 0.98) }); stone.push(box(1.7, 0.07, 1.7, 0x8d7466, x, 0.06, z, RY)); soil.push(box(1.35, 0.08, 1.35, 0x4a3a2a, x, 0.07, z, RY)); }
-    g.add(plant(shadeTree(98, [0x3f8a26, 0x5f9c30]), row, false)); }
+    const row = [], fairy = []; for (let a = -300; a < 48; a += 10.25) for (const s of [-1, 1]) if (STRETCHES.some(([p, q]) => a > p + 1 && a < q - 1)) { const [x, z] = L(a, s * 11); row.push({ x, z, ry: r() * 6, s: r.range(0.82, 0.98) }); stone.push(box(1.7, 0.07, 1.7, 0x8d7466, x, 0.06, z, RY)); soil.push(box(1.35, 0.08, 1.35, 0x4a3a2a, x, 0.07, z, RY)); }
+    row.forEach((t, i) => treeSpots(fairy, t.x, t.z, t.s, Math.floor(i / 2) % 2, r));
+    g.add(plant(shadeTree(98, [0x3f8a26, 0x5f9c30]), row, false), fairyLights(fairy)); }
+  g.add(dryFountain(L, RY, -262, -229), dryFountain(L, RY, -142, -109));
   g.add(metroEntrances(), leaf(shrub(635, [0x2f6d24, 0x4a8c30]), green), ...names.map((k, i) => leaf(flowerClump(636 + i, { gold: GOLD, coral: CORAL, white: WHITE, pink: 0xe8559b }[k]), bloom[k])));
   g.add(mesh(merge(stone), MAT.stone()), mesh(merge(soil), std()), mesh(merge(wood), std({ roughness: 0.65 })), mesh(merge(metal), std({ roughness: 0.45, metalness: 0.4 })), mesh(merge(posts), std({ roughness: 0.5, metalness: 0.4 })), mesh(merge(globes), glowAtNight(std({ roughness: 0.4 }), 0xffd9a0, 1.2), false), lightPools(pools, { power: 0.6, color: 0xffd9a0 }));
   return g;

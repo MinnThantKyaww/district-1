@@ -51,16 +51,51 @@ export const MOODS = {
   sunset: {
     from: [-0.86, 0.27, 0.36], sky: [-0.86, 0.12, 0.36], sun: 0xffa35e, power: 3.12, dome: 0xcabde9, ground: 0x9a705d, fill: 1.08, env: 0.5,
     haze: rgb(0.62, 0.27, 0.27), tint: rgb(1.05, 0.7, 0.55), night: 0.3, bloom: [0.34, 0.56, 0.89],
-    low: rgb(1.0, 0.40, 0.12), mid: rgb(0.46, 0.17, 0.34), top: rgb(0.035, 0.06, 0.28),
+    low: rgb(1.0, 0.40, 0.12), mid: rgb(0.34, 0.185, 0.41), top: rgb(0.045, 0.10, 0.36),
     shade: rgb(0.44, 0.17, 0.30), cloud: rgb(1.0, 0.50, 0.27), glow: rgb(1.17, 0.50, 0.155),
   },
   night: {
-    from: [-0.3, 0.7, 0.55], sun: 0xb4ceff, power: 1.18, dome: 0x7187bf, ground: 0x65554a, fill: 1.62, env: 0.88,
-    haze: rgb(0.026, 0.044, 0.115), tint: rgb(0.3, 0.38, 0.58), night: 1, bloom: [0.43, 0.51, 0.86],
-    low: rgb(0.055, 0.075, 0.19), mid: rgb(0.011, 0.022, 0.08), top: rgb(0.0025, 0.006, 0.03),
-    shade: rgb(0.014, 0.021, 0.056), cloud: rgb(0.036, 0.047, 0.098), glow: rgb(0.10, 0.13, 0.22),
+    from: [-0.3, 0.7, 0.55], sun: 0xb4ceff, power: 0.95, dome: 0x6a7fc0, ground: 0x7a5c44, fill: 1.12, env: 0.66,   // deeper than before (1.62 / 0.88 lit every pavement an even grey), so the lamps show
+    haze: rgb(0.034, 0.042, 0.1), tint: rgb(0.3, 0.38, 0.58), night: 1, bloom: [0.46, 0.55, 0.84],
+    low: rgb(0.066, 0.078, 0.18), mid: rgb(0.011, 0.022, 0.08), top: rgb(0.0025, 0.006, 0.03),
+    shade: rgb(0.018, 0.024, 0.07), cloud: rgb(0.05, 0.052, 0.11), glow: rgb(0.10, 0.13, 0.22),
   },
 };
+
+// The light the city is in right now. A change of light moves every value here a little each frame, from what it is to the new mood, so nothing
+// jumps: day sinks into evening, lamps and windows come on one by one, the moon comes up after the sun has gone.
+const COLOURS = ['haze', 'tint', 'low', 'mid', 'top', 'shade', 'cloud', 'glow'];
+const SOFT = { day: 3.3, sunset: 4.3, night: 4.7 };   // how soft the shadow edge is
+const moodOf = (name) => {
+  const m = MOODS[name], c = { power: m.power, fill: m.fill, env: m.env, night: m.night, bloom: [...m.bloom], soft: SOFT[name], gold: name === 'day' ? 1 : 0 };
+  for (const k of COLOURS) c[k] = m[k].clone();
+  for (const k of ['sun', 'dome', 'ground']) c[k] = new THREE.Color(m[k]);
+  c.from = new THREE.Vector3(...m.from).normalize(); c.sky = new THREE.Vector3(...(m.sky ?? m.from)).normalize();
+  return c;
+};
+const copyMood = (m) => { const c = { ...m, bloom: [...m.bloom] }; for (const k of [...COLOURS, 'sun', 'dome', 'ground', 'from', 'sky']) c[k] = m[k].clone(); return c; };
+const smooth = (a, b, x) => THREE.MathUtils.smoothstep(x, a, b), low = new THREE.Vector3();
+// the colour of dusk, passed through half way between day and night, so the sky goes blue hour instead of grey
+const DUSK = { low: rgb(0.62, 0.30, 0.24), mid: rgb(0.13, 0.12, 0.34), top: rgb(0.014, 0.034, 0.17), haze: rgb(0.24, 0.17, 0.27) };
+function mixMood(a, b, k, out) {
+  const { lerp } = THREE.MathUtils, far = Math.abs(a.night - b.night) > 0.75, dusk = far ? 0.75 * Math.sin(Math.PI * k) ** 2 : 0;
+  for (const c of COLOURS) out[c].lerpColors(a[c], b[c], k);
+  for (const c in DUSK) out[c].lerp(DUSK[c], dusk);
+  for (const c of ['sun', 'dome', 'ground']) out[c].lerpColors(a[c], b[c], k);
+  for (const c of ['power', 'fill', 'env', 'night', 'soft', 'gold']) out[c] = lerp(a[c], b[c], k);
+  out.bloom = a.bloom.map((v, i) => lerp(v, b.bloom[i], k));
+  if (Math.abs(a.night - b.night) < 0.5) {              // day and evening share one sun: it travels
+    out.from.lerpVectors(a.from, b.from, k).normalize();
+    out.sky.lerpVectors(a.sky, b.sky, k).normalize();
+  } else {                                              // sun and moon: one goes down and fades out, then the other comes up
+    const first = k < 0.5, m = first ? a : b, away = first ? smooth(0, 0.5, k) : 1 - smooth(0.5, 1, k);
+    out.from.copy(m.from); out.sky.copy(m.sky); out.sun.copy(m.sun);
+    out.power = m.power * (1 - away) ** 1.5; out.glow.copy(m.glow).multiplyScalar(1 - away);
+    for (const v of [out.from, out.sky]) v.lerp(low.copy(v).setY(v === out.sky ? -0.12 : 0.16), away * (v === out.sky ? 1 : 0.7)).normalize();
+  }
+  return out;
+}
+const brightness = (m) => (m.low.r + m.low.g + m.low.b + 2 * (m.mid.r + m.mid.g + m.mid.b)) / 9;
 
 const skyMaterial = new THREE.ShaderMaterial({
   side: THREE.BackSide,
@@ -84,17 +119,22 @@ const skyMaterial = new THREE.ShaderMaterial({
       vec3 d = normalize(vDir);
       float h = max(d.y, 0.0);
       vec3 c = mix(uLow, uMid, smoothstep(0.0, 0.30, h));
-      c = mix(c, uTop, smoothstep(0.42, 1.0, h));
+      float eve = smoothstep(0.02, 0.3, uNight) * (1.0 - smoothstep(0.4, 0.9, uNight));   // at sunset the blue of the high sky comes lower, over gold and rose
+      c = mix(c, uTop, smoothstep(0.42 - 0.2 * eve, 1.0 - 0.3 * eve, h));
       // stars, only after dark and above the haze
       vec3 star = floor(d * 340.0);
       float spark = step(0.9965, fract(sin(dot(star, vec3(12.99, 78.23, 37.71))) * 43758.5));
       c += vec3(0.7, 0.75, 0.9) * spark * smoothstep(0.7, 1.0, uNight) * smoothstep(0.08, 0.3, d.y);
       float n = cloud(d);
       float soft = smoothstep(0.0, 0.3, uNight);   // evening and night clouds have thin, melting edges; hard ones read as blotches
-      float cover = smoothstep(0.0, mix(0.07, 0.24, soft), n) * mix(1.0, 0.86, soft) * smoothstep(-0.02, 0.04, d.y);
+      float dark = smoothstep(0.6, 1.0, uNight);   // by night thin veils, not smudges
+      float cover = smoothstep(0.0, mix(0.07, 0.24, soft) + 0.16 * dark, n) * mix(1.0, 0.86, soft) * (1.0 - 0.3 * dark) * smoothstep(-0.02, 0.04, d.y);
       float lit = clamp((n - cloud(d + vec3(-0.018, 0.04, 0.0))) * 3.2 + 0.45, 0.0, 1.0);
       vec3 cc = mix(uShade, uCloud, smoothstep(0.15, 0.85, lit));
+      cc += vec3(0.055, 0.035, 0.03) * dark * exp(-h * 3.5);   // the city lights the clouds from below
       c = mix(c, cc, cover);
+      // the glow of the city over the rooftops, warmest over District 1 (west)
+      c += vec3(0.135, 0.07, 0.03) * dark * exp(-h * 11.0) * (0.45 + 0.55 * smoothstep(-0.3, 0.9, -d.x));
       float toSun = max(dot(d, uSun), 0.0);
       c += uGlow * (pow(toSun, 60.0) + pow(toSun, 900.0) * 1.5);
       gl_FragColor = vec4(c, 1.0);
@@ -156,37 +196,52 @@ export function setupSky(renderer, scene) {
   mirrorScene.add(ground);
   let mirrorEnv = null;
   // Once the city is built the mirror glass reflects a real picture of it: six views taken from one spot on each bank, once per change of
-  // light (nothing per frame). The river stands in as a plain sheet, because its own shader needs the main camera.
+  // light. While the light is changing they are taken one side per frame, in the light that is coming, so no frame has to wait for all of
+  // them; until its new picture is in, the glass dims or brightens the old one along with the sky. The river stands in as a plain sheet,
+  // because its own shader needs the main camera.
   let probes = null;
-  function takeMirrors() {
-    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.17, 0.33, 0.42).multiply(mood.tint).multiplyScalar(1 - 0.8 * mood.night) }));
-    sheet.position.y = -2.5;
-    const off = [];
-    scene.traverse((o) => { if ((o.isReflector || o.name === 'fireworks') && o.visible) off.push(o); });   // a burst caught in this still picture stayed on the towers as a white flare all night
-    const home = sky.position.clone();
-    scene.add(sheet);
-    for (const o of off) o.visible = false;
-    for (const p of probes) {
-      const target = new THREE.WebGLCubeRenderTarget(p.size ?? 512, { type: THREE.HalfFloatType });
-      const eye = new THREE.CubeCamera(2, 6000, target);
-      eye.position.copy(p.at); sky.position.copy(p.at);
-      const hide = p.hide.filter((o) => o.visible);
-      for (const o of hide) o.visible = false;
-      scene.add(eye);
-      eye.update(renderer, scene);
-      scene.remove(eye);
-      for (const o of hide) o.visible = true;
-      const next = pmrem.fromCubemap(target.texture);
-      target.dispose();
-      for (const [m, k] of p.glass) { m.envMap = next.texture; m.envMapIntensity = k * mood.env; m.needsUpdate = true; }
-      p.env?.dispose();
-      p.env = next;
+  const makers = new Map();   // one reflection maker per picture size, so every picture can be renewed in place (same texture, no shader rebuild)
+  const soften = (cube, size, into) => { if (!makers.has(size)) makers.set(size, new THREE.PMREMGenerator(renderer)); return makers.get(size).fromCubemap(cube, into); };
+  const ball = new THREE.Sphere();
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial());
+  sheet.position.y = -2.5;
+  function takeSide(p, side, m) {   // one of the six views from p, lit by mood m
+    if (!p.eye) {
+      p.eye = new THREE.CubeCamera(2, 6000, new THREE.WebGLCubeRenderTarget(p.size ?? 512, { type: THREE.HalfFloatType }));
+      p.eye.position.copy(p.at); p.eye.coordinateSystem = renderer.coordinateSystem; p.eye.updateCoordinateSystem(); p.eye.updateMatrixWorld(true);
     }
+    if (side === 0 || !p.off) {
+      p.off = p.hide.filter((o) => o.visible);
+      scene.traverse((o) => {
+        if (!o.visible) return;
+        if (o.isReflector || o.name === 'fireworks') { p.off.push(o); return; }   // a burst caught in this still picture stayed on the towers as a white flare all night
+        const g = o.isMesh && o.geometry; if (!g?.attributes?.position || o.userData.noShrink || o === sky) return;
+        if (o.isSkinnedMesh) { p.off.push(o); return; }
+        // too small to be seen in a reflection: leaving these out makes the picture many times quicker to take
+        if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); ball.copy(o.boundingSphere); } else { if (!g.boundingSphere) g.computeBoundingSphere(); ball.copy(g.boundingSphere); }
+        ball.applyMatrix4(o.matrixWorld);
+        if (ball.radius > 0.05 && ball.radius / Math.max(1, ball.center.distanceTo(p.at)) < 0.02) p.off.push(o);
+      });
+    }
+    const off = p.off.filter((o) => o.visible), home = sky.position.clone(), was = live, k = scene.environmentIntensity;
+    sheet.material.color.setRGB(0.17, 0.33, 0.42).multiply(m.tint).multiplyScalar(1 - 0.8 * m.night);
+    if (m !== was) { wear(m); scene.environmentIntensity = m.env * THREE.MathUtils.clamp(brightness(m) / brightness(was), 0.03, 4); }
+    for (const o of off) o.visible = false;
+    sky.position.copy(p.at); scene.add(sheet);
+    const { texture } = p.eye.renderTarget, mips = texture.mipmapsAutoUpdate, back = renderer.getRenderTarget();
+    texture.mipmapsAutoUpdate = side === 5 && mips;
+    renderer.setRenderTarget(p.eye.renderTarget, side); renderer.render(scene, p.eye.children[side]); renderer.setRenderTarget(back);
+    texture.mipmapsAutoUpdate = mips;
+    scene.remove(sheet); sky.position.copy(home);
     for (const o of off) o.visible = true;
-    sky.position.copy(home);
-    scene.remove(sheet);
-    sheet.geometry.dispose(); sheet.material.dispose();
+    if (m !== was) { wear(was); scene.environmentIntensity = k; }
+    if (side < 5) return;
+    const fresh = !p.env;
+    p.env = soften(texture, p.size ?? 512, p.env ?? undefined);
+    p.eye.renderTarget.dispose(); p.eye = p.off = null; p.bright = brightness(m);
+    if (fresh) for (const [g] of p.glass) { g.envMap = p.env.texture; g.needsUpdate = true; }
   }
+  const shine = () => { for (const p of probes) { const s = live.env * THREE.MathUtils.clamp(brightness(live) / p.bright, 0.04, 2.2); for (const [m, k] of p.glass) m.envMapIntensity = k * s; } };
   const pmrem = new THREE.PMREMGenerator(renderer);
   let env = null;
   scene.fog = new THREE.Fog(MOODS.day.haze.clone(), HAZE_NEAR, HAZE_FAR);
@@ -199,29 +254,51 @@ export function setupSky(renderer, scene) {
   sun.shadow.radius = 3;
   scene.add(sun, sun.target);
 
-  let mood = MOODS.day;
-  function setMood(name) {
-    mood = MOODS[name];
-    SUN_DIR.set(...mood.from).normalize();
-    SKY_SUN.set(...(mood.sky ?? mood.from)).normalize();
-    dome.color.set(mood.dome);
-    dome.groundColor.set(mood.ground);
-    dome.intensity = mood.fill;
-    MOOD.uTint.value.copy(mood.tint);
-    MOOD.uHaze.value.copy(mood.haze);
-    MOOD.uNight.value = mood.night;
-    for (const k of ['Low', 'Mid', 'Top', 'Shade', 'Cloud', 'Glow']) skyMaterial.uniforms[`u${k}`].value.copy(mood[k.toLowerCase()]);
-    for (const [material, strength, base = 0] of NIGHT_GLOW) material.emissiveIntensity = base + strength * mood.night;
-    env?.dispose();
-    env = pmrem.fromScene(envScene);
+  let live = moodOf('day'), change = null, skyEye = null;
+  // put a mood's colours on everything that is lit by them
+  function wear(m) {
+    SUN_DIR.copy(m.from); SKY_SUN.copy(m.sky);
+    sun.color.copy(m.sun); sun.intensity = m.power;
+    dome.color.copy(m.dome); dome.groundColor.copy(m.ground); dome.intensity = m.fill;
+    scene.fog.color.copy(m.haze);
+    MOOD.uTint.value.copy(m.tint); MOOD.uHaze.value.copy(m.haze); MOOD.uNight.value = m.night;
+    for (const k of ['Low', 'Mid', 'Top', 'Shade', 'Cloud', 'Glow']) skyMaterial.uniforms[`u${k}`].value.copy(m[k.toLowerCase()]);
+    for (const [material, strength, base = 0] of NIGHT_GLOW) material.emissiveIntensity = base + strength * m.night;
+  }
+  // the soft light and reflections that come from the sky, renewed in place
+  function wearSky() {
+    skyEye ??= new THREE.CubeCamera(0.1, 100.5, new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }));
+    skyEye.update(renderer, envScene);
+    env = soften(skyEye.renderTarget.texture, 256, env ?? undefined);
     scene.environment = env.texture;
-    scene.environmentIntensity = mood.env;
+    scene.environmentIntensity = live.env;
+  }
+  // at once: at load and for the checks
+  function setMood(name) {
+    live = moodOf(name); change = null;
+    wear(live); wearSky();
+    if (probes) { for (const p of probes) for (let i = 0; i < 6; i++) takeSide(p, i, live); shine(); return; }
     // three uses scene.environmentIntensity, not envMapIntensity, for materials without their own
     // envMap, so the mirror glass carries its own map and strength
-    if (probes) { takeMirrors(); return; }
     mirrorEnv?.dispose();
     mirrorEnv = pmrem.fromScene(mirrorScene);
-    for (const [m, k] of MIRRORS) { m.envMap = mirrorEnv.texture; m.envMapIntensity = k * mood.env; m.needsUpdate = true; }
+    for (const [m, k] of MIRRORS) { m.envMap = mirrorEnv.texture; m.envMapIntensity = k * live.env; m.needsUpdate = true; }
+  }
+  // little by little, over some seconds; picking another light on the way starts from the light of that moment
+  function fadeTo(name, seconds) {
+    if (!probes) { setMood(name); return; }
+    for (const p of probes) { p.eye?.renderTarget.dispose(); p.eye = p.off = null; }
+    change = { from: copyMood(live), to: moodOf(name), seconds, at: 0, frame: 0, jobs: probes.flatMap((p) => [0, 1, 2, 3, 4, 5].map((side) => [p, side])) };
+  }
+  function step(dt) {
+    if (!change) return;
+    const c = change; c.at = Math.min(1, c.at + dt / c.seconds); c.frame++;
+    const k = c.at * c.at * (3 - 2 * c.at);
+    mixMood(c.from, c.to, k, live); wear(live);
+    if (c.frame % 3 === 0 || c.at === 1) wearSky(); else scene.environmentIntensity = live.env;
+    if (c.at > 0.25 && c.jobs.length && (c.frame % 2 || c.at === 1)) takeSide(...c.jobs.shift(), c.to);
+    shine();
+    if (c.at === 1 && !c.jobs.length) change = null;
   }
   setMood('day');
   const lightTurn = new THREE.Matrix4(), lightBack = new THREE.Matrix4(), snapped = new THREE.Vector3();
@@ -229,7 +306,8 @@ export function setupSky(renderer, scene) {
   const gold = { sun: new THREE.Color(0xffc978), dome: new THREE.Color(0xe8e2c8), haze: new THREE.Color(0xd8d2a8) };
 
   return {
-    setMood,
+    setMood, fadeTo, step,
+    get live() { return live; }, get changing() { return !!change; },
     // list: [{ at: Vector3, hide: [objects left out of that picture], size: pixels a side, 512 if left out }]; every mirror material takes the picture nearest to it
     mirrorCity(list) {
       const strength = new Map(MIRRORS), box = new THREE.Box3(), mid = new THREE.Vector3();
@@ -245,14 +323,15 @@ export function setupSky(renderer, scene) {
         }
       });
       probes = sets;
-      takeMirrors();
+      for (const p of probes) for (let i = 0; i < 6; i++) takeSide(p, i, live);
+      shine();
     },
     update(t, camera, target, golden = 0) {
-      if (mood !== MOODS.day) golden = 0; // the garden's own glow is a daytime thing
-      sun.color.set(mood.sun).lerp(gold.sun, golden);
-      sun.intensity = mood.power + golden * 0.8;
-      dome.color.set(mood.dome).lerp(gold.dome, golden);
-      scene.fog.color.copy(mood.haze).lerp(gold.haze, golden);
+      golden *= live.gold; // the garden's own glow is a daytime thing
+      sun.color.copy(live.sun).lerp(gold.sun, golden);
+      sun.intensity = live.power + golden * 0.8;
+      dome.color.copy(live.dome).lerp(gold.dome, golden);
+      scene.fog.color.copy(live.haze).lerp(gold.haze, golden);
       scene.fog.near = THREE.MathUtils.lerp(HAZE_NEAR, 55, golden);
       scene.fog.far = THREE.MathUtils.lerp(HAZE_FAR, 1100, golden);
       skyMaterial.uniforms.uTime.value = t;
@@ -272,8 +351,7 @@ export function setupSky(renderer, scene) {
       // move the shadow box only in whole shadow-map pixels, so shadow edges do not shimmer as the camera moves
       const texel = (cam.right * 2) / sun.shadow.mapSize.x;
       // A softer penumbra at dusk, with a tighter filter as each texel spans more ground.
-      const penumbra = mood === MOODS.sunset ? 4.3 : mood === MOODS.night ? 4.7 : 3.3;
-      sun.shadow.radius = THREE.MathUtils.lerp(penumbra, 1.65, THREE.MathUtils.smoothstep(texel, 0.02, 0.24));
+      sun.shadow.radius = THREE.MathUtils.lerp(live.soft, 1.65, THREE.MathUtils.smoothstep(texel, 0.02, 0.24));
       lightTurn.lookAt(SUN_DIR, ORIGIN, UP);
       snapped.copy(target).applyMatrix4(lightBack.copy(lightTurn).transpose());
       snapped.x = Math.round(snapped.x / texel) * texel;
@@ -314,9 +392,9 @@ export function setupEffects(renderer, scene, camera) {
   composer.addPass(output);
   return {
     composer,
-    setMood(name) {
-      [bloom.strength, bloom.radius, bloom.threshold] = MOODS[name].bloom;
-      dusk.value = name === 'night' ? 1 : 0;
+    wear(live) {   // the glow and the night colours follow the light of the moment (sky.live)
+      [bloom.strength, bloom.radius, bloom.threshold] = live.bloom;
+      dusk.value = smooth(0.35, 1, live.night);
     },
     resize(w, h, pixelRatio = Math.min(devicePixelRatio, 2)) {   // quality.js passes a lower one in Light and Auto
       composer.setPixelRatio(pixelRatio);

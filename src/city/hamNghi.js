@@ -8,6 +8,7 @@ import { parasol } from './parasol.js';
 import { parkedBikes } from './parking.js';
 import { motorbike } from './vehicles.js';
 import { CORAL, GOLD } from './underBridge.js';
+import { fairyLights, treeSpots } from './walkLights.js';
 
 const mid = (x) => 1028.8 + (x + 380) * 0.045 - 18;   // halfway between the mapped carriageways 146 and 284
 export const NHU_LAN = [[-620, 964], [-588.5, 964], [-583, 984], [-620, 982.5]];
@@ -33,6 +34,7 @@ export function hamNghi() {
     cloth.push(...parasol(x, 0.03, z, c, { r: 1.5 })); wood.push(box(0.9, 0.05, 0.6, 0xc9d0d3, x + 0.8, 0.6, z), box(0.06, 0.58, 0.06, 0x7d868a, x + 0.8, 0.32, z));
     for (const [u, w] of [[0.1, 0.1], [1.55, 0], [0.8, 0.62], [0.8, -0.62]]) wood.push(cyl(0.15, 0.19, 0.36, i % 2 ? 0x2f6fb0 : 0xc23b32, x + u, 0.21, z + w, 10));
   });
+  const fairy = []; trees.forEach((t) => treeSpots(fairy, t.x, t.z, t.s, 0, r, t.y)); g.add(fairyLights(fairy));
   const leaf = (geo, l) => farCopy(instances(geo, leafMaterial, l, false));
   g.add(leaf(shrub(822, [0x3f7a2b, 0x5f9636]), bushes), leaf(flowerClump(823, CORAL), coral), leaf(flowerClump(824, GOLD), gold), plant(shadeTree(821, [0x427433, 0x82aa42]), trees));
   g.add(mesh(merge(kerb), MAT.stone()), mesh(merge(soil), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })), mesh(merge(wood), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })), mesh(merge(cloth), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide })));

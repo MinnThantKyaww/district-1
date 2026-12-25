@@ -8,14 +8,17 @@
 //   houses at the river end of Nguyễn Huệ are built from photos (hueTowers.js, haiTrieu.js), the others are my own design.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { box, merge, mesh, paint, rng, inside } from './kit.js';
+import { box, cyl, rod, v3, merge, mesh, paint, rng, inside, instances, farCopy } from './kit.js';
+import { parasol } from './parasol.js';
+import { fairyLights, treeSpots } from './walkLights.js';
 import { glowAtNight, floodlit, lightWindows } from './paint.js';
 import { glassMaterial } from './marina.js';
 import { towerLight } from './towerlight.js';
+import { lightPools } from './glow.js';
 import { shopPane, shopMaterial } from './melinhsquare.js';
 import { arch } from './melinhhotels.js';
 import { surfaced } from './textures.js';
-import { shadeTree, plant } from './plants.js';
+import { shadeTree, plant, shrub, flowerClump, leafMaterial } from './plants.js';
 import { hamNghi, NHU_LAN } from './hamNghi.js';
 import { SLAB, EMPIRE, hamNghiSlab, hamNghiEmpire } from './hamNghiTowers.js';
 import { haiTrieu, HAI_TRIEU } from './haiTrieu.js';
@@ -189,6 +192,9 @@ function midBlocks() {
 
 // flower beds with trees and seats before the round tower and the Customs House (my own layout)
 const off = (k, m) => { const n = IFC.length, a = IFC[(k - 1 + n) % n], b = IFC[(k + 1) % n], p = IFC[k % n], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); return [p[0] + dz / L * m, p[1] - dx / L * m]; };
+const CAFE = [2, 6, 10, 15, 26, 30, 34, 39];
+// guests at those tables: [x, z, facing] for forecourtLife.js
+export const ifcSeats = () => CAFE.flatMap((k) => [-1, 1].map((s) => { const [x, z] = off(k, 4.5), [p, q] = off(k + s, 4.5), L = Math.hypot(p - x, q - z), u = (p - x) / L, v = (q - z) / L; return [x + u * 0.68, z + v * 0.68, Math.atan2(-u, -v)]; }));
 function forecourt() {
   const g = new THREE.Group(), stone = [], wood = [], metal = [], trees = [], r = rng(71), tones = [[CORAL, WHITE], [GOLD, WHITE], [MAGENTA, WHITE], [GOLD, CORAL]];
   const bed = (q, i) => { g.add(turf(q, 0.3), beds(q, 0.32, { seed: 720 + i, colours: tones[i % 4], belt: 1, drift: 0.2 })); coping(q, 0.03, stone, { w: 0.3, h: 0.36 }); };
@@ -199,6 +205,19 @@ function forecourt() {
     const m = Math.round((a + b) / 2), [x, z] = off(m, 6.6), [p, q] = off(m, 0); bench(x, 0.05, z, Math.atan2(p - x, q - z), wood, metal, 2.4);
   });
   for (let i = 0; i < 3; i++) { const z = 953 + i * 14; bed([[-373.4, z], [-371.2, z], [-371.5, z + 9.5], [-373.7, z + 9.5]], i + 4); bench(-374.6, 0.05, z + 4.7, -Math.PI / 2, wood, metal, 2.2); }
+  // the open corner in front of the doors: a round stone pattern, a flowering tree in a raised ring with a timber seat, clipped bushes in bowls
+  const [cx, cz] = off(20, 11.5), ring = (R0, R1, n, tones, y) => { for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI * 2, m = (R0 + R1) / 2; stone.push(box(R1 - R0, 0.05, m * Math.PI * 2 / n + 0.02, tones[i % tones.length], cx + Math.cos(a) * m, y, cz + Math.sin(a) * m, -a)); } };
+  ring(2.3, 3.6, 40, [0xe4dccb, 0xd6cab5], 0.07); ring(3.6, 3.95, 48, [0x8f5a48, 0x9b6450], 0.074); ring(3.95, 5.4, 56, [0xd9cfbd, 0xc9bda8, 0xe4dccb], 0.07); ring(5.4, 5.7, 64, [0x8f5a48, 0x9b6450], 0.074);
+  ring(1.35, 1.6, 36, [0xbfb5a4], 0.3); for (let i = 0; i < 36; i++) { const a = (i + 0.5) / 36 * Math.PI * 2; stone.push(box(0.26, 0.42, 0.28, 0xcfc5b3, cx + Math.cos(a) * 1.48, 0.24, cz + Math.sin(a) * 1.48, -a)); wood.push(box(0.52, 0.06, 0.29, i % 2 ? 0xa87545 : 0x9a6a3c, cx + Math.cos(a) * 1.68, 0.48, cz + Math.sin(a) * 1.68, -a)); if (i % 6 === 0) metal.push(box(0.06, 0.42, 0.08, 0x34383c, cx + Math.cos(a) * 1.85, 0.24, cz + Math.sin(a) * 1.85, -a)); }
+  const soil = new THREE.CylinderGeometry(1.4, 1.4, 0.4, 32).translate(cx, 0.22, cz), bush = [], bloom = [], fairy = []; g.add(mesh(paint(soil, 0x4a3a2a), std()));
+  for (let i = 0; i < 15; i++) { const a = i / 15 * Math.PI * 2; bloom.push({ x: cx + Math.cos(a) * 1.05, y: 0.42, z: cz + Math.sin(a) * 1.05, ry: a * 3, s: 0.8 }); }
+  g.add(plant(shadeTree(844, [0x4a9a22, 0x6aa828], [0xe8559b, 0xf07ab0]), [{ x: cx, y: 0.35, z: cz, s: 0.85, ry: 1 }], false)); treeSpots(fairy, cx, cz, 0.85, 0, r, 0.35); g.add(fairyLights(fairy));
+  for (const [k, m] of [[17.5, 9], [23.5, 9], [18.2, 16.5], [22.8, 16.5]]) { const [x, z] = off(Math.round(k), m); stone.push(cyl(0.62, 0.42, 0.62, 0xe2dacb, x, 0.34, z, 28), cyl(0.68, 0.66, 0.08, 0xefe8da, x, 0.66, z, 28)); for (let i = 0; i < 7; i++) bush.push({ x: x + (i ? Math.cos(i) * 0.26 : 0), y: 0.6 + (i ? 0 : 0.2), z: z + (i ? Math.sin(i) * 0.26 : 0), s: 0.72, ry: i }); }
+  g.add(farCopy(instances(shrub(845, [0x3d7a2c, 0x5a9a3a]), leafMaterial, bush, false)), farCopy(instances(flowerClump(846, MAGENTA), leafMaterial, bloom, false)));
+  // café tables under parasols between the shops and the beds
+  CAFE.forEach((k, i) => { const [x, z] = off(k, 4.5), tone = [0xf3ead6, 0x2f6b62, 0xc9583a][i % 3]; metal.push(...parasol(x, 0.03, z, tone, { r: 1.45 })); wood.push(cyl(0.42, 0.42, 0.045, 0xe9dcc4, x, 0.75, z, 24)); metal.push(cyl(0.24, 0.27, 0.03, 0x34383c, x, 0.05, z, 18), cyl(0.05, 0.04, 0.1, 0xffffff, x + 0.18, 0.82, z + 0.05, 12), cyl(0.05, 0.04, 0.1, 0xffffff, x - 0.16, 0.82, z - 0.1, 12));
+    for (const s of [-1, 1]) { const [p, q] = off(k + s, 4.5), L = Math.hypot(p - x, q - z), u = (p - x) / L * 0.72, v = (q - z) / L * 0.72, a = -Math.atan2(v, u); wood.push(box(0.44, 0.05, 0.44, 0xb07a45, x + u, 0.46, z + v, a), box(0.05, 0.42, 0.44, 0xb07a45, x + u * 1.3, 0.72, z + v * 1.3, a)); for (const e of [-0.18, 0.18]) for (const f of [-0.18, 0.18]) metal.push(rod(v3(x + u + e, 0.45, z + v + f), v3(x + u + e * 1.15, 0.03, z + v + f * 1.15), 0.014, 0.012, 0x34383c, 5)); } });
+  g.add(lightPools([{ x: cx, y: 0.09, z: cz, r: 9, halo: 0 }, ...CAFE.map((k) => { const [x, z] = off(k, 4.5); return { x, y: 0.06, z, r: 4.2, halo: 0 }; }), ...[17, 23].map((k) => { const [x, z] = off(k, 13); return { x, y: 0.06, z, r: 7, halo: 0 }; })], { power: 1.25, color: 0xffc98a }));
   // flower beds round the street trees between the shops and the Majestic park: they stood straight in the paving
   [[-419.6, 823.4], [-398.5, 790.9]].forEach(([x, z], i) => {
     const c = Math.cos(0.73), s = Math.sin(0.73); bed([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [x + u * c - v * s, z + u * s + v * c]), i + 8);

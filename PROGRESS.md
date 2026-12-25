@@ -13,10 +13,9 @@
 **How the owner likes to work:** short plain words, a ✅ checklist, and the localhost link in every finishing message. Ask before committing, publishing or downloading. Say what is my own design and what is still weak.
 
 **Start next with (small things, nothing is broken)**
-1. Look at The METT garden and the sports yard under the bridge up close: they were not seen in the last round (the test cameras stood in the wrong place).
-2. The teal office on Hàm Nghi behind the Customs towers: its height and front are guesses. Look for a photo.
-3. Known and left: a corner of the Renaissance and one of Vietcombank stand 3 to 6 m outside their plots; the glass fronts of Le Méridien and The Nexus are 2 to 6 m behind the real line.
-4. Speed: 15 to 22 fps in headless Chrome on an 8 GB Mac. Never measured in a normal window; measure it on the new device first.
+1. Known and left: a corner of the Renaissance and one of Vietcombank stand 3 to 6 m outside their plots; the glass fronts of Le Méridien and The Nexus are 2 to 6 m behind the real line.
+2. Speed: never measured in a normal window; measure it before any speed work.
+3. Files rebuilt from the live site (see "the unpushed work", 2026-12-24) have short bundler names; tidy each one when it is next worked on.
 
 The notes below are older. Where they disagree with this section, this section is right.
 
@@ -4697,3 +4696,34 @@ Checked: melinhfront, redroad, marina, drone in day, sunset, night: no console e
 - Checked: `npm run check` on drone, street, bridge, meadow, harbourfront, hamnghi, pierthree, wharf, stage and opera in day, sunset and night: no console errors. Also a delivery started on the bike: offer, pickup, end of shift, no page errors.
 - Open: in the cloud machine (no graphics card) the far glass towers draw solid black, even by day. The published site and `95fe89d` do the same there, so the rebuild did not cause it. Look at it on a real graphics card.
 - Not checked: the sounds, the 2-minute light change happening by itself, people's talk bubbles, frame rate.
+
+## 2026-12-25: delivery phone redesigned, sports yard finished, garden lamps
+- **Phone (owner's request: clearer contrast and order, lighter type, fewer colours, simpler sections, better progress bar).** References: three pictures from the owner: a yellow, navy and blue food poster, a white order app with one solid button, a white app with plain big headings and grey cards.
+- New `src/city/phone.css` holds the whole phone skin (loaded last); its rules are gone from `skin.css`. One yellow, navy text, one blue (buttons and progress), white and light grey, red only for late and cancel. The colour no longer changes with each step. Weights 400, 500, 600 only.
+- `delivery.js`: each screen has one big thing (distance, pay, earnings). An order shows one line with a shop and a house on it that fills as you ride (first half to the food, second half to the customer) in place of the three step bars. The shift goal is one thin line and is hidden while an order is open. Go offline and Cancel are two quiet buttons at the bottom. The rush, tip and fragile tags are one pale yellow note. The food's name stands over the place.
+- **Sports yard (`deckYard.js`):** two table tennis games with bats, a moving ball and players who step to it; people at the chess tables with chessmen; bags and bottles, a ball rack, a water point, bins; the grey ends of the floor are coloured. My own design; colour ideas from painted courts on sprocketmuralworks.org and blankwalls.com.
+- **The METT garden (`metroGarden.js`):** eleven low lamps along the paths and court. Kept small on purpose: it is in the second row from the river.
+- The teal office on Hàm Nghi is no longer open: `hamNghiTowers.js` replaced it.
+- **Checked:** a real order played in the test browser: finding, new order, pick up, deliver, delivered, shift complete, tucked. Yard by day and night, garden by night.
+
+## 2026-12-25 (night): light changes slowly, warmer city at night, white boats, garden island, landing
+- **Day, evening and night now melt into each other (`look.js`, `main.js`).** The sky, sun, fog, shadows, bloom and reflections all move together: the sun sinks, the sky goes orange, violet, then blue. The black wash over the screen (`#fade`) is gone. 6 seconds with a button, 20 seconds when it changes by itself (still 2 minutes in each light). `setMood()` stays instant for page load and checks; `fadeTo(name, seconds)` does the slow change.
+- Reflections are redrawn one side every second frame during a change; small things are left out of them. Measured on a busy Mac: 69 ms a frame at rest, 80 to 93 ms while changing, with about four frames of up to 0.4 s each time.
+- Windows switch on one by one between sunset and night (`paint.js`), office floors too.
+- **Night:** deeper blue base, warm street lamps with visible light on the road (`glow.js`, `roadlight.js`), a warm glow over the horizon, far windows melt into soft light, no more white dots.
+- Night faults fixed: burnt white ground by the river café (three pools on one spot: `tallposts.js`, `pierlight.js`), the bún bò truck had no light of its own (`vehicles.js`).
+- **White river boats (`cruiseBoat.js`, new):** the old one was boxes with a folded bow (look score 3). Now a flared hull with a navy band, glazed saloon with set tables, open upper deck, rails, mast with strings of bulbs. Photos seen: thuyensaigon.vn, tnktravel.com, saigonexperiences.com, zenotravel.vn (Bing Images). No operator name.
+- **Garden island (`riverIsland.js`, new):** bare ground showed through a gap between the two halves of the river road by IFC One Saigon. My own design.
+- **Timber landing (`landing.js`, new):** benches, planters, telescopes, life rings, bulbs, people. My own design.
+- **Highlands Coffee:** clear glass, patterned tile floor, chairs, rattan lamps, readable menu, chalk board. The room is my own design.
+- **Looked at:** 60 tour views by day, 36 by night. **Walked:** sports yard, landing, café door, river path by the flagpole: clear.
+- **Nguyễn Huệ and Hàm Nghi after dark (`walkLights.js`, new):** a dry fountain set flush in the walking street (white jets by day, violet and pink at night) and fairy lights up the street trees. Photos seen: mumonthemove.com, chiamhuiy.com, vietnambuyingagent.com (Bing Images). Fairy lights also on the footway from Eximbank to the coffee street (`tdtrow.js`).
+- **Sunset (`look.js`, `water.js`):** blue comes lower in the high sky over gold and rose; the river turns deep teal and violet with gold reflections (it stayed daytime turquoise). Photos seen: vietnam.vn, istockphoto.com, vietnambeauty (Bing Images).
+- **IFC One Saigon forecourt (`harbourCorner.js`):** round stone pattern with a flowering tree and seat, bush bowls, café tables under parasols with guests, soft light. My own design.
+- **Eximbank office (`landmark.js`):** the blank wall on the side lane has tall windows, stone courses, wall lamps, flower boxes. My own design. The canopy light is no longer burnt white.
+- **Empty square beside Nguyễn Huệ, across from the Treasury (`museumBlock.js`, part 'hue'):** filled with rows of narrow shophouses; the satellite view shows houses there, the map has no outlines. Sizes, colours and shops are guesses.
+- A thin strip of grass between the river road and the kerb by Eximbank is closed (`tdtrow.js`).
+- **Walked:** office lane, coffee street footway, IFC forecourt, island crossing, both fountains (middle and outer paths): clear. Benches stand 2.9 m from the fountain's middle line; pass on either side.
+- **Still weak:** a big light change still has a few frames of up to 0.4 s; the far city blocks outside the area are simple; the middle of the IFC forecourt is plain paving; the shophouses' side walls are plain.
+- **Full check:** melinhfront, redroad, marina, drone in day, sunset and night: no console errors, 12 to 21 fps in headless Chrome. The pavement on the new street by Bitexco is clear near the kerb.
+- **State:** committed and published on 2026-12-25 with the phone, sports yard and METT garden.

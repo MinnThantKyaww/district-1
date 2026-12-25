@@ -10,6 +10,7 @@ export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, 
   const group = new THREE.Group();
   if (!spots.length) return group;
   const col = new THREE.Color(color);
+  if (col.b > 0.4 && col.r >= col.b) col.lerp(new THREE.Color(0xffc47e), 0.55);   // street light in Saigon is warm: the near-white lamps read as grey ground
   const uniforms = { uNight: MOOD.uNight, uColor: { value: col }, uPower: { value: power }, uFall: { value: falloff }, uSheen: { value: sheen }, uFade: { value: fade } };
   // The pool is light falling on the ground, not paint on it (polish 2026-12-20). Two layers share one shape:
   // - "lift" multiplies the ground by (1 + light): grass turns a lit green, pavers keep their joints, a bench seat shows its
@@ -60,8 +61,8 @@ export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, 
         float a = poolShape();
         // wide wash pools (flood masts, plazas) overlap and multiply on top of each other, so they lift less; and the brightest
         // part is eased off, so pale paving under many lamps stays stone-coloured instead of burning white
-        float g = a * uPower * 7.0 * clamp(12.0 / vR, 0.22, 1.0);
-        g = g / (1.0 + 0.6 * g);   // eased harder (was 0.35): pale stone under several lamps burned white
+        float g = a * uPower * 11.0 * clamp(12.0 / vR, 0.22, 1.0);   // 7 before the night went deeper (2026-12-25)
+        g = g / (1.0 + 0.5 * g);   // eased harder (was 0.35): pale stone under several lamps burned white
         gl_FragColor = vec4(poolColor(a) * g * uNight, 1.0);   // ground × (1 + this)
       }`,
   }), spots.length);
@@ -71,7 +72,7 @@ export function lightPools(spots, { radius = 6, color = 0xffc070, power = 0.55, 
     fragmentShader: shape + `
       void main(){
         float a = poolShape();
-        vec3 c = poolColor(a) * a * uPower * 0.22;
+        vec3 c = poolColor(a) * a * uPower * 0.24;
         if (uSheen > 0.0) {
           // the glint runs from the lamp's foot toward the camera, narrow near the lamp and widening as it comes closer
           vec2 toCam = cameraPosition.xz - vC.xz; float camD = max(length(toCam), 0.001); vec2 dir = toCam / camD;

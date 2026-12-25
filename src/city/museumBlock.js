@@ -27,6 +27,9 @@ const SQ_A = lane([-565, 565], [-529, 599], [-488, 637], [-449, 607], [-435, 596
 // the south side of Đồng Khởi as far as the mapped blocks, and the corner beside Vietcombank Tower
 const SQ_D = lane([-565, 565], [-529, 599], [-488, 637], [-540, 700], [-632, 636]), SQ_T = lane([-510, 506], [-462, 455], [-447, 511]);
 const SQ_KEEP = [[lane(...HILTON_BACK), 2.2], [lane(...CORNER), 1.5], [lane([-451, 455], [-462.5, 480], [-457, 500], [-415, 500]), 2.5], [lane(...[[-568.9, 656.5], [-567.1, 658.1], [-576.9, 669.3], [-593.7, 654.7], [-597.2, 651.5], [-587.3, 640.5], [-583.9, 643.5], [-581.1, 645.9], [-569.7, 633.2], [-559.2, 642.5], [-557.6, 644.0]]), 2.5], [lane(...[[-530.9, 616.1], [-567.0, 655.8], [-565.3, 657.3], [-575.7, 668.7], [-563.4, 679.8], [-516.9, 628.6]]), 2.5], [lane(...[[-562.5, 679.8], [-529.8, 709.6], [-500.3, 680.1], [-496.2, 683.9], [-492.9, 687.0], [-471.9, 666.2], [-513.5, 628.0]]), 2.5], [lane([-421, 523], [-411, 523], [-403, 559], [-418, 570], [-428, 547]), 2.5], [lane([-449.8, 571], [-435.4, 587], [-447, 597], [-460.6, 580]), 3], [lane([-434.9, 587.5], [-448.7, 570.4], [-434.7, 559.1], [-420.9, 576.2]), 1], [lane([-449, 607], [-474, 585], [-472, 578]), 4.5], [lane([-524, 521], [-481, 559]), 4.5]];   // the Hilton, The Myst and the ground before its doors (a blank house stood there), two alleys
+// the block between Nguyễn Huệ and Hồ Tùng Mậu, across from the Treasury: the map has only two outlines here, the satellite view shows it packed with houses
+const HUE = lane([-556.7, 766.7], [-516.6, 804.3], [-611, 900], [-636, 851], [-660, 801], [-669, 780], [-621.9, 786.9], [-602, 805.8], [-565.1, 768.9]);
+SQ_KEEP.push([lane([-536, 802], [-529, 808], [-538, 817], [-544, 811]), 0.8]);
 // far.js: the generic building standing here is left out
 export function inMuseumBlock(X, Z) {
   if (X > -615 && X < -415 && Z > 380 && Z < 640) { const [x, z] = local(X, Z); return inside(SQ_A, x, z) || inside(SQ_C, x, z) || inside(SQ_T, x, z); }
@@ -38,7 +41,7 @@ export function inMuseumBlock(X, Z) {
 const sets = {};   // the houses of each part: [x, z, w, d, angle, floors]
 function layOut(part) {
   if (sets[part]) return sets[part];
-  const rows = (sets[part] = []), r = rng(part === 'square' ? 733 : 417), taken = [];
+  const rows = (sets[part] = []), r = rng(part === 'square' ? 733 : part === 'hue' ? 905 : 417), taken = [];
   const near = (q, x, z, m) => inside(q, x, z) || q.some(([ax, az], i) => { const [bx, bz] = q[(i + 1) % q.length], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < m; });
   // rows side by side along a street (direction a), back to back in pairs with a lane between pairs
   const fill = (zone, ox, oz, a, reach) => {
@@ -77,6 +80,7 @@ function layOut(part) {
     along(SQ_D, SQ_D[0], SQ_D[1], 4); along(SQ_D, SQ_D[1], SQ_D[2], 4);
     return rows;
   }
+  if (part === 'hue') { along(HUE, HUE[0], HUE[1], 1); along(HUE, HUE[1], HUE[2], 6); along(HUE, HUE[2], HUE[3], 1); along(HUE, HUE[3], HUE[4], 1); return rows; }
   fill(NORTH, -130.5, 199.5, 0.506, 110);   // along Thi Sách's northern arm
   fill(SOUTHB, -103, 231.2, 0.951, 90);     // along the street that runs down to the square
   fill(WEST, -146.2, 211.4, 0.506, 70);
@@ -84,7 +88,7 @@ function layOut(part) {
 }
 const corners = ([x, z, w, d, a]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => [x + Math.cos(a) * w / 2 * p + Math.sin(a) * d / 2 * q, z - Math.sin(a) * w / 2 * p + Math.cos(a) * d / 2 * q]);
 // what the player may not walk through (far.js SOLID), in world metres
-export const museumBlockRings = () => [...PLOTS, ...layOut('museum').map(corners), ...layOut('square').map(corners)].map((q) => q.map(world));
+export const museumBlockRings = () => [...PLOTS, ...layOut('museum').map(corners), ...layOut('square').map(corners), ...layOut('hue').map(corners)].map((q) => q.map(world));
 
 const SIGNS = ['CÀ PHÊ', 'TẠP HÓA', 'PHỞ', 'NHÀ SÁCH', 'BÁNH MÌ', 'MAY ĐO', 'HOA TƯƠI', 'TRÀ', 'CƠM TẤM', 'QUÀ LƯU NIỆM'];
 export function museumBlock(part = 'museum') {

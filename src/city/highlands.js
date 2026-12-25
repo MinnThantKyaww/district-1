@@ -17,7 +17,7 @@ const OVER = 1.3;   // how far the roof reaches past the glass
 
 const CREAM = 0xf1e4cc, BROWN = 0x6e3f27, RED = 0xb22830, DARK = 0x24262b, WOOD = 0xa8713f;
 
-const glass = mirrored(new THREE.MeshStandardMaterial({ color: 0xbfe0ea, roughness: 0.05, metalness: 0.75, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }), 2.4);   // clear enough to see in, with the plaza in it
+const glass = mirrored(new THREE.MeshStandardMaterial({ color: 0xbfe0ea, roughness: 0.05, metalness: 0.75, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false }), 2.4);   // clear enough to see in, with the plaza in it
 const glow = (color, emissive, strength) => new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: strength, side: THREE.DoubleSide });
 const warm = boostAtNight(glow(0xffe0a8, 0xffab45, 1), 1, 1.2); // lamps and ring lights burn brighter after dark
 const amber = glow(0xf08a3c, 0xd9601c, 0.55);
@@ -150,6 +150,15 @@ function inside(g, parts) {
   g.add(new THREE.Mesh(merge(lit), warm));
   // the white-gold ceiling glows at night, so the oval reads as a bright room from the plaza (as in the photos)
   g.add(new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(Math.PI / 2).scale(RX - 0.5, 1, RZ - 0.5).translate(X, 3.8, Z), glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff0d8, side: THREE.DoubleSide }), 0xffd9a0, 0.7)));
+  // a patterned tile floor: cream and terracotta diamonds with a dark dot, like the old Saigon cement tiles
+  const tiles = canvasTexture(256, 256, (c) => {
+    c.fillStyle = '#ead9bb'; c.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2; i++) for (let k = 0; k < 2; k++) { const x = i * 128 + 64, y = k * 128 + 64; c.fillStyle = (i + k) % 2 ? '#c4683f' : '#d98d5a'; c.beginPath(); c.moveTo(x, y - 58); c.lineTo(x + 58, y); c.lineTo(x, y + 58); c.lineTo(x - 58, y); c.fill(); c.fillStyle = '#f3e7cf'; c.beginPath(); c.arc(x, y, 20, 0, 7); c.fill(); c.fillStyle = '#5a3524'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); }
+    c.strokeStyle = 'rgba(80,55,40,0.35)'; c.lineWidth = 2; for (const v of [0, 128]) { c.strokeRect(v, 0, 128, 256); c.strokeRect(0, v, 256, 128); }
+  });
+  const ground = new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2).scale(RX - 0.12, 1, RZ - 0.12).translate(X, FLOOR + 0.078, Z), at2 = ground.attributes.position, uvs = ground.attributes.uv;
+  for (let i = 0; i < at2.count; i++) uvs.setXY(i, at2.getX(i) / 1.2, at2.getZ(i) / 1.2);
+  const tiled = new THREE.Mesh(ground, new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.45 })); tiled.receiveShadow = true; g.add(tiled);
   // the orange back wall, counter and red menu screens
   g.add(new THREE.Mesh(strip(-2.2, FLOOR, 3.85, -1.15, 1.15, 40), amber));
   const counter = new THREE.MeshStandardMaterial({ color: 0x8a4a28, roughness: 0.6, side: THREE.DoubleSide });
@@ -158,16 +167,15 @@ function inside(g, parts) {
     const [x, z] = at(a, -3.4);
     parts.push(box(0.5, 0.08, 1.05, CREAM, x, 1.5, z, -a), box(0.22, 0.34, 0.22, DARK, x, 1.7, z, -a));
   }
-  const menu = canvasTexture(256, 160, (c) => {
-    c.fillStyle = '#a5171f';
-    c.fillRect(0, 0, 256, 160);
-    c.fillStyle = '#fff';
-    c.fillRect(14, 12, 130, 14);
-    for (let y = 44; y < 150; y += 20) { c.fillRect(14, y, 140, 7); c.fillRect(206, y, 34, 7); }
+  const menu = canvasTexture(512, 268, (c) => {
+    c.fillStyle = '#8f1219'; c.fillRect(0, 0, 512, 268); c.fillStyle = '#ffd9a0'; c.font = '700 34px Georgia, serif'; c.fillText('Cà phê', 26, 46); c.fillText('Trà & Freeze', 276, 46); c.fillRect(26, 58, 200, 3); c.fillRect(276, 58, 210, 3);
+    c.font = '500 23px "Helvetica Neue", Arial, sans-serif';
+    [['Phin sữa đá', '39'], ['Phin đen đá', '35'], ['Bạc xỉu', '39'], ['Latte', '69'], ['Cappuccino', '69']].forEach(([n, k], i) => { c.fillStyle = '#fff6e6'; c.fillText(n, 26, 96 + i * 36); c.fillStyle = '#ffc27a'; c.fillText(k, 196, 96 + i * 36); });
+    [['Trà sen vàng', '55'], ['Trà đào', '55'], ['Trà vải', '55'], ['Freeze trà xanh', '65'], ['Bánh mì que', '19']].forEach(([n, k], i) => { c.fillStyle = '#fff6e6'; c.fillText(n, 276, 96 + i * 36); c.fillStyle = '#ffc27a'; c.fillText(k, 456, 96 + i * 36); });
   }, { repeat: false });
   for (const a of [-0.5, 0, 0.5]) {
     const [x, z] = at(a, -2.35);
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.2), printed(menu, 0.75));
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.2), printed(menu, 0.35));
     screen.position.set(x, 2.8, z);
     screen.rotation.y = facing(a, -2.35) + Math.PI;
     g.add(screen);
@@ -177,9 +185,15 @@ function inside(g, parts) {
 // small round tables inside, and shelves of coffee bags on the back wall
 const INDOOR = [[2.3, -3.6], [2.9, -0.2], [2.2, 3.4], [4.9, -1.9], [4.8, 1.6]].map(([w, s]) => ({ x: X - RX + w, z: Z + s }));
 function furniture(parts) {
-  for (const t of INDOOR) {
-    parts.push(cyl(0.46, 0.46, 0.05, 0xe9dcc4, t.x, FLOOR + 0.74, t.z, 24), cyl(0.04, 0.04, 0.72, DARK, t.x, FLOOR + 0.37, t.z, 10));
-    for (const s of [-0.7, 0.7]) parts.push(cyl(0.22, 0.22, 0.09, 0xb5652c, t.x + s, FLOOR + 0.46, t.z, 18), cyl(0.04, 0.04, 0.44, DARK, t.x + s, FLOOR + 0.22, t.z, 8));
+  // round tables with cups on them, and shell chairs on splayed oak legs
+  for (const [n, t] of INDOOR.entries()) {
+    parts.push(cyl(0.46, 0.46, 0.05, 0xe9dcc4, t.x, FLOOR + 0.74, t.z, 28), cyl(0.47, 0.47, 0.02, WOOD, t.x, FLOOR + 0.715, t.z, 28), cyl(0.04, 0.05, 0.72, DARK, t.x, FLOOR + 0.37, t.z, 12), cyl(0.24, 0.27, 0.03, DARK, t.x, FLOOR + 0.03, t.z, 20));
+    for (const [dx, dz, c] of [[-0.2, 0.08, 0xffffff], [0.18, -0.12, n % 2 ? 0x7a4a2a : 0xffffff]]) parts.push(cyl(0.07, 0.07, 0.012, 0xffffff, t.x + dx, FLOOR + 0.775, t.z + dz, 16), cyl(0.045, 0.035, 0.09, c, t.x + dx, FLOOR + 0.82, t.z + dz, 14));
+    for (const s of [-1, 1]) {
+      const c = [0xd9572b, 0xf0e6d2, 0xb22830][(n + (s > 0)) % 3], x = t.x + s * 0.72;
+      parts.push(soft(0.44, 0.06, 0.46, 0.028, c, x, FLOOR + 0.46, t.z), soft(0.07, 0.42, 0.46, 0.03, c, x + s * 0.235, FLOOR + 0.7, t.z, 0, 0, -s * 0.16));
+      for (const a of [-1, 1]) for (const b of [-1, 1]) parts.push(rod(v3(x + a * 0.14, FLOOR + 0.44, t.z + b * 0.14), v3(x + a * 0.2, FLOOR, t.z + b * 0.2), 0.018, 0.013, WOOD, 6));
+    }
   }
   for (const a of [-0.9, -0.7, 0.7, 0.9]) {
     const [x, z] = at(a, -2.35);
@@ -305,7 +319,7 @@ function detail(g, parts) {
   for (const a of [-0.45, 0.35]) { const [x, z] = at(a, -3.4); parts.push(box(0.5, 0.5, 0.9, 0x9ea2a6, x, 1.72, z, -a), box(0.3, 0.1, 0.5, DARK, x, 2.0, z, -a)); }
   for (let a = -0.9; a <= 0.91; a += 0.09) { const [x, z] = at(a, -3.3); parts.push(cyl(0.05, 0.04, 0.12, 0xffffff, x, 1.52, z, 8)); }
   // pendant lamps over the indoor tables
-  for (const t of INDOOR) { parts.push(cyl(0.012, 0.012, 0.8, DARK, t.x, 3.4, t.z, 6)); lamps.push(new THREE.SphereGeometry(0.15, 14, 10).translate(t.x, 2.95, t.z)); }
+  for (const t of INDOOR) { parts.push(cyl(0.012, 0.012, 0.8, DARK, t.x, 3.4, t.z, 6)); lamps.push(new THREE.SphereGeometry(0.11, 14, 10).translate(t.x, 2.78, t.z)); parts.push(...rattan(t.x, 2.74, t.z)); }
   g.add(new THREE.Mesh(merge(lamps), warm));
   g.add(instances(shrub(117, [0x3f8f24, 0x74b52e]), leafMaterial, bushes));
   baubles(g);
@@ -321,6 +335,23 @@ function detail(g, parts) {
   const pools = TABLES.map((t) => ({ x: t.x, y: FLOOR + 0.04, z: t.z, r: 3.2 }));
   pools.push({ x: X, y: FLOOR + 0.04, z: Z, r: 9 });
   g.add(lightPools(pools, { power: 0.6, color: 0xffc27a }));
+}
+
+// a woven rattan lampshade: hoops and slanting strips over a bell shape
+function rattan(x, y, z) {
+  const out = [], bell = [[0.06, 0.36], [0.19, 0.33], [0.3, 0.23], [0.37, 0.1], [0.39, 0]];
+  for (const [r, h] of bell) out.push(paint(new THREE.TorusGeometry(r, 0.011, 5, 28).rotateX(Math.PI / 2).translate(x, y + h, z), 0xb9803f));
+  for (let i = 0; i < 26; i++) for (let k = 1; k < bell.length; k++) { const a = i / 26 * Math.PI * 2, [r, h] = bell[k - 1], [R, H] = bell[k], t = i % 2 ? 0.12 : -0.12; out.push(rod(v3(x + Math.cos(a + t * (k - 1)) * r, y + h, z + Math.sin(a + t * (k - 1)) * r), v3(x + Math.cos(a + t * k) * R, y + H, z + Math.sin(a + t * k) * R), 0.008, 0.008, i % 2 ? 0xd6a35c : 0xc08a48, 4)); }
+  return out;
+}
+// the pavement board by the door, written in chalk
+function chalk(g) {
+  const [x, z] = at(Math.PI + 0.13, 1.7), art = canvasTexture(256, 380, (c) => {
+    c.fillStyle = '#23302b'; c.fillRect(0, 0, 256, 380); c.textAlign = 'center'; c.fillStyle = '#f6efdd'; c.font = '700 34px Georgia, serif'; c.fillText('Hôm nay', 128, 56); c.fillStyle = '#f2b65a'; c.fillRect(70, 72, 116, 3);
+    c.font = '600 25px Georgia, serif'; [['Phin sữa đá', '#f6efdd'], ['Trà sen vàng', '#f6d98a'], ['Freeze trà xanh', '#bfe0a4'], ['Bánh mì que', '#f6efdd']].forEach(([t, k], i) => { c.fillStyle = k; c.fillText(t, 128, 122 + i * 42); });
+    c.strokeStyle = '#f6efdd'; c.lineWidth = 4; c.beginPath(); c.moveTo(96, 290); c.lineTo(104, 342); c.lineTo(148, 342); c.lineTo(156, 290); c.closePath(); c.stroke(); c.beginPath(); c.arc(162, 312, 13, -1.4, 1.5); c.stroke(); for (const s of [112, 128, 144]) { c.beginPath(); c.moveTo(s, 280); c.quadraticCurveTo(s - 9, 270, s, 260); c.stroke(); }
+  }, { repeat: false });
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.95), new THREE.MeshStandardMaterial({ map: art, roughness: 0.9 })); p.position.set(x - 0.064, FLOOR + 0.62, z - 0.013); p.rotation.y = -Math.PI / 2 + 0.2; g.add(p);
 }
 
 function guests(crowd) {
@@ -346,6 +377,7 @@ export function highlands(crowd) {
   sign(g, parts);
   terrace(g, parts);
   detail(g, parts);
+  chalk(g);
   g.add(mesh(merge(parts)));
   guests(crowd);
   return g;
