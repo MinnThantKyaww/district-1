@@ -7,7 +7,13 @@
   --app:var(--blue);--ok:var(--blue);--lamp:var(--blue);--card:#fff;
   color:var(--ink);font:400 13px/1.4 system-ui,sans-serif
 }
-#phone .bezel{background:var(--sun);box-shadow:none}
+/* the table (2026-12-25, after three flat food pictures the owner sent; drawn by us): food seen from above, looking out from behind the white
+   sheet, and a slice of lime by the title. The numbers keep plain yellow. --food moves the table to the sheet's top edge on each screen. */
+#phone{--food:-64px}
+#phone.up{--food:0px}
+#phone.up[data-phase=offer]{--food:-24px}
+#phone.up:is([data-phase=off],[data-phase=wait],[data-phase=rated]){--food:-56px}
+#phone .bezel{background:url('./phone-lime.svg') center top/100% 100px no-repeat,url('./phone-food.svg') center var(--food)/100% 260px no-repeat,var(--sun);box-shadow:none}
 #phone .bezel::after{background:#0b1d3f59}
 #phone .glare{display:none}
 #phone .status{font-weight:500}
@@ -24,13 +30,17 @@
 #phone.up .line .rest{display:none}
 #phone:not(.up):is([data-phase=pickup],[data-phase=drop],[data-phase=rated]) .line{font-size:15px;white-space:nowrap}
 #phone .expand,#phone .dispatch:hover .expand{color:var(--ink);background:#ffffff8c;border-color:#0000}
+/* no ring round the whole title bar; with the keyboard on it, its arrow turns solid white instead */
+#phone button.dispatch:focus-visible{outline:none}
+#phone .dispatch:focus-visible .expand{background:#fff}
 #phone .countdown:not(:empty){background:var(--ink);color:#fff;font-weight:500}
 
 /* ---- the shift goal: one line of text over one thin line ---- */
 #phone .target{margin:0 0 7px;padding:0 2px;color:var(--soft);font:400 12.5px/1.2 system-ui}
 #phone .target span:first-child{text-transform:none;letter-spacing:0;font-size:inherit}
 #phone .today{color:var(--ink);font:600 13px/1.2 system-ui}
-#phone .goalpill{margin:0 2px 14px}
+#phone .goalpill{margin:0 2px 36px}
+#phone.up .goalpill{margin-bottom:66px}
 #phone .pill{height:6px;border-radius:99px;background:#0b1d3f24;overflow:hidden}
 #phone .fill{display:block;width:var(--w,0%);height:100%;border-radius:99px;background:var(--blue);transition:width .9s cubic-bezier(.3,1,.4,1)}
 #phone.up:is([data-phase=offer],[data-phase=pickup],[data-phase=drop]) :is(.target,.goalpill){display:none}
@@ -41,8 +51,8 @@
 #phone[data-phase=off]:not(.up) button.start{margin:0 0 4px}
 #phone button.go:hover,#phone button.start:hover{background:#0f43c2;filter:none}
 #phone .start kbd{border-color:#ffffff73;font-weight:500}
-#phone button.stop{height:38px;margin:0 0 2px;color:var(--ink);background:#ffffff8c;border-color:#0000;font:500 13px system-ui}
-#phone button.stop:hover{background:#ffffffd9;border-color:#0000}
+#phone button.stop{height:38px;margin:0 0 2px;color:var(--ink);background:#fff;border-color:#0000;font:500 13px system-ui}
+#phone button.stop:hover{background:#e8ecf2;border-color:#0000}
 #phone button.stop kbd{border-color:#0b1d3f40;font-weight:400}
 #phone.up button.stop{display:none}
 #phone button.ghost{background:var(--grey);color:var(--ink);font-size:15px}
@@ -61,7 +71,7 @@
 #phone.up .bezel::after{background:#0b1d3f40;z-index:1}
 
 /* an order under way */
-#phone .trip{padding:0 18px 20px}
+#phone .trip{padding:0 18px 72px}
 #phone .nums{display:flex;align-items:baseline;justify-content:space-between;font-variant-numeric:tabular-nums}
 #phone .far{font:600 38px/1.1 system-ui;letter-spacing:-.035em}
 #phone .left{font:400 17px/1 system-ui;color:var(--soft)}
@@ -83,7 +93,7 @@
 #phone .extra b{margin-right:7px;font-weight:500}
 
 /* a new order */
-#phone .pay{flex-wrap:nowrap;align-items:center;gap:10px;padding:0 18px 18px;border:0}
+#phone .pay{flex-wrap:nowrap;align-items:center;gap:10px;padding:0 18px 70px;border:0}
 #phone .pay>div:first-child{flex:1;min-width:0;display:flex;flex-direction:column}
 #phone .pay b{color:var(--ink);font:600 34px/1.1 system-ui;letter-spacing:-.035em}
 #phone .pay small{margin-top:3px;color:var(--soft);font-size:13px}
@@ -136,5 +146,12 @@
   #phone.up .screen{padding-top:0;gap:0}
   #phone.up .job b{font-size:18px}
 }
-@media(max-width:440px){#phone:not(.up) .screen{margin:0}}
+@media(max-width:440px){#phone:not(.up) .screen{margin:0}#phone:not(.up) .bezel{background-size:100% 100px,100% 260px}}
+/* Keep the artwork on the compact Start delivery screen in short windows. */
+@media(max-height:640px){
+  #phone:not(.up):not([data-phase=off]),#phone.up[data-phase]{--food:300px}
+  #phone:is(.up,:not([data-phase=off])) .goalpill{margin-bottom:14px}
+  #phone .trip{padding-bottom:20px}
+  #phone .pay{padding-bottom:18px}
+}
 @media(prefers-reduced-motion:reduce){#phone .cols span{animation:none}#phone .run{transition:none}}

@@ -8,7 +8,7 @@
 // satellite view, the footprint from OpenStreetMap, the floor count (24) from
 // sales pages. Exact curves, sizes and the planting are judged by eye.
 import * as THREE from 'three';
-import { riverSurface } from './riverWaves.js';
+import { riverSurface, waterTime } from './riverWaves.js';
 import { v3, box, cyl, rod, merge, mesh, instances, canvasTexture, rng, paint, inside } from './kit.js';
 import { soft, orb } from './shape3d.js';
 import { shadeTree, palm, plant, shrub, flowerClump, leafMaterial } from './plants.js';
@@ -609,8 +609,24 @@ const DECK_EDGE = [[-5.95, -38], [-5.95, -10], [-5.95, 15], [-5.95, 28.4], [10, 
 // pool water: see-through, catching the sky, lit from below at night
 // Keep the same seeded layout after removing the old normal texture.
 for (let i = 0; i < 1100 * 3; i++) random();
+// ripples left by the pointer, in world x, z, start time and size (as in the river)
+const poolTrail = Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, -100, 1));
+const poolSurfaces = [];
 export const water = glowAtNight(std({ color: 0x2cb2c6, roughness: 0.03, metalness: 0.15, transparent: true, opacity: 0.66, envMapIntensity: 3.0 }), 0x30d0ff, 0.07);
-riverSurface(water);   // its own calm waves only: the mouse does not stir this pool (the user's wish)
+riverSurface(water, poolTrail);
+// the pointer stirs the pool like the river
+const poolRay = new THREE.Raycaster();
+let poolNext = 0;
+const poolLast = new THREE.Vector3(1e9, 0, 0);
+export function stirPool(pointer, camera) {
+  if (!poolSurfaces.length) return;
+  poolRay.setFromCamera(pointer, camera);
+  const hit = poolRay.intersectObjects(poolSurfaces, false)[0];
+  if (!hit || hit.distance > 160) return;
+  if (poolLast.distanceTo(hit.point) < 0.45) return;
+  poolLast.copy(hit.point);
+  poolTrail[poolNext++ % 16].set(hit.point.x, hit.point.z, waterTime.value, THREE.MathUtils.clamp(hit.distance * 0.09, 1, 3.2));
+}
 // small mosaic tiles for the pool sides, a dark band at the water line
 const mosaic = canvasTexture(128, 256, (c) => {
   for (let y = 0; y < 256; y += 8) for (let x = 0; x < 128; x += 8) {
@@ -744,6 +760,7 @@ function poolDeck() {
   // the water runs flush over the river edge into a dark gutter below
   const lapWater = new THREE.Mesh(floor(lapRing(0, LAP.x0 - 0.3), surface), water);
   g.add(lapWater);
+  poolSurfaces.push(lapWater);
   // the ripples drift and the caustic light dances on the floor
   const caustic = canvasTexture(256, 256, (c) => {
     c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256);
@@ -866,6 +883,7 @@ function poolDeck() {
   g.add(lagoonFloor, shell(walls(lagoon.slice().reverse(), 0, H, 1, H), tileMat));
   const lagoonWater = new THREE.Mesh(floor(lagoon, surface), water);
   g.add(lagoonWater);
+  poolSurfaces.push(lagoonWater);
   const ledge = [];
   for (const [k, y] of [[0.78, H - 0.45], [0.56, H - 0.65]]) ledge.push(ringSlab(blob(LAGOON.x, LAGOON.z, LAGOON.rx, LAGOON.rz, 2.1, 48), blob(LAGOON.x + 0.6, LAGOON.z, LAGOON.rx * k, LAGOON.rz * k, 2.1, 48), y, 0.2, 0xd0d4d4));
   g.add(mesh(flat(ledge), matte));

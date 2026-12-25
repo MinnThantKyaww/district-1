@@ -897,11 +897,17 @@ export function buildPostcard() {
   // standing on the meadow under the bending tree, as the pond's own camera did (EYE is in pond coordinates)
   const eye = EYE.clone().multiplyScalar(SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(group.position);
   const look = eye.clone().addScaledVector(DIR, 40).add(new THREE.Vector3(0, 4.2, 0));
+  // the way there on the City tour: over the timber landing, between the two lions, round the bending tree to that spot
+  // [camera, point it looks at], in pond coordinates; it stays clear of the lions (z 19.1) and goes behind the pink frangipani
+  const WAY = [[[33, 4.4, 26], [10, 2.6, 8]], [[26.6, 2.9, 22.2], [8, 2.7, 7]], [[20.4, 2.7, 19.1], [6, 3, 5]], [[15.6, 2.8, 15.8], [4, 3.4, 3]],
+    [[11.3, 3, 14.4], [3, 4, 0]], [[7, 3.1, 15.9], [2, 4.5, -4]], [[3, 3.1, 16.5], [0.5, 5, -7]]];
+  const along = (k, end) => new THREE.CatmullRomCurve3([...WAY.map((w) => group.localToWorld(new THREE.Vector3(...w[k]))), end]);
   const middle = ISLE.clone();
   return {
     group: outer,
     eye,
     look,
+    way: { eyes: along(0, eye), looks: along(1, look), secs: 11 },
     update(t, camera) {
       shared.uTime.value = t;
       const near = camera.position.distanceTo(middle) < 170;  // the 56,000 blades and the flowers only close up

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100" preserveAspectRatio="xMidYMin slice">
+  <!-- a lime slice, a herb leaf and a chilli ring between the phone's title and its arrow; the rest of the table is phone-food.svg -->
+  <circle cx="205" cy="60" r="15" fill="#e09c00"/>
+  <circle cx="209" cy="55" r="15" fill="#1f9d55"/><circle cx="209" cy="55" r="12.600" fill="#f4fbd8"/>
+  <path d="M209 53.500L205.600 44.700A11 11 0 0 1 212.400 44.700ZM210.300 54.200L216.200 46.800A11 11 0 0 1 219.600 52.700ZM210.300 55.800L219.600 57.300A11 11 0 0 1 216.200 63.200ZM209 56.500L212.400 65.300A11 11 0 0 1 205.600 65.300ZM207.700 55.800L201.800 63.200A11 11 0 0 1 198.400 57.300ZM207.700 54.200L198.400 52.700A11 11 0 0 1 201.800 46.800Z" fill="#9bd23c"/>
+  <circle cx="232.500" cy="73" r="4.600" fill="#e09c00"/><circle cx="234" cy="71" r="4.600" fill="#d93a24"/><circle cx="234" cy="71" r="2.600" fill="#ffd9c2"/>
+  <path d="M181 70C182 63 188 59 194.500 60C194 67 188 72 181 70Z" fill="#1f9d55"/><path d="M182.500 69L192 62" stroke="#0f6b38"/>
+</svg>
