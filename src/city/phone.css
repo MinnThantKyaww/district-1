@@ -40,7 +40,14 @@
 #phone .target span:first-child{text-transform:none;letter-spacing:0;font-size:inherit}
 #phone .today{color:var(--ink);font:600 13px/1.2 system-ui}
 #phone .goalpill{margin:0 2px 36px}
-#phone[data-phase=off]:not(.up) .goalpill{margin-bottom:62px}
+#phone[data-phase=off]:not(.up){--food:300px}
+#phone[data-phase=off]:not(.up) .goalpill{position:relative;margin-bottom:68px}
+#phone[data-phase=off]:not(.up) .goalpill::after{
+  content:"";position:absolute;inset:calc(100% + 4px) 0 auto;height:60px;pointer-events:none;
+  background:url('./phone-food.svg') center bottom/calc(100% - 20px) auto no-repeat;
+  mask-image:linear-gradient(to right,#000 90%,transparent),linear-gradient(to bottom,#000 62%,transparent);
+  mask-composite:intersect
+}
 #phone.up .goalpill{margin-bottom:66px}
 #phone .pill{height:6px;border-radius:99px;background:#0b1d3f24;overflow:hidden}
 #phone .fill{display:block;width:var(--w,0%);height:100%;border-radius:99px;background:var(--blue);transition:width .9s cubic-bezier(.3,1,.4,1)}
@@ -148,7 +155,7 @@
   #phone.up .job b{font-size:18px}
 }
 @media(max-width:440px){#phone:not(.up) .screen{margin:0}#phone:not(.up) .bezel{background-size:100% 100px,100% 260px}}
-/* Keep the artwork on the compact Start delivery screen in short windows. */
+/* In short windows, reserve the artwork for the compact Start delivery screen. */
 @media(max-height:640px){
   #phone:not(.up):not([data-phase=off]),#phone.up[data-phase]{--food:300px}
   #phone:is(.up,:not([data-phase=off])) .goalpill{margin-bottom:14px}
