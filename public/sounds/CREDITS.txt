@@ -3,3 +3,4 @@ stone*, sand*: "Fantozzi's Footsteps (Grass/Sand & Stone)" by Fantozzi, submitte
 bark*: "Dog barking mono" by Brandon Morris, submitted by HaelDB
 river, trees, night: "CC0 Nature, Rain & Water Ambiences" by yorgen (AustralWaves): River High Flow, Autumn Forest Morasko, Night River Crickets Frogs
 birds: "Park ambiences" by Thimras (park_ambience_birds, Adelaide), low rumble filtered out
+karaoke1, karaoke2: cut from "karaoke.mp3" by odo-ada, Freesound sound 148941 (CC0), karaoke by a pond in Yekaterinburg, May 2002, downloaded 2026-12-25

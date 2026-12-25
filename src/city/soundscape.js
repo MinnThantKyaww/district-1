@@ -24,6 +24,7 @@ function ready() {
     for (const k of ['stone', 'sand']) for (const f of ['l', 'r']) for (const i of [1, 2, 3]) load(bus.ctx, `${k}${f}${i}`, 'wav');
     for (const i of [1, 2, 3, 4]) load(bus.ctx, `bark${i}`, 'wav');
     for (const k of BEDS) load(bus.ctx, k, 'm4a');
+    for (const i of [1, 2]) load(bus.ctx, `karaoke${i}`, 'm4a');
   }
   return bus;
 }
@@ -57,6 +58,22 @@ export function dogBark() {
   else if (Math.random() < 0.35) play(bus, `bark${1 + (take % 4)}`, 0.42, rate * 0.98, 0.36);
   return true;
 }
+// The friends singing on the wharf (karaoke.js): a sung phrase of about four seconds, a rest, then the other phrase, for as long as you are near.
+// near: 0 (out of hearing) to 1 (beside the mat). It follows your distance while it sounds, so it swells as you come and fades as you leave.
+let song = null, singNext = 0, phrase = 0;
+export function karaokeSong(near) {
+  if (!near && !song) return;
+  const bus = near ? ready() : soundBus();
+  if (!bus) return;
+  const now = bus.ctx.currentTime;
+  if (!song) { song = bus.ctx.createGain(); song.gain.value = 0; song.connect(bus.master); }
+  song.gain.setTargetAtTime(near * near * 0.5, now, 0.25);
+  if (!near) { if (singNext > now + 1) singNext = now + 1; return; }   // walked away and back: it starts again soon
+  if (now < singNext || near < 0.25 || !clips.karaoke1) return;   // no phrase is begun where you could hardly hear it
+  const b = clips[phrase % 2 ? 'karaoke2' : 'karaoke1'] ?? clips.karaoke1, s = bus.ctx.createBufferSource();
+  s.buffer = b; s.connect(song); s.start();
+  phrase++; counts.karaoke = (counts.karaoke ?? 0) + 1; singNext = now + b.duration + 2.5 + Math.random() * 2;
+}
 // how loud each bed should be here, 0..1 each; null when you are not playing
 export function nature(at) {
   const bus = at ? ready() : beds.river || beds.trees || beds.birds || beds.night ? soundBus() : null;
@@ -73,4 +90,4 @@ export function nature(at) {
     beds[k].gain.setTargetAtTime(want[k], bus.ctx.currentTime, at ? 1.2 : 0.3);
   }
 }
-export const soundscapeState = () => ({ clips: Object.keys(clips).length, counts: { ...counts }, beds: Object.fromEntries(Object.entries(beds).map(([k, g]) => [k, +g.gain.value.toFixed(3)])) });   // for tests
+export const soundscapeState = () => ({ clips: Object.keys(clips).length, counts: { ...counts }, song: song ? +song.gain.value.toFixed(3) : 0, beds: Object.fromEntries(Object.entries(beds).map(([k, g]) => [k, +g.gain.value.toFixed(3)])) });   // for tests

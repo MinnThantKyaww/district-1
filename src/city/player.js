@@ -6,7 +6,7 @@
 // of the river and the ponds, off the mapped blocks (far.js SOLID), and bump into what is built by hand; kerbs and
 // low steps are climbed. Both go over the Ba Son bridge (its main deck and the side ramps) and stop at the edge of the map.
 import * as THREE from 'three';
-import { inKaraoke } from './karaoke.js';
+import { inKaraoke, KARAOKE } from './karaoke.js';
 import { ROW } from './d1Frames.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
@@ -19,7 +19,7 @@ import { dogMoves } from './dogMoves.js';
 import { OPERA_ROOF } from './residence.js';
 import { MOOD } from './paint.js';
 import { engineSound, hornSound, knockSound, jumpSound, landSound } from './sound.js';
-import { footstep, dogBark, nature } from './soundscape.js';
+import { footstep, dogBark, nature, karaokeSong } from './soundscape.js';
 import { YOU } from './you.js';
 import { pierFloor, WATERBUS } from './layout.js';
 import { grassMaterial, leafMaterial } from './plants.js';
@@ -1356,7 +1356,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
       camera.position.sub(shook); shook.set(0, 0, 0); shake = kick = 0;
       pulled = pullLast = 0;   // the camera stays where it was pulled to; the next game starts unpulled
       fallT = 0; pool.visible = false;
-      engineSound(false, 0, 0); hornSound(false); nature(null); hearT = 0;
+      engineSound(false, 0, 0); hornSound(false); nature(null); karaokeSong(0); hearT = 0;
       YOU.on = false;
       Object.assign(controls, { minDistance: saved.min, maxDistance: saved.max, maxPolarAngle: saved.polar, enablePan: saved.pan });
     },
@@ -1415,6 +1415,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         let green = 0;
         for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 3 + i * 1.5; if (isGrass(me.x + Math.cos(a) * r, me.z + Math.sin(a) * r)) green++; }
         const high = 1 / (1 + Math.max(0, me.floor - 3) / 12);   // fainter up on the bridge and the roofs
+        karaokeSong(Math.max(0, 1 - Math.max(0, Math.hypot(me.x - KARAOKE.x, me.z - KARAOKE.z) - 3) / 19) * high);   // full beside the mat, gone by 22 m
         nature({ water: [1, 0.75, 0.45, 0.2][reach] * high || 0, green: Math.min(1, green / 8) * high, night });
       }
       if (tail) tail.emissiveIntensity = tailBase * (riding && braking ? 3.2 : 1) * (1 + night * 0.8);
