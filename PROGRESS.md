@@ -4852,3 +4852,8 @@ Asked: add a group like the first four seconds of a TikTok (@gtavihightlights, v
 - **`phone.css`:** `--food` puts the table at the sheet's top edge on each screen; about 50 px more yellow above the sheet makes room for it (22 px on the small phone); Go offline on the small phone is solid white. Windows under 640 px high keep the old spacing and only the lime.
 **Checked (headless, 1280 x 800):** start and pick up small; start, finding, new order, pick up, deliver, delivered, shift complete open; start, new order and pick up at 1280 x 620: no console errors. **Not checked:** the late screen, narrow windows.
 **Full check:** drone, street x 3 lights: no console errors, 16 to 21 fps headless (with another headless window open).
+
+## 2026-12-25: Swan lake: the water no longer disappears from high up
+- Found while filming: from far above, part of the swan lake was covered by grass. Two lawn areas of the map lie under the lake and are drawn a little in front (polygon offset, against flicker), which from far off was more than the 9 cm the water stands above them. No outside reference: a bug fix, the look is unchanged.
+- `shapes.js flatPolygons` can now cut holes; `far.js` leaves the lake's shape out of the lawn; the lake's edge is defined once, in `layout.js` (`WILD_POND`, `wildPondRim`), and `wildlife.js` uses it.
+- Checked by numbers: the lawn lost exactly the lake's area (2 x 260.9 m²), no grass left at the lake's centre, the lawn beside it unchanged; the build passes. Not checked yet: pictures from high up.

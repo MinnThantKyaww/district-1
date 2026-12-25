@@ -13,7 +13,7 @@ import { heroTrees } from './herotrees.js';
 import { airLife } from './airlife.js';
 import { parkForest, grassTuft, shrub, flowerClump, leafMaterial, grassMaterial, shadeTree, plant } from './plants.js';
 import { lightWindows, NOISE, floodlit } from './paint.js';
-import { ZONE, EDGE, inGalleria, inMetropole, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild, onRiverWalk, shoreAt } from './layout.js';
+import { ZONE, EDGE, inGalleria, inMetropole, inDjoy, inOpera, inPier, inStageArea, inCentral, inSkyled, inWild, onRiverWalk, shoreAt, WILD_POND, wildPondRim } from './layout.js';
 import { skyled } from './skyled.js';
 import { stagePark } from './stage.js';
 import { residence } from './residence.js';
@@ -183,7 +183,8 @@ export async function buildFar(map) {
   g.add(slabMesh);
   await breathe();
 
-  g.add(flatPolygons(map.green.filter((r) => !r.every(detailed) && !outside(r[0][0], r[0][1]) && r[0][0] !== MELINH_LOT[0][0]), 0.03, Object.assign(flat(0x4c8226), { polygonOffset: true, polygonOffsetFactor: -1.6, polygonOffsetUnits: -4 })));   // in front of the city paving (0.022, offset -1): that drew over these lawns when seen from the pavement
+  g.add(flatPolygons(map.green.filter((r) => !r.every(detailed) && !outside(r[0][0], r[0][1]) && r[0][0] !== MELINH_LOT[0][0]), 0.03, Object.assign(flat(0x4c8226), { polygonOffset: true, polygonOffsetFactor: -1.6, polygonOffsetUnits: -4 }), [wildPondRim(0.97).map(([x, z]) => [WILD_POND.x + x, WILD_POND.z + z])]));   // no lawn under the swan lake: from far off this offset drew the grass over the water
+  // in front of the city paving (0.022, offset -1): that drew over these lawns when seen from the pavement
   // (Glass House greens, not neon: was 0x52a62a)
   g.add(flatPolygons(map.water.filter((r) => clear(r) && !r.some(([x, z]) => inNexusBlock(x, z) || inSouthRow(x, z)) && !inCentral(r[0][0], r[0][1]) && !r.some(([x, z]) => Math.hypot(x - STATUE.x, z - STATUE.z) < 52) && r.every(([x, z]) => inSlab(x, z))), 0.25, riverSurface(new THREE.MeshStandardMaterial({ color: 0x2f8f94, roughness: 0.3 }))));
   const roads = [], paths = [], marked = [];

@@ -1,13 +1,25 @@
 import * as THREE from 'three';
 
+const within = (ring, [x, z]) => {
+  let is = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[i], [bx, bz] = ring[j];
+    if ((az > z) !== (bz > z) && x < ((bx - ax) * (z - az)) / (bz - az) + ax) is = !is;
+  }
+  return is;
+};
+
 // Flat polygons laid on the ground, merged into one mesh.
-export function flatPolygons(rings, y, material) {
+// holes: rings cut out of every polygon that holds them completely (a pond in a lawn)
+export function flatPolygons(rings, y, material, holes = []) {
   const pos = [];
   for (const [n, ring] of rings.entries()) {
     if (ring.length < 3) continue;
     const h = Array.isArray(y) ? y[n] : y;
     const pts = ring.map(([x, z]) => new THREE.Vector2(x, z));
-    for (const tri of THREE.ShapeUtils.triangulateShape(pts, [])) pushUp(pos, ...tri.map((i) => [pts[i].x, h, pts[i].y]));
+    const cut = holes.filter((hole) => hole.every((p) => within(ring, p))).map((hole) => hole.map(([x, z]) => new THREE.Vector2(x, z)));
+    const tris = THREE.ShapeUtils.triangulateShape(pts, cut), all = [pts, ...cut].flat();   // (joined after: three drops a doubled end point)
+    for (const tri of tris) pushUp(pos, ...tri.map((i) => [all[i].x, h, all[i].y]));
   }
   return meshFrom(pos, material);
 }
