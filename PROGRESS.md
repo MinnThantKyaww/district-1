@@ -4839,3 +4839,9 @@ Asked: add a group like the first four seconds of a TikTok (@gtavihightlights, v
 - **City tour button (`skin.css`):** under 830 px wide the map picture lay on the words; it is now smaller and beside them. Under 640 px (no picture) the words start at the left edge.
 - **"People are on their way" (`actions.css`):** under 750 px two rules cancelled each other and the message jumped onto the light buttons; it now sits below them.
 **Checked:** measured for overlaps at 12 sizes from 390 to 1440 px wide: none, no errors; looked at 600, 740 and 1440 px. Not looked at: the menu while riding in a narrow window.
+
+## 2026-12-25 (delivery phone): no blue ring on the title, shapes behind the numbers (committed on fix/phone-header-outline, not pushed)
+- **Blue ring (`phone.css`):** the browser's keyboard ring went round the whole "New order" bar. It is off for the title bar only; with the keyboard on it, its arrow turns solid white instead. The other phone buttons keep their ring.
+- **Background (owner: "too simple"; `phone-shapes.svg`, new, used in `phone.css`):** flat cut-paper shapes in place of plain yellow: a sun of three discs and three river waves, yellows only. My own design, no outside reference.
+**Checked in the browser pane (1024 x 768):** finding orders, new order, pick up (open and tucked), deliver, delivered, shift complete; the red "time left" colour by hand; no console errors. New order also at 1280 x 720. **Not checked:** wider than 1280, narrow windows, the late screen.
+**Full check:** drone, street x 3 lights: no console errors, 17 to 25 fps headless. On Windows, `npm run check` stops with EPERM while the dev server runs (it cannot delete `tmp/check/build` at once); this run used a copy of the script that retries the delete. The script itself is not changed.

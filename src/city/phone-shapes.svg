@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 240" preserveAspectRatio="xMidYMin slice">
+  <!-- the delivery phone's yellow: cut-paper shapes, a sun over the river. Yellows only, so navy text and the blue ring stay clear -->
+  <circle cx="14" cy="2" r="92" fill="#ffc726"/>
+  <circle cx="240" cy="62" r="118" fill="#ffdb58"/>
+  <circle cx="240" cy="62" r="84" fill="#ffe47c"/>
+  <circle cx="240" cy="62" r="50" fill="#ffeea6"/>
+  <path d="M0 98C46 72 88 84 128 104S222 136 300 90V240H0Z" fill="#ffc832"/>
+  <path d="M0 126C52 142 92 112 146 119S246 150 300 122V240H0Z" fill="#ffb91c"/>
+  <path d="M0 158C60 138 104 156 158 159S254 142 300 154V240H0Z" fill="#ffab0c"/>
+</svg>

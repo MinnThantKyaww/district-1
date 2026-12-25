@@ -7,7 +7,8 @@
   --app:var(--blue);--ok:var(--blue);--lamp:var(--blue);--card:#fff;
   color:var(--ink);font:400 13px/1.4 system-ui,sans-serif
 }
-#phone .bezel{background:var(--sun);box-shadow:none}
+/* layered shapes behind the numbers: a sun over the river, drawn in phone-shapes.svg */
+#phone .bezel{background:var(--sun) url('./phone-shapes.svg') center top/100% 240px no-repeat;box-shadow:none}
 #phone .bezel::after{background:#0b1d3f59}
 #phone .glare{display:none}
 #phone .status{font-weight:500}
@@ -24,6 +25,9 @@
 #phone.up .line .rest{display:none}
 #phone:not(.up):is([data-phase=pickup],[data-phase=drop],[data-phase=rated]) .line{font-size:15px;white-space:nowrap}
 #phone .expand,#phone .dispatch:hover .expand{color:var(--ink);background:#ffffff8c;border-color:#0000}
+/* no ring round the whole title bar; with the keyboard on it, its arrow turns solid white instead */
+#phone button.dispatch:focus-visible{outline:none}
+#phone .dispatch:focus-visible .expand{background:#fff}
 #phone .countdown:not(:empty){background:var(--ink);color:#fff;font-weight:500}
 
 /* ---- the shift goal: one line of text over one thin line ---- */
@@ -136,5 +140,5 @@
   #phone.up .screen{padding-top:0;gap:0}
   #phone.up .job b{font-size:18px}
 }
-@media(max-width:440px){#phone:not(.up) .screen{margin:0}}
+@media(max-width:440px){#phone:not(.up) .screen{margin:0}#phone:not(.up) .bezel{background-size:100% 240px}}
 @media(prefers-reduced-motion:reduce){#phone .cols span{animation:none}#phone .run{transition:none}}
