@@ -22,7 +22,7 @@ import { glowAtNight } from './paint.js';
 import { coatedGlass } from './materials.js';
 import { lookFor } from './people.js';
 import { grainGround } from './textures.js';
-import { motorbike } from './vehicles.js';
+import { scooter, stepBike } from './streetbikes.js';
 
 const BASE = 17, FLOOR = 3.5, FLOORS = 19, TOP = BASE + FLOOR * FLOORS;
 const HALF = 28, DEEP = 12; // half the length and depth of a tower
@@ -571,7 +571,7 @@ function street() {
   ));
   g.add(plant(shadeTree(29, [0x58a522, 0x6cb424]), trees));
   const bikeColors = [0xd8352b, 0x2462a8, 0x2b2b30, 0xf1efe8, 0x2f8f6a, 0xe8a229];
-  for (const { geo, mat, tinted } of motorbike()) g.add(fine(instances(geo, mat, bikes.map((p) => ({ ...p, color: tinted ? random.pick(bikeColors) : undefined })), false)));
+  for (const [k, kind] of [scooter(), stepBike()].entries()) for (const { geo, mat, tinted } of kind) g.add(fine(instances(geo, mat, bikes.filter((_, i) => i % 2 === k).map((p) => ({ ...p, color: tinted ? random.pick(bikeColors) : undefined })), false)));
   return g;
 }
 

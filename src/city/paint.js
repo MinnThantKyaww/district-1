@@ -62,6 +62,8 @@ export function lightWindows(material, wide = 3.25, tall = 3.25, calm = false) {
         vec2 cell = vec2(along / ${wide.toFixed(2)}, vRoom.y / ${tall.toFixed(2)}), f = fract(cell);
         float pane = step(0.2, f.x) * step(f.x, 0.8) * step(0.25, f.y) * step(f.y, 0.78) * step(abs(face.y), 0.5);
         float r = fract(sin(dot(floor(cell), vec2(12.99, 78.23))) * 43758.5);
+        // people do not all switch on at once: each room has its own moment between late afternoon and dark
+        float dusk = 0.06 + 0.62 * fract(r * 37.9), home1 = smoothstep(dusk, dusk + 0.14, uNight);
         vec3 lamp = mix(vec3(1.0, 0.62, 0.28), vec3(0.75, 0.88, 1.0), step(${calm ? '1.1' : '0.86'}, r));   // calm: warm lamps only
         ${calm === 'far' ? `// homes and offices behind the river front: every room its own lamp and brightness, some with the curtain half drawn, and now and then a
         // stairwell lit from top to bottom
@@ -75,12 +77,14 @@ export function lightWindows(material, wide = 3.25, tall = 3.25, calm = false) {
         // a few towers wear a colour of their own, like the red, blue and pink lit towers of the real skyline
         float tb = fract(sin(dot(floor(vRoom.xz / 46.0), vec2(3.1, 7.7))) * 913.1);
         if (!${calm ? 'true' : 'false'}) lamp = mix(lamp, tb > 0.94 ? vec3(1.0, 0.25, 0.4) : tb > 0.89 ? vec3(0.35, 0.6, 1.0) : tb > 0.85 ? vec3(1.0, 0.4, 0.8) : lamp, tb > 0.85 ? 0.8 : 0.0);
-        float fade = 1.0 - smoothstep(0.5, 1.4, max(fwidth(cell.x), fwidth(cell.y)));
-        totalEmissiveRadiance += lamp * uNight * mix(0.1, pane * step(${calm === 'far' ? '0.7' : 'mix(0.5, 0.76, home)'}, r) * ${calm === 'far' ? '0.55' : calm ? '0.95' : '1.35'}, fade);
+        float fade = 1.0 - smoothstep(0.2, 0.6, max(fwidth(cell.x), fwidth(cell.y)));   // far off, windows melt into a soft glow (single pixels sparkled)
+        float group = 0.5 + fract(sin(dot(floor(cell / vec2(4.0, 3.0)), vec2(41.3, 17.9))) * 9137.5);
+        float blur = 1.0 - smoothstep(0.1, 0.5, max(fwidth(cell.x) / 4.0, fwidth(cell.y) / 3.0));
+        totalEmissiveRadiance += lamp * mix(0.17 * uNight * step(abs(face.y), 0.5) * mix(1.0, group, blur), home1 * pane * step(${calm === 'far' ? '0.7' : 'mix(0.5, 0.76, home)'}, r) * ${calm === 'far' ? '0.55' : calm ? '0.95' : '1.35'}, fade);
         ${calm === 'far' ? 'totalEmissiveRadiance += vec3(0.8, 0.95, 0.9) * stair * 0.3 * uNight * fade;' : ''}
       }`);
   };
-  material.customProgramCacheKey = () => `${key}|rooms ${wide} ${tall}${calm ? ` calm ${calm}` : ''}`;
+  material.customProgramCacheKey = () => `${key}|rooms ${wide} ${tall}${calm ? ` calm ${calm}` : ''} v2`;
   return material;
 }
 
@@ -104,10 +108,11 @@ export function floorLight(material, { tall = 3.6, line = [0.75, 0.88, 1], k = 0
         float on = step(${n(1 - lit)}, r) * (0.45 + 0.55 * r2);
         float pane = mix(smoothstep(0.16, 0.22, f) * (1.0 - smoothstep(0.74, 0.8, f)) * (0.8 + 0.2 * step(0.12, fract(along / 1.5))), 0.55, smoothstep(0.3, 0.9, w));
         vec3 lamp = mix(vec3(1.0, 0.72, 0.4), vec3(0.8, 0.92, 1.0), step(${n(1 - cool)}, r2));
-        totalEmissiveRadiance += wall * uNight * (vec3(${line.map(n).join(', ')}) * slab * ${n(k)} + lamp * on * pane * ${n(rooms)});
+        float dusk = 0.06 + 0.62 * fract(r * 37.9);   // each run of offices comes on at its own moment
+        totalEmissiveRadiance += wall * (vec3(${line.map(n).join(', ')}) * slab * ${n(k)} * uNight + lamp * on * pane * ${n(rooms)} * smoothstep(dusk, dusk + 0.14, uNight));
       }`);
   };
-  material.customProgramCacheKey = () => `${key}|runs ${[tall, ...line, k, rooms, lit, cool, from]}`;
+  material.customProgramCacheKey = () => `${key}|runs2 ${[tall, ...line, k, rooms, lit, cool, from]}`;
   return material;
 }
 
@@ -122,5 +127,20 @@ export function floodlit(material, color = 0xffa04c, k = 0.6, reach = 40, top = 
       totalEmissiveRadiance += diffuseColor.rgb * vec3(${n(c.r)}, ${n(c.g)}, ${n(c.b)}) * uNight * ${n(k)} * (${n(top)} + ${n(1 - top)} * exp(-max(vRise, 0.0) / ${n(reach)}));`);
   };
   material.customProgramCacheKey = () => `${key}|flood ${[color, k, reach, top]}`;
+  return material;
+}
+
+// a wall washed after dark by two colours of light, `low` at height y0 passing into `high` at y1, in the wall's own paint
+export function washAtNight(material, low, high, y0, y1, k = 0.5) {
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey(), a = new THREE.Color(low), b = new THREE.Color(high), n = (v) => Number(v).toFixed(3);
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer);
+    shader.uniforms.uNight = MOOD.uNight;
+    shader.vertexShader = 'varying float vWashY;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vWashY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    shader.fragmentShader = (/uniform float uNight\b/.test(shader.fragmentShader) ? '' : 'uniform float uNight; ') + 'varying float vWashY;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float h = smoothstep(${n(y0)}, ${n(y1)}, vWashY);
+        totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(${n(a.r)}, ${n(a.g)}, ${n(a.b)}), vec3(${n(b.r)}, ${n(b.g)}, ${n(b.b)}), h) * uNight * ${n(k)} * (1.0 - 0.45 * h); }`);
+  };
+  material.customProgramCacheKey = () => `${key}|wash ${[low, high, y0, y1, k]}`;
   return material;
 }

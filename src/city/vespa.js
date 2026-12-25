@@ -55,12 +55,12 @@ export function vespa() {
     // low silver muffler on the right, with its guard
     cyl(0.062, 0.05, 0.58, lowSilver, 0.205, 0.29, -0.5, 12, Math.PI / 2 - 0.08),
     rod(v3(0.18, 0.32, -0.26), v3(0.2, 0.42, -0.5), 0.016, 0.016, CHROME, 8),
-    // chrome rear rack bar behind the seat, and the side stand
+    // chrome rear rack bar behind the seat, and the side stand further down
     rod(v3(-0.16, 0.95, -0.96), v3(-0.16, 1.02, -1.12), 0.014, 0.014, CHROME, 8), rod(v3(0.16, 0.95, -0.96), v3(0.16, 1.02, -1.12), 0.014, 0.014, CHROME, 8),
     rod(v3(-0.16, 1.02, -1.12), v3(0.16, 1.02, -1.12), 0.014, 0.014, CHROME, 8),
     // chrome ring round the headlamp
     paint(new THREE.TorusGeometry(0.098, 0.011, 8, 32).translate(0, 1.122, 0.66), CHROME),
-    rod(v3(0.09, 0.28, -0.12), v3(0.2, 0.03, -0.22), 0.013, 0.012, TRIM, 6),
+    rod(v3(0.1, 0.24, -0.12), v3(0.13, 0.215, -0.4), 0.013, 0.012, TRIM, 6),   // folded: this is the bike you ride
     // indicators, a small oval badge on the leg shield, and the plate
     ...[-0.17, 0.17].map((x) => orb(0.026, 0.02, 0.026, AMBER, x * 0.95, 0.985, 0.55, 10)),
     ...[-0.18, 0.18].map((x) => orb(0.03, 0.04, 0.025, AMBER, x, 0.74, -1.04, 8)),

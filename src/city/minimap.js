@@ -26,8 +26,10 @@ export function buildMinimap({ map, bridge }) {
     return i;
   };
   // cost: footways count 1.8 times their length, so the way keeps to streets where it can; back: the cost from b to a
-  const join = (a, b, cost = 1, back = cost) => {
+  const segs = [];   // the stretches a rider can be on: { a, b, cost, back, foot, deck, y }
+  const join = (a, b, cost = 1, back = cost, on = null) => {
     if (a === b) return;
+    if (on) segs.push({ a, b, cost, back, ...on });
     const d = Math.hypot(xs[a] - xs[b], zs[a] - zs[b]);
     links[a].push(b, d * cost); links[b].push(a, d * back);
   };
@@ -39,7 +41,7 @@ export function buildMinimap({ map, bridge }) {
       const i = node(x, z);
       if (!FOOT.has(r.kind)) street[i] = 1;
       const cost = FOOT.has(r.kind) ? 1.8 : 1;
-      if (prev >= 0) join(prev, i, cost, r.one ? cost * AGAINST : cost);
+      if (prev >= 0) join(prev, i, cost, r.one ? cost * AGAINST : cost, { foot: FOOT.has(r.kind) });
       prev = i;
     });
   });
@@ -69,11 +71,11 @@ export function buildMinimap({ map, bridge }) {
     for (let k = 0; k < line.length; k += 2) {
       const p = line[k], i = node(p.x, p.z);
       own.add(i);
-      if (prev >= 0) join(prev, i);
+      if (prev >= 0) join(prev, i, 1, 1, { deck: true, y: p.y });
       prev = i;
     }
     const last = line.at(-1), li = node(last.x, last.z);
-    own.add(li); join(prev, li);
+    own.add(li); join(prev, li, 1, 1, { deck: true, y: last.y });
     for (const i of own) file(i);
     for (const end of [line[0], last]) {
       const e = node(end.x, end.z), r = nearest(end.x, end.z, 60, own);
@@ -82,9 +84,32 @@ export function buildMinimap({ map, bridge }) {
   }
 
   // A* from (x, z) to (tx, tz): a list of [x, z] points, or null if there is no way within reach of a road
-  const route = (x, z, tx, tz) => {
-    const s = nearest(x, z), g = nearest(tx, tz);
-    if (s < 0 || g < 0) return null;
+  // The way starts and ends at the nearest place ALONG a road, not at the nearest corner point of one: road points lie up to 50 m apart, so a
+  // rider in mid-block was tied to some footpath's point beside the road and sent 950 m round for a stop 35 m ahead. Footways count 8 m
+  // farther than streets, only the roads that hang together are used, and y tells the bridge deck from the road under it
+  const group = new Int32Array(xs.length).fill(-1);
+  let main = 0;
+  { let most = 0;
+    for (let s = 0, g = 0; s < xs.length; s++) if (group[s] < 0) {
+      const stack = [s]; let size = 0; group[s] = g;
+      while (stack.length) { const i = stack.pop(); size++; for (let k = 0; k < links[i].length; k += 2) if (group[links[i][k]] < 0) { group[links[i][k]] = g; stack.push(links[i][k]); } }
+      if (size > most) { most = size; main = g; }
+      g++;
+    } }
+  const snap = (x, z, y = 0, reach = 90) => {
+    let best = null, bd = reach;
+    for (const s of segs) {
+      if (group[s.a] !== main || (s.deck ? Math.abs(s.y - y) > 4 : y > 6)) continue;
+      const ax = xs[s.a], az = zs[s.a], dx = xs[s.b] - ax, dz = zs[s.b] - az, L = dx * dx + dz * dz || 1;
+      const u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)), px = ax + dx * u, pz = az + dz * u;
+      const d = Math.hypot(px - x, pz - z) + (s.foot ? 8 : 0);
+      if (d < bd) { bd = d; best = { s, u, x: px, z: pz, len: Math.sqrt(L) }; }
+    }
+    return best;
+  };
+  const route = (x, z, tx, tz, y = 0, ty = 0) => {
+    const S = snap(x, z, y), G = snap(tx, tz, ty);
+    if (!S || !G) return null;
     const n = xs.length, cost = new Float64Array(n).fill(Infinity), from = new Int32Array(n).fill(-1), done = new Uint8Array(n);
     const heap = [], hv = [];
     const push = (i, f) => { heap.push(i); hv.push(f); let c = heap.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (hv[p] <= hv[c]) break; [heap[p], heap[c]] = [heap[c], heap[p]]; [hv[p], hv[c]] = [hv[c], hv[p]]; c = p; } };
@@ -97,23 +122,28 @@ export function buildMinimap({ map, bridge }) {
       }
       return top;
     };
-    cost[s] = 0;
-    push(s, Math.hypot(xs[s] - xs[g], zs[s] - zs[g]));
+    const guess = (i) => Math.hypot(xs[i] - G.x, zs[i] - G.z);
+    const set = (i, c) => { if (c < cost[i]) { cost[i] = c; push(i, c + guess(i)); } };
+    set(S.s.a, S.u * S.len * S.s.back); set(S.s.b, (1 - S.u) * S.len * S.s.cost);
+    let end = -1, least = Infinity;   // the node before the last stretch, and the whole cost through it (-2: both ends lie on one stretch)
+    if (S.s === G.s) { least = Math.abs(G.u - S.u) * S.len * (G.u >= S.u ? S.s.cost : S.s.back); end = -2; }
     while (heap.length) {
+      if (hv[0] >= least) break;
       const i = pop();
       if (done[i]) continue;
-      if (i === g) break;
       done[i] = 1;
+      if (i === G.s.a && cost[i] + G.u * G.len * G.s.cost < least) { least = cost[i] + G.u * G.len * G.s.cost; end = i; }
+      if (i === G.s.b && cost[i] + (1 - G.u) * G.len * G.s.back < least) { least = cost[i] + (1 - G.u) * G.len * G.s.back; end = i; }
       const L = links[i];
       for (let k = 0; k < L.length; k += 2) {
         const j = L[k], c = cost[i] + L[k + 1];
-        if (c < cost[j]) { cost[j] = c; from[j] = i; push(j, c + Math.hypot(xs[j] - xs[g], zs[j] - zs[g])); }
+        if (c < cost[j]) { cost[j] = c; from[j] = i; push(j, c + guess(j)); }
       }
     }
-    if (!Number.isFinite(cost[g])) return null;
-    const out = [[tx, tz]];
-    for (let i = g; i >= 0; i = from[i]) out.push([xs[i], zs[i]]);
-    out.push([x, z]);
+    if (!Number.isFinite(least)) return null;
+    const out = [[tx, tz], [G.x, G.z]];
+    if (end >= 0) for (let i = end; i >= 0; i = from[i]) out.push([xs[i], zs[i]]);
+    out.push([S.x, S.z], [x, z]);
     return out.reverse();
   };
 

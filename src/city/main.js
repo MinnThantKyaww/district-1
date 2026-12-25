@@ -1,3 +1,4 @@
+import { uploadWith } from './softUpload.js';
 import { setGameMode } from './actions.js';
 import { setupQuality } from './quality.js';
 import * as THREE from 'three';
@@ -36,6 +37,7 @@ import { chatter as buildChatter } from './chatter.js';
 // 1 unit = 1 metre. x = east, z = south, y = up. Land is y = 0.
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+uploadWith(renderer);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); // sharp enough on a Retina screen, 44% fewer pixels than 2x
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -197,7 +199,7 @@ const VIEWS = {
   sidebridge: [[-105, 3, 120], [20, 40, 40], 70],     // the whole fan of cables, side on, from the middle of the river
   islet: [[-150, 14, 390], [-90, 2, 330], 58],        // the green islet in the river
   lions: [[-60, 5, 372], [-100, 3, 332], 58],         // its two guardian lions
-  statue: [[-298, 3, 545], [-330, 9, 518], 62],       // Mê Linh Square at eye height
+  statue: [[-299, 7.5, 549], [-330, 9.5, 518], 58],   // Mê Linh Square from the front, above the traffic: from the kerb a bus could fill the picture
   nguyenhue: [[-455, 2, 828], [-376, 6, 869], 64],    // the Nguyễn Huệ promenade, looking to the river
   flagquay: [[-300, 2.2, 930], [-330, 6, 985], 64],   // the ASEAN flags along the quay
   ring: [[-307, 1.9, 906], [-321, 2.4, 897.5], 60],   // the friendship ring
@@ -590,9 +592,7 @@ pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = e => releaseP
 addEventListener('blur', () => releasePad());
 // the time of day: three buttons at the top, or Z to go round them
 const LIGHTS = ['day', 'sunset', 'night'];
-let light = 'day', wantLight = 'day', fading = false;
-const fade = document.getElementById('fade');
-const FADE = { day: '#fff3d6', sunset: '#ff9a5a', night: '#070c26' };
+let light = 'day';
 const markLight = (name) => {
   for (const b of document.querySelectorAll('[data-light]')) {
     const active = b.dataset.light === name;
@@ -601,24 +601,17 @@ const markLight = (name) => {
   }
 };
 function setLight(name) {   // instant: used at load and by the checks
-  light = wantLight = name;
+  light = name;
   sky.setMood(name);
-  effects.setMood(name);
+  effects.wear(sky.live);
   markLight(name);
 }
-// from the buttons and Z: the screen washes into the new light and the switch happens under the wash (the sky and reflections rebuild there)
-function changeLight(name) {
+// from the buttons and Z the light moves over in a few seconds; by itself (the A button) it takes its time, like a real evening
+function changeLight(name, seconds = 6) {
+  if (name === light) return;
+  light = name;
   markLight(name);
-  wantLight = name;
-  if (fading || name === light) return;
-  fading = true;
-  fade.style.setProperty('--c', FADE[name]);
-  fade.classList.add('in');
-  setTimeout(() => {
-    setLight(wantLight);
-    fade.classList.remove('in');
-    setTimeout(() => { fading = false; if (wantLight !== light) changeLight(wantLight); }, 850);
-  }, 340);
+  sky.fadeTo(name, seconds);
 }
 for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => { changeLight(b.dataset.light); cycle.restart(); };
 // [ and ] step back and forward through Sky, Walk and River (no Ctrl combos)
@@ -627,10 +620,10 @@ addEventListener('keydown', (e) => {
   const order = Object.keys(MODES).filter(mode => gameOn() || mode !== "bike"), i = order.indexOf(modeOf(current));
   setView(MODES[order[(i + (e.key === ']' ? 1 : -1) + order.length) % order.length]].go);
 });
-const nextLight = () => changeLight(LIGHTS[(LIGHTS.indexOf(wantLight) + 1) % 3]);
+const nextLight = (seconds) => changeLight(LIGHTS[(LIGHTS.indexOf(light) + 1) % 3], seconds);
 addEventListener('keydown', (e) => { if (e.key === 'z' && !e.metaKey && !e.ctrlKey) { nextLight(); cycle.restart(); } });
 const wanted = new URLSearchParams(location.search).get('light');
-const cycle = lightCycle({ next: nextLight, still: LIGHTS.includes(wanted) });   // the A button: day, evening and night by themselves; ?light= holds one still
+const cycle = lightCycle({ next: () => nextLight(20), still: LIGHTS.includes(wanted) });   // the A button: day, evening and night by themselves; ?light= holds one still
 setLight(LIGHTS.includes(wanted) ? wanted : 'day');
 const asked = new URLSearchParams(location.search).get('view');
 life.update(0); // puts the boats on the river before a view looks for one
@@ -704,6 +697,7 @@ renderer.setAnimationLoop(() => {
   postcard.update(t, camera);
   // the light turns golden as you come into the garden
   const golden = 1 - THREE.MathUtils.smoothstep(Math.hypot(camera.position.x - GARDEN.x, camera.position.z - GARDEN.z), 30, 70);
+  if (sky.changing) { sky.step(dt); effects.wear(sky.live); }   // day, evening and night flow into each other (look.js)
   sky.update(t, camera, controls.target, camera.position.y < 40 ? golden : 0);
   quality.update();
   if (frame % 15 === 0) shrinkSmall(camera);

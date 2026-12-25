@@ -200,7 +200,10 @@ const shader = {
       vec3 body = mix(near, vec3(0.02, 0.25, 0.52), smoothstep(70.0, 520.0, dist));
       // after dark the river is deep ink and carries the city lights, as in the night photos (by day it stays the clear jade)
       body = mix(body, body * vec3(0.22, 0.20, 0.36), uNight);
-      vec3 c = mix(body * uTint, refl, 0.105 + 0.735 * fres + uNight * 0.14 * (1.0 - fres));
+      // at sunset it turns to a deeper teal and takes on the gold and rose of the sky, as in the evening photos
+      float eve = smoothstep(0.02, 0.3, uNight) * (1.0 - smoothstep(0.4, 0.95, uNight));
+      body = mix(body, body * vec3(1.6, 0.52, 0.78) + vec3(0.035, 0.0, 0.02), eve);
+      vec3 c = mix(body * uTint, refl, 0.105 + 0.735 * fres + (uNight * 0.14 + eve * 0.24) * (1.0 - fres));
       // the silver sheen on wave backs turned toward the sky, broken up by the larger ripples
       vec2 along = normalize(view.xz + 1e-5);
       float rolled = dot(g, along), broken = smoothstep(-0.16, 0.18, heights.y * 0.79 + heights.z * 0.49);
@@ -212,7 +215,7 @@ const shader = {
       // 1. caustics: the bright net of sunlight that dances on a clear bottom
       // the waves bend the view of the bright net on the bottom, as the reel's pond bends its pebbles
       float cau = riverCaustic(p * 0.55 + wg * 10.0, uTime * 0.95) * (1.0 - smoothstep(0.12, 0.6, fp));
-      c += vec3(0.55, 1.0, 0.95) * uTint * cau * 0.42 * day * reachFx * (0.4 + 0.6 * facing);
+      c += vec3(0.55, 1.0, 0.95) * uTint * cau * 0.42 * (1.0 - 0.6 * eve) * day * reachFx * (0.4 + 0.6 * facing);
       // 2. soft shafts of sunlight: broad pale bands lying along the sun direction
       vec2 sdir = normalize(uSun.xz + 1e-5);
       float bandS = noise2(vec2(dot(p, vec2(-sdir.y, sdir.x)) * 0.045 + 3.0, uTime * 0.02));

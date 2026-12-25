@@ -64,11 +64,12 @@ const boards = () => canvasTexture(1024, 96, (c) => {
   panel(768, '#14306b', 'PLAY · JOY', '#ffd23e', 36);
 });
 
-const netting = (color, gap) => canvasTexture(64, 64, (c) => {
-  c.clearRect(0, 0, 64, 64);
-  c.strokeStyle = color;
-  c.lineWidth = 3;
-  for (let i = 0; i <= 64; i += gap) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 64); c.moveTo(0, i); c.lineTo(64, i); c.stroke(); }
+// thin knotted cords, 5 cm apart, drawn large so they stay sharp up close (64 pixels made a blurred plaid)
+const netting = (color, gap) => canvasTexture(512, 512, (c) => {
+  c.clearRect(0, 0, 512, 512);
+  c.strokeStyle = c.fillStyle = color;
+  c.lineWidth = 7;
+  for (let i = 0; i <= 512; i += gap * 4) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 512); c.moveTo(0, i); c.lineTo(512, i); c.stroke(); for (let k = 0; k <= 512; k += gap * 4) { c.beginPath(); c.arc(i, k, 6, 0, 7); c.fill(); } }
 });
 
 function courts(group) {

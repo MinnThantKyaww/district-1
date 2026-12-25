@@ -131,3 +131,6 @@ body.in-play #story { display: none; }
 #light.glass #light-auto svg{width:22px;height:22px}
 #light-auto circle{stroke-width:1.6px;stroke:#ffffff2e}
 #light-auto .val{stroke:var(--lime);stroke-dasharray:0 200;transition:stroke-dasharray 1s linear}
+
+/* one help box at a time: the first-ride guide says the keys step by step, the full list comes when it is done */
+body:has(#coach.on) #playkeys{opacity:0}

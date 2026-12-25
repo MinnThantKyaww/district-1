@@ -8,7 +8,7 @@ import { soft } from './shape3d.js';
 import { skin, glasshouse, ease } from './carbody.js';
 import { darkGlass } from './cabinglass.js';
 
-const W = 0xffffff, DARK = 0x15171a, RUBBER = 0x17181a, CHROME = 0xd5dae0, ALLOY = 0xb9c0c8;
+const W = 0xffffff, DARK = 0x15171a, RUBBER = 0x17181a, CHROME = 0xd5dae0, ALLOY = 0x969da5;
 // car paint: clear-coated, with road dirt thrown up the lower body and slightly uneven gloss
 export const gloss = weather(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04, side: THREE.DoubleSide }), 'carpaint', { grime: 0.55, mottle: 0.15, rough: 0.06 });
 export const glass = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.04, metalness: 0.6, envMapIntensity: 2.1, side: THREE.DoubleSide });
@@ -73,15 +73,15 @@ function passengerCar(suv) {
   for (const k of [-1, 1]) {
     // headlamp: a dark glass wedge wrapped round the corner, a bright line along its top and two lenses in it
     const y0 = suv ? 0.72 : 0.6, y1 = suv ? 0.79 : 0.68, sw = suv ? 0.42 : 0.46, se = suv ? 1.06 : 1.12;
-    black.push(patch(sw, se, (t) => y0 + 0.015 * t, (t) => y0 + 0.045 + (y1 - y0) * Math.min(1, t * 1.6 + 0.15) * 0.9 - 0.02 * t * t, 0.006, k, PIANO, 14, 3));
-    lamps.push(patch(sw + 0.03, se - 0.03, (t) => y0 + 0.028 + (y1 - y0) * Math.min(1, t * 1.6 + 0.15) * 0.84 - 0.02 * t * t, (t) => y0 + 0.042 + (y1 - y0) * Math.min(1, t * 1.6 + 0.15) * 0.86 - 0.02 * t * t, 0.012, k, 0xffffff, 14, 1));
-    for (const c of [0.24, 0.5]) { const m = sw + (se - sw) * c; lamps.push(patch(m - 0.045, m + 0.045, y0 + 0.014, y0 + 0.05, 0.011, k, 0xffffff, 3, 1)); }
+    black.push(patch(sw, se, (t) => y0 + 0.015 * t, (t) => y0 + 0.045 + (y1 - y0) * Math.min(1, t * 1.6 + 0.15) * 0.72 - 0.02 * t * t, 0.018, k, PIANO, 22, 4));
+    lamps.push(patch(sw + 0.03, se - 0.03, (t) => y0 + 0.024 + (y1 - y0) * Math.min(1, t * 1.6 + 0.15) * 0.66 - 0.02 * t * t, (t) => y0 + 0.037 + (y1 - y0) * Math.min(1, t * 1.6 + 0.15) * 0.68 - 0.02 * t * t, 0.025, k, 0xffffff, 26, 1));
+    for (const c of [0.24, 0.5]) { const m = sw + (se - sw) * c; lamps.push(patch(m - 0.045, m + 0.045, y0 + 0.012, y0 + 0.044, 0.024, k, 0xffffff, 6, 1)); }
     // side intake with a fog lamp, lower grille half, slim upper grille half
     black.push(patch(0.62, 0.86, (t) => 0.33 + 0.03 * t, (t) => 0.47 - 0.03 * t, 0.005, k, BLACK, 6, 2));
     lamps.push(patch(0.69, 0.79, 0.385, 0.405, 0.012, k, 0xffffff, 3, 1));
-    black.push(patch(0, 0.5, 0.28, (t) => (suv ? 0.42 : 0.46) - 0.05 * t * t, 0.005, k, BLACK, 10, 3), patch(0, sw - 0.01, y0 + 0.006, (t) => y0 + 0.055 - 0.004 * t, 0.005, k, PIANO, 8, 2));
+    black.push(patch(0, 0.5, 0.28, (t) => (suv ? 0.42 : 0.46) - 0.05 * t * t, 0.005, k, BLACK, 10, 3), patch(0, sw - 0.01, y0 + 0.006, (t) => y0 + 0.051 - 0.004 * t, 0.014, k, PIANO, 12, 3));
     for (let i = 0; i < 3; i++) trim.push(patch(0, 0.47, 0.315 + i * 0.034, 0.323 + i * 0.034, 0.012, k, 0x3c4147, 8, 1));
-    shine.push(patch(0, sw, y0 + 0.052, y0 + 0.06, 0.011, k, CHROME, 8, 1));
+    shine.push(patch(0, sw, y0 + 0.049, y0 + 0.057, 0.021, k, CHROME, 12, 1));
     // tail lamp wrapping the corner, a thin bar to the middle on the SUV, reflector in the bumper
     const ty = suv ? 0.86 : 0.8, e = L - 0.4, w = L - 0.98;
     black.push(patch(w, e, (t) => ty - 0.01 + 0.03 * (1 - t), ty + 0.115, 0.005, k, 0x3a0a0a, 12, 3));
@@ -89,6 +89,10 @@ function passengerCar(suv) {
     if (suv) tails.push(patch(e - 0.02, L, ty + 0.078, ty + 0.095, 0.01, k, 0xffffff, 8, 1));
     tails.push(patch(L - 0.72, L - 0.56, 0.44, 0.462, 0.009, k, 0xffffff, 3, 1));
     black.push(patch(L - 0.62, L, 0.27, (t) => 0.36 + 0.02 * t, 0.006, k, BLACK, 8, 2));
+    // the boot lid: its shut lines, the dark niche for the number plate and a bright bar with the handle above it
+    const py = suv ? 0.68 : 0.64;
+    trim.push(patch(L - 0.6, L, 0.512, 0.519, 0.003, k, DARK, 10, 1), patch(L - 0.606, L - 0.599, 0.512, ty - 0.012, 0.003, k, DARK, 1, 8));
+    black.push(patch(L - 0.27, L, (t) => py - 0.105 + 0.02 * (1 - t), py + 0.1, 0.02, k, PIANO, 8, 6)); shine.push(patch(L - 0.29, L, py + 0.1, py + 0.116, 0.026, k, CHROME, 8, 1));
     // door gaps, the sill, handles, the fuel flap
     const gap = (z, lo, hi) => { const a = S(z); trim.push(patch(a - 0.004, a + 0.004, lo, hi, 0.002, k, DARK, 1, 12)); };
     gap(suv ? 0.93 : 0.88, sill + 0.09, nose(0.9) - 0.012); gap(-0.07, sill + 0.09, nose(0) - 0.012); gap(-0.92, R * 2 + 0.09, nose(-0.92) - 0.012);
@@ -116,11 +120,11 @@ function passengerCar(suv) {
   }
   for (const [x, l] of [[-0.42, 0.56], [0.16, 0.5]]) { const g = (a) => { const z = 1.2 - a * 0.42, q = x + a * l * 0.95, f = (1.27 - z) / 0.85; return [q, top(q, 1.25) + f * (roofY(0.42) - top(0, 1.25)) + 0.03, z + 0.03]; }; trim.push(strip([g(0), g(0.35), g(0.72)], 0.008, BLACK, 8)); }
   // number plates (blank, with dark characters only as a bar), the shark-fin aerial, exhaust, floor, and a plain round badge
-  const front = at(0, 0.4)[2] + 0.018, back = at(L, suv ? 0.64 : 0.62)[2] - 0.014, py = suv ? 0.66 : 0.63;
+  const front = at(0, 0.4)[2] + 0.018, py = suv ? 0.68 : 0.64, back = Math.min(...[-0.08, 0, 0.08].map((d) => at(L, py + d)[2])) - 0.03;
   trim.push(box(0.46, 0.11, 0.014, 0xf4f4ee, 0, 0.44, front), box(0.34, 0.036, 0.004, 0x23262a, 0, 0.44, front + 0.008), box(0.34, 0.17, 0.014, 0xf4f4ee, 0, py, back), box(0.24, 0.035, 0.004, 0x23262a, 0, py + 0.034, back - 0.008), box(0.24, 0.035, 0.004, 0x23262a, 0, py - 0.034, back - 0.008));
   painted.push(paint(new THREE.ConeGeometry(0.05, 0.075, 8).scale(0.45, 1, 1.6).translate(0, roofY(suv ? -1.6 : -1.0) + 0.075, suv ? -1.6 : -1.0), W));
   trim.push(box(W0 * 1.5, 0.12, 3.9, 0x0b0c0d, 0, sill + 0.09, 0), box(W0 * 1.05, 0.5, 4.0, 0x0b0c0d, 0, sill + 0.28, 0));
-  if (suv) painted.push(soft(r * 1.8, 0.03, 0.24, 0.012, W, 0, 1.625, -1.99, 0.12)); else shine.push(cyl(0.032, 0.032, 0.12, 0x9aa2aa, 0.5, 0.25, -B + 0.12, 12, Math.PI / 2));
+  if (suv) painted.push(soft(r * 1.62, 0.035, 0.26, 0.016, W, 0, 1.578, -1.95, 0.2)); else shine.push(cyl(0.032, 0.032, 0.12, 0x9aa2aa, 0.5, 0.25, -B + 0.12, 12, Math.PI / 2));
   // everything black is glossy like the glass, so lamps, grille and pillars read as one dark band
   const lit = (l) => mergeGeometries(l.map((g) => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); return q; }));
   const flat = (l, c) => lit(l.map((g) => (g.attributes.color ? g : paint(g, c))));

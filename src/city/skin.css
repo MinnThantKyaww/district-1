@@ -1,4 +1,4 @@
-/* The phone, order panel, speed dial and tour button as published on 2026-12-24 (rebuilt from the live site's own styles). These come after the rules above and win over them. */
+/* The order panel, speed dial and tour button as published on 2026-12-24 (rebuilt from the live site's own styles). The phone has its own file, phone.css. These come after the rules above and win over them. */
 :root{--dial-size:calc(var(--map-size)*.76);--hot:#ff8a3c;--hot2:#ffc46a}
 #speedo{color:#fff;-webkit-backdrop-filter:none!important;background:0 0!important;border:0!important;box-shadow:0 10px 30px #0006!important}
 #speedo canvas{width:100%;height:100%;position:absolute;inset:0}
@@ -24,35 +24,9 @@
 #order .what span{opacity:.75;font:500 13px/1.2 system-ui}
 #order .nums{border-left:1px solid #ffffff24;justify-content:center;padding-left:14px}
 #order .nums span{letter-spacing:0;font-variant-numeric:tabular-nums;opacity:.9;font:600 15px/1 system-ui}
-#phone .line{white-space:nowrap;font-size:13px}
-#phone .line:before{width:6px;height:6px}
 body.on-job #playkeys{opacity:0!important}
-#phone .goalpill{margin:0 0 2px}
-#phone .marks{color:#8b8f9e;font-variant-numeric:tabular-nums;justify-content:space-between;padding:0 9px 3px;font:600 10.5px/1 system-ui;display:flex}
-#phone .pill{background:radial-gradient(circle,#ffffff12 1px,#0000 1.3px) 0 0/6px 6px,linear-gradient(#1b2540,#121a30);border-radius:99px;height:28px;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px #ffd59a30,inset 0 1px 7px #ffe0b040,inset 0 -5px 12px #ffa04a2e}
-#phone .fill{width:var(--w,0%);background:radial-gradient(60px 26px at 38% 55%,#d9701f,#0000),linear-gradient(90deg,#ee8a2e 40%,#ffab45 88%,#ffc86a);min-width:14px;transition:width .9s cubic-bezier(.3,1.2,.4,1);position:absolute;top:0;bottom:0;left:0;box-shadow:0 0 14px #ffa04a77}
-#phone .fill:after{content:"";background:#ffc86a;width:7px;height:84px;animation:2.6s linear infinite slosh;position:absolute;top:-28px;left:calc(100% - 1px);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 28' preserveAspectRatio='none'%3E%3Cpath d='M0 0H3C8 7 8 9 3 14S-2 21 3 28H0Z'/%3E%3C/svg%3E") 0 0/7px 28px repeat-y;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 28' preserveAspectRatio='none'%3E%3Cpath d='M0 0H3C8 7 8 9 3 14S-2 21 3 28H0Z'/%3E%3C/svg%3E") 0 0/7px 28px repeat-y}
-@keyframes slosh{
-to{transform:translateY(28px)}
-}
-#phone .pill:after{content:"";pointer-events:none;background:linear-gradient(#ffffff3d,#0000);border-radius:99px;height:7px;position:absolute;top:3px;left:12px;right:12px}
-#phone.goal-hit .fill{background:linear-gradient(90deg,#8fbf2a,#e6f45c);box-shadow:0 0 16px #e6f45c88}
-#phone.goal-hit .fill:after{background:#e6f45c}
-#phone[data-phase=offer] .goalpill{display:none}
-#phone .offer .pay{flex-wrap:nowrap;align-items:center}
-#phone .offer .pay>div:not(.knob){flex-direction:column;flex:1;min-width:0;display:flex}
-#phone .offer .pay span{margin:0}
-#phone .offer .knob{--k:58px}
-#phone .offer .knob b{color:#fff}
-#phone .cols{background:radial-gradient(90% 60% at 50% 88%,#7a4a1477,#0000),linear-gradient(#0000,#0d1426);border-radius:0 0 16px 16px;justify-content:center;align-items:flex-end;gap:15px;height:136px;margin:6px -14px -14px;padding:0 14px 16px;display:flex}
-#phone .cols span{height:var(--h);-webkit-box-reflect:below 1px linear-gradient(transparent 78%,#0005);transform-origin:bottom;background:linear-gradient(#ffc46a,#f0923a 55%,#b85f1c);border-radius:99px 99px 0 0;flex:0 32px;animation:.7s cubic-bezier(.2,1.1,.4,1) backwards colup;position:relative;box-shadow:inset 0 0 9px 2px #ffe9c4cc,0 0 14px #ffa04a77,0 2px 10px 1px #ffb45e}
-#phone .cols span:before{content:"";border:1px solid #ffd59a88;border-bottom:0;border-radius:99px 99px 0 0;position:absolute;inset:-5px -5px 0}
-#phone .cols em{color:#ffd59a;white-space:nowrap;font:650 11px/1 system-ui;position:absolute;bottom:calc(100% + 9px);left:50%;transform:translate(-50%)}
-@keyframes colup{
-0%{opacity:0;transform:scaleY(.05)}
-}
 @media (prefers-reduced-motion:reduce){
-#phone .fill:after,.knob.low b,#phone .cols span{animation:none}
+.knob.low b{animation:none}
 }
 #tour-toggle{gap:10px;width:300px;padding-left:104px;position:relative}
 #tour-toggle .tour-art{pointer-events:none;filter:drop-shadow(0 4px 5px #0005);transition:transform .3s cubic-bezier(.3,1.6,.5,1);position:absolute;bottom:3px;left:7px}
@@ -82,69 +56,6 @@ to{transform:translateY(28px)}
 #tour-toggle{width:min(236px,100vw - 170px);padding-left:9px}
 }
 #tour-stops:not([hidden]){bottom:calc(100% + 28px)}
-#phone{--tile:#ffe995;--deep:#ffb700;--ink:#1c1d21;--mute:#5c5a55;--card:#ffffffd9;--ok:#1da556;--app:#a35400;--lamp:#e08600}
-#phone[data-phase=wait]{--tile:#bfe9ff;--deep:#1e9be8;--lamp:#1e88d2;--app:#1673b5}
-#phone[data-phase=offer]{--tile:#e2dcfb;--deep:#8463ec;--lamp:#7a55ea;--app:#6a45d8}
-#phone[data-phase=pickup]{--lamp:#e08600}
-#phone:is([data-phase=drop],[data-phase=rated]){--tile:#bdf5cb;--deep:#27bd66;--lamp:#149a4b;--app:#0f7a3b}
-#phone .bezel{background:var(--tile);box-shadow:none;transition:background-color .35s}
-#phone .bezel:after{background:#1c1d2166}
-#phone .sig:after{background:linear-gradient(90deg,#1c1d21 78%,#0000 78%) content-box content-box;border-color:#1c1d21a0}
-#phone .glare{display:none}
-#phone button.dispatch{padding:0 2px 9px;position:relative}
-#phone .brand{text-shadow:none}
-#phone .line,#phone[data-phase=offer] .line{color:var(--ink);letter-spacing:-.02em;font:750 17px/1.2 system-ui}
-#phone:is([data-phase=pickup],[data-phase=drop],[data-phase=rated]) .line{letter-spacing:0;font-variant-numeric:tabular-nums;font-size:14px}
-#phone .line:before{width:8px;height:8px;box-shadow:0 0 0 3px #ffffffb0}
-#phone:is([data-phase=off],[data-phase=wait]) button.dispatch:after{content:"";pointer-events:none;background:url('./foodbag.svg') 50%/contain no-repeat;width:74px;height:74px;position:absolute;bottom:-3px;right:34px}
-#phone .expand,#phone .dispatch:hover .expand{color:var(--ink);background:#fff;border-color:#0000}
-#phone .countdown:not(:empty){background:var(--ink);color:#fff}
-#phone .target span:first-child{text-transform:none;letter-spacing:0;font-weight:600}
-#phone .today{font:800 15px system-ui}
-#phone .marks{color:var(--mute)}
-#phone .pill{height:22px;box-shadow:none;background:#ffffffd9}
-#phone .pill:after{display:none}
-#phone .fill,#phone.goal-hit .fill{background:var(--deep);box-shadow:none}
-#phone .fill:after,#phone.goal-hit .fill:after{background:var(--deep)}
-#phone button.go,#phone[data-phase=off]:not(.up) button.start{background:var(--ink);color:#fff}
-#phone .start kbd{border-color:#ffffff59}
-#phone button.accept:before{background:#ffffff30}
-#phone button.ghost{color:var(--ink);background:#fff}
-#phone button.stop{color:var(--ink);background:#ffffffd9;border-color:#0000}
-#phone button.stop:hover{background:#ffd3cb;border-color:#0000}
-#phone button.stop kbd{border-color:#1c1d2140}
-#phone button.cancel,#phone button.cancel:hover{color:#b3261a;background:#ffffffb0;border-color:#0000}
-#phone button.cancel:hover{background:#ffd3cb}
-#phone button.cancel kbd{border-color:#b3261a66}
-#phone button:focus-visible{outline-color:var(--ink)}
-#phone .screen .two{background:var(--tile)}
-#phone .card>b,#phone .rated .cash,#phone .pay b{color:var(--ink);letter-spacing:-.03em}
-#phone .card>b{font-size:30px}
-#phone .offer .pay b{font:800 28px/1.1 system-ui}
-#phone .figs,#phone .pay{border-color:#1c1d211a}
-#phone .stars{color:#f29a00}
-#phone .stars i{color:#1c1d2126}
-#phone .tag{background:#1c1d2114}
-#phone .tag.rush{color:#2b0904;background:#ff7a66}
-#phone .tag.tip{color:#0b4a24;background:#bdf5cb}
-#phone .tag.fragile{color:#0b3a5a;background:#bfe9ff}
-#phone .stop-icon{stroke:#1c1d21;background:#ffd34d}
-#phone .stop-icon.drop{background:#7fe3a0}
-#phone .route li:not(:last-child):before{border-color:#1c1d2140}
-#phone .steps li:before{background:#ffffffc0}
-#phone .steps li.now:before{background:var(--deep)}
-#phone .av{color:var(--ink);background:#fff}
-#phone .rated .streak{background:#fff}
-#phone .offer .knob{background:var(--tile);box-shadow:none}
-#phone .offer .knob circle{stroke:#1c1d211a}
-#phone .offer .knob .val{stroke:var(--deep)}
-#phone .offer .knob.low .val{stroke:#f0432c}
-#phone .offer .knob b{box-shadow:none;color:var(--ink);background:#fff;font-family:system-ui!important}
-#phone .cols{background:0 0}
-#phone .cols span{box-shadow:none;-webkit-box-reflect:unset;background:#ffe08a;border-radius:9px 9px 0 0}
-#phone .cols span:before{display:none}
-#phone .cols .top{background:var(--deep)}
-#phone .cols em{color:var(--mute)}
 
 /* the light each tour stop looks best in: a small sun, setting sun or moon at the end of its row */
 #tour-stops button span{flex:1;min-width:0}

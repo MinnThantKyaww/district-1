@@ -140,13 +140,20 @@ export function riversideOffice(G) {
   };
   face('z', Z0, Z1, FX, 1, true); face('x', BK, FX, Z0, -1); face('x', BK, FX, Z1, 1); face('z', Z0, Z1, BK, -1);
   P.stone.push(box(D - 1.4, 0.2, Z1 - Z0 - 1.4, 0xa39c8e, (FX + BK) / 2, H + 0.3, (Z0 + Z1) / 2), box(9, 3, 11, S, FX - 14, H + 1.8, 79), box(9.5, 0.25, 11.5, S2, FX - 14, H + 3.4, 79)); for (let i = 0; i < 4; i++) P.metal.push(box(1.5, 1.2, 2, 0xb8bdc0, FX - 6, H + 1, 69.5 + i * 6), cyl(0.5, 0.5, 0.1, 0x3b4043, FX - 6, H + 1.65, 69.5 + i * 6, 18));
+  // street level of the north end wall, beside Lotte's lane: stone courses on a dark plinth, tall bronze windows with lit rooms, planters and wall lamps
+  { const xm = (FX + BK) / 2, W = D - 1.8, f = Z0, box2 = []; P.stone.push(box(W, Y0 - 0.3, 0.7, 0xdccfb6, xm, Y0 / 2, f + 0.12), box(W + 0.2, 0.9, 0.86, 0x8a7f6c, xm, 0.62, f + 0.1), box(W + 0.4, 0.26, 1.1, S2, xm, Y0 - 0.12, f), box(W + 0.2, 0.16, 0.92, S2, xm, 4.62, f + 0.06));
+    for (let y = 1.5; y < 4.5; y += 0.78) P.dark.push(box(W, 0.03, 0.72, 0xb5a78c, xm, y, f + 0.115));
+    for (let i = 0; i < 5; i++) { const x = FX - 3.0 - i * 4.85; P.dark.push(box(3.1, 3.2, 0.2, 0x3a332c, x, 2.75, f - 0.2)); P.lit.push(box(2.84, 2.95, 0.08, 0x8fb0a8, x, 2.75, f - 0.31)); for (const q of [-0.47, 0.47]) P.metal.push(box(0.06, 2.95, 0.08, 0x6b5232, x + q, 2.75, f - 0.36)); P.metal.push(box(2.84, 0.06, 0.08, 0x6b5232, x, 3.5, f - 0.36)); P.stone.push(box(3.5, 0.16, 0.6, S2, x, 1.1, f - 0.3), box(3.5, 0.3, 0.4, S2, x, 4.4, f - 0.24), box(0.5, 0.46, 0.5, S2, x, 4.42, f - 0.3));
+      P.dark.push(box(2.6, 0.46, 0.6, 0x4a3f35, x, 0.62, f - 0.78)); for (let k = -4; k <= 4; k++) box2.push({ x: x + k * 0.29, y: 0.82, z: f - 0.78, s: 0.5 + (k & 1) * 0.08, ry: k * 2 + i });
+      if (i) { const l = x + 2.42; P.metal.push(box(0.2, 0.62, 0.16, 0x3a332c, l, 3.0, f - 0.33), box(0.26, 0.06, 0.24, 0x3a332c, l, 3.34, f - 0.35)); P.warm.push(cyl(0.075, 0.075, 0.44, 0xffe6bd, l, 3.0, f - 0.46, 12)); } }
+    G.add(instances(shrub(64, [0x3d7a2c, 0x6aa53c, 0xe8559b]), leafMaterial, box2, false), lightPools([0, 1, 2, 3].map((i) => ({ x: FX - 5.4 - i * 4.85, y: 0.08, z: f - 1.6, r: 3.2, halo: 0 })), { power: 0.6, color: 0xffc98a })); }
   // the ground floor: the bank under a blue band at the south half, a stone lobby door at the north
   P.stone.push(box(D - 0.1, 0.38, Z1 - Z0 + 0.4, 0xb0a995, (FX + BK) / 2 - 0.1, 0.19, (Z0 + Z1) / 2));
   for (let i = 0; i <= 4; i++) { const z = Z0 + 0.9 + i * (Z1 - Z0 - 1.8) / 4; P.stone.push(soft(1.2, 5.3, 1.1, 0.05, S2, FX + 0.25, 2.75, z), box(1.35, 0.6, 1.25, 0x8a7f6c, FX + 0.25, 0.66, z)); }
   for (let i = 0; i < 4; i++) { const w = (Z1 - Z0 - 1.8) / 4, z = Z0 + 0.9 + w * (i + 0.5); P.lit.push(box(0.06, 3.3, w - 1.1, 0x8fa9a6, FX + 0.12, 2.1, z)); for (const q of [-0.5, -0.17, 0.17, 0.5]) P.metal.push(box(0.1, 3.3, 0.06, 0x474c4e, FX + 0.18, 2.1, z + q * (w - 1.1))); P.metal.push(box(0.12, 0.08, w - 1.1, 0x474c4e, FX + 0.18, 2.85, z)); }
   P.blue.push(box(0.5, 1.5, 11.6, 0x1f63c4, FX + 0.95, 4.65, Z1 - 6.6)); P.metal.push(box(2.2, 0.12, 11.6, 0x6e767c, FX + 1.7, 3.82, Z1 - 6.6)); P.warm.push(box(0.1, 0.04, 11, 0xfff1d6, FX + 2.5, 3.74, Z1 - 6.6));
   const bank = letters('EXIMBANK', 7.4, 1.0, '#ffffff', '800 96px Arial, sans-serif', 0.8); bank.position.set(FX + 1.22, 4.65, Z1 - 6.6); G.add(bank);
-  P.stone.push(box(3.2, 0.4, 7, S2, FX + 1.4, 4.2, Z0 + 6.2)); P.warm.push(box(2.6, 0.04, 6, 0xfbe9cc, FX + 1.4, 3.98, Z0 + 6.2));
+  P.stone.push(box(3.2, 0.4, 7, S2, FX + 1.4, 4.2, Z0 + 6.2)); P.warm.push(box(2.6, 0.04, 6, 0x6e5a40, FX + 1.4, 3.98, Z0 + 6.2));
   const plate = letters('SAIGON RIVERSIDE OFFICE CENTER', 6.6, 0.34, '#4a3a28', '700 60px Georgia, serif', 0.05); plate.position.set(FX + 3.02, 4.2, Z0 + 6.2); G.add(plate);
   const pots = []; for (const z of [Z0 + 2.4, Z0 + 10]) { P.stone.push(cyl(0.44, 0.34, 0.7, 0x7b4a34, FX + 0.8, 0.72, z, 22)); pots.push({ x: FX + 0.8, y: 1.0, z, s: 0.95, ry: z }); }
   G.add(instances(shrub(62, [0x3d7a2c, 0x5a9a3a]), leafMaterial, pots, false)); finish(G, P, 1.0);

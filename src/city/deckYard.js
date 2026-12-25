@@ -14,7 +14,7 @@ import { SEATS } from './riverPark.js';
 import { inLot, inPads, inDjoy, inCrescent, TENTS, CASTLE, SUNDAY } from './layout.js';
 import { lookFor, childLook } from './people.js';
 import { surfaced } from './textures.js';
-import { motorbike } from './vehicles.js';
+import { scooter, stepBike } from './streetbikes.js';
 import { parkedBikes } from './parking.js';
 
 const X0 = 207.75, Z0 = 125.4, RY = -0.5187, C = Math.cos(RY), S = Math.sin(RY), PIER = 24.5, LEG = 8;
@@ -53,7 +53,7 @@ function floor() {
     c.setTransform(P, 0, 0, P, -FLOOR.x0 * P, -FLOOR.z0 * P);
     c.fillStyle = '#b9b2a6'; c.fillRect(FLOOR.x0, FLOOR.z0, 90, 22);
     const band = (a, b, lean, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(a - lean, FLOOR.z0); c.lineTo(b - lean, FLOOR.z0); c.lineTo(b + lean, FLOOR.z1); c.lineTo(a + lean, FLOOR.z1); c.closePath(); c.fill(); };
-    for (const [a, b, l, col] of [[-35, -30, 5, TEAL], [-30, -26, 5, SUN], [-26, -20.5, 5, ORANGE], [-20.5, -17, 4, NAVY], [-17, 17, 0, SKY], [16, 21, -5, NAVY], [21, 27, -5, RED], [27, 31, -5, SUN], [31, 40, -4, TEAL], [40, 43, -4, CREAM], [43, 46, -4, ORANGE]]) band(a, b, l, col);
+    for (const [a, b, l, col] of [[-44, -39, 5, SKY], [-39, -35, 5, RED], [-35, -30, 5, TEAL], [-30, -26, 5, SUN], [-26, -20.5, 5, ORANGE], [-20.5, -17, 4, NAVY], [-17, 17, 0, SKY], [16, 21, -5, NAVY], [21, 27, -5, RED], [27, 31, -5, SUN], [31, 40, -4, TEAL], [40, 43, -4, CREAM], [43, 46, -4, ORANGE], [46, 50, -4, NAVY], [50, 56, -4, SKY]]) band(a, b, l, col);
     c.lineWidth = 0.09; c.lineCap = 'round';
     for (let i = 0; i < 90; i++) { const x = r.range(FLOOR.x0, FLOOR.x1), z = r.range(FLOOR.z0, FLOOR.z1); c.strokeStyle = c.fillStyle = r.pick([CREAM, SUN, NAVY, SKY]); if (r() < 0.5) { c.beginPath(); c.moveTo(x - 0.22, z); c.lineTo(x + 0.22, z); c.moveTo(x, z - 0.22); c.lineTo(x, z + 0.22); c.stroke(); } else { c.beginPath(); c.arc(x, z, 0.16, 0, 7); c.fill(); } }
     c.strokeStyle = CREAM; c.lineWidth = 0.14; c.strokeRect(FLOOR.x0 + 0.1, FLOOR.z0 + 0.1, FLOOR.x1 - FLOOR.x0 - 0.2, FLOOR.z1 - FLOOR.z0 - 0.2);
@@ -297,6 +297,7 @@ export function deckYard() {
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) (((i + j) % 2) ? white : steel).push(box(0.08, 0.006, 0.08, (i + j) % 2 ? 0xf4ead6 : 0x33302c, x + (i - 3.5) * 0.08, FY + 0.76, z + (j - 3.5) * 0.08));
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; stone.push(cyl(0.2, 0.16, 0.44, k % 2 ? 0xe8743c : 0x2f74c0, x + Math.cos(a) * 1.0, FY + 0.22, z + Math.sin(a) * 1.0, 20)); }
   }
+  yardThings(steel, wood, white, red, blue, stone);
   // slim lamp posts at the corners of the court and the ends of the yard
   for (const [x, z, s] of [[-15.4, -9.4, 1], [15.4, -9.4, 1], [-15.4, 9.4, -1], [15.4, 9.4, -1], [-34.5, 9.2, -1], [34, -9.2, 1], [45, 8.8, -1]]) {
     steel.push(cyl(0.06, 0.085, 5.2, 0x2c3036, x, FY + 2.6, z, 14), cyl(0.18, 0.2, 0.1, 0x2c3036, x, FY + 0.05, z, 16), box(0.07, 0.07, 1.5, 0x2c3036, x, 5.32, z + s * 0.65), box(0.3, 0.07, 0.7, 0x2c3036, x, 5.3, z + s * 1.25));
@@ -311,12 +312,12 @@ export function deckYard() {
     for (let k = 0; k <= 20; k++) { white.push(box(0.06, 0.008, 1.9, 0xf4f1e8, 54 + k * 0.85, 0.122, z)); if (k < 20 && r() < 0.62) spots.push({ x: 54.42 + k * 0.85, y: 0.115, z, ry: f }); }
     white.push(box(17.06, 0.008, 0.06, 0xf4f1e8, 62.5, 0.122, z + (f ? 0.95 : -0.95)));
   }
-  g.add(parkedBikes(motorbike(), spots, [0xb3202a, 0x23262b, 0xe9e7e0, 0x2f5f9e, 0x5c6670, 0x8a2f2a, 0x2e7d62], r));
+  g.add(parkedBikes([scooter(), stepBike()], spots, [0xb3202a, 0x23262b, 0xe9e7e0, 0x2f5f9e, 0x5c6670, 0x8a2f2a, 0x2e7d62], r));
   steel.push(cyl(0.045, 0.045, 2.6, 0x8d9299, 53, 1.4, 9.4, 12)); blue.push(box(0.75, 0.95, 0.05, 0x1f5fae, 53, 2.4, 9.44)); white.push(box(0.09, 0.55, 0.02, 0xffffff, 52.85, 2.4, 9.475), box(0.28, 0.09, 0.02, 0xffffff, 52.98, 2.63, 9.475), box(0.28, 0.09, 0.02, 0xffffff, 52.98, 2.38, 9.475), box(0.09, 0.3, 0.02, 0xffffff, 53.13, 2.5, 9.475));
   // floodlights clipped under the deck girders wash the court, the tables and the bikes after dark
   for (const [x, z, R] of [[-8, -3, 9], [0, 3, 9], [8, -3, 9], [-8, 4, 8], [8, 4, 8], [-31, 0, 9], [31, 1, 8], [40, 2, 8], [57, 2, 8], [67, 0, 8], [75, 2, 7]]) pools.push({ x, y: CY + 0.03, z, r: R, hy: 5, halo: 0.01 });
   // two balls left by the benches
-  const b0 = gameBall(); g.add(b0); g.userData.move = b0.userData.move;
+  const b0 = gameBall(); g.add(b0); const game = rally(); g.add(game); g.userData.move = () => { b0.userData.move(); game.userData.move(); };
   for (const [x, z] of [[-3.2, 7.6]]) red.push(ball(0.12, 0xe07a34, x, CY + 0.12, z, 2));
   // kerbed beds: low lawn under the tree belt on the square's side, a flower strip along the far side
   PLOTS.forEach((p, i) => { g.add(turf(p, BED), beds(p, BED, { seed: 31 + i, colours: [[CORAL, WHITE, GOLD], [WHITE, MAGENTA, WHITE], [GOLD, CORAL, WHITE], [MAGENTA, WHITE, CORAL]][i], belt: 0.9, drift: 0.12, rim: 0.7 })); coping(p, BED, stone); });
@@ -350,6 +351,40 @@ export function gameBall() {
   return m;
 }
 
+// ---- table tennis: two games, each player shifts to meet the ball, bat in hand ----
+const PING = [{ z: -4.2, beat: 0.78, seed: 0 }, { z: 4.2, beat: 0.94, seed: 3 }], PX = -31.5, REACH = 1.95;
+const lane = (g, k) => Math.sin(k * 2.4 + g.seed) * 0.5;                          // where across the table the k-th stroke lands
+function stance(g, side, t) {                                                    // side -1 left, 1 right; the left plays the even strokes
+  const u = t / g.beat, k = Math.floor(u), mine = (((k % 2) + 2) % 2 === 0) === (side < 0), next = mine ? k + 2 : k + 1, last = next - 2, p = Math.min(1, Math.max(0, (u - last) / 1.7)), e = p * p * (3 - 2 * p), hit = Math.max(0, 1 - Math.abs(u - (u - last < 1 ? last : next)) * 3.2);
+  return { x: PX + side * REACH, z: g.z + lane(g, last) + (lane(g, next) - lane(g, last)) * e, hit };
+}
+const GRIP = new THREE.Vector3(0, 0.127, 0.16), held = new THREE.Vector3();      // where the hand holds the bat
+function rally() {
+  const g = new THREE.Group(), bat = merge([cyl(0.083, 0.083, 0.012, 0xc23a2e, 0, 0.13, 0, 22), cyl(0.085, 0.085, 0.006, 0x1f2226, 0, 0.121, 0, 22), box(0.026, 0.02, 0.11, 0xb98556, 0, 0.127, 0.12)]), mat = std({ roughness: 0.6 }), list = [];
+  for (const game of PING) { const b = mesh(ball(0.026, 0xfff6e0, 0, 0, 0, 2), std({ roughness: 0.4 })); b.frustumCulled = false; g.add(b); const bats = [-1, 1].map((side) => { const m = mesh(bat, mat); m.frustumCulled = false; g.add(m); return [m, side, game.seed && side > 0]; }); list.push([game, b, bats]); }
+  g.userData.move = () => { const t = RUN.t; for (const [game, b, bats] of list) {
+    for (const [m, side, small] of bats) { const s = stance(game, side, t); m.rotation.set(-0.75 + s.hit * 0.7, side * Math.PI / 2, 1.2, 'YXZ'); held.copy(GRIP).applyEuler(m.rotation); m.position.set(s.x + side * 0.08, CY + (small ? 0.5 : 0.8) + s.hit * 0.03, s.z - side * 0.25).sub(held); }
+    const u = t / game.beat, k = Math.floor(u), p = u - k, from = ((k % 2) + 2) % 2 === 0 ? -1 : 1, X = (REACH - 0.42) * from, top = FY + 0.8;   // one bounce on the far half
+    const z = game.z + lane(game, k) + (lane(game, k + 1) - lane(game, k)) * p, y = p < 0.68 ? 1.0 + (top - 1.0) * (p / 0.68) + Math.sin(p / 0.68 * Math.PI) * 0.3 : top + Math.sin((p - 0.68) / 0.32 * Math.PI * 0.62) * 0.24;
+    b.position.set(PX + X * (1 - 2 * p), y, z);
+  } };
+  return g;
+}
+// ---- small things a used yard has: chessmen, bags and bottles by the benches, a rack of balls, a water point, bins ----
+function yardThings(steel, wood, white, red, blue, stone) {
+  const r = rng(8820), man = (x, z, light, tall) => { const c = light ? 0xf1e2c4 : 0x5a3522, y = FY + 0.763, h = tall ? 0.085 : 0.05; (light ? white : wood).push(cyl(0.02, 0.026, 0.014, c, x, y + 0.007, z, 10), cyl(0.009, 0.017, h, c, x, y + 0.014 + h / 2, z, 10), ball(tall ? 0.015 : 0.014, c, x, y + 0.02 + h, z, 1)); };
+  for (const [x, z] of [[30.5, 5], [35.2, 6.4], [40, 5]]) for (let i = 0; i < 8; i++) for (const s of [-1, 1]) { const X = x + (i - 3.5) * 0.08; if (r() < 0.8) man(X, z + s * 0.28, s > 0, true); if (r() < 0.8) man(X, z + s * (r() < 0.5 ? 0.2 : 0.12), s > 0, false); }
+  for (const [x, z, col] of [[-6.4, 7.75, 0x2f5f9e], [3.6, 7.7, 0x3b3f46], [0.4, -7.75, 0xc4553a]]) {   // a holdall with a lid flap, two straps and a bottle beside it
+    const body = new THREE.CapsuleGeometry(0.15, 0.3, 5, 14).rotateZ(Math.PI / 2).scale(1, 0.9, 0.95).translate(x, CY + 0.14, z); blue.push(paint(body, col), box(0.4, 0.012, 0.02, 0xe9e4d8, x, CY + 0.275, z));
+    for (const o of [-0.1, 0.1]) blue.push(paint(new THREE.TorusGeometry(0.1, 0.011, 6, 16, Math.PI).translate(x, CY + 0.25, z + o * 0.6), 0x22262c)); blue.push(cyl(0.034, 0.034, 0.19, 0x7fc4d8, x + 0.42, CY + 0.095, z + 0.05, 14), cyl(0.018, 0.02, 0.04, 0xf4f1e8, x + 0.42, CY + 0.21, z + 0.05, 12)); }
+  const RX = 17.6, RZ = -7.6;                                                     // the ball rack: two sloping rails a tier
+  for (const o of [-0.65, 0.65]) steel.push(rod(v3(RX, FY, RZ + o), v3(RX, 1.25, RZ + o), 0.025, 0.025, 0x2c3036, 10), rod(v3(RX - 0.25, FY + 0.02, RZ + o), v3(RX + 0.25, FY + 0.02, RZ + o), 0.022, 0.022, 0x2c3036, 8));
+  for (const y of [0.42, 0.78, 1.14]) { for (const o of [-0.1, 0.1]) steel.push(rod(v3(RX + o, y, RZ - 0.68), v3(RX + o, y, RZ + 0.68), 0.014, 0.014, 0xd9dde1, 8)); for (let k = 0; k < 5; k++) if (r() < 0.82) red.push(ball(0.115, r.pick([0xe07a34, 0xe07a34, 0xf3b941, 0xf4ead6]), RX, y + 0.075, RZ - 0.5 + k * 0.25, 2)); }
+  const WX = -18.6, WZ = 8.4;                                                     // the water point: a rounded post, a bowl, a bottle tap in a niche
+  blue.push(paint(new THREE.CapsuleGeometry(0.2, 0.95, 6, 20).translate(WX, FY + 0.67, WZ), 0x1f7f7c), box(0.22, 0.34, 0.06, 0x12403f, WX, FY + 0.98, WZ - 0.18)); steel.push(cyl(0.22, 0.12, 0.13, 0xc9d0d4, WX + 0.3, FY + 0.86, WZ, 22), cyl(0.19, 0.19, 0.02, 0x7d878c, WX + 0.3, FY + 0.925, WZ, 22), rod(v3(WX + 0.18, FY + 0.93, WZ), v3(WX + 0.22, FY + 1.03, WZ), 0.013, 0.01, 0xd9dde1, 8), cyl(0.016, 0.016, 0.07, 0xd9dde1, WX, FY + 1.1, WZ - 0.22, 10)); stone.push(cyl(0.42, 0.46, 0.07, 0xb9b2a4, WX, FY + 0.03, WZ, 28));
+  for (const [x, z] of [[-17.4, 8.6], [21.5, -8.6], [45.6, 7.2]]) for (const [o, c] of [[-0.24, 0x3f7a52], [0.24, 0xe8a43a]]) { stone.push(box(0.42, 0.06, 0.4, 0x8d867a, x + o, FY + 0.03, z)); steel.push(box(0.4, 0.78, 0.38, 0x3a4046, x + o, FY + 0.45, z), box(0.42, 0.13, 0.4, c, x + o, FY + 0.9, z), box(0.24, 0.05, 0.41, 0x15181b, x + o, FY + 0.89, z)); for (let k = -2; k <= 2; k++) wood.push(box(0.05, 0.66, 0.4, 0xa66d3b, x + o + k * 0.075, FY + 0.45, z)); }
+}
+
 export function deckYardPeople(crowd) {
   let seed = 18400; const plain = { hat: null, backpack: false }, R = Math.PI / 2;
   const put = (look, x, z, face, y) => { const [X, Z] = toWorld(x, z), matrix = new THREE.Matrix4().makeRotationY(RY + face).setPosition(X, y, Z), phase = seed++; crowd.add(look, () => ({ matrix, phase })); };
@@ -357,10 +392,11 @@ export function deckYardPeople(crowd) {
   one(-7.8, 3.4, R, 'crossed', CY); one(6.2, 7.4, Math.PI, 'stand', CY); kid(7.4, 7.5, Math.PI, CY);
   for (let k = 0; k < RUN.n; k++) { const m = new THREE.Matrix4(); crowd.add(childLook(seed++, { pose: 'walk' }), (t) => { RUN.t = t; const [x, z, face, gone] = runner(k, t), [X, Z] = toWorld(x, z); const phase = gone * 3.4 + k * 1.3;   // a jog: long quick strides, leaning in, a small bounce at every step
       return { matrix: m.makeRotationY(RY + face).multiply(TILT).setPosition(X, CY + Math.abs(Math.sin(phase)) * 0.055, Z), phase }; }); }
-  one(-33.5, -4.2, R); one(-29.5, -4.0, -R); one(-33.5, 4.4, R); kid(-29.5, 4.2, -R);
+  PING.forEach((g, i) => [-1, 1].forEach((side) => { const m = new THREE.Matrix4(), phase = seed, look = i && side > 0 ? childLook(seed++) : lookFor(seed++, { pose: 'stand', ...plain }); crowd.add(look, (t) => { const s = stance(g, side, t), [X, Z] = toWorld(s.x + side * 0.12, s.z); return { matrix: m.makeRotationY(RY - side * R).setPosition(X, FY + s.hit * 0.03, Z), phase }; }); }));
+  for (const [x, z, ks] of [[30.5, 5, [0, 2]], [40, 5, [1, 3]], [35.2, 6.4, [0, 2]]]) for (const k of ks) { const a = k * Math.PI / 2 + 0.4; one(x + Math.cos(a) * 1.02, z + Math.sin(a) * 1.02, Math.atan2(-Math.cos(a), -Math.sin(a)), 'sit', FY + 0.02); }
   for (const [x, s] of [[-4.6, 1], [-3.8, 1], [2.4, 1], [-1.6, -1], [5.2, -1]]) one(x, s * 8.62, s > 0 ? Math.PI : 0, 'sit', FY + 0.06);
   one(53.4, -7.9, -0.9, 'crossed', 0.115); one(60.6, 3.2, 0.5, 'phone', 0.115); one(66.2, -3.9, Math.PI, 'stand', 0.115);
-  one(31.9, 3.6, Math.PI - 0.6, 'phone'); one(31, -7.2, 0); one(39.4, 7.2, Math.PI);
+  one(38.4, 6.3, 1.9, 'crossed'); one(31, -7.2, 0);
 }
 
 // ---- square stone pits for the belt's trees that stand out on open paving ----

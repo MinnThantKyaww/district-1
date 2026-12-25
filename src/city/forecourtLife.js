@@ -4,12 +4,15 @@ import * as THREE from 'three';
 import { instances } from './kit.js';
 import { sedan, suv } from './cars.js';
 import { taxi } from './vehicles.js';
-import { lookFor } from './people.js';
+import { lookFor, childLook } from './people.js';
 import { playCourtPeople } from './playCourt.js';
 import { walkSpot } from './nguyenHue.js';
 import { deckYardPeople } from './deckYard.js';
 import { metroGardenPeople } from './metroGarden.js';
 import { flagQuayPeople } from './flagQuay.js';
+import { landingPeople } from './landing.js';
+import { ifcSeats } from './harbourCorner.js';
+import { pocketSeats } from './pocketGardens.js';
 
 const RY = -0.3416, C = Math.cos(RY), S = Math.sin(RY);
 const frame = (X, Z) => (x, z) => [X + x * C + z * S, Z - x * S + z * C];
@@ -36,6 +39,7 @@ export function forecourtPeople(crowd) {
   deckYardPeople(crowd);
   metroGardenPeople(crowd);
   flagQuayPeople(crowd);
+  landingPeople(crowd);
   let seed = 15300;
   const put = (f, x, z, y, face, pose, extra = {}) => { const [X, Z] = f(x, z), matrix = new THREE.Matrix4().makeRotationY(RY + face).setPosition(X, y, Z), phase = seed; crowd.add(lookFor(seed++, { pose, ...extra }), () => ({ matrix, phase })); };
   const R = Math.PI / 2, plain = { hat: null, backpack: false };   // R faces the road
@@ -91,10 +95,15 @@ export function forecourtPeople(crowd) {
   // the Hilton: two staff at the doors, guests by the car and at the desk
   put(WORLD, -405.5, 549.6, 0.31, W + 1.93, 'stand', plain); put(WORLD, -403.6, 555.4, 0.31, W + 1.93, 'stand', plain); put(WORLD, -404.1, 551.4, 0.31, W + 2.6, 'phone', plain); put(WORLD, -403.6, 550.6, 0.31, W - 0.6, 'stand', plain);
   // Nguyễn Huệ walking street, the park behind the Majestic, and doormen at the hotels on the river road
-  for (const [b, w, s] of [[-2.6, 0, 0.2], [-1.4, 0, 1.1], [1.2, 1, 0.5], [2.4, 1, 1.5], [0.2, 0, 1.9]]) { const q = [-306, -260, -220, -188].map((k, i) => walkSpot(k, b + (i % 2 ? 0.5 : 0))); walk(WORLD, w ? q : q.reverse(), 0.08, s); }
+  for (const [b, w, s] of [[-3.6, 0, 0.2], [-3.2, 0, 1.1], [2.65, 1, 0.5], [3.1, 1, 1.5], [2.85, 0, 1.9]]) { const q = [-306, -260, -220, -188].map((k, i) => walkSpot(k, b + (i % 2 ? 0.5 : 0))); walk(WORLD, w ? q : q.reverse(), 0.08, s); }
   for (const [i, s, d, pose] of [[0, 1, -0.5, 'sit'], [0, 1, 0.5, 'sit'], [1, -1, 0.3, 'sit'], [2, 1, -0.4, 'sit'], [3, -1, 0.5, 'sit'], [3, -1, -0.4, 'sit']]) { const [x, z] = walkSpot(-298 + i * 20.5 + d, s * 4.55), [p, q] = walkSpot(-298 + i * 20.5 + d, 0); put(WORLD, x, z, 0.07, W + Math.atan2(p - x, q - z), pose, plain); }
-  for (const [b, w, s, from, to] of [[-2.4, 0, 0.3, -160, -92], [1.6, 1, 1.2, -158, -94], [0.4, 0, 0.7, -64, -16], [2.6, 1, 1.7, -62, -15], [-1.5, 1, 0.1, 0, 48]]) { const q = [from, (from + to) / 2, to].map((k, i) => walkSpot(k, b + (i % 2 ? 0.5 : 0))); walk(WORLD, w ? q : q.reverse(), 0.08, s); }
+  for (const [b, w, s, from, to] of [[-3.4, 0, 0.3, -160, -92], [2.8, 1, 1.2, -158, -94], [0.4, 0, 0.7, -64, -16], [2.6, 1, 1.7, -62, -15], [-1.5, 1, 0.1, 0, 48]]) { const q = [from, (from + to) / 2, to].map((k, i) => walkSpot(k, b + (i % 2 ? 0.5 : 0))); walk(WORLD, w ? q : q.reverse(), 0.08, s); }
   for (const [a, s, pose] of [[-150.5, 1, 'sit'], [-129, -1, 'sit'], [-53.5, 1, 'sit'], [-52.6, 1, 'sit'], [30, -1, 'sit']]) { const [x, z] = walkSpot(a, s * 4.55), [p, q] = walkSpot(a, 0); put(WORLD, x, z, 0.07, W + Math.atan2(p - x, q - z), pose, plain); }
+  // guests under the parasols at IFC One Saigon
+  ifcSeats().forEach(([x, z, ry], i) => { if ([1, 4, 7, 9, 12, 15].includes(i)) return; const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0.04, z), phase = 40 + i; crowd.add(lookFor(23210 + i, { pose: 'sit', ...plain }), () => ({ matrix, phase })); });
+  pocketSeats().forEach(([x, z, ry], i) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0.02, z), phase = 60 + i; crowd.add(lookFor(23240 + i, { pose: 'sit', ...plain }), () => ({ matrix, phase })); });
+  // families watching the jets
+  for (const [a, b, kid] of [[-250, -2.75, 1], [-249.2, -3.15, 0], [-240, 2.7, 0], [-239.3, 2.65, 1], [-128, 2.75, 1], [-127.2, 3.1, 0], [-120, -2.8, 0]]) { const [x, z] = walkSpot(a, b), [p, q] = walkSpot(a, 0); crowd.add(kid ? childLook(23010 - Math.round(a)) : lookFor(23010 - Math.round(a), { pose: 'phone', ...plain }), ((matrix, phase) => () => ({ matrix, phase }))(new THREE.Matrix4().makeRotationY(Math.atan2(p - x, q - z)).setPosition(x, 0.08, z), -a)); }
   // Hàm Nghi corner: people passing the Customs House and the round tower
   walk(WORLD, [[-368.8, 948], [-369.4, 970], [-370, 992]], 0.08, 0.4); walk(WORLD, [[-375.9, 990], [-375.6, 970], [-375.2, 950]], 0.08, 1.3); walk(WORLD, [[-462, 1063.5], [-436, 1064.5], [-410, 1065.5]], 0.08, 0.8); walk(WORLD, [[-394, 1056], [-392, 1070], [-394, 1086]], 0.08, 1.6);
   put(WORLD, -596.9, 986.5, 0.02, W + 1.6, 'sit', plain); put(WORLD, -590.95, 986.8, 0.02, W - 1.6, 'sit', plain); put(WORLD, -587.9, 987.1, 0.02, W + 1.6, 'sit', plain); put(WORLD, -600.5, 985.6, 0.05, W + 3, 'stand', plain);

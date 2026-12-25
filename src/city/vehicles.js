@@ -1,14 +1,15 @@
-// Cars, a bus, a small truck, motorbikes and the orange food truck.
+// Cars, a bus, a small truck and motorbikes. The bánh mì truck is in xeLam.js.
 // Each model is a list of parts; "tinted" parts take a colour per copy.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { skin } from './carbody.js';
 import { cabinGlass, darkGlass, seat, wheelOf } from './cabinglass.js';
-import { v3, box, cyl, rod, merge, mesh, solid, canvasTexture, paint } from './kit.js';
+import { v3, box, cyl, rod, ball, merge, mesh, solid, canvasTexture, paint } from './kit.js';
 import { soft, orb, profile, hull } from './shape3d.js';
 import { wheel, gloss, glass, sedan, headlight, taillight } from './cars.js';
 
 import { glowAtNight } from './paint.js';
+import { lightPools } from './glow.js';
 
 export { sedan, suv } from './cars.js';
 // bus side windows: the saloon lights are on after dark
@@ -116,7 +117,6 @@ export function bus() {
 
 // a light delivery lorry: a cab-over cab with a raked screen and rounded corners, chassis with tank and guards, and a ribbed box body
 const TRUCKCAB = darkGlass(glass);
-const FOODCAB = cabinGlass(glass, 'Food', [...wheelOf(0.36, 1.46, 1.62), ...seat(0.36, 1.45, 0.95, 0xb4552e), ...seat(-0.36, 1.45, 0.95, 0xb4552e), [0, 2.02, 1.7, 0.05, 0.09, 0.03, 0xe0332a]], 1.2);
 export function truck() {
   const F = 2.82, HW = 0.98, R = 0.42, AX = 1.95;
   const outline = [[0, F], [0.5, F - 0.02], [0.78, F - 0.1], [HW - 0.03, F - 0.3], [HW, F - 0.55], [HW, 1.6], [HW, 1.05], [HW - 0.05, 0.94], [0.7, 0.9], [0, 0.9]];
@@ -211,103 +211,3 @@ export function motorbike({ wheels = true } = {}) {
   return [{ geo: merge(painted), mat: gloss, tinted: true }, { geo: merge(trim), mat: TRIMMAT }, { geo: lampF, mat: headlight }, { geo: lampB, mat: taillight }];
 }
 
-// the little orange food truck, after the "Street Scene" reference
-export function foodTruck() {
-  const ORANGE = 0xf28a14, YELLOW = 0xffb91c;
-  const painted = [
-    profile([[0.55, 0.55], [2.05, 0.55], [2.12, 1.25], [1.98, 1.36], [0.55, 1.36]], 1.7, ORANGE, 0.12, [{ after: 0, z: 1.45, y: 0.45, r: 0.45 }]),
-    soft(1.66, 0.2, 1.3, 0.09, YELLOW, 0, 2.26, 1.2), soft(1.7, 0.7, 0.14, 0.05, ORANGE, 0, 1.7, 0.62),
-    profile([[-2.15, 0.6], [0.5, 0.6], [0.5, 0.98], [-2.15, 0.98]], 1.76, ORANGE, 0.06, [{ after: 0, z: -1.35, y: 0.45, r: 0.45 }]),
-  ];
-  for (const x of [-0.78, 0.78]) painted.push(rod(v3(x, 1.34, 2.0), v3(x, 2.22, 1.8), 0.055, 0.05, YELLOW), box(0.09, 0.92, 0.1, YELLOW, x, 1.8, 0.68));
-  const windows = [profile([[0.68, 1.34], [2.0, 1.34], [1.8, 2.2], [0.68, 2.2]], 1.56, 0x2b3a45, 0.04)];
-  const trim = [
-    ...[-0.82, 0.82].flatMap((x) => [...wheel(x, 0.38, 1.45, 0.38, 0.24), ...wheel(x, 0.38, -1.35, 0.38, 0.24)]),
-    soft(1.74, 0.2, 0.18, 0.07, DARK, 0, 0.62, 2.14), box(0.7, 0.1, 0.03, DARK, 0, 0.9, 2.14), box(1.2, 0.16, 4.2, DARK, 0, 0.55, -0.05),
-    ...[-0.58, 0.58].flatMap((x) => [soft(0.27, 0.24, 0.05, 0.03, DARK, x, 1.04, 2.13), cyl(0.095, 0.095, 0.05, LAMP, x, 1.04, 2.16, 16, Math.PI / 2), soft(0.1, 0.09, 0.05, 0.02, 0xff8a1c, x, 0.82, 2.13)]),
-    ...[-1, 1].flatMap((s) => [rod(v3(s * 0.82, 1.5, 1.9), v3(s * 1.04, 1.62, 2.02), 0.02, 0.02, DARK), soft(0.07, 0.28, 0.17, 0.03, DARK, s * 1.05, 1.66, 2.03), box(0.012, 0.7, 0.014, DARK, s * 0.856, 0.98, 0.72), soft(0.03, 0.035, 0.13, 0.014, DARK, s * 0.862, 1.18, 0.88)]),
-    box(0.55, 0.02, 0.03, DARK, -0.28, 1.43, 1.99, 0, 0, 0.45), box(0.55, 0.02, 0.03, DARK, 0.34, 1.43, 1.99, 0, 0, 0.45),
-    ...plate(2.25, 0.62, false),
-    // megaphones
-    ...[-0.35, 0.35].flatMap((x) => [cyl(0.22, 0.07, 0.42, 0xe8e4da, x, 2.56, 1.35, 16, Math.PI / 2), cyl(0.2, 0.2, 0.03, RED, x, 2.56, 1.57, 16, Math.PI / 2), box(0.06, 0.2, 0.06, TRIM, x, 2.42, 1.25)]),
-    // kitchen on the back
-    box(1.66, 0.12, 2.5, 0x8d9298, 0, 1.04, -0.85),
-    cyl(0.34, 0.26, 0.2, 0x3a3d42, -0.4, 1.2, -0.35, 18), cyl(0.3, 0.3, 0.02, 0xe0a63a, -0.4, 1.29, -0.35, 18),
-    cyl(0.27, 0.27, 0.42, CHROME, 0.42, 1.31, -0.35, 18), cyl(0.29, 0.29, 0.04, 0x9aa0a6, 0.42, 1.54, -0.35, 18), orb(0.045, 0.03, 0.045, DARK, 0.42, 1.58, -0.35, 8),
-    cyl(0.22, 0.22, 0.26, CHROME, -0.42, 1.23, -1.05, 16),
-    box(0.62, 0.04, 0.44, 0xc89358, 0.4, 1.12, -1.15),
-    cyl(0.16, 0.16, 0.6, 0x3d6fb0, -0.55, 1.4, -1.85, 14), cyl(0.05, 0.05, 0.09, CHROME, -0.55, 1.74, -1.85, 8),
-    soft(0.9, 0.34, 0.4, 0.04, 0xd8dde2, 0.35, 1.28, -1.86),
-  ];
-  for (let i = 0; i < 12; i++) trim.push(orb(0.06, 0.05, 0.06, 0xd9c25a, -0.4 + Math.cos(i * 2.4) * 0.19 * ((i % 3) / 3 + 0.4), 1.32, -0.35 + Math.sin(i * 2.4) * 0.19 * ((i % 3) / 3 + 0.4), 8));
-  for (let i = 0; i < 6; i++) {
-    const x = 0.08 + i * 0.12, c = [0x2f9a4a, 0xc8372c, 0xe8b02a][i % 3];
-    trim.push(cyl(0.038, 0.042, 0.2, c, x, 1.55, -1.82, 8), cyl(0.014, 0.018, 0.08, c, x, 1.69, -1.82, 6));
-  }
-  for (let i = 0; i < 8; i++) trim.push(orb(0.055, 0.035, 0.055, i % 2 ? 0x6fae3d : 0xd9442e, 0.18 + (i % 4) * 0.14, 1.17, -1.05 - Math.floor(i / 4) * 0.16, 8));
-  for (const x of [-0.8, 0.8]) for (const z of [0.3, -2.05]) trim.push(cyl(0.028, 0.028, 1.5, CHROME, x, 1.84, z, 8));
-  // striped canopy
-  for (let i = 0; i < 9; i++) {
-    const c = i % 2 ? 0xf6efdf : 0xd8413a, z = 0.3 - i * 0.293;
-    trim.push(soft(1.86, 0.07, 0.29, 0.02, c, 0, 2.62, z), ...[-0.93, 0.93].map((x) => box(0.02, 0.18, 0.28, c, x, 2.5, z)));
-  }
-
-  // arches, rubber seals, grille, wipers and the rain gutter of the cab
-  const arc = (r, tube, color, x, y, z) => paint(new THREE.TorusGeometry(r, tube, 8, 28, Math.PI).rotateY(Math.PI / 2).translate(x, y, z), color);
-  const run = (points, r, color) => paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => v3(...p))), 24, r, 6), color);
-  for (const s of [-1, 1]) {
-    for (const z of [1.45, -1.35]) trim.push(arc(0.47, 0.04, DARK, s * 0.875, 0.45, z), box(0.04, 0.3, 0.03, DARK, s * 0.82, 0.42, z - 0.48));
-    trim.push(run([[s * 0.8, 1.38, 0.7], [s * 0.8, 1.38, 1.98], [s * 0.8, 2.19, 1.8], [s * 0.8, 2.19, 0.7], [s * 0.8, 1.4, 0.7]], 0.016, DARK));
-    trim.push(box(0.03, 0.78, 0.025, DARK, s * 0.8, 1.78, 1.28), soft(0.1, 0.05, 0.6, 0.02, DARK, s * 0.86, 0.52, 0.9));
-    trim.push(box(0.025, 0.025, 1.25, CHROME, s * 0.838, 2.32, 1.2));
-    // string of bulbs under the awning
-    for (let i = 0; i < 12; i++) trim.push(orb(0.03, 0.038, 0.03, 0xfff0b0, s * 0.9, 2.37 - Math.sin(((i % 4) / 4) * Math.PI) * 0.05, 0.25 - i * 0.21, 8));
-    // scalloped edge of the awning
-    for (let i = 0; i < 9; i++) trim.push(cyl(0.145, 0.145, 0.018, i % 2 ? 0xf6efdf : 0xd8413a, s * 0.93, 2.42, 0.3 - i * 0.293, 20, 0, Math.PI / 2));
-  }
-  for (let i = 0; i < 5; i++) trim.push(box(0.62, 0.012, 0.02, CHROME, 0, 0.855 + i * 0.024, 2.158));
-  for (const x of [-0.58, 0.58]) trim.push(paint(new THREE.TorusGeometry(0.105, 0.016, 8, 24).translate(x, 1.04, 2.165), CHROME));
-  // bowls stacked, a chopstick pot, ladles on their rail and herbs
-  for (let i = 0; i < 5; i++) trim.push(cyl(0.11, 0.06, 0.045, i % 2 ? 0xf4f2ec : 0xe9eef4, 0.02, 1.13 + i * 0.042, -1.55, 18), cyl(0.112, 0.112, 0.006, 0x2a62b0, 0.02, 1.153 + i * 0.042, -1.55, 18));
-  trim.push(cyl(0.07, 0.06, 0.16, 0xb8452e, 0.68, 1.18, -1.5, 14));
-  for (let i = 0; i < 9; i++) trim.push(rod(v3(0.68, 1.2, -1.5), v3(0.68 + Math.cos(i * 2.3) * 0.075, 1.46, -1.5 + Math.sin(i * 2.3) * 0.075), 0.006, 0.005, 0xd8b476, 5));
-  trim.push(rod(v3(-0.8, 2.3, -0.25), v3(-0.8, 2.3, -1.4), 0.012, 0.012, CHROME, 8));
-  for (let i = 0; i < 4; i++) {
-    const z = -0.4 - i * 0.3;
-    trim.push(rod(v3(-0.8, 2.3, z), v3(-0.8, 1.92, z), 0.008, 0.008, CHROME, 6), orb(0.06, 0.04, 0.06, i % 2 ? 0x8b9198 : CHROME, -0.8, 1.89, z, 12));
-  }
-  for (let i = 0; i < 26; i++) trim.push(orb(0.05, 0.016, 0.03, i % 3 ? 0x3f9a35 : 0x7ac043, 0.62 + Math.cos(i * 2.4) * 0.12, 1.15 + (i % 4) * 0.014, -0.82 + Math.sin(i * 2.4) * 0.12, 6));
-  // low red stools and a folding table for the customers
-  const seat = (x, z) => {
-    trim.push(soft(0.34, 0.06, 0.34, 0.025, 0xd8342a, x, 0.44, z));
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) trim.push(rod(v3(x + a * 0.12, 0.42, z + b * 0.12), v3(x + a * 0.16, 0, z + b * 0.16), 0.022, 0.018, 0xc22e25, 6));
-  };
-  seat(2.0, -0.5);
-  seat(2.0, -1.8);
-  seat(2.75, -1.15);
-  trim.push(box(0.72, 0.04, 0.9, 0x3b78b8, 2.05, 0.68, -1.15), box(0.76, 0.025, 0.94, CHROME, 2.05, 0.655, -1.15));
-  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) trim.push(rod(v3(2.05 + a * 0.3, 0.66, -1.15 + b * 0.39), v3(2.05 + a * 0.33, 0, -1.15 + b * 0.42), 0.017, 0.017, CHROME, 6));
-  for (const z of [-0.95, -1.38]) trim.push(cyl(0.12, 0.07, 0.07, 0xf4f2ec, 2.05, 0.735, z, 16), cyl(0.1, 0.1, 0.008, 0xd9863a, 2.05, 0.768, z, 16), rod(v3(2.18, 0.72, z - 0.1), v3(2.24, 0.72, z + 0.14), 0.005, 0.005, 0xd8b476, 5));
-
-  const group = new THREE.Group();
-  group.add(mesh(merge(painted), gloss), mesh(merge(windows), FOODCAB), mesh(merge(trim)));
-  const sign = canvasTexture(512, 128, (c) => {
-    c.fillStyle = '#0f3550';
-    c.fillRect(0, 0, 512, 128);
-    c.strokeStyle = '#6fe8ff';
-    c.lineWidth = 7;
-    c.strokeRect(10, 10, 492, 108);
-    c.fillStyle = '#bff6ff';
-    c.font = 'bold 66px system-ui';
-    c.textAlign = 'center';
-    c.fillText('BÚN BÒ HUẾ', 256, 88);
-  }, { repeat: false });
-  const neon = new THREE.MeshStandardMaterial({ map: sign, emissiveMap: sign, emissive: 0xffffff, emissiveIntensity: 0.7 });
-  for (const s of [-1, 1]) {
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.42), neon);
-    board.position.set(s * 0.95, 2.16, -0.88);
-    board.rotation.y = s * Math.PI / 2;
-    group.add(board);
-  }
-  return group;
-}
