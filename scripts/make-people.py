@@ -10,7 +10,8 @@ SRC = os.path.join(ROOT, 'assets-src', 'rocketbox')
 OUT = os.path.join(ROOT, 'public', 'models', 'people')
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 ONLY = next((a[5:].split(',') for a in ARGS if a.startswith('only=')), None)
-PREVIEW = next((a for a in ARGS if not a.startswith('only=')), None)
+OUT = next((a[4:] for a in ARGS if a.startswith('out=')), OUT)
+PREVIEW = next((a for a in ARGS if not a.startswith(('only=', 'out='))), None)
 
 # id: (folder, texture prefix)
 PEOPLE = {
@@ -251,6 +252,24 @@ POSES.update({
     'cook': dict(thigh=(0, 0), knee=(0.03, 0.03), arm=(-0.55, -0.5), elbow=(-0.95, -0.9), lean=0.12, nod=17),
 })
 
+# Four friends singing karaoke on a mat (karaoke.js): cross-legged, one pose each. legs = thigh, shin and foot directions, left then right.
+CROSSED_LEGS = (((0.74, -0.66, 0.10), (-0.95, -0.02, -0.20), (-0.75, -0.62, -0.1)), ((-0.74, -0.66, 0.10), (0.90, -0.40, -0.20), (0.75, -0.62, -0.1)))
+def on_mat(ik, **more):
+    return dict(dict(legs=CROSSED_LEGS, hips=(0, 0.14), curl=34, ik=ik, fist=True), **more)
+# wrists are given from the middle of the hips of the standing body
+POSES['sing'] = on_mat((((0.33, -0.36, 1.03), (1, 0.5, -0.2), 0, (-0.3, -0.9, -0.25)), ((-0.12, -0.27, 1.40), (-1, 0.1, -0.75), 40, (0.5, 0.1, 0.8))), nod=-9, lean=-0.03, curl=-95)
+POSES['eat'] = on_mat((((0.16, -0.40, 1.12), (1, 0.3, -0.4), -70, (-0.5, -0.8, 0.1)), ((-0.17, -0.36, 1.22), (-1, 0.2, -0.6), 30, (0.5, -0.65, 0.15))), nod=20, lean=0.16, curl=-70)
+POSES['toast'] = on_mat((((0.34, -0.33, 1.02), (1, 0.5, -0.2), 0, (-0.25, -0.9, -0.3)), ((-0.30, -0.52, 1.34), (-0.8, 0.3, -0.8), 0, (0.2, -0.8, 0.55))), nod=-4, lean=0.05, curl=-80)
+POSES['lounge'] = on_mat((((0.34, -0.34, 1.02), (1, 0.4, -0.2), 0, (-0.3, -0.9, -0.2)), ((-0.36, -0.30, 1.02), (-1, 0.4, -0.2), 0, (0.35, -0.9, -0.2))), nod=4, lean=0.1, curl=-34)
+def friend(source, colour, name, **more):
+    return dict(dict(source=source, poses=(name,), bones=('Spine', 'Clavicle', 'UpperArm', 'Forearm'), colour=colour, keep=True, dark=False, waist=1.0), **more)
+GRAB.update({
+    'kr1': friend(('Male_Adult_09', 'm017'), (0.47, 0.49, 0.52), 'sing', plain=True, crop=True),   # the singer: a plain grey top, short hair
+    'kr2': friend(('Male_Adult_09', 'm017'), (0.10, 0.12, 0.16), 'eat', plain=True),               # dark T-shirt
+    'kr3': friend(('Male_Adult_10', 'm024'), (0.20, 0.42, 0.62), 'toast', keep=False, all_red=True),
+    'kr4': friend(('Male_Adult_10', 'm024'), (0.80, 0.75, 0.62), 'lounge', keep=False, all_red=True),
+})
+
 def update():
     bpy.context.view_layer.update()
 
@@ -306,6 +325,9 @@ def pose(arm, spec, rest_foot):
             aim(arm, b('Thigh'), b('Calf'), rx(a, (x * spread, 0, -1)))
             aim(arm, b('Calf'), b('Foot'), rx(a + knee, (x * spread * 0.3, 0, -1)))
             aim(arm, b('Foot'), b('Toe0'), rest_foot[side])
+        if 'legs' in spec:
+            for n, child, way in zip(('Thigh', 'Calf', 'Foot'), ('Calf', 'Foot', 'Toe0'), spec['legs'][i]):
+                aim(arm, b(n), b(child), way)
         if 'arms' in spec:
             upper, fore = spec['arms'][i]
             aim(arm, b('UpperArm'), b('Forearm'), upper)
@@ -483,17 +505,20 @@ def repaint(body, mat, spec):
     lum = area @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
     if spec['dark']:
         mask &= lum < 0.3
+    if spec.get('all_red'):   # the tracksuit's cuffs, hem and collar too, so none of its old red is left
+        old = (area[..., 0] > 1.8 * area[..., 1]) & (area[..., 0] > 1.8 * area[..., 2]) & (area[..., 0] > 0.08)
+        where[old & ~mask] = (0, 0, 1.3); mask |= old
     if spec.get('keep'):
         # short sleeves and an open neck: warm pale pixels up there are skin
         skin = (area[..., 0] - area[..., 2] > 0.12) & (area[..., 0] > area[..., 1]) & (lum > 0.22)
         low = where[..., 2] < 0.75 if spec.get('kind') == 'court' and not spec['bare'] else False
-        mask &= ~(skin & (sleeve | (where[..., 2] > 1.2) | low))
+        mask &= ~(skin & (sleeve | (where[..., 2] > (1.44 if spec.get('plain') else 1.2)) | low))
     # shade top and trousers each against their own middle tone
     for part in (mask & (where[..., 2] > 1.0), mask & (where[..., 2] <= 1.0)):
         if not part.any():
             continue
         mean = max(float(np.median(lum[part])), 0.02)
-        shade = np.clip(lum[part] / mean, 0.45, 1.7) ** (0.25 if 'kind' in spec else 0.35)
+        shade = np.clip(lum[part] / mean, 0.45, 1.7) ** (0.04 if spec.get('plain') else 0.25 if 'kind' in spec else 0.35)
         cloth = printed(where[part], spec) if 'kind' in spec else np.array(spec['colour'], dtype=np.float32)
         area[part] = np.clip(cloth * shade[:, None], 0, 1)
     image.pixels.foreach_set(px.ravel())
@@ -624,6 +649,15 @@ def make(key, folder_name, tex, outfit=None):
     if outfit and outfit.get('black_hair'):
         black_hair(mat)
 
+    if outfit and outfit.get('crop'):   # short hair: the ponytail is drawn in to the back of the head
+        names = [g.name for g in body.vertex_groups]
+        for v in body.data.vertices:
+            p = body.matrix_world @ v.co
+            best = max(v.groups, key=lambda g: g.weight, default=None)
+            on_head = best and not any(k in names[best.group] for k in ('Spine', 'Clavicle', 'Neck', 'Arm'))
+            if on_head and p.y > 0.105 and 1.35 < p.z < 1.66:
+                v.co = body.matrix_world.inverted() @ Vector((p.x * 0.6, 0.085, max(p.z, 1.56)))
+
     light = body.copy()
     light.data = body.data.copy()
     bpy.context.collection.objects.link(light)
@@ -658,6 +692,11 @@ def make(key, folder_name, tex, outfit=None):
                     shift = Vector((0, back - hips.y, up - hips.z))
                 else:
                     shift = Vector((0, 0, -min(v.co.z for v in mesh.vertices)))
+            if spec.get('fist') and tag == 'hi':
+                for s in 'LR':
+                    f = lambda n: tuple(round(c, 3) for c in head(arm, f'Bip01 {s} {n}') + shift)
+                    print('HAND', key, name, s, 'wrist', f('Hand'), 'index', f('Finger1'), 'middle2', f('Finger22'), 'little', f('Finger4'), 'thumb', f('Finger0'))
+                print('MOUTH', key, tuple(round(c, 3) for c in head(arm, 'Bip01 Head') + shift), 'low', round(min(v.co.z for v in mesh.vertices) + shift.z, 3))
             if spec.get('phone'):
                 mid = (head(arm, 'Bip01 L Finger2') + head(arm, 'Bip01 R Finger2')) / 2
                 add_phone(mesh, mid + Vector((0, -0.01, 0.03)))
@@ -688,7 +727,7 @@ def preview(key, made):
     """all poses side by side, to check them by eye"""
     names = ['walk0', 'walk2', 'walk4', 'stand', 'phone', 'crossed', 'sit', 'ride', 'pillion', 'ground', 'cook', 'call', 'ridecross']
     names += [f'aero{k}' for k in (0, 3, 6, 9, 12, 15, 18, 21)]
-    names += ['cheer', 'play0', 'play1']
+    names += ['cheer', 'play0', 'play1', 'sing', 'eat', 'toast', 'lounge']
     names = [n for n in names if any(o.name == n + '_hi' for o in made)]
     for o in made:
         name, tag = o.name.rsplit('_', 1)

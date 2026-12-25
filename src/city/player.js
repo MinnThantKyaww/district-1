@@ -6,6 +6,8 @@
 // of the river and the ponds, off the mapped blocks (far.js SOLID), and bump into what is built by hand; kerbs and
 // low steps are climbed. Both go over the Ba Son bridge (its main deck and the side ramps) and stop at the edge of the map.
 import * as THREE from 'three';
+import { inKaraoke } from './karaoke.js';
+import { ROW } from './d1Frames.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { SOLID, onMap } from './far.js';
@@ -318,6 +320,12 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     }
     // the Bạch Đằng station's wharf platform, on piles over the water opposite the statue (bachdang.js wharf()): it counted as river
     { const reach = r === BIKE_RADIUS ? BIKE_REACH : r; if (x > -256 && x < -241.35 - reach && z > 502.15 + reach && z < 553.85 - reach) out.push({ y: WHARF_Y, wall: false }); }
+    // the paved wharf across from The Landmark (tdtrow.js), on piles over the water, and its little ramp from the river walk: it counted as river too
+    if (x > -262 && x < -172 && z > 196 && z < 292) {
+      const c = Math.cos(ROW.ry), s = Math.sin(ROW.ry), dx = x - ROW.x, dz = z - ROW.z, u = dx * c - dz * s, v = dx * s + dz * c, reach = r === BIKE_RADIUS ? BIKE_REACH : r;
+      if (u >= 22.6 && u < 54.6 - reach && v > 72.4 + reach && v < 141.6 - reach) out.push({ y: 0.51, wall: false, base: true });
+      else if (u > 19.4 && u < 22.6 && Math.abs(v - 120) < 1.4 - Math.min(reach, 0.4)) out.push({ y: 0.342 + 0.168 * Math.max(0, Math.min(1, (u - 19.92) / 2.44)), wall: false, base: true });
+    }
     if (OPERA_ROOF.on(x, z, Math.min(r, RADIUS))) out.push({ y: OPERA_ROOF.y, wall: false, roof: true });   // the Opera Residence pool deck, 21 m up
     for (const [k, d] of decks.entries()) {
       if (x < d.x0 || x > d.x1 || z < d.z0 || z > d.z1) continue;
@@ -985,10 +993,11 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     if (!onMap(nx, nz, EDGE)) return false;
     if (hitPost(nx, nz) || hitTraffic(nx, nz)) return false;
     // on the bridge: the deck within reach of where you are now; a deck just overhead is too low to go under
-    let deck = null, wall = false, low = false;
-    for (const { y, wall: w } of decksAt(nx, nz, r)) {
+    if (inKaraoke(nx, nz, r) && !inKaraoke(me.x, me.z, r)) return false;   // round the friends on their mat, not through them
+    let deck = null, wall = false, low = false, base = false;
+    for (const { y, wall: w, base: b } of decksAt(nx, nz, r)) {
       // the median is a wall only to someone lower than its top: a jump carries you over it
-      if (Math.abs(y - me.floor) <= DECK_STEP) { if (deck === null || Math.abs(y - me.floor) < Math.abs(deck - me.floor)) { deck = y; wall = w && feet() < y + MEDIAN_TOP - 0.05; } }
+      if (Math.abs(y - me.floor) <= DECK_STEP) { if (deck === null || Math.abs(y - me.floor) < Math.abs(deck - me.floor)) { deck = y; base = !!b; wall = w && feet() < y + MEDIAN_TOP - 0.05; } }
       else if (y > me.floor && y < me.floor + LOW) low = true;
     }
     if (wall || (deck === null && low)) return false;
@@ -1006,7 +1015,8 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
         if (ray.intersectObjects(list, false).length) return false;
       }
     }
-    const fy = deck ?? pier ?? (list.length ? floorAt(nx, nz, feet() + STEP_UP + 0.05, list) : 0);
+    const top = () => (list.length ? floorAt(nx, nz, feet() + STEP_UP + 0.05, list) : 0);
+    const fy = base ? Math.max(deck, top()) : deck ?? pier ?? top();   // base: a wharf with kerbs and beds on it, stepped onto like any ground
     if (deck === null && fy > feet() + STEP_UP) return false;
     if (fy < me.floor - DROP) return false;   // off the side of the bridge
     // in the air the height above the sea stays as it is: a rise in the ground eats into the jump, a drop adds to it

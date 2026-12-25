@@ -30,6 +30,7 @@ import { parkedBikes } from './parking.js';
 import { visitors } from './stage.js';
 import { marinaPeople } from './marina.js';
 import { forecourtCars, forecourtPeople } from './forecourtLife.js';
+import { karaokeGroup } from './karaoke.js';
 import { highlands } from './highlands.js';
 import { katinat } from './katinat.js';
 import { lar } from './lar.js';
@@ -793,7 +794,7 @@ export function buildLife(bridge, seats) {
   visitors(crowd);
   marinaPeople(crowd);
   forecourtPeople(crowd);
-  group.add(forecourtCars());
+  group.add(forecourtCars(), karaokeGroup(crowd));
   group.add(highlands(crowd));
   group.add(katinat(crowd));
   group.add(lar(crowd));
