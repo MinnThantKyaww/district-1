@@ -147,6 +147,11 @@
   #phone.up .job b{font-size:18px}
 }
 @media(max-width:440px){#phone:not(.up) .screen{margin:0}#phone:not(.up) .bezel{background-size:100% 100px,100% 260px}}
-/* short windows: no room for the table, only the lime */
-@media(max-height:640px){#phone,#phone.up[data-phase]{--food:300px}#phone .goalpill,#phone.up .goalpill{margin-bottom:14px}#phone .trip{padding-bottom:20px}#phone .pay{padding-bottom:18px}}
+/* Keep the artwork on the compact Start delivery screen in short windows. */
+@media(max-height:640px){
+  #phone:not(.up):not([data-phase=off]),#phone.up[data-phase]{--food:300px}
+  #phone:is(.up,:not([data-phase=off])) .goalpill{margin-bottom:14px}
+  #phone .trip{padding-bottom:20px}
+  #phone .pay{padding-bottom:18px}
+}
 @media(prefers-reduced-motion:reduce){#phone .cols span{animation:none}#phone .run{transition:none}}
