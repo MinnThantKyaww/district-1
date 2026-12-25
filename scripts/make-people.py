@@ -235,7 +235,7 @@ POSES.update({
     'sit': dict(thigh=(-1.52, -1.52), knee=(1.5, 1.45), arm=(-0.55, -0.5), elbow=(-0.95, -1.1), lean=0.08, spread=0.12, hips=(0, 0.53)),
     'ride': dict(thigh=(-1.34, -1.34), knee=(1.24, 1.24), arm=(-1.0, -1.0), elbow=(-0.48, -0.48), lean=0.22, nod=-10, spread=0.09, curl=45, hips=(0.24, 0.9)),
     'pillion': dict(thigh=(-1.42, -1.42), knee=(1.4, 1.4), arm=(-0.5, -0.5), elbow=(-0.9, -0.9), lean=0.1, spread=0.2, hips=(0.58, 0.91)),
-    # on the phone at the ear, the other hand on the grip
+    # on the phone at the ear, the other hand on the grip (the phone arm is set again afterwards by scripts/call-pose.mjs)
     'call': dict(thigh=(-1.34, -1.34), knee=(1.24, 1.24), lean=0.14, spread=0.09, curl=40, ear=True,
                  ik=(((0.15, -0.11, 1.48), (1, -0.4, -1), -50, (-0.25, 0.1, 1)),
                      ((-0.3, -0.64, 1.14), (-0.7, 0.3, -1), 0, None)), hips=(0.24, 0.9)),

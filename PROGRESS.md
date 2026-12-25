@@ -4853,3 +4853,11 @@ Asked by the owner. No outside reference needed (settings and names only).
 - **Swan lake (the note above):** now also looked at from four angles above and at the water's edge, by day: the whole lake shows.
 **Checked:** the build only. **Not checked:** on screen (pool under the mouse, tour list, Island), `npm run check`.
 **Open:** the owner says the Start delivery button overlaps the illustration (desktop); not found yet, move the button down. Desktop only: no phone layout work.
+
+## 2026-12-25 (3): the Grab driver holds the phone properly
+Asked by the owner (screenshot): the hand and phone at the ear looked wrong.
+- **What was wrong:** the phone box cut through the palm, the fingers stood out straight in front of it, and the elbow was folded to 26 degrees, more than an arm can, which crushed the sleeve.
+- **Now (`public/models/people_small/grab1.glb`, pose "call", near and far copies):** a rounded phone (149 x 72 x 8.5 mm, camera island) leans from the ear to the mouth with its top just under the helmet edge; the palm lies behind it, the fingers reach over its front edge, the thumb runs along the back edge, the elbow opens to 42 degrees. Only the left arm moved.
+- **How:** new `scripts/call-pose.mjs` sets the arm and each finger on the original skeleton without Blender (it finds the hold by measuring the fingers against the phone). `people.js`: new address for the model (`grab1: '?v=2'`). It is used by the waiting driver (view `grab`) and every fifth moving Grab bike.
+- **Checked:** a close-up test page from six sides, near and far copies; `npm run check` view `grab` in day, sunset and night, no console errors (at night a passing taxi hid the bike, only heads and phone seen).
+- **Reference:** measured on the model (ear, cheek, helmet edge, finger lengths). Two web searches found no photo of a helmeted rider on the phone that could be opened here, so the grip follows how a phone is normally held. **Still weak:** the fingers are fairly straight; he does not move while he talks.
