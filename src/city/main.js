@@ -190,7 +190,7 @@ const VIEWS = {
   galleria: [[322, 40, 20], [430, 24, 96], 62], // The Galleria Residence from the riverside park
   marina: [[135, 60, -6], [-169, 105, -224], 72],    // Saigon Marina IFC and its plaza, from over the river (City tour, District 1)
   d1skyline: [[-120, 30, 560], [-300, 20, 520], 58], // the District 1 skyline over the Bạch Đằng landing, from over the river
-  citylights: [[-20, 16, 820], [-420, 75, 860], 66],  // IFC One Saigon and Bitexco over the water: the sun goes down right between them
+  citylights: [[32, 24, 790], [-420, 81, 822], 74],  // IFC One Saigon and Bitexco over the water: the sun goes down right between them
   fireworks: [[40, 10, 860], [-250, 85, 900], 72],    // the same bank from the far side, with room in the sky for the fireworks
   skypool: [[300, 86.2, 276], [270, 86, 246], 70],    // over the edge of the Opera Residence roof, down the bridge to District 1
   bridgelights: [[64, 4, 190], [-14, 42, 20], 70],    // from a boat below the bridge
@@ -208,7 +208,7 @@ const STORIES = {
   wharfgate: ['Through the\nflower arch', 'Bougainvillea over the gate\nto the District 1 riverside.'],
   citylights: ['Golden hour', 'The sun drops between two towers,\nand the river keeps the colour.'],
   fireworks: ['Fireworks over\nthe river', 'Barges light the sky after dark.\nThe far bank has the best seats.'],
-  skypool: ['Above it all', 'From the roof of The Opera Residence,\nthe bridge runs straight into the city.'],
+  skypool: ['Opera Residence', 'From the roof of The Opera Residence,\nthe bridge runs straight into the city.'],
   bridgelights: ['Ba Son\nafter dark', 'The cables change colour all night,\nand the water repeats every one.'],
   sidebridge: ['A fan of\nwhite cables', 'The whole bridge, side on,\nfrom the middle of the river.'],
   islet: ['A small\ngreen island', 'One old tree, a meadow of flowers\nand water on every side.'],
