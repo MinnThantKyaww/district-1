@@ -4866,3 +4866,9 @@ Asked by the owner. No outside reference needed (settings and names only).
 - **Swan lake (the note above):** now also looked at from four angles above and at the water's edge, by day: the whole lake shows.
 **Checked:** the build only. **Not checked:** on screen (pool under the mouse, tour list, Island), `npm run check`.
 **Open:** the owner says the Start delivery button overlaps the illustration (desktop); not found yet, move the button down. Desktop only: no phone layout work.
+
+### 2026-12-25: the Island tour stop comes in over the wooden path
+- **Asked:** the Island stop should come from the wooden path and the island tree to the bridge view.
+- **Changed:** `postcard.js` (`way`: a camera path over the timber landing, between the two lions, round the bending tree, 11 s, ending at the same view as before); `main.js` (`WAYS`: a view may have a path; `fly` follows it; a new view or Game on now ends the flight that is still running).
+- **Checked:** clicked in a real-speed browser in day, sunset and night; Next, a mouse drag and Game on each stop it half way; `npm run check` on postcard and islet in all three lights.
+- **Not changed:** the River island stop. A deep link (`?view=postcard`) still opens at the end view, without the move.

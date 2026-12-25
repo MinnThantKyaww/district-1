@@ -203,6 +203,8 @@ const VIEWS = {
   flagquay: [[-300, 2.2, 930], [-330, 6, 985], 64],   // the ASEAN flags along the quay
   ring: [[-307, 1.9, 906], [-321, 2.4, 897.5], 60],   // the friendship ring
 };
+// views the camera travels to along a path, not in one straight line: { eyes, looks (curves), secs }; the path ends at the view above
+const WAYS = { postcard: postcard.way };
 // the words shown for each view: [title, two short lines]
 const STORIES = {
   marina: ['Saigon Marina', 'Sky gardens step out over the glass.\nBelow, the plaza opens to the river.'],
@@ -315,6 +317,7 @@ backButton.onclick = () => {
   restoring = false;
 };
 function setView(name, instant) {
+  flight = null;   // a new view, or the game, ends the flight that is on now
   // A bike deep link enters the game even before the first switch click.
   if (name === 'bike' && !gameOn()) {
     sightseeing = current;
@@ -338,6 +341,11 @@ function setView(name, instant) {
     lens();
   } else {
     flight = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), fromWide: wide, pos, look, wide: VIEWS[name][2] };
+    const way = WAYS[name];
+    if (way) {   // first to the start of the way, then along it
+      flight.pos = way.eyes.getPoint(0); flight.look = way.looks.getPoint(0);
+      flight.next = { t: 0, ...way, pos, look, fromWide: flight.wide, wide: flight.wide };
+    }
   }
   current = name;
   tell(name);
@@ -347,13 +355,18 @@ function setView(name, instant) {
 }
 function fly(dt) {
   if (!flight) return;
-  flight.t = Math.min(1, flight.t + dt / 1.8);
+  flight.t = Math.min(1, flight.t + dt / (flight.secs ?? 1.8));
   const k = flight.t * flight.t * (3 - 2 * flight.t);
-  camera.position.lerpVectors(flight.from, flight.pos, k);
-  controls.target.lerpVectors(flight.fromLook, flight.look, k);
+  if (flight.eyes) {
+    flight.eyes.getPoint(k, camera.position);
+    flight.looks.getPoint(k, controls.target);
+  } else {
+    camera.position.lerpVectors(flight.from, flight.pos, k);
+    controls.target.lerpVectors(flight.fromLook, flight.look, k);
+  }
   wide = THREE.MathUtils.lerp(flight.fromWide, flight.wide, k);
   lens();
-  if (flight.t === 1) flight = null;
+  if (flight.t === 1) flight = flight.next ?? null;
 }
 // keeps the same left-to-right view on any window shape
 function lens() {
