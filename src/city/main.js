@@ -160,7 +160,7 @@ const VIEWS = {
   redroad: [[-276, 7, 334], [-309, 0, 485], 58],
   melinhfront: [[-227, 77, 521], [-318, 0.4, 525], 62],
   melinhcrossing: [[-290.65, 2.7, 526.2], [-325, 4.25, 522], 60],
-  parkfront: [[-215, 78, 687], [-294, 0.3, 681], 62],
+  parkfront: [[-268, 9, 735], [-292, 1, 650], 64],   // along the quay wall, the park on the left and the city behind
   parkpaving: [[-276.2, 3.1, 651], [-305, 0.4, 654.5], 62],
   pierfront: [[-244, 67, 924], [-324, 0.3, 922], 60],
   harbourfront: [[-243, 70, 1017], [-323, 0.4, 1012], 59],
@@ -190,11 +190,33 @@ const VIEWS = {
   galleria: [[322, 40, 20], [430, 24, 96], 62], // The Galleria Residence from the riverside park
   marina: [[135, 60, -6], [-169, 105, -224], 72],    // Saigon Marina IFC and its plaza, from over the river (City tour, District 1)
   d1skyline: [[-120, 30, 560], [-300, 20, 520], 58], // the District 1 skyline over the Bạch Đằng landing, from over the river
+  citylights: [[-20, 16, 820], [-420, 75, 860], 66],  // IFC One Saigon and Bitexco over the water: the sun goes down right between them
+  fireworks: [[40, 10, 860], [-250, 85, 900], 72],    // the same bank from the far side, with room in the sky for the fireworks
+  skypool: [[300, 86.2, 276], [270, 86, 246], 70],    // over the edge of the Opera Residence roof, down the bridge to District 1
+  bridgelights: [[64, 4, 190], [-14, 42, 20], 70],    // from a boat below the bridge
+  sidebridge: [[-105, 3, 120], [20, 40, 40], 70],     // the whole fan of cables, side on, from the middle of the river
+  islet: [[-150, 14, 390], [-90, 2, 330], 58],        // the green islet in the river
+  lions: [[-60, 5, 372], [-100, 3, 332], 58],         // its two guardian lions
+  statue: [[-298, 3, 545], [-330, 9, 518], 62],       // Mê Linh Square at eye height
+  nguyenhue: [[-455, 2, 828], [-376, 6, 869], 64],    // the Nguyễn Huệ promenade, looking to the river
+  flagquay: [[-300, 2.2, 930], [-330, 6, 985], 64],   // the ASEAN flags along the quay
+  ring: [[-307, 1.9, 906], [-321, 2.4, 897.5], 60],   // the friendship ring
 };
 // the words shown for each view: [title, two short lines]
 const STORIES = {
   marina: ['Saigon Marina', 'Sky gardens step out over the glass.\nBelow, the plaza opens to the river.'],
   wharfgate: ['Through the\nflower arch', 'Bougainvillea over the gate\nto the District 1 riverside.'],
+  citylights: ['Golden hour', 'The sun drops between two towers,\nand the river keeps the colour.'],
+  fireworks: ['Fireworks over\nthe river', 'Barges light the sky after dark.\nThe far bank has the best seats.'],
+  skypool: ['Above it all', 'From the roof of The Opera Residence,\nthe bridge runs straight into the city.'],
+  bridgelights: ['Ba Son\nafter dark', 'The cables change colour all night,\nand the water repeats every one.'],
+  sidebridge: ['A fan of\nwhite cables', 'The whole bridge, side on,\nfrom the middle of the river.'],
+  islet: ['A small\ngreen island', 'One old tree, a meadow of flowers\nand water on every side.'],
+  lions: ['The river\nguardians', 'Two stone lions on the islet,\nwatching District 1.'],
+  statue: ['Trần Hưng Đạo', 'He stands over the fountains\nof Mê Linh Square.'],
+  nguyenhue: ['Nguyễn Huệ', 'Flower beds and shade trees,\nall the way down to the river.'],
+  flagquay: ['Flags on\nthe quay', 'The ASEAN flags beside the river,\nwith the harbour towers behind.'],
+  ring: ['The friendship\nring', 'A bronze circle by the water.\nLook through it to the city.'],
   d1skyline: ['District 1\nfrom the river', 'Yellow waterbuses at the landing,\nthe old centre rising behind.'],
   d1walk: ['The ferry\npromenade', 'Shade trees and flower beds\nbeside the speed ferry terminal.'],
   d1north: ['Pier 3', 'The riverside walk\nnear the flagpole gardens.'],
@@ -261,10 +283,10 @@ function tell(name) {
 let flight = null, wide = 62, current = 'drone';
 // three ways to see the place: from the air (the whole scene), on foot (the detail), from a boat (the skyline)
 const MODES = {
-  sky: { go: 'drone', views: ['drone', 'postcard', 'bird', 'top', 'opera', 'galleria', 'skyled', 'stage', 'expo'] },
-  walk: { go: 'walk', views: ['walk', 'street', 'close', 'detail', 'garden', 'tulips', 'pavilion', 'park', 'temple', 'lawn', 'cafe', 'highlands', 'katinat', 'lar', 'pier', 'grab', 'dog', 'aerobics', 'djoy', 'funpark', 'meadow', 'bridge', 'bus', 'pavilion', 'rampview', 'redroad', 'wharfgate', 'wharfwalk', 'kimngan', 'everyhalf', 'd1walk', 'd1bank', 'd1north', 'd1wall'] },
+  sky: { go: 'drone', views: ['drone', 'postcard', 'bird', 'top', 'opera', 'galleria', 'skyled', 'stage', 'expo', 'skypool'] },
+  walk: { go: 'walk', views: ['walk', 'street', 'close', 'detail', 'garden', 'tulips', 'pavilion', 'park', 'temple', 'lawn', 'cafe', 'highlands', 'katinat', 'lar', 'pier', 'grab', 'dog', 'aerobics', 'djoy', 'funpark', 'meadow', 'bridge', 'bus', 'pavilion', 'rampview', 'redroad', 'wharfgate', 'wharfwalk', 'kimngan', 'everyhalf', 'd1walk', 'd1bank', 'd1north', 'd1wall', 'statue', 'nguyenhue', 'flagquay', 'ring'] },
   bike: { go: 'bike', views: ['bike'] },
-  river: { go: 'river', views: ['river', 'quay', 'taxi', 'wharf', 'ferryfront', 'pierthree', 'harbourroad', 'harbourfront', 'pierfront', 'parkfront', 'parkpaving', 'melinhfront', 'melinhcrossing', 'southquay', 'quaywalk', 'landing', 'thungu', 'hamnghi', 'harbourstreet', 'ferrywalk', 'quayfront'] },
+  river: { go: 'river', views: ['river', 'quay', 'taxi', 'wharf', 'ferryfront', 'pierthree', 'harbourroad', 'harbourfront', 'pierfront', 'parkfront', 'parkpaving', 'melinhfront', 'melinhcrossing', 'southquay', 'quaywalk', 'landing', 'thungu', 'hamnghi', 'harbourstreet', 'ferrywalk', 'quayfront', 'citylights', 'fireworks', 'bridgelights', 'sidebridge', 'islet', 'lions'] },
 };
 const modeOf = (view) => Object.keys(MODES).find((m) => MODES[m].views.includes(view));
 function markMode() { const m = modeOf(current); for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === m); }
@@ -289,7 +311,7 @@ let restoring = false, readyForHistory = false;
 backButton.onclick = () => {
   if (!historyViews.length) return;
   restoring = true;
-  setView(historyViews.pop());
+  visit(historyViews.pop());
   restoring = false;
 };
 function setView(name, instant) {
@@ -384,14 +406,44 @@ function updateTour(name) {
 const names = Object.keys(VIEWS);
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => setView(MODES[b.dataset.mode].go);
 markMode();   // light the right button at load, before any click
-for (const b of document.querySelectorAll('button[data-view]')) b.onclick = () => { setView(b.dataset.view); };
+for (const b of document.querySelectorAll('button[data-view]')) b.onclick = () => visit(b.dataset.view);
 const words = document.getElementById('words');
 words.onclick = () => {
   const clear = document.body.classList.toggle('quiet');
   words.title = clear ? 'Exit Clear Mode' : 'Enter Clear Mode';
   words.setAttribute('aria-label', words.title);
 };
-const nextView = () => setView(names[(names.indexOf(current) + 1) % names.length]);
+// the light each stop looks best in (chosen from pictures of every stop in day, sunset and night, 2026-12-24); the list shows it as a small sun or moon
+const BEST = {
+  citylights: 'sunset', skypool: 'sunset', fireworks: 'night', bridgelights: 'night', sidebridge: 'day', islet: 'day', drone: 'day',
+  postcard: 'sunset', bird: 'day', street: 'day', bridge: 'sunset', river: 'night', top: 'day', marina: 'night',
+  wharfgate: 'day', melinhfront: 'day', parkfront: 'day', d1walk: 'sunset', d1skyline: 'night', d1north: 'sunset', statue: 'sunset',
+  nguyenhue: 'day', flagquay: 'sunset', ring: 'day', lions: 'day', close: 'day', detail: 'day', garden: 'day',
+  tulips: 'day', pavilion: 'day', grab: 'day', dog: 'day', aerobics: 'day', bus: 'day', taxi: 'day',
+  pier: 'day', cafe: 'night', stage: 'sunset', highlands: 'sunset', katinat: 'sunset', lar: 'night', park: 'sunset',
+  temple: 'sunset', meadow: 'day', opera: 'night', galleria: 'night', expo: 'day', skyled: 'sunset', djoy: 'night',
+  funpark: 'night',
+};
+const LIGHT_ICON = {
+  day: '<circle cx="8" cy="8" r="3"/><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M12.5 3.5l-1.1 1.1M4.6 11.4l-1.1 1.1"/>',
+  sunset: '<path d="M4.6 10.5a3.4 3.4 0 0 1 6.8 0M8 3v1.7M2.8 5.3 4 6.5M13.2 5.3 12 6.5M1.5 10.5h13M4 13.2h8"/>',
+  night: '<path d="M13 9.6A5.6 5.6 0 0 1 6.4 3a5.6 5.6 0 1 0 6.6 6.6Z"/>',
+};
+for (const b of stops) {
+  const best = BEST[b.dataset.view];
+  if (!best) continue;
+  b.insertAdjacentHTML('beforeend', `<svg class="best ${best}" viewBox="0 0 16 16" aria-hidden="true">${LIGHT_ICON[best]}</svg>`);
+  b.title += ` · best ${best === 'sunset' ? 'at sunset' : best === 'night' ? 'at night' : 'by day'}`;
+}
+// a stop on the tour: fly there and bring in its light (the A button's two minutes start again)
+function visit(name) {
+  setView(name);
+  if (!BEST[name] || gameOn()) return;
+  changeLight(BEST[name]);
+  cycle.restart();
+}
+// Next goes down the list; from a view that is not on it, it starts at the top
+const nextView = () => visit(stops[(stops.findIndex((b) => b.dataset.view === current) + 1) % stops.length].dataset.view);
 
 document.getElementById('next').onclick = () => { nextView(); };
 addEventListener('keydown', (e) => {
@@ -399,7 +451,7 @@ addEventListener('keydown', (e) => {
   if (!name || e.metaKey || e.ctrlKey) return;
   if (gameOn()) return;   // Game mode has no view list: its keys are game keys
   if (player?.active && /^[a-z]$/.test(e.key)) return;   // in the game the letters are game keys (B: the bike); numbers and buttons still change view
-  setView(name);
+  visit(name);
 });
 setTimeout(() => document.getElementById('keys').classList.add('gone'), 14000);
 controls.addEventListener('start', () => { flight = null; });
