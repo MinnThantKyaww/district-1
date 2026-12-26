@@ -4941,3 +4941,14 @@ Asked: fix what was still weak.
 - **Still weak:** the garden is the heaviest view (three drawings of the city per frame).
 **State:** committed and published on 2026-12-26.
 
+
+## 2026-12-26 (5): A few people fewer in crowded corners, and a test of lighter people files
+Asked: try a lighter copy of one person side by side, and "reduce a little people count in unneeded place".
+- **People count (`quietSpots.js` new, `people.js` build):** 66 of 1,479 left out (42 who stood about, 24 at full tables), all at least 60 m from every tour camera that looks their way: market, stage plaza, food tables, pier café, Bạch Đằng wharf, a few District 1 corners. Riders, walkers, sellers, staff, children and the shows are untouched, no model lost its last person, and nobody else moved. This is the owner's own ask, so it overrides "never fewer people in the main area" in `docs/PERFORMANCE.md` for these spots only.
+- **Lighter person, tested on one first:** f11 repacked with light directions at 10 bits and positions at 14 bits: 1.97 -> 1.58 MB. Old and new rendered side by side (standing, face, sitting, walking, far copy): average difference under 0.1 of 255, largest shape change about 0.05 mm, light angle 0.23 degrees; not visible. The same for all 47 would be 52.8 -> 44.2 MB.
+- **Checked:** `npm run check` drone, street, close, stage, kimngan, quay, djoy, pier in day, sunset and night: no console errors, all 24 pictures looked at.
+- **Still weak:** fewer people hardly changes size or speed; the far copy of f11 has a dark mark under the nose (it was there before).
+- **Then all 47 (`public/models/people_small`, `scripts/pack-people.mjs` new, `PACKED` address in `people.js`):** 52.8 -> 44.2 MB, whole site 93.5 -> 84.9 MB. Every pose, near and far copy, rendered old and new (1,308 pairs): worst average difference 0.038 of 255. The old files are in git (commit 9fef62b).
+- **Checked with the lighter files:** aerobics, bus, grab, cafe, highlands, djoy, lawn, taxi in day, sunset and night: no console errors, all 24 pictures looked at.
+- **Seen, not changed:** kid1 and kid6 have a dark patch on the neck and doubled eyebrows close up (older than this work).
+**State:** committed and published on 2026-12-26.

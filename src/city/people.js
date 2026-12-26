@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { softUpload } from './softUpload.js';
+import { spare } from './quietSpots.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { v3, rng, cyl, box, rod, merge, solid, canvasTexture, paint } from './kit.js';
 import { helmetShell, helmetTrim, helmetVisor, helmetPeak, shellPaint, visorGlass, VISOR_TINTS } from './helmet.js';
@@ -21,7 +22,7 @@ const SHIRTED = ['md1', 'md2', 'md3', 'md4', 'md5'];
 // pose their model lacks was never drawn while their hat, glasses or bag still floated at head height
 const POSES = { f02: 'ground phone pillion ride sit stand', f05: 'cook crossed ground pillion ride sit stand walk', f08: 'ground pillion ride sit stand', f11: 'cook crossed ground phone pillion ride sit stand walk', f12: 'crossed ground phone pillion ride sit walk', fd1: 'phone sit stand walk', fd2: 'phone sit stand walk', fd3: 'crossed phone sit stand walk', fd4: 'crossed phone sit stand walk', fd5: 'crossed phone sit stand walk', fd6: 'crossed phone sit stand walk', ft1: 'crossed phone sit stand walk', ft2: 'crossed phone sit stand walk', ft3: 'crossed phone sit stand walk', ft4: 'crossed phone sit stand walk', kid1: 'stand walk', kid2: 'pillion stand walk', kid3: 'walk', kid4: 'pillion stand walk', kid5: 'stand walk', kid6: 'pillion stand walk', m02: 'cook ground phone pillion ride sit stand walk', m09: 'cook crossed ground phone pillion ride sit stand walk', m10: 'cook ground phone pillion ride sit stand walk', md1: 'crossed ground phone sit stand walk', md2: 'crossed ground phone sit stand walk', md3: 'crossed ground phone sit stand walk', md4: 'crossed ground phone sit stand walk', md5: 'crossed ground phone sit stand walk' };
 const hasPose = (model, pose) => !POSES[model] || POSES[model].split(' ').includes(pose);
-const CHANGED = { md2: '?v=2', md5: '?v=2', grab1: '?v=2' };   // browsers keep model files for a year: a repainted one needs a new address
+const PACKED = '?v=3';   // browsers keep model files for a year: raise this whenever a file in people_small changes
 const WAKE = 150; // metres: a model is fetched once the camera is this close to one of its people
 const NEAR = 30; // metres: full detail inside this
 
@@ -216,6 +217,7 @@ export class Crowd {
   }
 
   build() {
+    this.people = this.people.filter((p) => !spare(p.look, p.place(0).matrix));   // a few fewer in crowded corners (quietSpots.js)
     this.group = new THREE.Group();
     this.group.userData.walkers = this.people.map(p => p.feet).filter(Boolean);
     this.group.userData.noMirror = true;
@@ -261,7 +263,7 @@ export class Crowd {
         this.queue.forEach((m, i) => { const d = this.dist.get(m) ?? Infinity; if (d < nearest) { nearest = d; pick = i; } });
         const model = this.queue.splice(pick, 1)[0], url = `/models/${dir}/${model}.glb`;
         try {
-          const buffer = await fetch(url + (CHANGED[model] ?? '')).then((r) => r.arrayBuffer());
+          const buffer = await fetch(url + PACKED).then((r) => r.arrayBuffer());
           // unpack one at a time with a pause between, so decoding never freezes the page
           const scene = await new Promise((done, fail) => loader.parse(buffer, '', (gltf) => done(gltf.scene), fail));
           const pictures = new Set(); scene.traverse((o) => { if (o.material?.map) pictures.add(o.material.map); });
