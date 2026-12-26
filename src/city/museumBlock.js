@@ -30,6 +30,9 @@ const SQ_KEEP = [[lane(...HILTON_BACK), 2.2], [lane(...CORNER), 1.5], [lane([-45
 // the block between Nguyễn Huệ and Hồ Tùng Mậu, across from the Treasury: the map has only two outlines here, the satellite view shows it packed with houses
 const HUE = lane([-556.7, 766.7], [-516.6, 804.3], [-611, 900], [-636, 851], [-660, 801], [-669, 780], [-621.9, 786.9], [-602, 805.8], [-565.1, 768.9]);
 SQ_KEEP.push([lane([-536, 802], [-529, 808], [-538, 817], [-544, 811]), 0.8]);
+// the ground between Thi Sách street and the back of the old barracks: bare paving before. Small houses stand along the street here on the satellite view
+const THI = [[-100.4, 250], [-45.6, 240], [-45.6, 327], [-46, 327]];
+SQ_KEEP.push([RED, 1.4]);
 // far.js: the generic building standing here is left out
 export function inMuseumBlock(X, Z) {
   if (X > -615 && X < -415 && Z > 380 && Z < 640) { const [x, z] = local(X, Z); return inside(SQ_A, x, z) || inside(SQ_C, x, z) || inside(SQ_T, x, z); }
@@ -84,10 +87,12 @@ function layOut(part) {
   fill(NORTH, -130.5, 199.5, 0.506, 110);   // along Thi Sách's northern arm
   fill(SOUTHB, -103, 231.2, 0.951, 90);     // along the street that runs down to the square
   fill(WEST, -146.2, 211.4, 0.506, 70);
+  along(THI, [-62, 303.7], [-91, 263], 1);
   return rows;
 }
 const corners = ([x, z, w, d, a]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => [x + Math.cos(a) * w / 2 * p + Math.sin(a) * d / 2 * q, z - Math.sin(a) * w / 2 * p + Math.cos(a) * d / 2 * q]);
 // what the player may not walk through (far.js SOLID), in world metres
+export const thiSachHouses = () => layOut('museum').slice(-12).filter(([x, z]) => x > -90 && z > 258).map(corners);   // thiSach.js
 export const museumBlockRings = () => [...PLOTS, ...layOut('museum').map(corners), ...layOut('square').map(corners), ...layOut('hue').map(corners)].map((q) => q.map(world));
 
 const SIGNS = ['CÀ PHÊ', 'TẠP HÓA', 'PHỞ', 'NHÀ SÁCH', 'BÁNH MÌ', 'MAY ĐO', 'HOA TƯƠI', 'TRÀ', 'CƠM TẤM', 'QUÀ LƯU NIỆM'];

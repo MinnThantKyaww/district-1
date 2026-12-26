@@ -104,7 +104,7 @@ const ringSolid = (r0, r1, y0, y1, color, x, z, seg, a0, aLen) =>
 const stoneLoader = new THREE.TextureLoader();
 function stoneDetail(base, name, metres, lift = 1) {
   const load = (suffix, srgb) => {
-    const t = stoneLoader.load(`/textures/polyhaven/${name}_${suffix}_1k.jpg`);
+    const t = stoneLoader.load(`/textures/polyhaven/${name}_${suffix}_1k.webp`);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 8;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;

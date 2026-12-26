@@ -127,39 +127,39 @@ const inGarden = (x, y, z) => [GARDEN.x + x * Math.cos(GARDEN.ry) + z * Math.sin
 
 // [camera position, point it looks at, width of view in degrees]
 const VIEWS = {
-  drone: [[6, 138, 372], [114, 34, 90], 62],      // main view
+  drone: [[40, 120, 440], [50, 51, 40], 72],      // main view: the whole bridge, the District 1 towers and the Thủ Thiêm bank
   postcard: [postcard.eye.toArray(), postcard.look.toArray(), 81],
-  street: [[96, 16, 214], [168, 6, 160], 66],     // over the riverside walk
+  street: [[90, 22, 235], [142, 9, 130], 66],     // over the riverside road, to the bridge
   bridge: [[-65, 20, -19.5], [75, 36, 53], 72],     // on the deck, looking at the tower
   river: [[-80, 7, 232], [88, 40, 60], 72],       // from a boat
   top: [[130, 620, 101], [130, 0, 100], 62],
-  close: [[144, 3.5, 215.9], [139.3, 1.15, 211.5], 56],  // people and the food truck
-  detail: [[146.45, 3.1, 212.05], [143.6, 0.7, 209.4], 56], // the cat and the birds
-  garden: [[238.6, 5.4, -10], [219, 2.2, -2.9], 70],        // the lotus pond, toward the tower
+  close: [[143.8, 2, 204], [138.6, 1.5, 208.2], 66],  // the bánh mì truck, its counter and table
+  detail: [[145.9, 1.5, 212.2], [143.9, 0.6, 209.2], 58], // the cat and the birds
+  garden: [[240, 5.6, -13], [218, 2.6, -2.5], 80],        // the banyan, the lotus pond and the whole pavilion
   tulips: [inGarden(-2.4, 1.28, 12.25), inGarden(-4.6, 0.7, 10), 52],
   pavilion: [inGarden(3.2, 2.4, 11.6), inGarden(9.1, 2.7, 2.5), 66],
   grab: [...life.grabView, 52],               // the motorbike taxi by the kerb
   dog: [...life.dogView, 48],                 // pyjamas, and a dog on the back seat
   aerobics: [...life.aerobicsView, 50],       // the morning exercise class
-  bus: [...life.busView, 62],                 // the sightseeing bus at its stop
+  bus: [...life.busView, 66],                 // the sightseeing bus at its stop, from its front corner
   djoy: [...life.djoyView, 62],               // the pickleball courts, as in the aerial photos
-  pier: [...life.pierView, 60],               // the waterbus station from over the river
-  cafe: [...life.cafeView, 66],               // on the café deck beside the water
+  pier: [...life.pierView, 64],               // the waterbus station from over the river
+  cafe: [...life.cafeView, 70],               // on the café deck, to the bridge
   stage: [[84, 36, 332], [172, 2, 384], 64],   // the Riverstage park behind the café
   highlands: [[148, 5.2, 350.5], [172, 3.4, 347.5], 60],
-  katinat: [[142.5, 5.2, 333.5], [166, 3.9, 323.5], 60],
-  lar: [[139, 4.8, 384], [162, 3, 389], 60],
+  katinat: [[146, 4, 330], [167, 5, 322], 62],   // inside the row of posts
+  lar: [[136, 4.2, 382], [162, 5.2, 390.5], 68],
   park: [[60, 7.5, 428], [8, 0, 492], 66],     // over the sunflowers to the city
   temple: [[82, 5.2, 480], [108, 5.2, 475.6], 62], // before the village temple's gate
   expo: [[190, 7, 410], [252, 15, 452], 66],     // the City Planning Exhibition Center
-  meadow: [[313, 6.5, -77], [335, 0, -97], 64], // swans, deer and flowers in the park
+  meadow: [[316, 5, -74], [336, 0.4, -98], 66], // swans, deer and flowers in the park
   lawn: [[280, 3.2, 120], [300, 0.4, 82], 60],     // eye height on the park lawn (glasshouse-recipe checks)
   walk: [[116, 1.7, 160], [146, 1.3, 100], 62],     // eye height on the Thủ Thiêm riverside walk
   quay: [[96, 2.2, 124], [146, 1.5, 120], 62],     // from the water, looking at the Thủ Thiêm bank
   kimngan: [[-321, 1.8, 475], [-334, 3, 435], 60],
   rampview: [[-225, 7.2, 145], [-265, 2, 289], 54],
   redroad: [[-276, 7, 334], [-309, 0, 485], 58],
-  melinhfront: [[-227, 77, 521], [-318, 0.4, 525], 62],
+  melinhfront: [[-258, 36, 522], [-335, 9, 522], 68],
   melinhcrossing: [[-290.65, 2.7, 526.2], [-325, 4.25, 522], 60],
   parkfront: [[-268, 9, 735], [-292, 1, 650], 64],   // along the quay wall, the park on the left and the city behind
   parkpaving: [[-276.2, 3.1, 651], [-305, 0.4, 654.5], 62],
@@ -184,13 +184,13 @@ const VIEWS = {
   d1bank: [[-262, 1.7, 690], [-286, 1.0, 640], 62],  // eye height on the District 1 lawns by the promenade
   d1north: [[-300, 1.8, 960], [-318, 1.0, 910], 62],  // eye height near the flagpole and Pier 3
   d1wall: [[-268, 2.5, 716], [-280, -1.2, 703], 55],     // close on the District 1 river wall, a ladder, rings and a drain
-  opera: [[176, 62, 236], [312, 40, 280], 62],    // The Opera Residence from over the courts
+  opera: [[180, 32, 222], [305, 52, 276], 70],    // both towers of The Opera Residence, to their tops, from over the courts
   skyled: [[-62, 24, 522], [56, 15, 628], 58],   // SKY LED Thủ Thiêm
   funpark: [...life.tunnelView, 64],          // the D-Joy light tunnel
   taxi: [[16, 5.2, 19], [0, 2.0, 0], 56],     // beside the river taxi (measured from the boat)
-  galleria: [[322, 40, 20], [430, 24, 96], 62], // The Galleria Residence from the riverside park
+  galleria: [[318, 22, 10], [430, 32, 92], 74], // The Galleria Residence from the riverside park
   marina: [[135, 60, -6], [-169, 105, -224], 72],    // Saigon Marina IFC and its plaza, from over the river (City tour, District 1)
-  d1skyline: [[-120, 30, 560], [-300, 20, 520], 58], // the District 1 skyline over the Bạch Đằng landing, from over the river
+  d1skyline: [[-70, 26, 585], [-335, 58, 520], 66], // the District 1 skyline over the Bạch Đằng landing, from over the river
   citylights: [[32, 24, 790], [-420, 81, 822], 74],  // IFC One Saigon and Bitexco over the water: the sun goes down right between them
   fireworks: [[40, 10, 860], [-250, 85, 900], 72],    // the same bank from the far side, with room in the sky for the fireworks
   skypool: [[300, 86.2, 276], [270, 86, 246], 70],    // over the edge of the Opera Residence roof, down the bridge to District 1
@@ -199,9 +199,9 @@ const VIEWS = {
   islet: [[-150, 14, 390], [-90, 2, 330], 58],        // the green islet in the river
   lions: [[-60, 5, 372], [-100, 3, 332], 58],         // its two guardian lions
   statue: [[-299, 7.5, 549], [-330, 9.5, 518], 58],   // Mê Linh Square from the front, above the traffic: from the kerb a bus could fill the picture
-  nguyenhue: [[-455, 2, 828], [-376, 6, 869], 64],    // the Nguyễn Huệ promenade, looking to the river
-  flagquay: [[-300, 2.2, 930], [-330, 6, 985], 64],   // the ASEAN flags along the quay
-  ring: [[-307, 1.9, 906], [-321, 2.4, 897.5], 60],   // the friendship ring
+  nguyenhue: [[-428, 19, 846], [-540, 13, 792], 66],    // over the trees, up the Nguyễn Huệ promenade from the river end
+  flagquay: [[-288, 5, 946], [-345, 17, 963], 72],   // the ASEAN flags from the water, the sun behind them
+  ring: [[-310, 2, 890.5], [-322, 3.7, 900.8], 70],   // the friendship ring
 };
 // views the camera travels to along a path, not in one straight line: { eyes, looks (curves), secs }; the path ends at the view above
 const WAYS = { postcard: postcard.way };
@@ -217,7 +217,7 @@ const STORIES = {
   islet: ['A small\ngreen island', 'One old tree, a meadow of flowers\nand water on every side.'],
   lions: ['The river\nguardians', 'Two stone lions on the islet,\nwatching District 1.'],
   statue: ['Trần Hưng Đạo', 'He stands over the fountains\nof Mê Linh Square.'],
-  nguyenhue: ['Nguyễn Huệ', 'Flower beds and shade trees,\nall the way down to the river.'],
+  nguyenhue: ['Nguyễn Huệ', 'Flower beds and shade trees,\nfrom the river into the old centre.'],
   flagquay: ['Flags on\nthe quay', 'The ASEAN flags beside the river,\nwith the harbour towers behind.'],
   ring: ['The friendship\nring', 'A bronze circle by the water.\nLook through it to the city.'],
   d1skyline: ['District 1\nfrom the river', 'Yellow waterbuses at the landing,\nthe old centre rising behind.'],
@@ -267,7 +267,7 @@ const STORIES = {
   bridge: ['Under the\nwhite cables', 'Six lanes climb toward the tower.\nOpened to the city in 2022.'],
   river: ['Slow water,\ntall city', 'Barges and water buses\ndrift past the piers.'],
   top: ['The shape\nof the bend', 'Streets, roofs and water,\nmeasured from the real map.'],
-  close: ['A bowl by\nthe road', 'Bún bò Huế, served from\nthe back of a little orange truck.'],
+  close: ['Bánh mì by\nthe road', 'Warm bread and fresh herbs,\nserved from a little teal xe lam.'],
   garden: ['The garden by\nthe river', 'An old banyan, a lotus pond\nand a path of warm stones.'],
   detail: ['The quiet\ncorner', 'A tabby on its rounds,\ntwo small birds on a pipe.'],
 };
@@ -285,10 +285,10 @@ function tell(name) {
 let flight = null, wide = 62, current = 'drone';
 // three ways to see the place: from the air (the whole scene), on foot (the detail), from a boat (the skyline)
 const MODES = {
-  sky: { go: 'drone', views: ['drone', 'postcard', 'top', 'opera', 'galleria', 'skyled', 'stage', 'expo', 'skypool'] },
-  walk: { go: 'walk', views: ['walk', 'street', 'close', 'detail', 'garden', 'tulips', 'pavilion', 'park', 'temple', 'lawn', 'cafe', 'highlands', 'katinat', 'lar', 'pier', 'grab', 'dog', 'aerobics', 'djoy', 'funpark', 'meadow', 'bridge', 'bus', 'pavilion', 'rampview', 'redroad', 'wharfgate', 'wharfwalk', 'kimngan', 'everyhalf', 'd1walk', 'd1bank', 'd1north', 'd1wall', 'statue', 'nguyenhue', 'flagquay', 'ring'] },
+  sky: { go: 'drone', views: ['drone', 'postcard', 'top', 'opera', 'galleria', 'skyled', 'stage', 'expo', 'skypool', 'nguyenhue'] },
+  walk: { go: 'walk', views: ['walk', 'street', 'close', 'detail', 'garden', 'tulips', 'pavilion', 'park', 'temple', 'lawn', 'cafe', 'highlands', 'katinat', 'lar', 'pier', 'grab', 'dog', 'aerobics', 'djoy', 'funpark', 'meadow', 'bridge', 'bus', 'pavilion', 'rampview', 'redroad', 'wharfgate', 'wharfwalk', 'kimngan', 'everyhalf', 'd1walk', 'd1bank', 'd1north', 'd1wall', 'statue', 'ring'] },
   bike: { go: 'bike', views: ['bike'] },
-  river: { go: 'river', views: ['river', 'quay', 'taxi', 'wharf', 'ferryfront', 'pierthree', 'harbourroad', 'harbourfront', 'pierfront', 'parkfront', 'parkpaving', 'melinhfront', 'melinhcrossing', 'southquay', 'quaywalk', 'landing', 'thungu', 'hamnghi', 'harbourstreet', 'ferrywalk', 'quayfront', 'citylights', 'fireworks', 'bridgelights', 'sidebridge', 'islet', 'lions'] },
+  river: { go: 'river', views: ['river', 'quay', 'taxi', 'wharf', 'ferryfront', 'pierthree', 'harbourroad', 'harbourfront', 'pierfront', 'parkfront', 'parkpaving', 'melinhfront', 'melinhcrossing', 'southquay', 'quaywalk', 'landing', 'thungu', 'hamnghi', 'harbourstreet', 'ferrywalk', 'quayfront', 'citylights', 'fireworks', 'bridgelights', 'sidebridge', 'islet', 'lions', 'flagquay'] },
 };
 const modeOf = (view) => Object.keys(MODES).find((m) => MODES[m].views.includes(view));
 function markMode() { const m = modeOf(current); for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === m); }

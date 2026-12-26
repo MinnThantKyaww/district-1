@@ -7,7 +7,7 @@ const cache = new Map();
 export function texture(name, kind = 'color') {
   const key = `${name}_${kind}`;
   if (!cache.has(key)) {
-    const t = loader.load(`/textures/${key}.jpg`);
+    const t = loader.load(`/textures/${key}.webp`);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 16;
     if (kind === 'color') t.colorSpace = THREE.SRGBColorSpace;

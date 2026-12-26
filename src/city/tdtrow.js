@@ -55,8 +55,9 @@ const board = (w, h, px, paint) => {
   p.rotation.y = Math.PI / 2;
   return p;
 };
-// where the street trees stand, every 13 m: none before a door, a gate or the drive (The Landmark's portico z 107-123, the museum gate, the drive z 198-203)
-const treeAt = (z) => z > 60 && z !== 160 && z !== 264 && Math.abs(z - 170.5) > 6 && Math.abs(z + ((z * 7) % 5) - 115) > 11 && Math.abs(z + ((z * 7) % 5) - 200.9) > 4;
+// where the street trees stand, every 13 m: none before a door, a gate or the drive (The Landmark's portico z 107-123, the museum gate, the drive z 198-203),
+// and none in front of the Kim Ngân block (z 274-294, the owner's wish, 2026-12-26)
+const treeAt = (z) => z > 60 && z !== 160 && z !== 264 && z !== 277 && z !== 290 && Math.abs(z - 170.5) > 6 && Math.abs(z + ((z * 7) % 5) - 115) > 11 && Math.abs(z + ((z * 7) % 5) - 200.9) > 4;
 const FX = -21;           // the front line of the west-side blocks (a 4 m footway off the road edge)
 
 // a floor-by-floor facade on the +x face: window bays over sills between solid end bays

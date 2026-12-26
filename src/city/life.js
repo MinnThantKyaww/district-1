@@ -171,9 +171,16 @@ function traffic(model, road, list, colors) {
       for (let i = 0; i < list.length; i++) {
         const v = list[i];
         if (v.lagT !== t) { v.lagT = t; v.lagUsed = v.lag ?? 0; }
-        const p = road.at(v.start + (t * v.speed - v.lagUsed) * v.dir, v.lane, sample);
+        const s = v.start + (t * v.speed - v.lagUsed) * v.dir, h = road.halted;
+        let lane = v.lane, turn = 0;
+        if (h && v.speed && v.dir === 1) {   // swing out round the bus standing at the kerb, and back in after it
+          const L = road.length, d = (((s - h.start + L / 2) % L) + L) % L - L / 2, out = Math.max(0, v.lane - (h.lane - 1.6 - Math.min(half, 1.3)));
+          const k = Math.min(1, Math.max(0, (24 - Math.abs(d)) / 14));
+          lane -= out * k * k * (3 - 2 * k); turn = Math.sign(d) * -out * 6 * k * (1 - k) / 14;
+        }
+        const p = road.at(s, lane, sample);
         px[i] = p.x; py[i] = p.y; pz[i] = p.z; fx[i] = p.dx * v.dir; fz[i] = p.dz * v.dir;
-        quat.setFromEuler(rotation.set(-Math.atan(p.slope * v.dir), Math.atan2(p.dx * v.dir, p.dz * v.dir), 0, 'YXZ'));
+        quat.setFromEuler(rotation.set(-Math.atan(p.slope * v.dir), Math.atan2(p.dx * v.dir, p.dz * v.dir) + turn, 0, 'YXZ'));
         matrices[i].compose(at.set(p.x, p.y, p.z), quat, one);
         const close = at.distanceTo(eye) < NEAR, target = (close ? nears : fars)[i % K];
         const slot = target.count++;
@@ -762,7 +769,8 @@ export function buildLife(bridge, seats) {
 
   // the red two-floor sightseeing buses, with riders on the open deck
   const tourModel = doubleDecker();
-  const halt = { dir: 1, lane: 4.9, start: street.length * 0.2, speed: 0 };
+  const halt = { dir: 1, lane: 4.45, start: street.length * 0.2, speed: 0 };
+  street.halted = halt;
   const tourStreet = traffic(tourModel, street, [halt, { dir: -1, lane: -2.7, start: 62, speed: 6 }]);
   const tourBridge = traffic(tourModel, deck, [{ dir: 1, lane: 5.8, start: deck.length * 0.3, speed: 7.5 }, { dir: -1, lane: -5.8, start: deck.length * 0.55, speed: 7.5 }]);
   deckRiders(crowd, [tourStreet, tourBridge]);
@@ -871,13 +879,13 @@ export function buildLife(bridge, seats) {
   return {
     group,
     crowd,
-    busView: [by(11.8, 3.2, 3), by(0, 2.15, -0.2)],
+    busView: [by(8.5, 2.4, 10.5), by(-1, 2.5, 0.5)],
     grabView: [beside(3.1, 1.55, 0.9), beside(0, 0.95, -0.15)],
     aerobicsView: [[AEROBICS.x - 7.5, 2.9, AEROBICS.z - 8.5], [AEROBICS.x + 0.3, 1.0, AEROBICS.z - 0.8]],
     taxiBoat: river.taxis[0],
     djoyView: [[131.6, 40, 311.7], [235.6, 8, 267.7]],
-    pierView: [[-40, 31, 372], [54, -3, 342]],
-    cafeView: [[61.8, 3.5, 351.4], [66, 1.9, 329]],
+    pierView: [[-14, 12, 372], [58, 3, 345]],
+    cafeView: [[64.5, 3.3, 347], [57, 5.4, 318]],
     tunnelView: [[TUNNEL.x0 - Math.cos(TUNNEL.ry) * 9.5, 2.3, TUNNEL.z0 + Math.sin(TUNNEL.ry) * 9.5], [TUNNEL.x0 + Math.cos(TUNNEL.ry) * 8, 2.9, TUNNEL.z0 - Math.sin(TUNNEL.ry) * 8]],
     dogView: [near(3.2, 1.85, -1.5), near(0, 0.9, -0.25)],
     update(t) {

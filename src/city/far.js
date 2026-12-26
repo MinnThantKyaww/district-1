@@ -26,6 +26,7 @@ import { marina, glassMaterial, MARINA, onParkPath } from './marina.js';
 import { marinaRoad, marinaRoadDrawn } from './marinaRoad.js';
 import { marinaCourt } from './marinaCourt.js';
 import { underBridge } from './underBridge.js';
+import { thiSach } from './thiSach.js';
 import { museumBlock, museumBlockRings, inMuseumBlock } from './museumBlock.js';
 import { nexus, inNexusBlock, roadside, waterfront, inWaterfront, merRoadClear, lotteRoadClear } from './nexus.js';
 import { southRow, inSouthRow } from './tdtrow.js';
@@ -286,7 +287,7 @@ export async function buildFar(map) {
   await breathe();
   g.add(exhibition(), skyled());
   await breathe();
-  g.add(marinaRoad(), marinaCourt(), underBridge(), museumBlock(), museumBlock('square'), museumBlock('hue'), squareTrees());
+  g.add(marinaRoad(), marinaCourt(), underBridge(), museumBlock(), museumBlock('square'), museumBlock('hue'), thiSach(), squareTrees());
   const harbour = marina();
   g.add(harbour);
   g.userData.marina = harbour.userData.update;
@@ -351,6 +352,10 @@ function doubled(rings) {
   return { drop, tower };
 }
 
+// [middle x, z, height]: read off the Google satellite view (December 2026) from roofs and shadows; the metres are estimates. Park Hyatt Saigon, the
+// market hall on Nguyễn Siêu, the block beside the Opera House, the red-roofed buildings of Nhi Đồng 2 hospital, hotels and houses on Lê Thánh Tôn
+const LOW = [[-683.5, 270.5, 33], [-563, 234, 13], [-590, 365, 27], [-740, -10, 13], [-680, -83, 14], [-684, -12, 21], [-758, 89, 20], [-771, 77, 18],
+  [-567, -53, 36], [-586, -95, 22], [-596, -98, 22], [-580, -90, 22], [-542, -87, 42], [-754.7, 165.8, 24], [-591.3, 177.6, 38], [-627.7, 31.1, 22]];
 const RIVER_FRONT = 170;   // metres from the bank: about the first two blocks
 function buildings(g, map, random, clear) {
   const { drop, tower } = doubled(map.buildings);
@@ -432,6 +437,9 @@ function buildings(g, map, random, clear) {
         ? 4
         : Math.abs(Math.round(cx * 11 + cz * 7)) % styles.length)
       : style;
+    // the map has no heights; the random ones made 60 to 95 m slabs out of low buildings on the skyline behind the river road
+    const known = LOW.find(([x, z]) => Math.hypot(cx - x, cz - z) < 4);
+    if (known) height = known[2];
     let plain;   // false: a river-front block with real windows; true: one behind it
     if (!ring.filler && (Math.hypot(cx - 60, cz - 60) < 850 || d1River)) {
       // framed windows and mirror glass only on the blocks along the river (the owner's rule, 2026-12-23); the ones behind get the plain painted

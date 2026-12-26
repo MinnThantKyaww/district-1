@@ -4840,6 +4840,28 @@ Asked: add a group like the first four seconds of a TikTok (@gtavihightlights, v
 - **"People are on their way" (`actions.css`):** under 750 px two rules cancelled each other and the message jumped onto the light buttons; it now sits below them.
 **Checked:** measured for overlaps at 12 sizes from 390 to 1440 px wide: none, no errors; looked at 600, 740 and 1440 px. Not looked at: the menu while riding in a narrow window.
 
+## 2026-12-25 (night, 5): City tour: 18 better viewpoints
+Asked: check the tour menu list, look at every viewpoint, set better ones.
+- **How:** all 50 stops pictured in their own best light and compared; about 65 new camera spots tried, the last ones with the title and buttons showing (the big title covers the bottom right, so the subject belongs left or in the middle). No outside reference: a choice of cameras in our own world.
+- **Changed (`VIEWS` in `main.js`, three in `life.js`):** Drone (the opening view: whole bridge, the District 1 towers and both banks; it was half empty meadow; off the menu since the GitHub version, still the first view), Riverside, Mê Linh Square, Nguyễn Huệ, D1 skyline (tower tops were cut off), Flag quay, Friendship ring, Food truck, Cat and birds, Garden, Tour bus, Pier, Café (now shows the lit bridge), Katinat, Lār, Animals, Opera Residence (tops were cut off), Galleria.
+- **Merged 2026-12-26 onto GitHub 057e832:** Bird and the best light for each stop are gone there, so my Bird camera and light setting were dropped.
+- **Words:** the food truck still told of bún bò Huế from an orange truck; now bánh mì from the teal xe lam. Nguyễn Huệ now looks up the street from the river end.
+- **Mode button:** Nguyễn Huệ counts as Sky and Flag quay as River.
+- **Kept:** 31 stops. The Rooftop view was tried from the pool deck, but a plant hides the bridge there.
+- **Checked:** each changed stop clicked in the real menu at 1440 x 810: right name, number and light, no errors.
+
+## 2026-12-26 Kim Ngân: no trees in front, the empty ground and the wrong slabs behind it
+**Asked:** remove the trees in front of Kim Ngân; nothing wrong or blank behind the row (an exact copy is not needed). Skills: 1-hifi-polish, 1-scene-tidy, 1-area-qa.
+**Looked at:** Google satellite (Dec 2026) at 10.77655,106.7063 / 10.7774,106.7040 / 10.7797,106.7037; Bing photos of Thi Sách street (big shade trees, shops, flickr) and an aerial from the Tôn Đức Thắng side (5real.vn): low packed blocks behind the river road.
+**Changed:**
+- `tdtrow.js` `treeAt`: no tree at z 277 and 290, so their pits, fairy lights and light pools went too.
+- `museumBlock.js` `THI`: five narrow houses with shops along Thi Sách, behind Kim Ngân.
+- new `thiSach.js`: a garden yard behind the old barracks (lawn, flower beds, slab path, bench, lamps; it lies beside the museum's drive, not on it), a planted strip behind the houses, and a row of street trees on Thi Sách.
+- `far.js` `LOW`: mapped low buildings had random heights of 38 to 96 m (Park Hyatt Saigon stood 85 m tall). They now have heights estimated from the satellite view, 13 to 42 m.
+**My own design:** the yard, the houses' fronts, the tree spots. The heights are estimates.
+**Checked:** kimngan, redroad, drone in day, sunset and night: no console errors, 12 to 19 fps in headless Chrome. The row seen from the river in all three lights. Walking: Thi Sách, the yard and Kim Ngân's front are clear; riding down Thi Sách and past Kim Ngân is clear; a new house stops you. After the full check only the yard wall was shortened, one lamp moved: looked at by day.
+The first yard lay on the museum drive and was moved beside it: the yard, strip and houses were then looked at close up at night.
+**State:** committed and published on 2026-12-26.
 ## 2026-12-25 (delivery phone): no blue ring on the title, shapes behind the numbers (committed on fix/phone-header-outline, not pushed)
 - **Blue ring (`phone.css`):** the browser's keyboard ring went round the whole "New order" bar. It is off for the title bar only; with the keyboard on it, its arrow turns solid white instead. The other phone buttons keep their ring.
 - **Background (owner: "too simple"; `phone-shapes.svg`, new, used in `phone.css`):** flat cut-paper shapes in place of plain yellow: a sun of three discs and three river waves, yellows only. My own design, no outside reference.
@@ -4880,3 +4902,29 @@ Asked by the owner (screenshot): the hand and phone at the ear looked wrong.
 - **How:** new `scripts/call-pose.mjs` sets the arm and each finger on the original skeleton without Blender (it finds the hold by measuring the fingers against the phone). `people.js`: new address for the model (`grab1: '?v=2'`). It is used by the waiting driver (view `grab`) and every fifth moving Grab bike.
 - **Checked:** a close-up test page from six sides, near and far copies; `npm run check` view `grab` in day, sunset and night, no console errors (at night a passing taxi hid the bike, only heads and phone seen).
 - **Reference:** measured on the model (ear, cheek, helmet edge, finger lengths). Two web searches found no photo of a helmeted rider on the phone that could be opened here, so the grip follows how a phone is normally held. **Still weak:** the fingers are fairly straight; he does not move while he talks.
+
+## 2026-12-26 (2): GitHub version brought in, ground pictures now WebP
+Asked: update `main`, and make the ground pictures lighter if the look stays the same.
+- **Merge:** this Mac is at GitHub 057e832, with the 18 tour viewpoints and the Kim Ngân work on top, both uncommitted. No clashes.
+- **Pictures (`public/textures`, `textures.js`, `centralpark.js`, preloads in `index.html`):** 19 ground, stone and bark pictures from JPG to WebP at the same 1024 px: colour and roughness at quality 90, bump maps at 95 (at 82 the bump maps lost too much). 16.4 MB is now 7.3 MB; the whole build 104 MB is now 93 MB.
+- **Originals:** the 21 JPGs are in `assets-src/textures-jpg`. Two of them (`*_ao_1k`) were never loaded by the city, so they are no longer published.
+- **New file names,** so visitors who have the old pictures stored get the new ones.
+- **Compared:** same camera with time stopped, JPG, WebP, JPG again: road, crossing, pavement, river wall, plaza, park, garden, lawn, by day and at sunset. Average difference under 0.6 of 255 steps; nothing visible in enlarged close-ups.
+- **Checked:** 23 views (the 18 changed ones, kimngan, redroad, d1wall, stage, postcard) in day, sunset and night: no console errors, all 69 pictures looked at. Run on a frozen copy, because another session was editing the tour bus (`tourbus.js`, `tourbusArt.js`); that bus work is not covered. Its frame rates are not usable: two tests ran at once.
+- **Still weak:** cat and birds dull at night; Katinat's sign glares at sunset; a lamp post in the middle of the cafe view; the food truck is now seen from behind, so its round front is hidden; garden is the heaviest view (about 87M triangles, 5 fps in headless Chrome).
+
+## 2026-12-26 (3): the red two-storey sightseeing bus rebuilt
+**Asked:** make the two-storey bus the best it can be; search online; use the skills.
+**Photos looked at (reference only):** KKday (pure side view), vietbalotour.com (three-quarter), mia.vn (front three-quarter), halotravel.vn, and a night picture of the city tour (LED board, violet deck light).
+**Before:** flat sides with a picture, black closed windows, oval lamps, no opening on the top deck. **Now** (`tourbus.js`, art in the new `tourbusArt.js`):
+- Shell as a curved surface (`skin`, `face`, `side`): bowed nose and tail that run round into the sides, real cut openings with wall thickness, wheelbase 6.4 m.
+- Top deck: raked clear screen with a dark frame, red pillar, open slot under the red rail with posts, red seats with head pads and grab bars, stair well with rails.
+- Lower deck: see-through tinted glass over blue seats, yellow poles, driver's seat, wheel and dash (no people in it), black band with five panes, two-leaf door on the kerb side.
+- Front: name band, LED board, slanted lamps, grille, black corners with a light line, yellow plate that says CITY TOUR, wipers, drooping mirrors. Back: window, louvres, lamp clusters. Steel coach wheels.
+- Art: bronze drum, Bến Thành market, lotus, city towers round the front wheel, slanted HOPON-HOPOFF flash. Phone number and web address left off.
+- Night: warm light below, violet line above, LED board lit.
+- `life.js`: the halted bus stood half on the pavement (lane 4.9, now 4.45). Traffic now swings out round it and back (`street.halted`); a passing bike cleared it by 0.46 m, measured for 14 s.
+**Size:** 51,000 triangles before, 63,000 now, four buses.
+**Guesses:** the inside, the stair, the rear lamps. **Same as before:** seats, floor height and guide spot, so the riders fit.
+**Checked:** `npm run check` bus, street, bridge x day, sunset, night: no console errors, 9-16 fps headless with the Mac busy (12 day, 9 night in the bus view). Riders and guide sit and stand right on the new deck. Compared by eye with the photos in the studio, front, side, back, door, deck.
+**Still weak:** the lower deck is a little dim and blue at night (the photos show it warmer); Bến Thành market is a simple flat drawing.
