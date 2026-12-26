@@ -4,6 +4,7 @@
 // The hall's footprint is OpenStreetMap's, the rest follows the satellite view
 // and photos on Google Maps. Local frame: -x is the front, facing the river.
 import * as THREE from 'three';
+import { flag, flagMesh, WIND } from './cloth.js';
 import { riverSurface } from './riverWaves.js';
 import { v3, box, cyl, ball, rod, paint, merge, mesh, instances, canvasTexture, rng } from './kit.js';
 import { soft, orb } from './shape3d.js';
@@ -241,23 +242,17 @@ function court(out) {
   }
   out.group.add(instances(redGinger(random), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }), ginger));
   // five-colour festival flags and the national flag
-  const colors = [0xd9261c, 0xf2c230, 0x2f8f4a, 0x2763b8, 0xf1efe8];
+  const flown = [];
   for (const side of [-1, 1]) {
-    colors.forEach((col, i) => {
+    for (let i = 0; i < 5; i++) {
       const z = side * (10.6 + i * 1.5), x = -25.2 - (i % 2) * 0.3;
-      out.parts.push(cyl(0.05, 0.06, 4.6, 0x8a6a3a, x, GROUND + 2.3, z, 8), box(0.06, 1.1, 1.0, col, x, GROUND + 4, z + 0.52), box(0.08, 0.14, 1.1, i === 1 ? 0xd9261c : 0xf2c230, x, GROUND + 3.38, z + 0.52));
-    });
+      out.parts.push(cyl(0.05, 0.06, 4.6, 0x8a6a3a, x, GROUND + 2.3, z, 8), cyl(0.0, 0.07, 0.22, GOLD, x, GROUND + 4.7, z, 8));
+      flown.push(flag({ x, y: GROUND + 4.55, z, w: 1.4, h: 1.4, ry: WIND - AT.ry, design: `fest${i}`, gap: 0.04 }));
+    }
   }
-  out.parts.push(cyl(0.09, 0.12, 10, 0xd9dde0, -36, GROUND + 5, -13, 10), box(0.06, 1.8, 2.7, 0xda251d, -36, GROUND + 9, -11.6), ball(0.14, GOLD, -36, GROUND + 10.1, -13));
-  const star = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.206 : 0.54;
-    if (!i) star.moveTo(0, r);
-    else star.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  star.closePath();
-  for (const side of [-1, 1]) out.gold.push(paint(new THREE.ShapeGeometry(star)
-    .rotateY(side * Math.PI / 2).translate(-36 + side * 0.035, GROUND + 9, -11.6), 0xffd500));
+  out.parts.push(cyl(0.09, 0.12, 10, 0xd9dde0, -36, GROUND + 5, -13, 10), ball(0.14, GOLD, -36, GROUND + 10.1, -13));
+  flown.push(flag({ x: -36, y: GROUND + 9.9, z: -13, w: 2.7, h: 1.8, ry: WIND - AT.ry, design: 'vn', gap: 0.11 }));
+  out.group.add(flagMesh(flown));
 }
 
 // pads and pink blooms on the two ponds south of the temple

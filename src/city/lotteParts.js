@@ -5,6 +5,8 @@
 // other over an open lawn; trimmed trees in blue glazed pots by the doors; cream gate posts with iron railings.
 // Local frame of lotte.js: +x toward the road, +z along it. Guesses: the back and end elevations, the flags' colours.
 import * as THREE from 'three';
+import { flag, flagMesh, WIND } from './cloth.js';
+import { LOTTE } from './d1Frames.js';
 import { coatedGlass } from './materials.js';
 import { box, cyl, ball, rod, v3, merge, mesh, instances, farCopy, paint, rng } from './kit.js';
 import { shrub, leafMaterial } from './plants.js';
@@ -126,11 +128,9 @@ export function flags(list) {
   const g = new THREE.Group(), pole = [], cloth = [], foot = [];
   list.forEach(([x, z, color], i) => {
     foot.push(cyl(0.28, 0.34, 0.3, 0xd8c3b0, x, 0.3, z, 14)); pole.push(cyl(0.035, 0.07, 8, 0xd7dadc, x, 4.4, z, 10), ball(0.1, 0xe3c46a, x, 8.45, z, 2));
-    const p = new THREE.PlaneGeometry(2.1, 1.35, 16, 5), a = p.attributes.position;
-    for (let k = 0; k < a.count; k++) { const u = (a.getX(k) + 1.05) / 2.1, v = a.getY(k); a.setXYZ(k, x + Math.sin(u * 8 + i * 1.3 + v * 0.7) * 0.16 * u, 7.55 + v * (1 - 0.12 * u) - 0.5 * u * u, z + 0.05 + u * 1.85); }
-    p.computeVertexNormals(); p.deleteAttribute('uv'); cloth.push(paint(p, color));
+    cloth.push(flag({ x, y: 8.25, z, w: 2.1, h: 1.4, ry: WIND - LOTTE.ry, ...(i ? { color } : { design: 'vn' }) }));   // the first is the national flag
   });
-  g.add(mesh(merge(foot), std()), mesh(merge(pole), std({ roughness: 0.35, metalness: 0.6 })), mesh(merge(cloth), std({ roughness: 0.85, side: THREE.DoubleSide })));
+  g.add(mesh(merge(foot), std()), mesh(merge(pole), std({ roughness: 0.35, metalness: 0.6 })), flagMesh(cloth));
   return g;
 }
 

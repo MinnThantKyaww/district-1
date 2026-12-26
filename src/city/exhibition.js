@@ -4,6 +4,7 @@
 // 31 m) from the Vietnamese press, the look from photos on Google Maps. Which
 // side carries the screen is my reading of those photos.
 import * as THREE from 'three';
+import { flag, flagMesh } from './cloth.js';
 import { coatedGlass } from './materials.js';
 import { MIRRORS } from './paint.js';
 import { v3, box, cyl, rod, merge, mesh, instances, canvasTexture, rng } from './kit.js';
@@ -266,31 +267,16 @@ export function exhibition() {
   sign.position.copy(put(-9.5, 6.27, 1.2));
   sign.rotation.y = turn;
   g.add(sign);
-  // three flagpoles: a bolted base plate, a tapered pole with a collar and a gold finial, a halyard rope, and cloth flags that wave (a 16 x 6 grid
-  // pushed into ripples that grow towards the free end, drooping a little), the red ones with a yellow star
-  const flagTex = (red) => canvasTexture(256, 160, (c, w, h) => {
-    if (red) {
-      c.fillStyle = '#da251d'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffde00'; c.beginPath();
-      for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? 22 : 58; c.lineTo(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r); } c.closePath(); c.fill();
-    } else { c.fillStyle = '#1f6fb4'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.fillRect(0, h * 0.44, w, h * 0.12); }
-  }, { repeat: false });
-  const flagMats = [new THREE.MeshStandardMaterial({ map: flagTex(true), side: THREE.DoubleSide, roughness: 0.85 }), new THREE.MeshStandardMaterial({ map: flagTex(false), side: THREE.DoubleSide, roughness: 0.85 })];
-  const flagGeos = [[], []];
+  // three flagpoles: a bolted base plate, a tapered pole with a collar and a gold finial, a halyard rope, and cloth flags that wave (cloth.js)
+  const flown = [];
   for (const [i, color] of [[0, 0], [1, 1], [2, 0]]) {
     const p = put(7 + i * 2.2, 6, 0);
     parts.push(cyl(0.05, 0.1, 9, 0xd9dde0, p.x, 4.5, p.z, 10), cyl(0.3, 0.32, 0.08, 0x6d7378, p.x, 0.04, p.z, 10), cyl(0.14, 0.16, 0.3, 0xcfd3d6, p.x, 0.25, p.z, 10), cyl(0.09, 0.09, 0.06, 0xcfd3d6, p.x, 3.0, p.z, 10),
       cyl(0.02, 0.13, 0.26, 0xd9b345, p.x, 9.12, p.z, 10), cyl(0.045, 0.045, 0.05, 0xd9b345, p.x, 9.28, p.z, 10),
       rod(v3(p.x + 0.1, 1.4, p.z), v3(p.x + 0.1, 8.7, p.z), 0.008, 0.008, 0x8d8d8d, 3));
-    const fg = new THREE.PlaneGeometry(1.9, 1.2, 16, 6), pos = fg.attributes.position;
-    for (let v = 0; v < pos.count; v++) {
-      const u = (pos.getX(v) + 0.95) / 1.9, y = pos.getY(v);
-      pos.setZ(v, Math.sin(u * 7.5 + i * 1.7 + y * 1.3) * 0.16 * u * (0.5 + u * 0.5));
-      pos.setY(v, y - 0.16 * u * u);
-    }
-    fg.computeVertexNormals(); fg.rotateY(turn); fg.translate(p.x + out.z * 1.0, 8.3, p.z - out.x * 1.0);
-    flagGeos[color].push(fg);
+    flown.push(flag({ x: p.x, y: 8.95, z: p.z, w: 2.1, h: 1.4, design: color ? 'blueBand' : 'vn' }));
   }
-  for (let k = 0; k < 2; k++) if (flagGeos[k].length) { const m = mesh(merge(flagGeos[k]), flagMats[k]); g.add(m); }
+  g.add(flagMesh(flown));
   const trees = [-21.5, -17.8, 15.5, 19.5].map((side, i) => {
     const p = put(side, 4.5, 0);
     return { x: p.x, z: p.z, s: 0.6, ry: i * 2 };

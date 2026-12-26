@@ -2,6 +2,7 @@
 // navy band, a glazed saloon, an open upper deck under a white awning, rails all round and strings of bulbs from the mast. No operator name.
 // Local frame: bow +z, water at y 0, about 32 m long and 6.6 m wide.
 import * as THREE from 'three';
+import { flag, flagMesh } from './cloth.js';
 import { v3, box, cyl, rod, ball, merge, mesh, instances, festoon, paint } from './kit.js';
 import { soft } from './shape3d.js';
 import { glowAtNight } from './paint.js';
@@ -93,8 +94,7 @@ export function cruiseBoat() {
   festoon(cables, bulbs, M, v3(0, Y + 2.8, -12.6), 0.5, 0.75);
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) festoon(cables, bulbs, v3(s * 2.78, Y + 2.42, -12.4 + i * 3.05), v3(s * 2.78, Y + 2.42, -9.35 + i * 3.05), 0.12, 0.6);
   body.push(rod(v3(0, Y + 0.9, -13.2), v3(0, Y + 3.0, -14.2), 0.03, 0.025, WHITE, 6));
-  const star = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.092 : 0.24, a = Math.PI / 2 + i * Math.PI / 5; star[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
-  body.push(box(0.02, 0.8, 1.2, 0xda251d, 0, Y + 2.5, -14.75)); for (const s of [-1, 1]) body.push(paint(new THREE.ShapeGeometry(star).rotateY(s * Math.PI / 2).translate(s * 0.014, Y + 2.5, -14.75), 0xffdf1a));
+  g.add(flagMesh([flag({ x: 0, y: Y + 2.92, z: -14.16, w: 1.35, h: 0.9, ry: Math.PI / 2, design: 'vn', gap: 0.05 })]));   // streams aft
   g.add(mesh(merge([...body, ...cables].map(clean)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 })));
   g.add(mesh(merge(warm.map(clean)), glowAtNight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), 0xe8a452, 0.6)));   // everything the lamps shine on
   const panes = new THREE.Mesh(merge(glass.map(clean)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.26, depthWrite: false })); g.add(panes);

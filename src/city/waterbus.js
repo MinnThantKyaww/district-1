@@ -2,6 +2,7 @@
 // sweeping down to the bow, a chequered stripe and the flag on top.
 // It faces +z and y = 0 is the water.
 import * as THREE from 'three';
+import { flag, flagMesh } from './cloth.js';
 import { v3, box, cyl, rod, paint, merge, solid, canvasTexture, rng } from './kit.js';
 import { soft, orb, profile } from './shape3d.js';
 import { glowAtNight } from './paint.js';
@@ -80,18 +81,6 @@ const chequer = () => canvasTexture(64, 64, (c) => {
   c.fillRect(0, 0, 32, 32);
   c.fillRect(32, 32, 32, 32);
 });
-
-const flag = () => canvasTexture(192, 128, (c) => {
-  c.fillStyle = '#da251d';
-  c.fillRect(0, 0, 192, 128);
-  c.fillStyle = '#ffde00';
-  c.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 15 : 39;
-    c.lineTo(96 + Math.cos(a) * r, 66 + Math.sin(a) * r);
-  }
-  c.fill();
-}, { repeat: false });
 
 const emblem = () => canvasTexture(256, 128, (c) => {
   c.clearRect(0, 0, 256, 128);
@@ -241,13 +230,7 @@ export function riverTaxi({ docked = false } = {}) {
   const stripe = new THREE.MeshStandardMaterial({ map: checks, roughness: 0.4, side: THREE.DoubleSide });
   for (const g of built.stripe) boat.add(new THREE.Mesh(g, stripe));
 
-  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8, 12, 1), new THREE.MeshStandardMaterial({ map: flag(), roughness: 0.7, side: THREE.DoubleSide, emissive: 0x2a0503 }));
-  const p = cloth.geometry.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) + 0.6) * 6) * 0.07 * (p.getX(i) + 0.6)); // rippling
-  cloth.geometry.computeVertexNormals();
-  cloth.rotation.y = Math.PI / 2;
-  cloth.position.set(0, 5.45, 0.78);
-  boat.add(cloth);
+  boat.add(flagMesh([flag({ x: 0, y: 5.84, z: 1.4, w: 1.2, h: 0.8, ry: Math.PI / 2, design: 'vn', gap: 0.05 })]));   // streams aft
   const logo = new THREE.MeshStandardMaterial({ map: emblem(), transparent: true, alphaTest: 0.3 });
   for (const s of [-1, 1]) {
     const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.34), logo);

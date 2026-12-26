@@ -5,6 +5,7 @@
 // Layout and the look are artistic: only the carousel and castle positions come from
 // the earlier plaza layout.
 import * as THREE from 'three';
+import { flag, drop, flagMesh, WIND } from './cloth.js';
 import { v3, box, cyl, rod, ball, merge, paint, instances, rng, canvasTexture } from './kit.js';
 import { soft, orb, loft } from './shape3d.js';
 import { glowAtNight } from './paint.js';
@@ -207,6 +208,7 @@ function castle() {
   arch.applyMatrix4(new THREE.Matrix4().setPosition(0, 1.5, D / 2 - 0.7));
   p.push(paint(arch, PINK), soft(3.4, 1.0, 1.1, 0.4, PINK, 0, 3.4, D / 2 - 0.7));
   // four towers: a fat bulging body, a domed cap in another colour, a flag on top
+  const flown = [];
   for (const [x, z, body, cap] of [[-1, -1, CYAN, PURPLE], [1, -1, ORANGE, BLUE], [-1, 1, PINK, YELLOW], [1, 1, GREEN, RED]]) {
     const cx = x * (W / 2 - 0.4), cz = z * (D / 2 - 0.4);
     const tower = loft([[0.8, 0.8, 0.8], [1.0, 1.0, 1.0], [2.2, 1.08, 1.08], [3.3, 1.0, 1.0], [3.8, 1.04, 1.04], [4.0, 0.9, 0.9]], body, 20);
@@ -217,9 +219,7 @@ function castle() {
     [[1.4, WHITE], [2.0, YELLOW], [2.6, WHITE]].forEach(([y, c]) => p.push(paint(new THREE.TorusGeometry(1.08, 0.075, 8, 28).rotateX(Math.PI / 2).translate(cx, y, cz), c)));
     for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; p.push(ball(0.17, i % 2 ? WHITE : YELLOW, cx + Math.cos(a) * 1.06, 3.2, cz + Math.sin(a) * 1.06, 1)); }
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; p.push(ball(0.2, RAINBOW[(i + Math.round(x + z + 4)) % 8], cx + Math.cos(a) * 0.98, 3.95, cz + Math.sin(a) * 0.98, 1)); }
-    const flag = new THREE.BufferGeometry().setFromPoints([v3(cx, 6.8, cz), v3(cx, 6.2, cz), v3(cx + 0.9, 6.5, cz + 0.1)]);
-    flag.computeVertexNormals();
-    p.push(paint(flag, x * z > 0 ? BLUE : GREEN));
+    flown.push(flag({ x: cx, y: 6.8, z: cz, w: 1.0, h: 0.6, ry: WIND + 0.4, color: x * z > 0 ? BLUE : GREEN, tip: 0.05, gap: 0.03 }));
   }
   // round battlement bumps along the back and side walls
   for (let i = -3; i <= 3; i++) p.push(orb(0.42, 0.34, 0.42, RAINBOW[(i + 3) % 8], i * 1.15, 3.35, -D / 2 + 0.7));
@@ -269,7 +269,7 @@ function castle() {
   const curve = new THREE.CatmullRomCurve3([v3(0, 0.44, -D / 2 - 1.5), v3(0, 0.3, -D / 2 - 1.0), v3(0.2, 0.28, -D / 2 - 0.2), v3(0, 0.6, -D / 2 + 0.05)]);
   p.push(paint(new THREE.TubeGeometry(curve, 24, 0.19, 10), 0x2b2e33));
   for (let i = 1; i < 9; i++) p.push(paint(new THREE.TorusGeometry(0.2, 0.015, 6, 12).rotateX(Math.PI / 2).translate(0.2 * Math.sin(i / 8 * Math.PI) * 0.4, 0.3, -D / 2 - 1.4 + i * 0.16), 0x1a1c20));
-  g.add(shadowed(flat(p), vinyl));
+  g.add(shadowed(flat(p), vinyl), flagMesh(flown));
   g.position.set(CASTLE.x, 0, CASTLE.z);
   g.rotation.y = -0.4;
   return { group: g };
@@ -279,7 +279,7 @@ function castle() {
 // Local coordinates match the castle's (it stands at the origin, entrance toward +z).
 function castleCourt() {
   const g = new THREE.Group();
-  const stone = [], timber = [], metal = [], cloth = [], mat = [], bulbs = [];
+  const stone = [], timber = [], metal = [], mat = [], bulbs = [];
   const X0 = -8.5, X1 = 16.5, Z0 = -7.6, Z1 = 9.4;
   // the rubber floor, riders and the rest of the play court: playCourt.js. The mat below lies under it
   g.add(playCourt());
@@ -322,7 +322,7 @@ function castleCourt() {
   };
   const lamps = [[-6.8, 8.6], [6.8, 8.6], [-7.6, -6.4], [15.4, -6.4]];
   lamps.forEach(([x, z]) => lampAt(x, z));
-  const flagCols = [0xd8413a, 0xf2c230, 0x2f6fd0, 0x2fa85c, 0xe86fa0, 0xff7a2a];
+  const strung = [], flagCols = [0xd8413a, 0xf2c230, 0x2f6fd0, 0x2fa85c, 0xe86fa0, 0xff7a2a];
   for (const [[ax, az], [bx, bz]] of [[[-6.8, 8.6], [6.8, 8.6]], [[-7.6, -6.4], [15.4, -6.4]]]) {
     const n = 26;
     let prev = null;
@@ -330,9 +330,7 @@ function castleCourt() {
       const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = 3.4 - Math.sin(t * Math.PI) * 0.7;
       if (prev) metal.push(rod(v3(prev[0], prev[1], prev[2]), v3(x, y, z), 0.012, 0.012, 0x6a6a6a, 4));
       if (i > 0 && i < n && i % 1 === 0) {
-        const fl = new THREE.BufferGeometry().setFromPoints([v3(x - 0.2 * (bx - ax) / Math.abs(bx - ax || 1), y, z), v3(x + 0.2 * (bx - ax) / Math.abs(bx - ax || 1), y, z), v3(x, y - 0.42, z)]);
-        fl.computeVertexNormals();
-        cloth.push(paint(fl, flagCols[i % flagCols.length]));
+        strung.push(drop(flagCols[i % flagCols.length], x, y, z, Math.atan2(-(bz - az), bx - ax), 0.4, 0.42));
       }
       prev = [x, y, z];
     }
@@ -356,7 +354,7 @@ function castleCourt() {
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
   }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, 0.135, 0.4);
-  g.add(shadow, board, benchMesh, shadowed(flat(stone), MAT.stone()), shadowed(flat(timber), timberMat), shadowed(flat(metal), MAT.paintedMetal({ roughness: 0.5 })), shadowed(flat(cloth), clothMat), shadowed(flat(mat), weather(std({ vertexColors: true, roughness: 0.82 }), 'courtmat', { grime: 0.6, mottle: 0.6, rough: 0.15 })));
+  g.add(shadow, board, benchMesh, flagMesh(strung), shadowed(flat(stone), MAT.stone()), shadowed(flat(timber), timberMat), shadowed(flat(metal), MAT.paintedMetal({ roughness: 0.5 })), shadowed(flat(mat), weather(std({ vertexColors: true, roughness: 0.82 }), 'courtmat', { grime: 0.6, mottle: 0.6, rough: 0.15 })));
   g.add(instances(new THREE.SphereGeometry(0.17, 12, 10), bulbMat, bulbs, false));
   flowers.forEach((list, i) => g.add(instances(flowerClump(40 + i, FC[i]), leafMaterial, list, false)));
   g.add(instances(shrub(77, [0x2f7a30, 0x3c8c1e]), leafMaterial, shrubs, false), instances(grassTuft(5), leafMaterial, tufts, false));

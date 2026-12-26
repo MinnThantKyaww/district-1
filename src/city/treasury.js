@@ -6,8 +6,9 @@
 // The Treasury is 5 m shallower than its map outline (49 m), so there is a lane beside Bitexco's sloped glass entrance.
 // Guesses: the sides and courts of the Treasury, the tower's depth and its Đồng Khởi side.
 import * as THREE from 'three';
+import { flag, flagMesh, WIND } from './cloth.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { box, cyl, merge, mesh, paint, canvasTexture } from './kit.js';
+import { box, cyl, merge, mesh, paint } from './kit.js';
 import { glassMaterial } from './marina.js';
 import { shopPane } from './melinhsquare.js';
 import { arch } from './melinhhotels.js';
@@ -72,8 +73,7 @@ export function treasury() {
   K.glow.push(clean(F.put(C, box(12.4, 0.05, 4.6, 0xffeccb, 0, 6.0, D + 2.7))));
   for (let k = 0; k < 3; k++) add([box(12.6 - k, 0.16, 2.6 - k * 0.7, 0xb9ae98, 0, 0.1 + k * 0.15, D + 1.3 - k * 0.3)]);
   g.add(stand(F, C, board(['KHO BẠC NHÀ NƯỚC'], 9.5, 0.8, '#f7e6b0', '#8f2a22'), 5.5, D + 0.22));
-  const flag = canvasTexture(192, 128, (c) => { c.fillStyle = '#d4251c'; c.fillRect(0, 0, 192, 128); c.fillStyle = '#ffd91a'; c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? 15 : 38; c.lineTo(96 + Math.cos(a) * q, 64 + Math.sin(a) * q); } c.fill(); }, { repeat: false });
-  { const p = new THREE.PlaneGeometry(2.7, 1.8, 8, 1), P = p.attributes.position; for (let k = 0; k < P.count; k++) P.setZ(k, Math.sin((P.getX(k) + 1.35) * 2.2) * 0.16); p.computeVertexNormals(); g.add(stand(F, C - 1.4, new THREE.Mesh(p, new THREE.MeshStandardMaterial({ map: flag, side: THREE.DoubleSide, roughness: 0.8 })), 22.9, D - 0.4)); }
+  g.add(stand(F, C, flagMesh([flag({ x: 0, y: 0, z: 0, w: 2.7, h: 1.8, ry: WIND - F.at(C).ry, design: 'vn', gap: 0.09 })]), 23.8, D - 0.4));
   for (const u of [-9.4, 9.4]) K.add(F, C + u, [box(1.1, 0.9, 1.1, 0x6f7a74, 0, 0.45, 1.7), cyl(0.05, 0.62, 2.6, 0x3d6b32, 0, 2.1, 1.7, 9)]);
   // chimneys of the old roofs, ridge caps
   for (const [u, v] of [[14, 6.5], [U - 14, 6.5], [U / 2, V - 6.5]]) { const [x, z] = at(u, v); K.stone.push(clean(box(1.3, 2.4, 1.3, WALL, x, H + 5, z, ru)), clean(box(1.7, 0.25, 1.7, TRIM, x, H + 6.3, z, ru))); }

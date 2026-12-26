@@ -5,6 +5,7 @@
 // roof, two car-park decks over the shops and a stone portico. The museum: a big box wrapped in white louvres on a red base, set back behind a
 // garden with a bust on black granite. Guesses: the backs, the garden beds, the ground-floor interiors.
 import * as THREE from 'three';
+import { flag, flagMesh } from './cloth.js';
 import { box, cyl, ball, rod, paint, merge, mesh, canvasTexture, instances, rng, v3 } from './kit.js';
 import { soft, orb } from './shape3d.js';
 import { coatedGlass, MAT } from './materials.js';
@@ -183,8 +184,7 @@ export function museum(G) {
     for (const [z, n] of [[z0, -1], [z1, 1]]) P.frame.push(box(D + 0.3, 0.33, 0.3, c, X - D / 2, y, z + n * 0.14)); P.frame.push(box(0.3, 0.33, L, c, X - D - 0.14, y, zc));
   }
   P.frame.push(box(D + 0.7, 0.35, L + 0.7, 0xf6f7f5, X - D / 2, HT + 0.12, zc)); P.stone.push(box(D - 0.6, 0.16, L - 0.6, 0xaaa79e, X - D / 2, HT + 0.28, zc), box(5, 1.8, 8, 0xd9d6cd, X - 9, HT + 1.1, zc + 6));
-  const flag = sheet(2.7, 1.8, 512, (c, W, H) => { c.fillStyle = '#d2232a'; c.fillRect(0, 0, W, H); c.fillStyle = '#ffd31a'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, R = (i % 2 ? 0.38 : 1) * H * 0.32; c.lineTo(W / 2 + Math.cos(a) * R, H / 2 + Math.sin(a) * R); } c.fill(); }, 0.12); flag.material.side = THREE.DoubleSide;
-  P.metal.push(cyl(0.05, 0.07, 7, 0xdfe3e4, X - 1.6, HT + 3.8, zc - 1.5, 10), ball(0.11, 0xe2b84c, X - 1.6, HT + 7.35, zc - 1.5, 1)); flag.position.set(X - 1.6, HT + 6.2, zc - 0.05); G.add(flag);
+  P.metal.push(cyl(0.05, 0.07, 7, 0xdfe3e4, X - 1.6, HT + 3.8, zc - 1.5, 10), ball(0.11, 0xe2b84c, X - 1.6, HT + 7.35, zc - 1.5, 1)); G.add(flagMesh([flag({ x: X - 1.6, y: HT + 7.15, z: zc - 1.5, w: 2.7, h: 1.8, design: 'vn' })]));
   // the court: polished red granite with a pale border, three steps, the bust on black granite, potted bonsai
   P.stone.push(box(7, 0.34, 21, 0xb9b1a2, X + 1.9, 0.17, zc), box(5.8, 0.36, 19.6, 0x9c4a3c, X + 1.9, 0.18, zc)); for (let i = -9; i <= 9; i += 1.5) P.dark.push(box(5.8, 0.365, 0.03, 0x74352b, X + 1.9, 0.183, zc + i)); for (let k = 0; k < 3; k++) P.stone.push(box(0.4, 0.12 * (3 - k), 12, 0xd8d0c0, X + 5.6 + k * 0.4, 0.06 * (3 - k), zc));
   P.dark.push(soft(1.7, 0.35, 2.6, 0.04, 0x1c1d1f, X + 2.6, 0.53, zc), soft(1.05, 1.9, 1.5, 0.05, 0x232527, X + 2.6, 1.65, zc)); P.metal.push(box(0.03, 0.34, 0.95, 0xd9b25c, X + 3.14, 1.75, zc));

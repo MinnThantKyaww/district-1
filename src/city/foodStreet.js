@@ -211,9 +211,4 @@ export function banhMiCart(style) {
   return { solid: merge(p), glass: merge(glass), boards: merge(boards), glow: merge(glow) };
 }
 
-// triangular pennant for the strings over the plaza, its top edge at (x, y, z)
-export function pennant(color, x, y, z, ry, w = 0.34, h = 0.44) {
-  const tri = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(0, -h), new THREE.Vector2(w / 2, 0)]);
-  return paint(new THREE.ExtrudeGeometry(tri, { depth: 0.01, bevelEnabled: false }).rotateY(ry).translate(x, y, z), color);
-}
 export const bulbMaterial = (power = 2.6) => glowAtNight(new THREE.MeshStandardMaterial({ color: 0xfff4dc, roughness: 0.35 }), 0xffc070, power);

@@ -12,6 +12,7 @@ import { friendship, onFriendship, RING } from './friendship.js';
 import { beds, bench, coping } from './underBridge.js';
 import { MAT } from './materials.js';
 import * as THREE from 'three';
+import { flag, drop, flagMesh } from './cloth.js';
 import { shopPane, shopMaterial } from './melinhsquare.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cruiseBoat } from './cruiseBoat.js';
@@ -114,12 +115,14 @@ function wharf(g) {
     g.add(mesh(merge(seat.map(clean)), std({ roughness: 0.75 })), instances(shrub(131, [0x2f6d24, 0x4a8c30]), leafMaterial, green, false), instances(flowerClump(132, 0xef6a50), leafMaterial, bloom, false));
   }
   // round planters with a shrub bed and a tall flag pole each, along the hall front (none south of z 12: the café and its bonsai bowl stand there)
-  const flags = [0x2f6fb0, 0xf2b630, 0xd8352b];
+  const flags = [0x2f6fb0, 0xf2b630, 0xd8352b], flown = [];
   [[-5.5, -20], [-5.5, -9.5], [-5.5, 9.5]].forEach(([x, z], i) => {
     parts.push(cyl(1.75, 1.85, 0.55, 0x3a3d42, x, 0.3, z, 28), cyl(1.58, 1.58, 0.1, 0x4a3b2c, x, 0.58, z, 24));
     bushes.push({ x, y: 0.6, z: z - 0.5, s: 1.25, ry: z }, { x: x + 0.6, y: 0.6, z: z + 0.5, s: 1.0, ry: z * 2 });
-    parts.push(cyl(0.05, 0.07, 7.2, 0xcfd3d6, x - 0.4, 3.9, z + 0.6, 8), box(0.04, 0.9, 1.4, flags[i], x - 0.4, 6.7, z + 1.3));
+    parts.push(cyl(0.05, 0.07, 7.2, 0xcfd3d6, x - 0.4, 3.9, z + 0.6, 8), ball(0.1, 0xd9b24a, x - 0.4, 7.56, z + 0.6, 2));
+    flown.push(flag({ x: x - 0.4, y: 7.36, z: z + 0.6, w: 1.8, h: 1.2, color: flags[i] }));
   });
+  g.add(flagMesh(flown));
   // white tents and a row of white parasols with round tables on the north side
   for (const [x, z] of [[-15.5, -21], [-15.5, -11.5], [-8.5, -16]]) {
     for (const [dx, dz] of [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]]) parts.push(cyl(0.05, 0.05, 2.7, 0xcfd3d6, x + dx, 1.4, z + dz, 6));
@@ -246,16 +249,9 @@ function hall(g) {
   // the standing-letter frame, the big warm-orange globe at its south end, the flagpole with its flag and red-and-yellow bunting along the roofline (reference photo)
   for (let z = cz - 4.6; z <= cz + 4.7; z += 2.3) parts.push(box(0.08, 0.7, 0.08, WHITE, X0 + 0.4, RY + 0.85, z));
   parts.push(box(0.1, 0.1, 10.2, WHITE, X0 + 0.4, RY + 0.78, cz));
-  parts.push(cyl(0.05, 0.08, 9.5, 0xe8e8e4, X0 - 0.7, 4.75, Z0 + 0.8, 8), ball(0.12, 0xd9b24a, X0 - 0.7, 9.6, Z0 + 0.8, 1), cyl(0.09, 0.09, 0.1, 0xd9b24a, X0 - 0.7, 9.45, Z0 + 0.8, 10), box(0.03, 0.05, 1.5, 0xd9d6cc, X0 - 0.7, 9.0, Z0 + 1.55));
-  { // the national flag, waving: red field with a gold five-point star, cloth rippling more towards the free end
-    const ft = canvasTexture(384, 256, (c) => { c.fillStyle = '#da251d'; c.fillRect(0, 0, 384, 256); c.fillStyle = '#ffff00'; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 36 : 92, an = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(192 + Math.cos(an) * r, 132 + Math.sin(an) * r); } c.closePath(); c.fill(); });
-    const fg = new THREE.PlaneGeometry(1.9, 1.2, 24, 8), fp = fg.attributes.position;
-    for (let i = 0; i < fp.count; i++) { const u = (0.95 - fp.getX(i)) / 1.9; fp.setZ(i, Math.sin(u * 9 - fp.getY(i) * 1.2) * 0.16 * u); }
-    fg.computeVertexNormals();
-    const flag = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ft, roughness: 0.85, side: THREE.DoubleSide }));
-    flag.position.set(X0 - 0.7, 8.95, Z0 + 1.75); flag.rotation.y = Math.PI / 2; g.add(flag);
-  }
-  for (let z = Z0 - 0.6; z < 34.6; z += 0.42) { const sag = Math.sin(((z - Z0) % 6) / 6 * Math.PI) * 0.35; parts.push(cyl(0.13, 0.13, 0.015, 0xd8251d, X0 - 1.05, RY - 0.14 - sag, z, 3, Math.PI / 2, Math.PI / 2), box(0.01, 0.045, 0.045, 0xf6d02a, X0 - 1.065, RY - 0.11 - sag, z, 0, Math.PI / 4)); }
+  parts.push(cyl(0.05, 0.08, 9.5, 0xe8e8e4, X0 - 0.7, 4.75, Z0 + 0.8, 8), ball(0.12, 0xd9b24a, X0 - 0.7, 9.6, Z0 + 0.8, 1), cyl(0.09, 0.09, 0.1, 0xd9b24a, X0 - 0.7, 9.45, Z0 + 0.8, 10));
+  g.add(flagMesh([flag({ x: X0 - 0.7, y: 9.34, z: Z0 + 0.8, w: 2.1, h: 1.4, design: 'vn' })]));   // the national flag
+  { const strip = []; for (let z = Z0 - 0.6; z < 34.6; z += 0.36) { const sag = Math.sin(((z - Z0) % 6) / 6 * Math.PI) * 0.35; strip.push(drop(0xffffff, X0 - 1.05, RY - 0.06 - sag, z, Math.PI / 2, 0.3, 0.38, 'starDrop')); } g.add(flagMesh(strip)); }   // red pennants with a gold star along the roofline
   // boarding gates: a pair of steel-and-white pedestals per lane with a card reader, a lit green arrow, and glass flap doors between them
   for (const z of [Z0 + 7.6, Z0 + 12.4]) for (const dz of [-0.55, 0.55]) {
     parts.push(box(0.4, 0.08, 0.9, 0x6f777c, X0 + 4.3, 0.17, z + dz), soft(0.34, 1.0, 0.8, 0.04, 0xe9e9e6, X0 + 4.3, 0.68, z + dz), box(0.36, 0.05, 0.84, 0xb7bcc0, X0 + 4.3, 1.2, z + dz), box(0.2, 0.2, 0.04, 0x25282c, X0 + 4.2, 1.34, z + dz - 0.3, 0.3), box(0.04, 0.18, 0.22, 0x2f6fb0, X0 + 4.12, 0.95, z + dz), box(0.02, 0.5, 0.5, 0x2a6f8a, X0 + 4.12, 0.55, z + dz));
@@ -1543,33 +1539,7 @@ function flagpole() {
     for (const sx of [-1, 1]) iron.push(rod(v3(0, y - 3.2, 0), v3(sx * w / 2, y, 0), 0.025, 0.025, 0x3a3c3e, 4), rod(v3(sx * w / 2, y, 0), v3(0, y + 2.2, 0), 0.02, 0.02, 0x3a3c3e, 4));
   }
   iron.push(rod(v3(0, 2.4, 0.4), v3(0, 38.6, 0.15), 0.012, 0.012, 0x2e3032, 3)); // halyard
-  // Cloth and star follow the same folds. The free edge lifts off the pole.
-  const cloth = (u,v) => v3(7.5*u,39.1-2.45*v+.23*u*Math.sin(7*u+.6*v),
-    .15+u*(.46*Math.sin(9*u+.35*v)+.17*Math.sin(17*u)));
-  const clothPts=[], starPts=[];
-  for(let i=0;i<36;i++) for(let j=0;j<8;j++){
-    const a=i/36,b=(i+1)/36,c=j/8,d=(j+1)/8;
-    clothPts.push(cloth(a,c),cloth(a,d),cloth(b,c),cloth(b,c),cloth(a,d),cloth(b,d));
-  }
-  const tip = i => {
-    const a=i*Math.PI/5-Math.PI/2, r=i%2?.31:.81;
-    return [.5+r*Math.cos(a)/3.675,.5+r*Math.sin(a)/2.45];
-  };
-  for(let i=0;i<10;i++){
-    const a=tip(i), b=tip(i+1);
-    const vertex=(u,v)=>cloth(.5+u*(a[0]-.5)+v*(b[0]-.5),.5+u*(a[1]-.5)+v*(b[1]-.5));
-    for(let j=0;j<10;j++) for(let k=0;k<10-j;k++){
-      const u=j/10,v=k/10;
-      starPts.push(vertex(u,v),vertex(u+.1,v),vertex(u,v+.1));
-      if(j+k<9) starPts.push(vertex(u+.1,v),vertex(u+.1,v+.1),vertex(u,v+.1));
-    }
-  }
-  for(const [pts,color] of [[clothPts,0xdb1823],[starPts,0xffdb21]]){
-    const geo = new THREE.BufferGeometry().setFromPoints(pts);
-    geo.computeVertexNormals();
-    g.add(mesh(geo,new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:.85,
-      polygonOffset:true,polygonOffsetFactor:pts===starPts?-3:0,polygonOffsetUnits:pts===starPts?-3:0})));
-  }
+  g.add(flagMesh([flag({ x: 0, y: 39.0, z: 0, w: 5.4, h: 3.6, design: 'vn', gap: 0.2, fine: 1.5 })]));   // 2:3, the proportion of the national flag
   // Octagonal tiled cap and cornice on the existing signal plinth.
   for(const [r,y] of [[9.4,3.25],[7.4,4.45]]){
     wh.push(cyl(r,r,.16,0xeee1c3,0,y,0,8),cyl(1.2,r,1.53,0xb95934,0,y+.84,0,8));

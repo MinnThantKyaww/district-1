@@ -7,6 +7,7 @@
 // Guesses: the lobby's inside, the back and the roof plant, the exact floor heights.
 // Everything is in world coordinates; the base follows the mapped outline (OSM building ring 297).
 import * as THREE from 'three';
+import { flag, flagMesh } from './cloth.js';
 import { box, cyl, rod, v3, merge, mesh, paint, canvasTexture, instances } from './kit.js';
 import { coatedGlass, MAT } from './materials.js';
 import { glowAtNight, boostAtNight, floorLight } from './paint.js';
@@ -173,8 +174,9 @@ export function hiltonSaigon() {
   { const a = [-403.1, 545.8], b = [-399.95, 555.4], n = [0.95, -0.31], q = (p, d) => [p[0] + n[0] * d, p[1] + n[1] * d]; stone.push(prism([q(a, -1.4), q(b, -1.4), q(b, 1.4), q(a, 1.4)], 0.02, 0.055, 0xd9cfbd)); for (const e of [-1.5, 1.5]) stone.push(prism([q(a, e - 0.1), q(b, e - 0.1), q(b, e + 0.1), q(a, e + 0.1)], 0.02, 0.09, 0x8d867a)); }
   // clipped hedges along the kerb with the way in between them, as in the photo of the drive (chudu24.com)
   for (const [a, b] of [[[-404.9, 529], [-404.2, 536.5]], [[-404.1, 537.5], [-402.9, 544]]]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = Math.atan2(b[0] - a[0], b[1] - a[1]), [x, z] = at(a, b, 0.5); stone.push(box(1.1, 0.3, L, 0xc9c1b1, x, 0.17, z, ry)); for (let d = 0.35; d < L - 0.2; d += 0.42) for (const e of [-0.24, 0.24]) { const [u, w] = at(a, b, d / L); hedge.push({ x: u + e, y: 0.28, z: w, ry: d * 7 + e, s: 0.7 }); } }
-  const FLAGS = [0x173a7a, 0xda251d, 0x173a7a];
-  FLAGS.forEach((c, k) => { const x = -401.6 - k * 1.2, z = 560.6 + k * 0.9; white.push(cyl(0.04, 0.07, 8.4, 0xdfe3e4, x, 4.4, z, 10), cyl(0.09, 0.09, 0.1, 0xd9b25c, x, 8.65, z, 10)); const f = new THREE.PlaneGeometry(0.75, 2, 4, 6), P = f.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, Math.sin(P.getX(i) * 5 + P.getY(i) * 2) * 0.1); f.computeVertexNormals(); g.add(new THREE.Mesh(f, new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 0.8 })).translateX(x + 0.42).translateY(7.4).translateZ(z)); });
+  const flown = [];
+  [{ color: 0x1d4488 }, { design: 'vn' }, { color: 0x1d4488 }].forEach((look, k) => { const x = -401.6 - k * 1.2, z = 560.6 + k * 0.9; white.push(cyl(0.04, 0.07, 8.4, 0xdfe3e4, x, 4.4, z, 10), cyl(0.09, 0.09, 0.1, 0xd9b25c, x, 8.65, z, 10)); flown.push(flag({ x, y: 8.45, z, w: 1.38, h: 0.92, ...look })); });
+  g.add(flagMesh(flown));
 
   // ---- one mesh per material ----
   const one = (list, material, cast = true) => { if (list.length) g.add(mesh(merge(list.map(clean)), material, cast)); };

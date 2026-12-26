@@ -3,10 +3,11 @@
 // baodautu.vn, kenh14.vn and the owner's Street View of April 2026 (eleven poles on a long red granite plinth, Brunei at the north end).
 // Place: Google pin 10.771807, 106.7065754 = (-320, 906). It stands 7 m north of the pin here, so the way to Pier 3 stays open.
 import * as THREE from 'three';
+import { flag, flagMesh, clothMaterial } from './cloth.js';
 import { box, cyl, merge, mesh, paint, canvasTexture, rng, instances } from './kit.js';
 import { MAT } from './materials.js';
 import { glowAtNight } from './paint.js';
-import { shrub, flowerClump, leafMaterial, windTime } from './plants.js';
+import { shrub, flowerClump, leafMaterial } from './plants.js';
 
 export const RING = { x: -319.2, z: 898.6, r: 4.2 };
 const FLAGS = { a: [-326.9, 931.5], b: [-329.6, 972.5] };   // the plinth, along the road (satellite)
@@ -95,18 +96,11 @@ export function friendship() {
   for (let i = 0; i < 11; i++) {
     const [x, z] = at((i + 0.5) / 11);
     red.push(box(0.62, 0.14, 0.62, 0x7c342b, x, 1.32, z, RY)); steel.push(cyl(0.055, 0.105, H, 0xd5d9db, x, 1.38 + H / 2, z, 12), cyl(0.16, 0.18, 0.1, 0xaeb4b8, x, 1.42, z, 14), cyl(0.1, 0.1, 0.08, 0xe6e2d2, x, 1.4 + H, z, 12));
-    const f = new THREE.PlaneGeometry(FW, FH, 18, 6), uv = f.attributes.uv, p = f.attributes.position, hoist = [], sway = i * 1.7;
-    for (let k = 0; k < uv.count; k++) { hoist.push(uv.getX(k), sway); uv.setXY(k, ((i % 4) * 256 + 8 + uv.getX(k) * 240) / 1024, 1 - (Math.floor(i / 4) * 170 + 5 + (1 - uv.getY(k)) * 160) / 512); p.setX(k, p.getX(k) + FW / 2 + 0.07); }
-    f.setAttribute('fly', new THREE.Float32BufferAttribute(hoist, 2)); cloth.push(f.rotateY(Math.PI * 0.5 - 0.35).translate(x, 1.4 + H - FH / 2 - 0.25, z));
+    const u0 = ((i % 4) * 256 + 8) / 1024, v1 = 1 - (Math.floor(i / 4) * 170 + 5) / 512;
+    cloth.push(flag({ x, y: 1.4 + H - 0.25, z, w: FW, h: FH, uv: [u0, v1 - 160 / 512, u0 + 240 / 1024, v1] }));
     const [lx, lz] = at((i + 0.5) / 11, 1.5); iron.push(box(0.22, 0.2, 0.3, 0x2c3134, lx, 0.5, lz, RY)); lamp.push(box(0.16, 0.03, 0.22, 0xfff0d0, lx, 0.62, lz, RY));
   }
-  const flags = new THREE.MeshStandardMaterial({ map: flagMap(), roughness: 0.8, side: THREE.DoubleSide });
-  flags.onBeforeCompile = (s) => {
-    s.uniforms.uTime = windTime;
-    s.vertexShader = 'attribute vec2 fly; uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float q = fly.x; float w = sin(q * 6.5 - uTime * 4.2 + fly.y) * 0.24 + sin(q * 11.0 - uTime * 6.1 + fly.y * 2.0) * 0.07; transformed.x += w * q; transformed.y -= q * q * 0.28 + 0.05 * q * sin(uTime * 2.0 + fly.y);');
-  };
-  const lit = glowAtNight(flags, 0xfff1dc, 0.3); lit.emissiveMap = flags.map;
-  const flown = new THREE.Mesh(merge(cloth), lit); flown.castShadow = true; g.add(flown);
+  g.add(flagMesh(cloth, clothMaterial(flagMap())));
   for (let t = 0.5; t < LONG - 0.3; t += 0.62) { const [x, z] = at(t / LONG, -1.05); green.push({ x, y: 0.36, z, ry: r() * 6, s: 0.62 + r() * 0.14 }); if (Math.floor(t / 3) % 2 === 0) { const [a, b] = at(t / LONG, 1.0); blooms.push({ x: a, y: 0.4, z: b, ry: r() * 6, s: 0.62 }); } }
   g.add(instances(shrub(907, [0x3f7a2c, 0x5a9336]), leafMaterial, green, false), instances(flowerClump(908, 0xf6c23c), leafMaterial, blooms, false));
   g.add(mesh(merge(stone.map(clean)), MAT.stone()), mesh(merge(red.map(clean)), std({ roughness: 0.28 })), mesh(merge(steel.map(clean)), metal), mesh(merge(iron.map(clean)), std({ roughness: 0.5, metalness: 0.5 })), mesh(merge(lamp.map(clean)), glowAtNight(std({ roughness: 0.4 }), 0xffe0ac, 1.5), false));

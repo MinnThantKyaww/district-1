@@ -5,6 +5,7 @@
 //   The Trần Hưng Đạo statue in the oval park: a tan granite shaft on low steps inside a round pool, the figure facing the river.
 // None of the brand lettering is built.  Heights are judged from the photos (the tower from its published 206 m).
 import * as THREE from 'three';
+import { flag, flagMesh, WIND } from './cloth.js';
 import { coatedGlass } from './materials.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -204,19 +205,13 @@ function vietcombank() {
   for (let k = 0; k < 6; k++) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(12.6, 2.46), k === 5 ? word : deep); pl.position.set(-10.6, 2.0, F + 8.1 + k * 0.06); g.add(pl); }
   for (let k = 0; k < 8; k++) for (let t = 0; t < 5; t++) clipped.push({ x: -17 + k * 1.85, y: 0.2 + t * 0.9, z: F + 6, ry: k * 2 + t, s: 2.0 - t * 0.16, sy: 1.0 });
   for (const x of [15.8, 18.4, -19.5]) for (let t = 0; t < 3; t++) clipped.push({ x, y: 0.2 + t * 0.75, z: F + 6 - t * 0.1, ry: t * 2, s: 2.0 - t * 0.45 });
-  const flagMats = [['#1f8a4c', 0], ['#14543a', 0], ['#da251d', 1], ['#da251d', 1], ['#e9eef2', 0], ['#2f8f55', 0]].map(([col, star]) => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, map: canvasTexture(192, 128, (c, w, h) => {
-    c.fillStyle = col; c.fillRect(0, 0, w, h);
-    if (star) { c.fillStyle = '#ffdd00'; c.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? 17 : 44; c.lineTo(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r); } c.fill(); }
-    else { c.fillStyle = col === '#e9eef2' ? '#1f8a4c' : '#ffffff'; c.beginPath(); c.moveTo(70, 40); c.lineTo(122, 40); c.lineTo(96, 92); c.fill(); }
-  }, { repeat: false }) }));
-  flagMats.forEach((m, k) => {
+  const flown = [];
+  [['bankGreen'], ['bankGreen', 0xa9b8b0], ['vn'], ['vn'], ['bankWhite'], ['bankGreen']].forEach(([design, color], k) => {
     const x = -15.5 + k * 2.3;
     steel.push(cyl(0.07, 0.11, 15, 0xd6dade, x, 7.6, F + 7.2, 10), ball(0.16, 0xd8c27a, x, 15.2, F + 7.2, 1));
-    const geo = new THREE.PlaneGeometry(2.0, 1.35, 12, 4), p = geo.attributes.position;
-    for (let i = 0; i < p.count; i++) { const u = (p.getX(i) + 1) / 2; p.setZ(i, Math.sin(u * 7 + k) * 0.22 * u); p.setY(i, p.getY(i) - u * u * 0.7); p.setX(i, p.getX(i) * 0.8); }
-    geo.computeVertexNormals();
-    const fl = new THREE.Mesh(geo, m); fl.position.set(x + 0.88, 14.2, F + 7.2); g.add(fl);
+    flown.push(flag({ x, y: 14.95, z: F + 7.2, w: 2.3, h: 1.53, ry: WIND - VCB.ry, design, color, gap: 0.09 }));
   });
+  g.add(flagMesh(flown));
 
   g.add(
     mesh(merge(glass.map(clean)), glassMaterial(true, true, { tall: 3.9, line: [0.8, 0.9, 1], k: 0.55, rooms: 0.7, lit: 0.6, cool: 0.85, from: 24 })),

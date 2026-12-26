@@ -6,6 +6,7 @@ import { foodTable, riverParkPaved } from './riverPark.js';
 import { ruinGarden, onRuinWay } from './ruinGarden.js';
 import { deckYard, plazaBands, hallMural, treePits, plantable, needsPit } from './deckYard.js';
 import * as THREE from 'three';
+import { drop, flagMesh } from './cloth.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { farCopy, v3, rng, paint, box, cyl, ball, rod, merge, mesh, solid, instances, beams, inside, distToLine, walkLine, canvasTexture, speckle } from './kit.js';
 import { funPark } from './playground.js';
@@ -13,7 +14,7 @@ import { omNuong } from './omnuong.js';
 import { lightPools } from './glow.js';
 import { marketSet, crateHeap } from './marketprops.js';
 import { sandWork } from './sandwork.js';
-import { banhMiCart, board, boardMaterial, bambooLamp, bulbMaterial, lamplit, pennant, STALLS } from './foodStreet.js';
+import { banhMiCart, board, boardMaterial, bambooLamp, bulbMaterial, lamplit, STALLS } from './foodStreet.js';
 import { glowAtNight, MOOD } from './paint.js';
 import { MAT } from './materials.js';
 import { EDGE, ZONE, BOUNDS, WALK, FOOTWAY, ROAD, PARK_PATH, TENTS, YARD, RUIN, MARKET, LOT, PADS, padAt, inPads, CASTLE, inLot, isOpen, inDjoy, underBridge, BRIDGE_AT, SUNDAY, inCrescent } from './layout.js';
@@ -897,12 +898,12 @@ function funfair(random) {
       wires.push({ a: last, b: p, w: 0.03 });
       const ry = Math.atan2(-(to.z - from.z), to.x - from.x), step = to.clone().sub(from).normalize().multiplyScalar(0.36);
       // cloth pennants, three to a gap, coloured and cream by turns
-      for (const k of [-1, 0, 1]) if (i % 2) { const q = p.clone().addScaledVector(step, k); flags.push(pennant((i + k + 9) % 2 ? bright[(i + k + 9) % 5] : 0xfff4dc, q.x, q.y - 0.01, q.z, ry)); }
+      for (const k of [-1, 0, 1]) if (i % 2) { const q = p.clone().addScaledVector(step, k); flags.push(drop((i + k + 9) % 2 ? bright[(i + k + 9) % 5] : 0xfff4dc, q.x, q.y - 0.01, q.z, ry)); }
       if (i % 2 === 0) bulbs.push({ x: p.x, y: p.y - 0.14, z: p.z });
       last = p;
     }
   }
-  g.add(mesh(merge([...poles, ...flags])), beams(wires, new THREE.MeshStandardMaterial({ color: 0x333333 }), { cast: false }));
+  g.add(mesh(merge(poles)), flagMesh(flags), beams(wires, new THREE.MeshStandardMaterial({ color: 0x333333 }), { cast: false }));
   g.add(instances(new THREE.SphereGeometry(0.12, 6, 5), bulbMaterial(2.4), bulbs, false));
   return { group: g, update: () => {} };
 }
