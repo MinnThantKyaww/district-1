@@ -526,8 +526,8 @@ function people(crowd, seats) {
     put(x + Math.sin(a) * 0.9, z + Math.cos(a) * 0.9, a + Math.PI);
   }
   // around the food truck and the bánh mì carts
-  put(140.5, 213.3, 0.75, { pose: 'phone', model: 'm09', hat: null, backpack: false });
-  put(141.6, 212.1, -0.25, { pose: 'crossed', model: 'f11', hat: null, backpack: false });
+  put(140.9, 216.3, 0.75, { pose: 'phone', model: 'm09', hat: null, backpack: false });
+  put(142.0, 215.1, -0.25, { pose: 'crossed', model: 'f11', hat: null, backpack: false });
   put(138.45, 209.86, -1.92, { pose: 'stand', model: 'fd3', hat: null, backpack: false });
   put(135.93, 208.73, 1.22, { pose: 'cook', hat: 'nonla', backpack: false, bag: false });
   put(205.72, 213.1, 0.3, { pose: 'cook', hat: 'nonla' });
@@ -885,7 +885,7 @@ export function buildLife(bridge, seats) {
     taxiBoat: river.taxis[0],
     djoyView: [[131.6, 40, 311.7], [235.6, 8, 267.7]],
     pierView: [[-14, 12, 372], [58, 3, 345]],
-    cafeView: [[64.5, 3.3, 347], [57, 5.4, 318]],
+    cafeView: [[65.6, 3.4, 337.2], [58.1, 5.3, 308.2]],   // past the lamp post that stood in the middle
     tunnelView: [[TUNNEL.x0 - Math.cos(TUNNEL.ry) * 9.5, 2.3, TUNNEL.z0 + Math.sin(TUNNEL.ry) * 9.5], [TUNNEL.x0 + Math.cos(TUNNEL.ry) * 8, 2.9, TUNNEL.z0 - Math.sin(TUNNEL.ry) * 8]],
     dogView: [near(3.2, 1.85, -1.5), near(0, 0.9, -0.25)],
     update(t) {

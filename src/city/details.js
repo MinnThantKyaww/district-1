@@ -4,9 +4,24 @@ import * as THREE from 'three';
 import { v3, rng, paint, cyl, rod, box, merge, mesh, instances, canvasTexture, speckle } from './kit.js';
 import { orb } from './shape3d.js';
 import { shrub, leafMaterial } from './plants.js';
+import { MOOD, glowAtNight } from './paint.js';
 
 const random = rng(4242);
-const fine = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+// light from the little wall lamp after dark: near and facing surfaces shine in their own colour (no real light, which would cost every material in the city)
+const LAMP = { value: new THREE.Vector3() };
+function byLamp(material, power = 1) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uNightL = MOOD.uNight; shader.uniforms.uLamp = LAMP;
+    shader.vertexShader = 'varying vec3 vLampW;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLampW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = 'varying vec3 vLampW; uniform vec3 uLamp; uniform float uNightL;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { vec3 toL = uLamp - vLampW; float dl = length(toL);
+        float facing = clamp(dot(inverseTransformDirection(normal, viewMatrix), toL / dl) * 0.55 + 0.45, 0.0, 1.0);
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.72, 0.42) * ${power.toFixed(2)} * uNightL * facing / (0.35 + dl * dl) * (1.0 - smoothstep(1.6, 3.2, dl)); }`);
+  };
+  material.customProgramCacheKey = () => 'byLamp' + power;
+  return material;
+}
+const fine = byLamp(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), 2.1);
 
 // a smooth tube whose thickness changes: points are [x, y, z, halfWidth, halfHeight]
 // colour(p, up) picks each vertex colour; up is -1 underneath and 1 on top
@@ -236,13 +251,14 @@ function pavement() {
   }, { repeat: false });
   const plane = new THREE.Mesh(
     new THREE.PlaneGeometry(7, 5.8).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ map, roughness: 0.92, transparent: true, depthWrite: false }),
+    byLamp(new THREE.MeshStandardMaterial({ map, roughness: 0.92, transparent: true, depthWrite: false }), 0.9),
   );
   plane.position.y = 0.088;
   plane.receiveShadow = true;
   return plane;
 }
 
+const LAMP_AT = v3(0.2, 0.86, 0.36);   // on the wall's front, over the cat's walk
 function wallAndPipe() {
   const group = new THREE.Group();
   const map = canvasTexture(512, 640, (ctx, w, h) => {
@@ -261,7 +277,7 @@ function wallAndPipe() {
     }
     cracks(ctx, w, h, 8);
   });
-  const concrete = new THREE.MeshStandardMaterial({ map, roughness: 0.95 });
+  const concrete = byLamp(new THREE.MeshStandardMaterial({ map, roughness: 0.95 }), 0.5);
   const wall = mesh(new THREE.BoxGeometry(1.25, 1.08, 0.28), concrete);
   wall.position.set(0, 0.62, 0);
   const cap = mesh(new THREE.BoxGeometry(1.35, 0.09, 0.36), concrete);
@@ -281,6 +297,29 @@ function wallAndPipe() {
     ...[0.3, -0.2].map((x) => new THREE.CylinderGeometry(0.014, 0.014, 0.19, 8).translate(x, 1.33, 0.14)),
   ];
   for (const g of fittings) group.add(mesh(g, steel));
+  // a caged bulkhead lamp on the wall (from photos of real ones): a deep cast frame with rounded ends, side lugs, ribbed glass, one long bar
+  // and two cross bars bent over it, and its conduit up to the cap
+  const L = LAMP_AT, iron = 0x3a3f40, Z = 0.14, R = 0.062, H = 0.05;   // R: half the width, H: half the straight part
+  const outline = (r, n = 14) => [...Array(n + 1).keys()].flatMap((i) => { const a = (i / n) * Math.PI; return [[Math.cos(a) * r, H + Math.sin(a) * r, i]]; })
+    .concat([...Array(n + 1).keys()].map((i) => { const a = Math.PI + (i / n) * Math.PI; return [Math.cos(a) * r, -H + Math.sin(a) * r, i]; }));
+  const plate = (r) => new THREE.Shape(outline(r).map(([x, y]) => new THREE.Vector2(x, y)));
+  const frame = plate(R + 0.024); frame.holes.push(new THREE.Path(outline(R).reverse().map(([x, y]) => new THREE.Vector2(x, y))));
+  const cast = (shape, depth, z) => paint(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 3, curveSegments: 4 }).translate(L.x, L.y, z), iron);
+  const bar = (points) => paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(([x, y, z]) => v3(L.x + x, L.y + y, z))), 24, 0.0052, 7), iron);
+  const arc = [...Array(11).keys()].map((i) => (i / 10) * Math.PI), zf = Z + 0.05;
+  const guard = merge([
+    cast(plate(R + 0.028), 0.012, Z), cast(frame, 0.036, Z + 0.014),
+    bar(arc.map((a) => [0, Math.cos(a) * (H + R + 0.012), zf + Math.sin(a) ** 0.6 * 0.052])),
+    ...[-1, 1].map((s) => bar(arc.map((a) => [Math.cos(a) * (R + 0.012), s * H * 0.8, zf + Math.sin(a) ** 0.6 * 0.052]))),
+    ...[-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [box(0.026, 0.024, 0.03, iron, L.x + x * (R + 0.04), L.y + y * H * 0.8, Z + 0.03),
+      paint(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 6).rotateX(Math.PI / 2).translate(L.x + x * (R + 0.042), L.y + y * H * 0.8, Z + 0.049), 0xa3a9ab)])),
+    rod(v3(L.x, L.y + H + R + 0.02, Z + 0.016), v3(L.x, 1.16, Z + 0.016), 0.011, 0.011, 0x7c8286, 10),
+  ]);
+  group.add(mesh(guard, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.35 }), false));
+  const glass = new THREE.CapsuleGeometry(R - 0.002, H * 2, 12, 28, 40), gp = glass.attributes.position;
+  for (let i = 0; i < gp.count; i++) { const k = 1 + 0.022 * Math.sin(gp.getY(i) * 520); gp.setX(i, gp.getX(i) * k); gp.setZ(i, gp.getZ(i) * k * 0.78); }   // the ribs
+  glass.computeVertexNormals(); glass.translate(L.x, L.y, Z + 0.044);
+  group.add(mesh(glass, glowAtNight(new THREE.MeshStandardMaterial({ color: 0xe9e4d6, roughness: 0.28 }), 0xffc070, 1.5), false));
   return group;
 }
 
@@ -364,6 +403,8 @@ export function buildDetails() {
   });
   const cat = makeCat();
   group.add(pavement(), hatch(), litter(), wall, blossom(), cat.group);
+  group.updateMatrixWorld(true);
+  LAMP.value.copy(LAMP_AT).applyMatrix4(wall.matrixWorld);
 
   return {
     group,

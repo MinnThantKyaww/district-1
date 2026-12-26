@@ -133,7 +133,7 @@ const VIEWS = {
   bridge: [[-65, 20, -19.5], [75, 36, 53], 72],     // on the deck, looking at the tower
   river: [[-80, 7, 232], [88, 40, 60], 72],       // from a boat
   top: [[130, 620, 101], [130, 0, 100], 62],
-  close: [[143.8, 2, 204], [138.6, 1.5, 208.2], 66],  // the bánh mì truck, its counter and table
+  close: [[139, 1.7, 215.3], [137.75, 1.75, 210.6], 66],  // the bánh mì truck: its round nose, the counter and the table
   detail: [[145.9, 1.5, 212.2], [143.9, 0.6, 209.2], 58], // the cat and the birds
   garden: [[240, 5.6, -13], [218, 2.6, -2.5], 80],        // the banyan, the lotus pond and the whole pavilion
   tulips: [inGarden(-2.4, 1.28, 12.25), inGarden(-4.6, 0.7, 10), 52],

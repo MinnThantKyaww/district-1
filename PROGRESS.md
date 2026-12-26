@@ -4928,3 +4928,16 @@ Asked: update `main`, and make the ground pictures lighter if the look stays the
 **Guesses:** the inside, the stair, the rear lamps. **Same as before:** seats, floor height and guide spot, so the riders fit.
 **Checked:** `npm run check` bus, street, bridge x day, sunset, night: no console errors, 9-16 fps headless with the Mac busy (12 day, 9 night in the bus view). Riders and guide sit and stand right on the new deck. Compared by eye with the photos in the studio, front, side, back, door, deck.
 **Still weak:** the lower deck is a little dim and blue at night (the photos show it warmer); Bến Thành market is a simple flat drawing.
+
+## 2026-12-26 (4): Four weak spots from the tour check
+Asked: fix what was still weak.
+- **Food truck (`main.js`, `life.js`):** the camera now looks at the round nose, the counter and the table; the two people who stood in front moved 3 m back, behind the camera.
+- **Café (`life.js`):** the camera stands past the lamp post that was in the middle: deck, lights, whole bridge and the towers.
+- **Katinat (`katinat.js`):** paint and glow of the name and the roof rings are lower by day and at sunset, so the letters read; the glow at night is close to what it was.
+- **Cat and birds (`details.js`):** a small caged bulkhead lamp on the wall, after photos of real ones (long rounded cast frame, ribbed glass, one long bar and two cross bars, side lugs). After dark it lights the wall, the ground, the cat and the birds through their own materials (`byLamp`); there is no real light, so no cost elsewhere. That a lamp hangs here is my own idea.
+- **Garden speed: tried and taken out again.** The pond and river mirrors took turns, each every 2nd frame (31% fewer draw calls, but only 3.7 -> 3.9 to 4.8 fps). That refreshes reflections less often near the camera, which `docs/PERFORMANCE.md` does not allow in Full, and the owner wants no loss of quality. `garden.js`, `water.js` and `riverWaves.js` are unchanged.
+- **Checked:** close, cafe, katinat, detail, garden, tulips, pavilion, drone, meadow, pier, bus in day, sunset and night: no console errors, all 33 pictures looked at. The bus is the version of the other session as it was at 10:19.
+- **Checked again without the garden change:** close, cafe, katinat, detail, garden, drone, bus, kimngan in day, sunset and night: no console errors, all 24 pictures looked at (the food truck at night was pictured too early, before its small parts came back; a repeat was right).
+- **Still weak:** the garden is the heaviest view (three drawings of the city per frame).
+**State:** committed and published on 2026-12-26.
+

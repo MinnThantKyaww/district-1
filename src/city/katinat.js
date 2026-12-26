@@ -20,7 +20,7 @@ const CREAM = 0xefe6d2, GOLD = 0xc99a3e, STONE = 0xc2b6a0, DARK = 0x2a2620, NAVY
 
 const glass = mirrored(new THREE.MeshStandardMaterial({ color: 0xffe9bd, roughness: 0.05, metalness: 0.75, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }), 2.4);   // clear enough to see in, with the plaza in it
 // the roof rings and lamps burn gold after dark, as in the night photos
-const warm = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xffe6a8, emissive: 0xffb43a, side: THREE.DoubleSide }), 1, 0.4);   // night boost 0.7 to 0.4: the roof bands and the name blew out into one glare
+const warm = boostAtNight(new THREE.MeshStandardMaterial({ color: 0xd8c088, emissive: 0xffb43a, side: THREE.DoubleSide }), 0.6, 0.9);   // night boost 0.7 to 0.4: the roof bands and the name blew out into one glare
 const gilt = new THREE.MeshStandardMaterial({ color: GOLD, emissive: 0x8a5a10, emissiveIntensity: 0.55, roughness: 0.4, metalness: 0.35, side: THREE.DoubleSide });
 
 const at = (a, r) => [X + Math.cos(a) * r, Z + Math.sin(a) * r];
@@ -108,11 +108,11 @@ function sign(g, parts) {
     c.fillText('COFFEE & TEA HOUSE', 512, 60, 960);
   }, { repeat: false });
   // the yellow letters glow at night (day value stays k)
-  const printed = (map, k, night) => boostAtNight(new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }), k, night);
+  const printed = (map, k, night) => boostAtNight(new THREE.MeshStandardMaterial({ map, color: 0xb4b4b4, emissiveMap: map, emissive: 0xffffff, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }), k, night);
   // angles run backwards so the name reads left to right from the plaza
   const r = R + OVER - 0.15;
-  g.add(new THREE.Mesh(strip(r, 5.32, 7.45, FRONT + 0.5, FRONT - 0.5, 40), printed(letters, 0.35, 0.26)));
-  g.add(new THREE.Mesh(strip(R + OVER + 0.12, 4.62, 5.3, FRONT + 0.3, FRONT - 0.3, 28), printed(small, 0.45, 0.22)));
+  g.add(new THREE.Mesh(strip(r, 5.32, 7.45, FRONT + 0.5, FRONT - 0.5, 40), printed(letters, 0.28, 0.36)));
+  g.add(new THREE.Mesh(strip(R + OVER + 0.12, 4.62, 5.3, FRONT + 0.3, FRONT - 0.3, 28), printed(small, 0.3, 0.37)));
   for (const s of [-0.4, -0.2, 0, 0.2, 0.4]) {
     const [x, z] = at(FRONT + s, r - 0.12);
     parts.push(box(0.1, 1.4, 0.1, DARK, x, 5.9, z, -(FRONT + s)));
