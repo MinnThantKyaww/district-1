@@ -75,5 +75,6 @@ help.innerHTML=`<strong>Explore Ba Son</strong>
 <p><b>Game</b> puts you on the ground as a tourist: Walk goes on foot, Bike rides a motorbike, anywhere on land and over the bridge. Opening a Bike link turns Game on. Turn Game off, or press Esc, to return to sightseeing. Number keys select views while sightseeing.</p><p>Drag to look around. Scroll to zoom.</p>
 <p><b>Walk</b> · W A S D to move, Shift to hurry. Drag or use ← → to swing the camera. B gets on the motorbike.</p>
 <p><b>Bike</b> · W to go, S to brake, A and D to steer, Shift for speed. B gets off; the bike stays parked.</p>
+<p><b>Jump</b> · Press the Space bar, on foot or on the bike. The faster you ride, the higher you jump.</p>
 <p><b>Z</b> changes the light. The <b>A</b> button beside the moon moves through day, evening and night by itself, 2 minutes each. The eye button hides or restores controls while keeping the scene caption.</p>`;
 document.body.append(help);

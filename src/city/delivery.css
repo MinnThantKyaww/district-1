@@ -263,6 +263,7 @@ body.quiet #waypoint{display:none!important}
 #coach .keys{display:flex;gap:5px;align-items:center}
 #coach kbd{min-width:30px;height:30px;padding:0 8px;box-sizing:border-box;display:grid;place-items:center;border-radius:8px;background:#e5edf7;color:var(--ink);
   font:700 13px system-ui;box-shadow:inset 0 -3px 0 #0003}
+#coach kbd.space{min-width:92px}
 #coach .say{display:flex;flex-direction:column}
 #coach .say b{font:600 14px system-ui}
 #coach .say small{color:#98a2b3;font-size:12px}

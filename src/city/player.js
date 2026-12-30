@@ -359,6 +359,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
   const onGrass = () => me.floor < 1.2 && isGrass(me.x, me.z);
   const airborne = () => lift > 0 || vy > 0;
   const feet = () => me.floor + lift;
+  let hops = 0;   // jumps made so far (the first-ride guide waits for the first one)
   const hop = () => {
     if ((airborne() && !perched) || fallT > 0) return;
     // height = vy² / (2 · GRAV). On the bike: about 1.6 m standing still, up to about 2.7 m at full speed (was 1-1.7 m);
@@ -366,6 +367,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     vault = planVault() ?? (riding ? besideFence() : null);
     if (bounceT > 0.4 && !vault) return;   // knocked back a moment ago: only a jump over the fence is allowed
     if (vault) bounceT = 0;
+    hops++;
     vy = vault ? vault.up : riding ? 7.8 + Math.min(2.3, Math.abs(me.speed) / 14 * 2.3) : 6.5;
     lift = 1e-3;
     if (riding) {
@@ -1241,6 +1243,7 @@ export function buildPlayer({ scene, camera, controls, map, held, bridge = null,
     get bikePitch() { return pitch; },
     get onPier() { return playing && pierFloor(me.x, me.z) !== null; },
     get onRoof() { return playing && me.floor > 15 && OPERA_ROOF.on(me.x, me.z, 0); },
+    get hops() { return hops; },
     get vaulting() { return !!vault; },
     get kmh() { return Math.abs(me.speed) * 3.6; },
     get down() { return fallT > 0; },   // lying on its side after a hard crash

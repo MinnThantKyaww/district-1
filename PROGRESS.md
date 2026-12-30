@@ -4962,3 +4962,12 @@ Asked: try a lighter copy of one person side by side, and "reduce a little peopl
 **Guesses:** the plain wharf, Hilton and Lotte colours (Hilton's middle flag and Lotte's first are now the national flag), the exhibition hall's blue flag, the five festival colour sets.
 **Checked:** `scripts/check.mjs` on flagquay, ring, d1north, wharf, expo, temple, taxi, melinhfront, marina, pierthree, drone in day, sunset and night: no console errors, 33 pictures looked at. Close up by day: every place with flags, old and new from the same spots for nine of them; at sunset and night: the ASEAN row, temple, wharf, ticket hall. Three pictures in a row show the cloth moving. After that check only the Hilton flags were made shorter (their ends touched the next pole) and looked at again by day.
 **Weak:** the cruise boat's staff leans, so the flag's lower corner stands a little off it; trees hide part of the temple and Lotte flags; frame rate was not compared with the old version.
+
+## 2026-12-30: The Space bar jump in the guides
+
+**Asked:** say in the guide that the Space bar jumps, and put it live.
+- **First-ride guide (`delivery.js`, `delivery.css`, `player.js`):** a new step after "Hold W to ride": a wide Space key and "Press the Space bar to jump". It goes as soon as you jump (`player.hops`), or after 10 s, and is left out if you have jumped already. The walking step names Space too.
+- **Help panel, the ? button (`actions.js`):** a new "Jump" line.
+- **Checked:** the guide played through in headless Chrome with real key presses (walk, bike, ride, jump, then "Press O"), in order; the jump step over the real street by day; the ? panel; `npm run check` street in day, sunset and night: no console errors.
+- **Not checked:** other window sizes; frame rate on a real computer. The far towers are black in the cloud pictures (no graphics card there), as before.
+**State:** committed 2026-12-30.

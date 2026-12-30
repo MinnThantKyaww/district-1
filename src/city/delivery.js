@@ -381,11 +381,12 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
   document.body.append(coach);
   coach.querySelector('.skip').onclick = () => finishCoach();
   const finishCoach = () => { coached = true; coach.classList.remove('on'); try { localStorage.setItem(COACH_KEY, '1'); } catch { /* ignore */ } };
-  let coachNow = '', moved = 0, shownAt = 0;
+  let coachNow = '', moved = 0, shownAt = 0, jumpAt = 0;
   const key = (k) => `<kbd>${k}</kbd>`;
   const STEPS = {
-    walk: [key('B'), 'Press B to get on the bike', 'W A S D to walk · Esc to leave the game'],
-    ride: [key('W') + key('A') + key('D'), 'Hold W to ride, A and D to steer', 'Space jumps · Shift goes faster'],
+    walk: [key('B'), 'Press B to get on the bike', 'W A S D to walk · Space to jump · Esc to leave the game'],
+    ride: [key('W') + key('A') + key('D'), 'Hold W to ride, A and D to steer', 'Shift goes faster · S brakes'],
+    jump: ['<kbd class="space">Space</kbd>', 'Press the Space bar to jump', 'the faster you ride, the higher you jump'],
     start: [key('O'), 'Press O to start delivering food', 'or click Start delivery on the phone'],
     wait: ['<i class="dots"><i></i><i></i><i></i></i>', 'Looking for an order…', 'one comes in a few seconds'],
     offer: [key('Enter'), 'Press Enter to take the order', 'Backspace skips it'],
@@ -396,7 +397,8 @@ export function buildDelivery({ scene, camera, player, start, nav }) {
     let want = '';
     if (!coached && player.active && !document.getElementById('loading')) {
       if (!player.riding) want = 'walk';
-      else if (!on) { shownAt ||= performance.now(); if (player.kmh > 6) moved += dt; want = moved < 2.5 && performance.now() - shownAt < 8000 ? 'ride' : 'start'; }   // on to O after a short ride, or 8 s anyway (real seconds)
+      else if (!on) { shownAt ||= performance.now(); if (player.kmh > 6) moved += dt; want = moved < 2.5 && performance.now() - shownAt < 8000 ? 'ride' : 'start';   // on to the jump after a short ride, or 8 s anyway (real seconds)
+        if (want === 'start' && !player.hops) { jumpAt ||= performance.now(); if (performance.now() - jumpAt < 10000) want = 'jump'; } }   // on to O after the first jump, or 10 s anyway
       else if (phase === 'wait') want = done ? '' : 'wait';
       else if (phase === 'offer') want = 'offer';
       else if (phase === 'pickup' || phase === 'drop') want = stage;
